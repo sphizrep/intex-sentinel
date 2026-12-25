@@ -6,7 +6,7 @@ namespace IntExt.App;
 public sealed record ShortcutAction(string Id, string Label, string Default, bool Fixed = false);
 
 /// <summary>
-/// Scorciatoie da tastiera dell'app. Si cambiano in Preferenze › Scorciatoie (UiSettings.Shortcuts: id → tasti,
+/// Scorciatoie da tastiera dell'app. Si cambiano in Impostazioni › Scorciatoie (UiSettings.Shortcuts: id → tasti,
 /// stringa vuota = nessuna scorciatoia) e valgono subito. I tasti si scrivono come "Ctrl+Shift+E" (nomi di
 /// System.Windows.Input.Key), e si mostrano in italiano ("Ctrl+Maiusc+E").
 /// </summary>
@@ -16,7 +16,7 @@ public static class Shortcuts
     [
         new("menu", "Menu del tasto destro sull'elemento attivo (anche il tasto Menu)", "Shift+F10", Fixed: true),
         new("areas", "Passa tra sezioni, schede e contenuto della pagina", "F6"),
-        new("preferences", "Preferenze di questa pagina", "Ctrl+OemComma"),
+        new("preferences", "Apri le Impostazioni", "Ctrl+OemComma"),
         new("search", "Cerca nella tabella della pagina", "Ctrl+F"),
         new("edit", "Modalità modifica della pagina", "Ctrl+E"),
         new("zoom.in", "Testo più grande", "Ctrl+OemPlus"),

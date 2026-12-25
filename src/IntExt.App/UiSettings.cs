@@ -2,16 +2,25 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using IntExt.Core.Connections;
+using IntExt.Core.Preferences;
 using IntExt.Core.Security;
 using IntExt.Core.Traffic;
 
 namespace IntExt.App;
 
 /// <summary>
-/// Preferenze dell'utente in %LOCALAPPDATA%\IntExtMonitor\settings.json: PIN (solo hash) e dimensioni dei riquadri.
+/// Impostazioni dell'utente in %LOCALAPPDATA%\IntExtMonitor\settings.json: dal PIN (solo hash) alla disposizione delle pagine.
+/// Una sola regola: quello che l'utente cambia resta, da una sessione all'altra, finché non lo cambia di nuovo o lo
+/// ripristina (l'oggetto, la pagina, oppure tutte le pagine con <see cref="ResetPages"/>).
 /// </summary>
 public sealed class UiSettings
 {
+    /// <summary>
+    /// Schema del file (vedi <see cref="SettingsMigration"/>): dice alle versioni successive da dove convertire. Un file
+    /// senza numero è dello schema 1, quello delle predefinite per scheda (fino alla 1.2.8).
+    /// </summary>
+    public int SettingsVersion { get; set; } = SettingsMigration.Current;
+
     public PinHash? Pin { get; set; }
 
     /// <summary>Proporzioni dei riquadri ridimensionabili, per nome del divisore.</summary>
@@ -126,7 +135,7 @@ public sealed class UiSettings
     /// <summary>Scorciatoie da tastiera cambiate dall'utente (id → tasti, "" = nessuna); le altre sono quelle predefinite.</summary>
     public Dictionary<string, string> Shortcuts { get; set; } = new();
 
-    /// <summary>Scelte di accessibilità (Preferenze › Accessibilità o pulsante Aa): valgono subito.</summary>
+    /// <summary>Scelte di accessibilità (Impostazioni › Accessibilità o pulsante Aa): valgono subito.</summary>
     public AccessibilitySettings Accessibility { get; set; } = new();
 
     /// <summary>Modalità modifica: riquadri nascosti, spostati e layout pronto, per scheda (es. "NavConnections").</summary>
@@ -177,9 +186,6 @@ public sealed class UiSettings
     /// <summary>Orari: "date" (11/12 14:32:05) o "day" (oggi 14:32:05).</summary>
     public string TimeStyle { get; set; } = "date";
 
-    /// <summary>Layout automatico: Compatto con la finestra stretta, Parete a tutto schermo su un monitor grande.</summary>
-    public bool AutoLayout { get; set; }
-
     /// <summary>Logo in filigrana dietro le Panoramiche e il Net-Ops (riscontro 0.22.3: si può nascondere).</summary>
     public bool ShowBrandWatermark { get; set; } = true;
 
@@ -222,12 +228,6 @@ public sealed class UiSettings
     /// </summary>
     public string DeviceForm { get; set; } = IntExt.Core.Hardware.DeviceForm.Auto;
 
-    /// <summary>
-    /// Predefinite per scheda delle Preferenze ({ scheda: { percorso: valore } }). All'avvio sostituiscono lo stato
-    /// lasciato dalla sessione precedente: vedi <see cref="IntExt.Core.Preferences.DefaultsStore"/> e <see cref="Preferences"/>.
-    /// </summary>
-    public JsonObject? Defaults { get; set; }
-
     public double? WindowWidth { get; set; }
     public double? WindowHeight { get; set; }
 
@@ -253,7 +253,11 @@ public sealed class UiSettings
     {
         try
         {
-            var settings = File.Exists(FilePath) ? FromJson(File.ReadAllText(FilePath)) : new UiSettings { FirstRunDone = false }; // installazione nuova: guida al primo avvio
+            if (!File.Exists(FilePath)) return new UiSettings { FirstRunDone = false }; // installazione nuova: guida al primo avvio
+            // Un file di un'altra versione dell'app viene convertito, e prima se ne tiene una copia accanto (SettingsFile).
+            if (SettingsFile.Read(FilePath, DateTime.Now) is not { } file) return new UiSettings();
+            if (file.BackupProblem is { } problem) CrashLog.Write("Copia di sicurezza delle impostazioni non riuscita", problem);
+            var settings = file.Settings.Deserialize<UiSettings>(Json) ?? new UiSettings();
             if (!string.IsNullOrWhiteSpace(settings.Exclusions) && settings.ExcludedAddresses.Count == 0)
                 settings.ExcludedAddresses = ExclusionList.FromLegacy(settings.Exclusions);
             settings.Exclusions = null;
@@ -263,6 +267,8 @@ public sealed class UiSettings
                 settings.HiddenStates.RemoveAll(h => string.Equals(h, ConnectionFilter.UdpState, StringComparison.OrdinalIgnoreCase));
                 settings.UdpFilterMigrated = true;
             }
+            // Subito su disco: al prossimo avvio il file è già dello schema di adesso e non si riconverte (né si ricopia).
+            if (file.Converted) settings.Save();
             return settings;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
@@ -271,19 +277,44 @@ public sealed class UiSettings
         }
     }
 
-    /// <summary>Legge le impostazioni applicando le predefinite delle Preferenze a ogni scheda.</summary>
-    private static UiSettings FromJson(string text)
-    {
-        if (JsonNode.Parse(text) is not JsonObject root) return new UiSettings();
-        IntExt.Core.Preferences.DefaultsStore.ApplyAll(root, Preferences.Sections);
-        return root.Deserialize<UiSettings>(Json) ?? new UiSettings();
-    }
-
-    /// <summary>Le impostazioni come JSON (per le Preferenze: stato attuale, esportazione).</summary>
+    /// <summary>Le impostazioni come JSON (per salvarle in un file e per confrontarle con un file da caricare).</summary>
     public JsonObject ToJson() => JsonSerializer.SerializeToNode(this, Json) as JsonObject ?? new JsonObject();
 
     /// <summary>Valori originali dell'app, come JSON.</summary>
     public static JsonObject FactoryJson() => new UiSettings().ToJson();
+
+    /// <summary>
+    /// «Ripristina tutte le pagine»: lo stato delle pagine torna quello di un'installazione nuova (l'elenco è in
+    /// <see cref="PageStateReset"/>) e si salva. Elenchi e dizionari vengono svuotati e riempiti, non sostituiti: chi ne
+    /// tiene un riferimento continua a vedere quelli giusti. Va chiamato a dashboard chiusa, perché le pagine aperte
+    /// riscriverebbero il loro stato di prima.
+    /// </summary>
+    public void ResetPages()
+    {
+        var json = ToJson();
+        PageStateReset.Apply(json, FactoryJson());
+        var fresh = json.Deserialize<UiSettings>(Json) ?? new UiSettings();
+        foreach (var name in PageStateReset.Properties.Concat(PageStateReset.PartialProperties))
+        {
+            if (typeof(UiSettings).GetProperty(name) is not { CanWrite: true } property) continue;
+            var value = property.GetValue(fresh);
+            switch (property.GetValue(this))
+            {
+                case System.Collections.IDictionary target when value is System.Collections.IDictionary source:
+                    target.Clear();
+                    foreach (System.Collections.DictionaryEntry entry in source) target[entry.Key] = entry.Value;
+                    break;
+                case System.Collections.IList { IsFixedSize: false } target when value is System.Collections.IList source:
+                    target.Clear();
+                    foreach (var item in source) target.Add(item);
+                    break;
+                default:
+                    property.SetValue(this, value);
+                    break;
+            }
+        }
+        Save();
+    }
 
     public void Save()
     {

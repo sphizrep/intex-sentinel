@@ -10,7 +10,8 @@ public partial class App
     /// <summary>
     /// Collaudo della build fuori da main (CI, argomento nascosto --self-test-layout cartella): su ogni pagina entra in
     /// Modalità modifica, mette la pagina a righe, sposta un riquadro, salva e ripristina, fotografando ogni passo nella
-    /// cartella. Serve a vedere su Windows vero le righe e colonne (1.1.2); non blocca mai la build.
+    /// cartella. Poi fotografa le sezioni di Impostazioni e prova «Ripristina tutte le pagine». Serve a vedere su Windows
+    /// vero quello che da qui non si vede; non blocca mai la build. Cambia la disposizione delle pagine: mai su un PC vero.
     /// </summary>
     public string? SelfTestLayoutDir { get; init; }
 
@@ -21,6 +22,10 @@ public partial class App
         {
             Directory.CreateDirectory(dir);
             _settings.FirstRunDone = true;
+            // Un filtro per colonna già attivo su due tabelle, per fotografare il pulsante colorato. Evidenzia un valore
+            // che non c'è: non nasconde righe e non cambia le altre foto.
+            foreach (var table in FilteredTables)
+                _settings.ColumnFilters[table] = [new() { Column = "Program", Highlight = "zz-collaudo" }];
             ShowDashboard();
             if (_dashboard is not { } window) throw new InvalidOperationException("La dashboard non si è aperta.");
             window.WindowState = WindowState.Normal;
@@ -61,6 +66,9 @@ public partial class App
                     try { window.SelfTestFinish(save: false); } catch (Exception) { }
                 }
             }
+            await ShootFilterMarksAsync(window, dir);
+            await ShootSettingsAsync(window, dir);
+            await ResetAllPagesAsync(dir);
         }
         catch (Exception ex)
         {
@@ -71,6 +79,84 @@ public partial class App
         _tray?.Dispose();
         _tray = null;
         Shutdown(0);
+    }
+
+    /// <summary>Tabelle di «Connessioni · Tabella» a cui il collaudo mette un filtro per colonna: una ha il pulsante con la scritta, l'altra solo l'icona.</summary>
+    private static readonly string[] FilteredTables = ["connections", "programs"];
+
+    /// <summary>
+    /// I filtri per colonna restano da una sessione all'altra: con un filtro attivo il pulsante deve vedersi colorato.
+    /// Fotografa a grandezza naturale i pulsanti della pagina, con un po' di contorno per il confronto con gli altri.
+    /// </summary>
+    private static async Task ShootFilterMarksAsync(MainWindow window, string dir)
+    {
+        try
+        {
+            window.OpenNav("NavConnections");
+            await Task.Delay(900);
+            var buttons = window.SelfTestVisible<ColumnFilterButton>();
+            for (var i = 0; i < buttons.Count; i++) ShotPart(window, buttons[i], dir, $"89-filtri-per-colonna-{i + 1}", around: 60);
+            Console.WriteLine($"Filtri per colonna: {buttons.Count} pulsanti a schermo, " +
+                              string.Join(" | ", buttons.Select(b => System.Windows.Automation.AutomationProperties.GetName(b))));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Filtri per colonna: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+        }
+    }
+
+    /// <summary>Fotografa ogni sezione di Impostazioni; quelle più lunghe della finestra anche scorse fino in fondo.</summary>
+    private static async Task ShootSettingsAsync(MainWindow window, string dir)
+    {
+        try
+        {
+            foreach (var section in Enum.GetValues<SettingsView.Section>())
+            {
+                window.ShowSettings(section);
+                await Task.Delay(600);
+                Shot(window, dir, $"90-impostazioni-{(int)section}-{section}-a", thumb: true);
+                if (!window.SelfTestScrollSettingsToEnd()) continue;
+                await Task.Delay(300);
+                Shot(window, dir, $"90-impostazioni-{(int)section}-{section}-b", thumb: true);
+            }
+            Console.WriteLine("Impostazioni: sezioni fotografate");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Impostazioni: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+        }
+    }
+
+    /// <summary>
+    /// «Ripristina tutte le pagine» come dal pulsante di Impostazioni: la finestra si chiude, lo stato delle pagine torna
+    /// quello iniziale e la finestra si riapre su Impostazioni. Una scelta di pagina deve sparire, una dell'app restare.
+    /// </summary>
+    private async Task ResetAllPagesAsync(string dir)
+    {
+        try
+        {
+            const string keep = "selftest.keep";
+            _settings.TableSorts["selftest"] = "Name|asc";
+            _settings.Toggles["lan.onlyOnline"] = true;
+            _settings.Toggles[keep] = true;
+            var before = _dashboard;
+            RebuildDashboard(_settings.ResetPages, static window => window.ShowPagesReset());
+            await Task.Delay(RebuildPause + TimeSpan.FromSeconds(3));
+            var now = _dashboard;
+            var reopened = now is not null && !ReferenceEquals(now, before) && now.IsVisible;
+            var reset = !_settings.TableSorts.ContainsKey("selftest") && !_settings.Toggles.ContainsKey("lan.onlyOnline") &&
+                        !FilteredTables.Any(_settings.ColumnFilters.ContainsKey);
+            var kept = _settings.Toggles.Remove(keep);
+            Console.WriteLine($"Ripristina tutte le pagine: finestra riaperta {(reopened ? "sì" : "NO")}, " +
+                              $"scelte delle pagine tolte {(reset ? "sì" : "NO")}, il resto intatto {(kept ? "sì" : "NO")}");
+            if (now is null) return;
+            await Task.Delay(900); // la finestra nuova finisce di disporsi e porta a vista la conferma sotto il pulsante
+            Shot(now, dir, "91-pagine-ripristinate", thumb: true);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ripristina tutte le pagine: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+        }
     }
 
     /// <summary>
@@ -136,16 +222,42 @@ public partial class App
         }
     }
 
-    private static void Shot(Window window, string dir, string name, bool thumb = false)
+    /// <summary>Il contenuto della finestra come immagine, sopra il suo sfondo. Null se la finestra non ha ancora una misura.</summary>
+    private static RenderTargetBitmap? Render(Window window, out FrameworkElement? root)
     {
         window.UpdateLayout();
-        if (window.Content is not FrameworkElement root || root.ActualWidth < 1) return;
+        root = window.Content as FrameworkElement;
+        if (root is null || root.ActualWidth < 1 || root.ActualHeight < 1) return null;
         var bitmap = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32);
         var background = new DrawingVisual();
         using (var dc = background.RenderOpen())
             dc.DrawRectangle(window.Background ?? Brushes.Black, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
         bitmap.Render(background);
         bitmap.Render(root);
+        return bitmap;
+    }
+
+    /// <summary>
+    /// Un particolare a grandezza naturale (un pulsante, una riga) con un po' di contorno: nella foto ridotta di tutta la
+    /// finestra non si leggerebbe. Finisce nel registro della build come le foto ridotte.
+    /// </summary>
+    private static void ShotPart(Window window, FrameworkElement part, string dir, string name, double around)
+    {
+        if (Render(window, out var root) is not { } bitmap || root is null || !part.IsVisible) return;
+        var area = part.TransformToAncestor(root).TransformBounds(new Rect(0, 0, part.ActualWidth, part.ActualHeight));
+        area.Inflate(around, around);
+        area.Intersect(new Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight));
+        if (area.IsEmpty || area.Width < 2 || area.Height < 2) return;
+        var crop = new CroppedBitmap(bitmap, new Int32Rect((int)area.X, (int)area.Y, (int)area.Width, (int)area.Height));
+        var jpeg = new JpegBitmapEncoder { QualityLevel = 88 };
+        jpeg.Frames.Add(BitmapFrame.Create(crop));
+        using var file = File.Create(Path.Combine(dir, name + ".jpg"));
+        jpeg.Save(file);
+    }
+
+    private static void Shot(Window window, string dir, string name, bool thumb = false)
+    {
+        if (Render(window, out _) is not { } bitmap) return;
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using (var file = File.Create(Path.Combine(dir, name + ".png")))

@@ -28,7 +28,7 @@ public sealed class CpuView : UserControl
     private int _range;
     private CardBoard? _board;
 
-    public CpuView(UiSettings settings, LayoutStore layout, SensorMonitor? sensors)
+    public CpuView(UiSettings settings, SensorMonitor? sensors)
     {
         _settings = settings;
         _sensors = sensors;
@@ -88,7 +88,7 @@ public sealed class CpuView : UserControl
                 _settings.Save();
                 Refresh();
             });
-            _board = new CardBoard(settings, layout, "components.cpu", host, 2, cards);
+            _board = new CardBoard(settings, "components.cpu", host, 2, cards);
             layoutSlot.Content = _board.CreateButton();
         };
 

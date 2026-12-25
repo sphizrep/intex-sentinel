@@ -39,7 +39,7 @@ public sealed class AppUsageView : UserControl
     private readonly TableSetup _table;
     private CardBoard? _cards;
 
-    public AppUsageView(AppUsageMonitor? monitor, UiSettings settings, LayoutStore layout)
+    public AppUsageView(AppUsageMonitor? monitor, UiSettings settings)
     {
         _monitor = monitor;
         _settings = settings;
@@ -124,7 +124,7 @@ public sealed class AppUsageView : UserControl
                 _settings.Save();
                 Refresh();
             });
-            _cards = new CardBoard(settings, layout, "appcharts", host, 2, cards);
+            _cards = new CardBoard(settings, "appcharts", host, 2, cards);
             layoutSlot.Content = _cards.CreateButton();
         };
 

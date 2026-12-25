@@ -28,49 +28,18 @@ public partial class MainWindow
     private Border? _editBanner, _editDrawer;
     private TextBlock? _editBannerPreset;
     private WrapPanel? _editDrawerItems;
-    private string? _autoPreset;
 
     /// <summary>La mia pagina in Modalità modifica: ha riquadri suoi (MyPageView), non quelli generici delle altre pagine.</summary>
     private MyPageView? _myPageEdit;
     private Button? _editResetButton;
 
-    private void SetupEditMode()
-    {
-        OnShortcut("edit", ToggleEditMode);
-        SizeChanged += (_, _) => UpdateAutoPreset();
-        StateChanged += (_, _) => UpdateAutoPreset();
-    }
+    private void SetupEditMode() => OnShortcut("edit", ToggleEditMode);
 
     /// <summary>Nome della scheda aperta (es. "NavConnections").</summary>
     internal string? CurrentNav() =>
         Preferences.Pages.Select(p => FindName(p.Name)).OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true && !InDetachedSection(r))?.Name;
 
     private static string PageLabel(string? nav) => Preferences.Pages.FirstOrDefault(p => p.Name == nav).Label ?? "questa pagina";
-
-    /// <summary>Layout pronto scelto in automatico dalla larghezza della finestra (se acceso nelle Preferenze).</summary>
-    private string? AutoPreset()
-    {
-        if (!_settings.AutoLayout || !IsLoaded) return null;
-        if (ActualWidth < 1000) return "compact";
-        if (WindowState == WindowState.Maximized && ActualWidth >= 1900) return "wall";
-        return null;
-    }
-
-    /// <summary>Dalle Preferenze, dopo aver acceso o spento il layout automatico.</summary>
-    internal void RefreshAutoLayout()
-    {
-        _autoPreset = null;
-        _autoPreset = AutoPreset();
-        if (!_editing) ApplyPageEdits();
-    }
-
-    private void UpdateAutoPreset()
-    {
-        var auto = AutoPreset();
-        if (auto == _autoPreset) return;
-        _autoPreset = auto;
-        if (!_editing) ApplyPageEdits();
-    }
 
     /// <summary>Dopo ogni cambio di scheda: rimette nascosti, spostamenti e layout salvati della pagina aperta.</summary>
     private void ApplyPageEdits()
@@ -80,12 +49,11 @@ public partial class MainWindow
         {
             if (_editing || CurrentPage() is not { } page || CurrentNav() is not { } nav) return;
             var edit = _settings.PageEdits.GetValueOrDefault(nav);
-            var auto = _autoPreset ?? AutoPreset();
-            if ((edit is null || edit.IsEmpty) && auto is null && !_editedPages.Contains(page)) return;
+            if ((edit is null || edit.IsEmpty) && !_editedPages.Contains(page)) return;
             _editedPages.Add(page);
             try
             {
-                PageEditor.Apply(page, edit, auto);
+                PageEditor.Apply(page, edit);
             }
             catch (Exception ex)
             {
@@ -97,23 +65,12 @@ public partial class MainWindow
         });
     }
 
-    /// <summary>Salva le modifiche di una pagina anche come predefinite della sua scheda: restano a ogni avvio.</summary>
+    /// <summary>Salva le modifiche di una pagina: restano finché non le si cambia o non si ripristina la pagina.</summary>
     private void StorePageEdit(string nav, PageEdit edit)
     {
         if (edit.IsEmpty) _settings.PageEdits.Remove(nav);
         else _settings.PageEdits[nav] = edit;
-        var path = "PageEdits/" + nav;
-        if (Preferences.Sections.FirstOrDefault(s => s.Paths.Contains(path)) is { } section)
-            Preferences.SetDefault(_settings, section, path, IntExt.Core.Preferences.DefaultsStore.Get(_settings.ToJson(), path));
         _settings.Save();
-    }
-
-    /// <summary>La disposizione attuale di una pagina di grafici diventa la predefinita della sua scheda: resta a ogni avvio.</summary>
-    private void StoreBoardDefault(string name)
-    {
-        var path = "Boards/" + name;
-        if (Preferences.Sections.FirstOrDefault(s => s.Paths.Contains(path)) is { } section)
-            Preferences.SetDefault(_settings, section, path, IntExt.Core.Preferences.DefaultsStore.Get(_settings.ToJson(), path));
     }
 
     // ---------------- Entrare e uscire ----------------
@@ -146,7 +103,7 @@ public partial class MainWindow
         _editBefore = _settings.PageEdits.GetValueOrDefault(nav)?.Clone();
         _editWorking = _editBefore?.Clone() ?? new PageEdit();
         _editedPages.Add(page);
-        PageEditor.Apply(page, _editWorking, null);
+        PageEditor.Apply(page, _editWorking);
         _boardsBefore.Clear();
         foreach (var board in PageEditor.Regions(page).Select(r => r.Board).OfType<CardBoard>().Distinct())
             _boardsBefore[board] = board.Snapshot();
@@ -174,18 +131,12 @@ public partial class MainWindow
         ShowEditChrome(false);
         if (_editNav is { } nav)
         {
-            if (save)
-            {
-                StorePageEdit(nav, _editWorking);
-                // Anche le pagine di grafici: senza la predefinita l'avvio successivo le riportava com'erano (1.1.2).
-                foreach (var board in _boardsBefore.Keys) StoreBoardDefault(board.Name);
-            }
+            // Le pagine di grafici salvano da sole la loro disposizione a ogni spostamento: con Annulla si rimette quella di prima.
+            if (save) StorePageEdit(nav, _editWorking);
             else
-            {
                 foreach (var (board, layout) in _boardsBefore) board.Restore(layout);
-            }
         }
-        if (_editPage is { } page) PageEditor.Apply(page, _editNav is { } n ? _settings.PageEdits.GetValueOrDefault(n) : null, _autoPreset ?? AutoPreset());
+        if (_editPage is { } page) PageEditor.Apply(page, _editNav is { } n ? _settings.PageEdits.GetValueOrDefault(n) : null);
         _boardsBefore.Clear();
         _editPage = null;
         _editNav = null;
@@ -326,7 +277,7 @@ public partial class MainWindow
     {
         if (_myPageEdit is not null) return; // La mia pagina non ha layout pronti: dimensioni libere per riquadro
         _editWorking.Preset = id;
-        if (_editPage is { } page) PageEditor.Apply(page, _editWorking, null);
+        if (_editPage is { } page) PageEditor.Apply(page, _editWorking);
         EnterRowsEdit();
         RefreshEditOverlay();
     }
@@ -344,7 +295,7 @@ public partial class MainWindow
         edit.Preset = id;
         StorePageEdit(nav, edit);
         _editedPages.Add(page);
-        PageEditor.Apply(page, edit, _autoPreset ?? AutoPreset());
+        PageEditor.Apply(page, edit);
     }
 
     private void ResetEditedPage()
@@ -353,7 +304,7 @@ public partial class MainWindow
         _editWorking = new PageEdit();
         ResetRows();
         foreach (var region in _editRegions.Where(r => r.InBoard)) PageEditor.Show(region, true);
-        if (_editPage is { } page) PageEditor.Apply(page, _editWorking, null);
+        if (_editPage is { } page) PageEditor.Apply(page, _editWorking);
         EnterRowsEdit();
         RefreshEditOverlay();
     }

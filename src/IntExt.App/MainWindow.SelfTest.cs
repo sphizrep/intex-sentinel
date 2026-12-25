@@ -69,6 +69,28 @@ public partial class MainWindow
 
     internal void SelfTestFinish(bool save) => FinishEdit(save);
 
+    /// <summary>Gli elementi di un tipo che in questo momento sono a schermo nella finestra, nell'ordine dell'albero visivo.</summary>
+    internal List<T> SelfTestVisible<T>() where T : FrameworkElement
+    {
+        var found = new List<T>();
+        void Walk(DependencyObject node)
+        {
+            var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(node, i);
+                if (child is UIElement { IsVisible: false }) continue;
+                if (child is T match) found.Add(match);
+                Walk(child);
+            }
+        }
+        Walk(this);
+        return found;
+    }
+
+    /// <summary>Per le foto di Impostazioni: scorre la sezione aperta fino in fondo. False se sta tutta nella finestra.</summary>
+    internal bool SelfTestScrollSettingsToEnd() => (SettingsPage.Content as SettingsView)?.SelfTestScrollToEnd() == true;
+
     internal void SelfTestReset()
     {
         StartEdit();

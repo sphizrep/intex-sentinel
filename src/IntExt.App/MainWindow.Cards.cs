@@ -11,7 +11,7 @@ public partial class MainWindow
 
     private void SetupCardMoving()
     {
-        _trafficCards = new CardBoard(_settings, _layout, "traffic", TrafficBoardHost, 3,
+        _trafficCards = new CardBoard(_settings, "traffic", TrafficBoardHost, 3,
             ("total", "Traffico totale", CardOf(TotalChart)),
             ("programs", "Per programma", CardOf(ProgramsChart)),
             ("top", "Totale per programma", CardOf(TopChart)),
@@ -95,7 +95,7 @@ public partial class MainWindow
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiDown), metric: Metric.Download);
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiPeak), UiParts.WarnColor);
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiTop), metric: Metric.Memory);
-        // Scheda di apertura scelta nelle Preferenze (all'inizio Rete · Panoramica). Se cade in una sezione nascosta
+        // Scheda di apertura scelta in Impostazioni (all'inizio Rete · Panoramica). Se cade in una sezione nascosta
         // (scelta al primo avvio o in Impostazioni) si apre la prima sezione visibile, o La mia pagina.
         SetupHiddenSections();
         if (_settings.StartPage == StartPageChoice.MyPageNav) StartPageChoice.ShowStartingMyPage(_settings);

@@ -175,15 +175,15 @@ public static partial class PageEditor
 
     // ---------------- Applicare le modifiche ----------------
 
-    /// <summary>Applica a una pagina le modifiche salvate (o quelle passate) e il layout pronto attivo.</summary>
-    public static void Apply(FrameworkElement page, PageEdit? edit, string? autoPreset)
+    /// <summary>Applica a una pagina le modifiche salvate (o quelle passate), con il loro layout pronto se ne hanno uno.</summary>
+    public static void Apply(FrameworkElement page, PageEdit? edit)
     {
         edit ??= new PageEdit();
         // Prima si torna alla pagina originale; le righe, se ci sono, si rimettono alla fine.
         HideRows(page);
         var regions = Regions(page);
         var hidden = edit.Hidden.ToHashSet();
-        var preset = edit.Preset ?? autoPreset;
+        var preset = edit.Preset;
         if (preset == "essential")
             foreach (var r in regions.Where(r => HasChart(r.Element))) hidden.Add(r.Key);
 

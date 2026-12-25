@@ -19,7 +19,7 @@ public enum MenuBand
     Look = 3,
     /// <summary>4 · Questa pagina (layout, sezioni).</summary>
     Page = 4,
-    /// <summary>5 · Personalizza, accessibilità, Preferenze.</summary>
+    /// <summary>5 · Personalizza e accessibilità.</summary>
     Customize = 5,
 }
 
@@ -111,9 +111,6 @@ public static class MenuGrammar
         }
     }
 
-    /// <summary>Testo della voce che apre le Preferenze sulla scheda mostrata (fascia 5, uguale ovunque).</summary>
-    public const string PreferencesHeader = "Preferenze di questa pagina…";
-
     /// <summary>
     /// Aggiunge voci al menu del tasto destro di qualsiasi elemento dentro <paramref name="scope"/>, dopo che l'elemento
     /// ha costruito il suo, e rimette tutto nell'ordine delle fasce. Le voci aggiunte qui si rifanno a ogni apertura.
@@ -153,7 +150,7 @@ public static class MenuGrammar
 
     /// <summary>
     /// Menu di una riga di tabella (nuova navigazione 0.23.0): in cima restano solo le azioni su quella riga e le copie;
-    /// aspetto, pagina e Preferenze vanno nel sottomenu «Tabella e pagina ›». Gli altri menu restano come sono.
+    /// aspetto e pagina vanno nel sottomenu «Tabella e pagina ›». Gli altri menu restano come sono.
     /// </summary>
     private static void Fold(ContextMenu menu)
     {

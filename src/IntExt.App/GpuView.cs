@@ -60,7 +60,7 @@ public sealed class GpuView : UserControl
     private int _range;
     private CardBoard? _board;
 
-    public GpuView(UiSettings settings, LayoutStore layout, SensorMonitor? sensors)
+    public GpuView(UiSettings settings, SensorMonitor? sensors)
     {
         _settings = settings;
         _sensors = sensors;
@@ -119,7 +119,7 @@ public sealed class GpuView : UserControl
                 _settings.Save();
                 Refresh();
             });
-            _board = new CardBoard(settings, layout, "components.gpu", host, 2, cards);
+            _board = new CardBoard(settings, "components.gpu", host, 2, cards);
             layoutSlot.Content = _board.CreateButton();
         };
 

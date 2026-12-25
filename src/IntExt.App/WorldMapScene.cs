@@ -108,7 +108,7 @@ public sealed class WorldMapScene : AnimatedScene
     }
     private string? _selected;
 
-    /// <summary>Linee tratteggiate in movimento (Preferenze); spente = linee piene ferme.</summary>
+    /// <summary>Linee tratteggiate in movimento (spunta della pagina); spente = linee piene ferme.</summary>
     public bool Animate
     {
         get => _animate;

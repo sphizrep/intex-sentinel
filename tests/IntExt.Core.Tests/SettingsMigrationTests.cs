@@ -174,4 +174,22 @@ public class SettingsMigrationTests
         Assert.Equal("NavCpu", (string?)newer["StartPage"]);
         Assert.Equal(SettingsMigration.Current, (int)newer[SettingsMigration.VersionProperty]!);
     }
+
+    [Fact]
+    public void The_app_saves_the_schema_number_and_no_longer_has_what_the_conversion_removes()
+    {
+        // Il numero viaggia nel file come una proprietà di UiSettings: con un altro nome l'app salverebbe file che al
+        // prossimo avvio sembrano dello schema 1, e li riconvertirebbe (con una copia di sicurezza) ogni volta.
+        var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "IntExt.App", "UiSettings.cs"));
+        Assert.Matches($@"public\s+int\s+{SettingsMigration.VersionProperty}\s*\{{\s*get;\s*set;\s*\}}\s*=\s*SettingsMigration\.Current;", source);
+        // Predefinite e layout automatico: se tornassero tra le proprietà, i file convertiti li perderebbero a ogni avvio.
+        Assert.DoesNotMatch(@"\s(Defaults|AutoLayout)\s*\{\s*get;", source);
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "src", "IntExt.App"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new DirectoryNotFoundException("radice del repository non trovata");
+    }
 }

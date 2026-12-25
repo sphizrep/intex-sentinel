@@ -29,7 +29,6 @@ public sealed partial class SettingsView : UserControl
     private readonly MainWindow _owner;
     private readonly DashboardModel _model;
     private readonly UiSettings _settings;
-    private readonly LayoutStore _layout;
     private readonly Dictionary<Section, RadioButton> _tabs = new();
     private readonly ContentControl _body = new() { Focusable = false };
     private readonly AsnPanel _asn = new();
@@ -39,12 +38,11 @@ public sealed partial class SettingsView : UserControl
     private readonly TextBlock _pinState = Caption("", wrap: true);
     private Section _current = Section.General;
 
-    public SettingsView(MainWindow owner, DashboardModel model, UiSettings settings, LayoutStore layout)
+    public SettingsView(MainWindow owner, DashboardModel model, UiSettings settings)
     {
         _owner = owner;
         _model = model;
         _settings = settings;
-        _layout = layout;
 
         var nav = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var (id, label) in Sections)
@@ -78,6 +76,7 @@ public sealed partial class SettingsView : UserControl
             if (_capturing is not null) StopCapture();
             _shortcutNote = "";
             FileState(null);
+            ResetState(null);
         };
         _tabs[Section.General].IsChecked = true;
     }
@@ -104,6 +103,14 @@ public sealed partial class SettingsView : UserControl
 
     /// <summary>Apre una sezione (es. «Database geografico» dalla Mappa → Liste e database).</summary>
     public void Open(Section section) => _tabs[section].IsChecked = true;
+
+    /// <summary>Per le foto del collaudo: scorre la sezione aperta fino in fondo. False se sta tutta nella finestra.</summary>
+    internal bool SelfTestScrollToEnd()
+    {
+        if (_body.Parent is not ScrollViewer { ScrollableHeight: > 0 } scroll) return false;
+        scroll.ScrollToEnd();
+        return true;
+    }
 
     private void Show(Section section)
     {
@@ -147,7 +154,7 @@ public sealed partial class SettingsView : UserControl
 
     private UIElement General()
     {
-        var panel = Page("Generale", "Scheda all'apertura, sezioni nella barra, disposizione dei riquadri e predefinite di ogni scheda.");
+        var panel = Page("Generale", "Scheda all'apertura, sezioni nella barra, unità e orari, le impostazioni in un file e il ripristino delle pagine.");
         var start = new ComboBox { MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (var (name, label) in Preferences.Pages) start.Items.Add(new ComboBoxItem { Content = label, Tag = name });
         var current = NavAliases.Resolve(_settings.StartPage ?? "NavNetOverview");
@@ -170,13 +177,10 @@ public sealed partial class SettingsView : UserControl
         var picker = (FrameworkElement)SectionPicker.Build(_settings, columns: 4, _owner.ApplyHiddenSections);
         picker.Margin = new Thickness(0, 0, 0, 18);
         panel.Children.Add(picker);
-        panel.Children.Add(Row("Riquadri", Button("Ripristina la disposizione dei riquadri", _layout.Reset)));
-        var prefs = Button("Apri le Preferenze…", _owner.OpenPreferences, accent: true);
-        panel.Children.Add(Row("Predefinite delle schede", prefs,
-            "Per ogni scheda: intervalli, filtri, colonne, ordinamenti e riquadri da ritrovare all'apertura; esporta o importa tutte le preferenze in un file."));
         panel.Children.Add(UnitsRow());
         panel.Children.Add(Row("Periodi degli storici", HistoryPeriods.Toggle(HistoryPeriods.SettingText, indent: false), HistoryPeriods.SettingHelp));
         panel.Children.Add(FileRow());
+        panel.Children.Add(ResetRow());
         panel.Children.Add(Row("Memoria a finestra chiusa", Toggle("Libera la memoria quando chiudi la finestra", _settings.ReleaseDashboardOnClose, on =>
         {
             _settings.ReleaseDashboardOnClose = on;

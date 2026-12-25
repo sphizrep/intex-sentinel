@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace IntExt.App;
 
-/// <summary>Scorciatoie da tastiera della finestra principale (elenco e tasti in Shortcuts, Preferenze › Scorciatoie).</summary>
+/// <summary>Scorciatoie da tastiera della finestra principale (elenco e tasti in Shortcuts, Impostazioni › Scorciatoie).</summary>
 public partial class MainWindow
 {
     private readonly Dictionary<string, Action> _shortcutHandlers = new();
@@ -13,7 +13,7 @@ public partial class MainWindow
     private void SetupShortcuts()
     {
         _shortcutHandlers["areas"] = NextArea;
-        _shortcutHandlers["preferences"] = OpenPreferences;
+        _shortcutHandlers["preferences"] = () => NavSettings.IsChecked = true; // l'id resta quello di prima: chi ha cambiato i tasti li ritrova
         _shortcutHandlers["search"] = FocusSearch;
         _shortcutHandlers["zoom.in"] = () => Accessibility.Zoom(1);
         _shortcutHandlers["zoom.out"] = () => Accessibility.Zoom(-1);

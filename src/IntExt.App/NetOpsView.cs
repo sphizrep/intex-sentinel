@@ -78,7 +78,7 @@ public sealed partial class NetOpsView : UserControl
     private readonly DataGrid _hopGrid = new();
     private readonly TextBlock _traceVerdict = Caption("", wrap: true);
     private FrameworkElement _tracePanel = null!;
-    /// <summary>«Ricerca ASN»: nome della rete di ogni passaggio dal database sul PC (stesso interruttore di Sentinella e Preferenze).</summary>
+    /// <summary>«Ricerca ASN»: nome della rete di ogni passaggio dal database sul PC (stesso interruttore di Sentinella).</summary>
     private readonly CheckBox _asnToggle = new() { Content = "Ricerca ASN", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
         ToolTip = "Accesa: colonne Rete (ASN) e Paese e la riga «Percorso per rete», lette dal database ASN sul PC (nessun indirizzo esce).\n" +
                   "Spenta: niente colonne né riga, il database non viene letto. Il database si scarica a mano in Impostazioni › Liste e database." };

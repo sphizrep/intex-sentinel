@@ -46,7 +46,7 @@ public sealed class ResourceHistoryView : UserControl
     private CardBoard? _board;
     private readonly HistoryViewState _view = new("resView");
 
-    public ResourceHistoryView(DashboardModel model, UiSettings settings, LayoutStore layout)
+    public ResourceHistoryView(DashboardModel model, UiSettings settings)
     {
         _model = model;
 
@@ -102,7 +102,7 @@ public sealed class ResourceHistoryView : UserControl
         writesCard.ToolTip = "Temporanee: cartelle temporanee, cache di browser e app, file di paging e di ibernazione.\n" +
                              "Permanenti: tutto il resto (documenti, programmi, impostazioni, database…).\n" +
                              "Non classificate: file di cui Windows non ha dato il nome (aperti prima dell'ascolto) e dati interni del disco.\n\n" +
-                             "Si accende in Impostazioni o in Preferenze › Storico.";
+                             "Si accende in Impostazioni › Generale.";
 
         // ---- Tabella delle app ----
         _grid.Columns.Add(TableCells.Named("App", nameof(ResourceAppRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -174,7 +174,7 @@ public sealed class ResourceHistoryView : UserControl
         Loaded += (_, _) =>
         {
             if (_board is not null) return;
-            _board = new CardBoard(settings, layout, "syshistory", host, 2, cards);
+            _board = new CardBoard(settings, "syshistory", host, 2, cards);
             layoutSlot.Content = _board.CreateButton();
         };
 
@@ -433,7 +433,7 @@ public sealed class ResourceHistoryView : UserControl
         ], span);
         var state = r.WriteSplit switch
         {
-            null or { Enabled: false } => "spento: si accende in Impostazioni o in Preferenze › Storico (piccolo costo continuo di CPU)",
+            null or { Enabled: false } => "spento: si accende in Impostazioni › Generale (piccolo costo continuo di CPU)",
             { Running: false, Problem: { } p } => $"acceso, ma l'ascolto non gira: {p}",
             _ => null,
         };

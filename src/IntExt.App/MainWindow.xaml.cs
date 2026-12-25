@@ -22,7 +22,7 @@ public partial class MainWindow : Window
     private readonly DashboardModel _model;
     private readonly UiSettings _settings;
 
-    /// <summary>Per le finestre aperte dalla dashboard che parlano col servizio (es. Preferenze).</summary>
+    /// <summary>Per le finestre aperte dalla dashboard che parlano col servizio (es. la ricerca degli aggiornamenti).</summary>
     internal DashboardModel Model => _model;
     private readonly LayoutStore _layout;
     private readonly List<(TableSetup Table, TextBlock? Count)> _tables = new();
@@ -79,13 +79,11 @@ public partial class MainWindow : Window
         if (model.Last is { } last) OnSnapshot(last);
 
         // Pannello Sistema: intervallo scelto e dimensioni delle schede vengono ricordati.
-        SystemPage.Attach(settings, _layout, (Application.Current as App)?.Sensors);
+        SystemPage.Attach(settings, (Application.Current as App)?.Sensors);
         // Sistema versione B: la vecchia scheda Componenti si apre dalle schede di Risorse.
         SystemPage.CpuCard.SetDetail("Apre il dettaglio del processore: core, frequenze, temperature", () => OpenNav("NavCpu"));
         SystemPage.GpuCard.SetDetail("Apre il dettaglio delle schede video", () => OpenNav("NavGpu"));
         SystemPage.DiskCard.SetDetail("Apre Sistema › Dischi: spazio, salute e pulizia", () => OpenNav("NavDisks"));
-        NetOverviewPage.ContextMenu = PreferencesMenu();
-        SysOverviewPage.ContextMenu = PreferencesMenu();
         MyPage.Initialize(_settings, _model);
         SetupTabs();
         SetupSections();
@@ -145,7 +143,7 @@ public partial class MainWindow : Window
         Show(MyPagePage, NavMyPage, () => new MyPageView(OpenNav));
         Show(AlertsPage, NavAlerts, () => new LowWindowScroll(new AlertsPageView(new AlertsView(_model, OpenAlertSource, address => _ = DecideAsync(IpcRequestKind.Allow, address),
             address => BlockDestinationAsync(address)), new ActionLogView(_model)), 0, measureFloor: true));
-        Show(SettingsPage, NavSettings, () => new SettingsView(this, _model, _settings, _layout));
+        Show(SettingsPage, NavSettings, () => new SettingsView(this, _model, _settings));
         // Rete › Panoramica (0.23.0): la Mappa come panoramica, con i numeri che contano e gli ultimi avvisi.
         Show(NetOverviewPage, NavNetOverview, () => new NetHomeView(_model, ShowAddressConnections, PrefillRir, ShowGeoDatabase, OpenFromNetOverview));
         ConnectionsPage.Visibility = NavConnections.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -159,7 +157,7 @@ public partial class MainWindow : Window
         if (app?.Lan is { } lan)
         {
             Show(LanPage, NavLan, () => new LowWindowScroll(new LanView(lan, ShowAddressConnections, LaunchNetTool, () => ShowSentinelPage()), 0, measureFloor: true));
-            Show(HomeRouterPage, NavHomeRouter, () => new HomeRouterPage(lan, app.Router, _layout));
+            Show(HomeRouterPage, NavHomeRouter, () => new HomeRouterPage(lan, app.Router));
         }
         if (app?.Wifi is { } wifi)
             Show(WifiPage, NavOpsWifi, () => new WifiView(wifi));
@@ -168,14 +166,14 @@ public partial class MainWindow : Window
         Show(SysOverviewPage, NavSysOverview, () => new SysOverviewView(app?.Sensors, _settings, OpenFromSysOverview, _model));
         SystemPage.Visibility = NavSystem.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         Show(SensorsPage, NavSensors, () => new SensorsView(_settings, _layout, app?.Sensors));
-        Show(AppsPage, NavApps, () => new LowWindowScroll(new AppUsageView(app?.AppUsage, _settings, _layout), 760));
-        Show(SysHistoryPage, NavSysHistory, () => new LowWindowScroll(new ResourceHistoryView(_model, _settings, _layout), 760));
+        Show(AppsPage, NavApps, () => new LowWindowScroll(new AppUsageView(app?.AppUsage, _settings), 760));
+        Show(SysHistoryPage, NavSysHistory, () => new LowWindowScroll(new ResourceHistoryView(_model, _settings), 760));
         Show(ProcessesPage, NavProcesses, () => new LowWindowScroll(new ProcessesView(_model, app?.AppUsage, ShowProcessConnections), 0, measureFloor: true));
         Show(StartupPage, NavStartup, () => new LowWindowScroll(new StartupView(_model), 0, measureFloor: true));
         if (app?.Disks is { } disks)
             Show(DisksPage, NavDisks, () => new DisksView(disks, _settings));
-        Show(CpuPage, NavCpu, () => new LowWindowScroll(new CpuView(_settings, _layout, app?.Sensors), 700));
-        Show(GpuPage, NavGpu, () => new LowWindowScroll(new GpuView(_settings, _layout, app?.Sensors), 700));
+        Show(CpuPage, NavCpu, () => new LowWindowScroll(new CpuView(_settings, app?.Sensors), 700));
+        Show(GpuPage, NavGpu, () => new LowWindowScroll(new GpuView(_settings, app?.Sensors), 700));
 
         if (NavBlacklist.IsChecked == true) OnBlacklistPageShown();
         if (TrafficPage.IsVisible || NavTraffic.IsChecked == true) UpdateTraffic();
@@ -186,7 +184,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Filigrana del logo solo sulle Panoramiche di Rete e Sistema e nel Net-Ops (scelta dell'utente, 0.20);
-    /// si può spegnere da Preferenze · Generale (0.22.4).
+    /// si può spegnere da Impostazioni › Aspetto.
     /// </summary>
     internal void UpdateBrandWatermark() =>
         BrandWatermarkHost.Visibility = _settings.ShowBrandWatermark && (ShownHere(NetOverviewPage) || ShownHere(SysOverviewPage)
@@ -346,6 +344,13 @@ public partial class MainWindow : Window
         (SettingsPage.Content as SettingsView)?.Open(section);
     }
 
+    /// <summary>Sulla finestra riaperta da «Ripristina tutte le pagine»: Impostazioni › Generale, con la conferma sotto il pulsante.</summary>
+    internal void ShowPagesReset()
+    {
+        NavSettings.IsChecked = true;
+        (SettingsPage.Content as SettingsView)?.PagesReset();
+    }
+
     /// <summary>Da Rete · Connessioni («Mostra sulla mappa»): Rete › Panoramica centrata sulla destinazione.</summary>
     internal void ShowOnMap(string address)
     {
@@ -478,25 +483,6 @@ public partial class MainWindow : Window
 
     /// <summary>Impostazioni: dalla 0.23.0 una pagina vera, non più un menu.</summary>
     private void Settings_Click(object sender, RoutedEventArgs e) => NavSettings.IsChecked = true;
-
-    /// <summary>Apre le Preferenze sulla scheda che corrisponde a quella mostrata adesso.</summary>
-    internal void OpenPreferences()
-    {
-        var current = Preferences.Pages.Select(p => FindName(p.Name)).OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true);
-        OpenPreferences(current?.Name);
-    }
-
-    /// <summary>Apre le Preferenze sulla scheda di una pagina (nome del pulsante, es. "NavDisks").</summary>
-    internal void OpenPreferences(string? pageName) =>
-        new PreferencesWindow(this, _settings, Preferences.SectionForPage(pageName)).ShowDialog();
-
-    /// <summary>Tasto destro su una Panoramica: le Preferenze (per chi le cerca lì).</summary>
-    private ContextMenu PreferencesMenu()
-    {
-        var menu = new ContextMenu();
-        menu.Items.Add(Item(MenuGrammar.PreferencesHeader, OpenPreferences).In(MenuBand.Customize));
-        return menu;
-    }
 
     private static MenuItem Item(string header, Action action, bool bold = false)
     {

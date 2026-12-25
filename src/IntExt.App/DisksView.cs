@@ -692,7 +692,7 @@ public sealed class DisksView : UserControl
     private DiskActivityDto? _ioLast, _ioPrev;
     private bool _ioWatching, _ioBusy;
 
-    /// <summary>Spunta «App che leggono e scrivono su ogni disco» (Preferenze: Toggles), spenta all'inizio (1.0.1).</summary>
+    /// <summary>Spunta «App che leggono e scrivono su ogni disco» (UiSettings.Toggles), spenta all'inizio (1.0.1).</summary>
     public const string IoToggleKey = "disks.appIo";
 
     private readonly CheckBox _ioToggle = new()

@@ -7,7 +7,7 @@ namespace IntExt.App;
 
 /// <summary>
 /// Interruttore dello storico delle scritture temporanee e permanenti (Sistema · Storico). È un'impostazione del servizio,
-/// non dell'app: vale subito e anche con l'app chiusa. Si trova in Impostazioni e in Preferenze › Storico.
+/// non dell'app: vale subito e anche con l'app chiusa. Si trova in Impostazioni › Generale.
 /// </summary>
 public static class WriteSplitSetting
 {
@@ -40,7 +40,7 @@ public static class WriteSplitSetting
         _ => "Acceso.",
     };
 
-    /// <summary>Riquadro per le Preferenze: casella, costo e stato.</summary>
+    /// <summary>Riquadro per Impostazioni › Generale: casella, costo e stato.</summary>
     public static UIElement Panel(DashboardModel model)
     {
         var box = new CheckBox { Content = Label, IsEnabled = false, Margin = new Thickness(0, 4, 0, 4) };
@@ -50,7 +50,7 @@ public static class WriteSplitSetting
         state.Margin = new Thickness(22, 0, 0, 0);
         var panel = new StackPanel { Margin = new Thickness(0, 18, 0, 0) };
         panel.Children.Add(UiParts.Title("Scritture su disco"));
-        var note = UiParts.Caption("Impostazione del servizio: vale subito, per tutte le schede e anche con l'app chiusa (non è una predefinita di scheda).", wrap: true);
+        var note = UiParts.Caption("Impostazione del servizio: vale subito, per tutte le schede e anche con l'app chiusa.", wrap: true);
         note.Margin = new Thickness(0, 4, 0, 6);
         panel.Children.Add(note);
         panel.Children.Add(box);

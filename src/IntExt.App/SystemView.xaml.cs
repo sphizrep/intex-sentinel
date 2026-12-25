@@ -101,7 +101,7 @@ public partial class SystemView : UserControl
     }
 
     /// <summary>Collega le preferenze (intervallo scelto) e il salvataggio delle dimensioni delle schede.</summary>
-    public void Attach(UiSettings settings, LayoutStore layout, SensorMonitor? sensors)
+    public void Attach(UiSettings settings, SensorMonitor? sensors)
     {
         _settings = settings;
         _sensors = sensors;
@@ -123,7 +123,7 @@ public partial class SystemView : UserControl
             BatteryWatch.Start();
         }
         else BoardHost.Children.Remove(BatteryCard);
-        _cards = new CardBoard(settings, layout, "system", BoardHost, 2, cards.ToArray());
+        _cards = new CardBoard(settings, "system", BoardHost, 2, cards.ToArray());
         LayoutSlot.Content = _cards.CreateButton();
         Refresh();
     }

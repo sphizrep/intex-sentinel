@@ -11,7 +11,7 @@ public sealed class Backdrop : FrameworkElement
 {
     /// <summary>
     /// Mette lo stesso sfondo (aloni e puntini) dietro a tutte le altre finestre dell'app che usano il fondo della
-    /// palette (dettagli, Preferenze, aggiornamenti, dialoghi), così hanno l'aspetto della finestra principale.
+    /// palette (dettagli, aggiornamenti, dialoghi), così hanno l'aspetto della finestra principale.
     /// </summary>
     public static void AttachToDialogs() => EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
         new RoutedEventHandler((sender, _) =>

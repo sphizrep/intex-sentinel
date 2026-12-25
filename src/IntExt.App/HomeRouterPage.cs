@@ -20,8 +20,7 @@ public sealed class HomeRouterPage : UserControl
     private readonly TextBlock _dhcpCaption = Caption("");
     private CardBoard? _board;
 
-    /// <param name="layout">Il LayoutStore della finestra (per "Ripristina" del layout).</param>
-    public HomeRouterPage(LanMonitor lan, RouterMonitor? router, LayoutStore? layout = null)
+    public HomeRouterPage(LanMonitor lan, RouterMonitor? router)
     {
         _lan = lan;
         _sentinel = new SentinelPanel(lan);
@@ -57,7 +56,7 @@ public sealed class HomeRouterPage : UserControl
         Loaded += (_, _) =>
         {
             if (_board is not null || UiSettings.Current is not { } settings) return;
-            _board = new CardBoard(settings, layout ?? new LayoutStore(settings), "home.router", host, 1, cards.ToArray());
+            _board = new CardBoard(settings, "home.router", host, 1, cards.ToArray());
             _board.FitContent = true;
             layoutSlot.Content = _board.CreateButton();
         };

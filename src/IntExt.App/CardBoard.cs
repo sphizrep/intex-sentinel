@@ -169,7 +169,7 @@ public sealed class CardBoard
         }
     }
 
-    public CardBoard(UiSettings settings, LayoutStore layout, string name, Panel host, int defaultColumns,
+    public CardBoard(UiSettings settings, string name, Panel host, int defaultColumns,
         params (string Key, string Title, FrameworkElement Card)[] cards)
     {
         _settings = settings;
@@ -218,7 +218,6 @@ public sealed class CardBoard
             _state.RowSizes = _grid.RowDefinitions.Where(r => r.Height.IsStar).Select(r => r.ActualHeight).ToArray();
             Save();
         }));
-        layout.ResetRequested += Reset;
         Rebuild();
     }
 

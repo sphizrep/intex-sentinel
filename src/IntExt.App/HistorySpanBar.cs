@@ -7,7 +7,7 @@ namespace IntExt.App;
 /// <summary>
 /// I cinque pulsanti dei periodi degli storici (1 giorno, 1 settimana, 2 settimane, 1 mese, 3 mesi), uguali in ogni storico,
 /// con accanto la casella «Intervalli reali».
-/// Con <c>preferenceKey</c> la scelta si ricorda nelle Preferenze ("Rete · Storico all'apertura" ecc.).
+/// Con <c>preferenceKey</c> la scelta si ricorda (UiSettings.Choices) e resta finché non la si cambia.
 /// </summary>
 public sealed class HistorySpanBar : StackPanel
 {

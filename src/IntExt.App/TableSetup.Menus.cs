@@ -20,7 +20,7 @@ public sealed class TableColumnState
 
 /// <summary>
 /// Menu A sulle tabelle: tasto destro sull'intestazione (ordina, colonne mostrate, sposta, larghezza) e le fasce
-/// comuni aggiunte al menu delle righe di ogni pagina (copia, aspetto della tabella, preferenze).
+/// comuni aggiunte al menu delle righe di ogni pagina (copia, aspetto della tabella).
 /// </summary>
 public sealed partial class TableSetup
 {
@@ -39,7 +39,7 @@ public sealed partial class TableSetup
         // Prima dei gestori delle pagine (anche se segnano l'evento come gestito): così l'intestazione ha il suo menu.
         _grid.AddHandler(FrameworkElement.ContextMenuOpeningEvent, new ContextMenuEventHandler(OnMenuOpening), true);
         _grid.ColumnReordered += (_, _) => SaveColumnState();
-        // Tabelle senza menu proprio: hanno comunque copia, colonne e preferenze.
+        // Tabelle senza menu proprio: hanno comunque copia e colonne.
         _grid.ContextMenu ??= new ContextMenu();
     }
 
@@ -94,7 +94,6 @@ public sealed partial class TableSetup
         var look = MenuGrammar.Sub("Aspetto di questa tabella", MenuBand.Look);
         FillColumnItems(look);
         Add(menu, look);
-        AddPreferences(menu);
         MenuGrammar.Normalize(menu);
     }
 
@@ -102,12 +101,6 @@ public sealed partial class TableSetup
     {
         item.Tag = CommonTag;
         menu.Items.Add(item);
-    }
-
-    private static void AddPreferences(ItemsControl menu)
-    {
-        if (Application.Current?.MainWindow is MainWindow main)
-            Add(menu, MenuGrammar.Item(MenuGrammar.PreferencesHeader, main.OpenPreferences, MenuBand.Customize, Shortcuts.MenuText("preferences")));
     }
 
     // ---------------- Menu dell'intestazione ----------------
@@ -136,7 +129,6 @@ public sealed partial class TableSetup
         menu.Items.Add(MenuGrammar.Item("Adatta la larghezza al contenuto", () => column.Width = new DataGridLength(1, DataGridLengthUnitType.Auto), MenuBand.Look));
         menu.Items.Add(new Separator());
         menu.Items.Add(ResetColumnsItem());
-        AddPreferences(menu);
         MenuGrammar.Normalize(menu);
         menu.IsOpen = true;
     }

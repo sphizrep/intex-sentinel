@@ -29,7 +29,7 @@ public class CardBoardTests
         var host = new Grid();
         var cards = new[] { "a", "b", "c" }.Select(k => (k, k, (FrameworkElement)new Border())).ToArray();
 
-        var board = new CardBoard(settings, new LayoutStore(settings), "test.fit", host, 1, cards);
+        var board = new CardBoard(settings, "test.fit", host, 1, cards);
         board.FitContent = true;
 
         Assert.True(board.RowsMode);
@@ -48,7 +48,7 @@ public class CardBoardTests
         var host = new Grid();
         var cards = new[] { "a", "b" }.Select(k => (k, k, (FrameworkElement)new Border())).ToArray();
 
-        var board = new CardBoard(settings, new LayoutStore(settings), "test.fit2", host, 1, cards);
+        var board = new CardBoard(settings, "test.fit2", host, 1, cards);
         board.FitContent = true;
 
         foreach (var (key, _, card) in cards)

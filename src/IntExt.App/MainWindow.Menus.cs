@@ -1,11 +1,10 @@
-using System.Text.Json.Nodes;
 using System.Windows.Controls;
 
 namespace IntExt.App;
 
 /// <summary>
-/// Menu A nella finestra: ogni menu del tasto destro segue le cinque fasce e finisce con le Preferenze della pagina;
-/// le schede di navigazione hanno il loro menu (apri, pagina iniziale, predefinite).
+/// Menu A nella finestra: ogni menu del tasto destro segue le cinque fasce; le schede di navigazione hanno il loro menu
+/// (apri, pagina iniziale, modifica la pagina).
 /// </summary>
 public partial class MainWindow
 {
@@ -13,8 +12,6 @@ public partial class MainWindow
     {
         MenuGrammar.Extend(this, menu =>
         {
-            if (!MenuGrammar.Has(menu, MenuGrammar.PreferencesHeader))
-                menu.Items.Add(MenuGrammar.Item(MenuGrammar.PreferencesHeader, OpenPreferences, MenuBand.Customize, Shortcuts.MenuText("preferences")));
             AddPageEditItems(menu);
             AddTutorialItem(menu);
         });
@@ -50,17 +47,17 @@ public partial class MainWindow
 
         var units = MenuGrammar.Sub("Unità e orari (tutta l'app)", MenuBand.Page);
         units.Items.Add(MenuGrammar.Check("Byte in base 1000 (kB, MB)", _settings.ByteUnits == "decimal",
-            on => SetGeneral("ByteUnits", JsonValue.Create(on ? "decimal" : "binary")!)));
+            on => SetUnits(() => _settings.ByteUnits = on ? "decimal" : "binary")));
         units.Items.Add(MenuGrammar.Check("Velocità in bit al secondo (Mbit/s)", _settings.RatesInBits,
-            on => SetGeneral("RatesInBits", JsonValue.Create(on))));
+            on => SetUnits(() => _settings.RatesInBits = on)));
         units.Items.Add(MenuGrammar.Check("Temperature in °F", _settings.TemperatureUnit == "F",
-            on => SetGeneral("TemperatureUnit", JsonValue.Create(on ? "F" : "C")!)));
+            on => SetUnits(() => _settings.TemperatureUnit = on ? "F" : "C")));
         units.Items.Add(MenuGrammar.Check("Orari come «oggi 14:32»", _settings.TimeStyle == "day",
-            on => SetGeneral("TimeStyle", JsonValue.Create(on ? "day" : "date")!)));
+            on => SetUnits(() => _settings.TimeStyle = on ? "day" : "date")));
         menu.Items.Add(units);
     }
 
-    /// <summary>Densità delle tabelle della pagina aperta (resta a ogni avvio).</summary>
+    /// <summary>Densità delle tabelle della pagina aperta.</summary>
     private void SetPageDensity(string? density)
     {
         if (CurrentNav() is not { } nav || CurrentPage() is not { } page) return;
@@ -68,23 +65,13 @@ public partial class MainWindow
         edit.Density = density;
         if (!_editing) StorePageEdit(nav, edit);
         _editedPages.Add(page);
-        PageEditor.Apply(page, edit, _editing ? null : _autoPreset ?? AutoPreset());
+        PageEditor.Apply(page, edit);
     }
 
-    /// <summary>Unità e orari dal tasto destro: valgono subito e come predefinite (Preferenze › Generale).</summary>
-    private void SetGeneral(string path, JsonNode value)
+    /// <summary>Unità e orari dal tasto destro: le stesse scelte di Impostazioni › Generale, valgono subito.</summary>
+    private void SetUnits(Action change)
     {
-        var general = Preferences.Sections.First(s => s.Id == "general");
-        Preferences.SetDefault(_settings, general, path, value);
-        var text = value is JsonValue v && v.TryGetValue<string>(out var str) ? str : "";
-        var flag = value is JsonValue f && f.TryGetValue<bool>(out var on) && on;
-        switch (path)
-        {
-            case "ByteUnits": _settings.ByteUnits = text; break;
-            case "RatesInBits": _settings.RatesInBits = flag; break;
-            case "TemperatureUnit": _settings.TemperatureUnit = text; break;
-            case "TimeStyle": _settings.TimeStyle = text; break;
-        }
+        change();
         _settings.Save();
         DisplayUnits.Apply(_settings);
         ChartLooks.RedrawAll();
@@ -99,9 +86,6 @@ public partial class MainWindow
             menu.Items.Clear();
             menu.Items.Add(MenuGrammar.Item($"Apri {label}", () => tab.IsChecked = true, bold: true));
             menu.Items.Add(StartPageChoice.Item(_settings, name));
-            if (Preferences.Sections.FirstOrDefault(s => s.Id == Preferences.SectionForPage(name)) is { } section && section.Id != "general")
-                menu.Items.Add(MenuGrammar.Item($"Usa lo stato attuale come predefinito ({section.Title})",
-                    () => Preferences.SaveCurrent(_settings, section), MenuBand.Page));
             AddTabCustomItems(menu, tab, name, label);
             if (IntExt.Core.Help.Tutorials.ForPage(name) is { } tutorial)
                 menu.Items.Add(MenuGrammar.Item(TutorialMenuHeader, () => StartTutorial(tutorial.Id), MenuBand.Customize));
@@ -110,7 +94,6 @@ public partial class MainWindow
                 tab.IsChecked = true;
                 Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => { if (!_editing) StartEdit(); else if (_editNav == name) FinishEdit(save: true); });
             }, MenuBand.Customize, Shortcuts.MenuText("edit")));
-            menu.Items.Add(MenuGrammar.Item(MenuGrammar.PreferencesHeader, () => OpenPreferences(name), MenuBand.Customize));
             MenuGrammar.Normalize(menu);
         };
     }

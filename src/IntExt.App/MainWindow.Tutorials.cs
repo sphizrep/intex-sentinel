@@ -18,7 +18,7 @@ public partial class MainWindow
 
     private TutorialGuide TutorialGuide => _tutorialGuide ??= new TutorialGuide((Grid)Content, ResolveTutorialAnchor, OpenNav, TutorialNav);
 
-    /// <summary>Scheda aperta, Impostazioni compresa (che non è tra le pagine con preferenze).</summary>
+    /// <summary>Scheda aperta, Impostazioni compresa (che non è tra le pagine di <see cref="Preferences.Pages"/>).</summary>
     private string? TutorialNav() => NavSettings.IsChecked == true ? nameof(NavSettings) : CurrentNav();
 
     /// <summary>Avvia un tutorial dal suo identificativo; uno già aperto viene sostituito.</summary>

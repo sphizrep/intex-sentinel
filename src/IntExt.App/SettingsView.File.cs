@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using IntExt.Core.Preferences;
 using Microsoft.Win32;
 using static IntExt.App.UiParts;
@@ -11,6 +12,7 @@ namespace IntExt.App;
 /// Impostazioni › Generale › «Salva e carica»: tutte le scelte in un file, per un altro PC o per un collaboratore.
 /// Il file può arrivare da un'altra persona: prima di caricarlo si vede che cosa cambia, e ciò che decide quando l'app
 /// avvisa (indirizzi esclusi, soglie, avvisi del Wi-Fi) entra solo con una spunta. Il PIN non entra mai nel file.
+/// Subito sotto, «Ripristina»: tutte le pagine come appena installate.
 /// </summary>
 public sealed partial class SettingsView
 {
@@ -73,6 +75,52 @@ public sealed partial class SettingsView
         if (ConfirmLoad(changes) is not { } protective) return;
         // A dashboard chiusa, e poi l'app riparte: pagine, grafici e avvisi leggono le impostazioni nuove dall'inizio.
         if (Application.Current is App app) app.RestartAfter(() => Preferences.Import(_settings, json, protective));
+    }
+
+    // ---------------- Ripristina tutte le pagine ----------------
+
+    private readonly TextBlock _resetState = Caption("", wrap: true);
+
+    private Grid ResetRow()
+    {
+        var stack = new StackPanel();
+        stack.Children.Add(Inline(Button("Ripristina tutte le pagine", ResetPages)));
+        _resetState.Margin = new Thickness(0, 6, 0, 0);
+        _resetState.Visibility = _resetState.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        stack.Children.Add(Free(_resetState));
+        return Row("Ripristina", stack, "Riporta tutte le pagine come appena installate: disposizione, colonne, grafici e intervalli. " +
+                                        "Chiede conferma. Non tocca La mia pagina, tema, avvisi e liste.");
+    }
+
+    /// <summary>
+    /// Chiede conferma, poi la finestra si chiude, lo stato delle pagine torna quello iniziale (l'elenco è in
+    /// <see cref="PageStateReset"/>) e la finestra si riapre qui: ogni pagina si ricostruisce da capo.
+    /// </summary>
+    private void ResetPages()
+    {
+        const string question =
+            "Tutte le pagine tornano come appena installate: disposizione e misure dei riquadri, colonne, ordinamento e filtri " +
+            "delle tabelle, aspetto dei grafici, intervalli e spunte delle pagine.\n\n" +
+            "Restano come sono: La mia pagina, la barra delle schede, tema e colori, avvisi e soglie, liste, unità, " +
+            "accessibilità e scorciatoie.\n\n" +
+            "La finestra si chiude e si riapre subito. Non si può annullare. Continuare?";
+        if (!NetControlDialogs.Confirm(_owner, question, "Ripristina tutte le pagine")) return;
+        if (Application.Current is App app) app.RebuildDashboard(_settings.ResetPages, static window => window.ShowPagesReset());
+    }
+
+    /// <summary>Sulla vista nuova, dopo il ripristino: lo dice sotto il pulsante (finché si resta in Impostazioni).</summary>
+    internal void PagesReset()
+    {
+        Open(Section.General);
+        ResetState("Fatto: tutte le pagine sono tornate come appena installate.");
+        // Il pulsante sta in fondo alla sezione: la finestra si riapre lì, dove lo si è premuto, con la conferma a vista.
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => _resetState.BringIntoView());
+    }
+
+    private void ResetState(string? text)
+    {
+        _resetState.Text = text ?? "";
+        _resetState.Visibility = _resetState.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>Mostra che cosa cambia. Null se annullato, altrimenti se caricare anche ciò che decide quando l'app avvisa.</summary>

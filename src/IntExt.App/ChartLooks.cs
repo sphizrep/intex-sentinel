@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -9,14 +7,14 @@ namespace IntExt.App;
 
 /// <summary>
 /// Personalizzazione dei grafici col tasto destro. Ogni grafico ha una chiave (es. "system.cpu"): il suo aspetto
-/// (<see cref="ChartLook"/>) sta in UiSettings.Charts ed entra nelle predefinite delle Preferenze come "Charts/chiave";
-/// i colori delle serie stanno in UiSettings.ChartColors e, come gli altri colori, si salvano subito.
+/// (<see cref="ChartLook"/>) sta in UiSettings.Charts, i colori delle serie in UiSettings.ChartColors. Ogni scelta
+/// si salva subito e resta finché non la si cambia.
 /// </summary>
 public static class ChartLooks
 {
     private static readonly ChartLook Empty = new();
 
-    /// <summary>Nomi dei grafici, per le Preferenze (chiave → testo).</summary>
+    /// <summary>Nomi dei grafici, per il titolo del loro menu (chiave → testo).</summary>
     public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
     {
         ["traffic.total"] = "Traffico totale",
@@ -65,28 +63,6 @@ public static class ChartLooks
         ["netops.throughput"] = "Throughput: velocità durante la prova",
         ["netops.throughputHistory"] = "Throughput: storico dei test",
     };
-
-    /// <summary>Scheda delle Preferenze di ogni grafico (chiave → id della scheda).</summary>
-    private static string SectionIdOf(string key) => key switch
-    {
-        _ when key.StartsWith("traffic.") => "traffic",
-        _ when key.StartsWith("system.") => "system",
-        _ when key.StartsWith("components.") => "components",
-        _ when key.StartsWith("apps.") => "apps",
-        _ when key.StartsWith("syshistory.") || key == "nethistory" => "histories",
-        _ when key.StartsWith("overview.") => "overviews",
-        _ when key.StartsWith("disks.") => "disks",
-        "sensors" => "sensors",
-        _ when key.StartsWith("netops.") => "netops",
-        _ => "general",
-    };
-
-    /// <summary>Aggiunge a ogni scheda delle Preferenze i percorsi "Charts/chiave" dei suoi grafici.</summary>
-    public static IReadOnlyList<IntExt.Core.Preferences.PreferenceSection> WithChartPaths(IReadOnlyList<IntExt.Core.Preferences.PreferenceSection> sections) =>
-        sections.Select(s => s with
-        {
-            Paths = s.Paths.Concat(Names.Keys.Where(k => SectionIdOf(k) == s.Id).Select(k => "Charts/" + k)).ToList(),
-        }).ToList();
 
     /// <summary>Un aspetto o un colore è cambiato: i grafici a schermo si ridisegnano.</summary>
     private static readonly ScopedEvent<Action> ChangedEvent = new();
@@ -159,37 +135,12 @@ public static class ChartLooks
         chart.Loaded += (_, _) => { Changed -= Redraw; Changed += Redraw; };
         chart.Unloaded += (_, _) => Changed -= Redraw;
     }
-
-    // ---------------- Preferenze ----------------
-
-    /// <summary>Scheda delle Preferenze in cui sta il grafico (null se nessuna).</summary>
-    public static IntExt.Core.Preferences.PreferenceSection? SectionOf(string key) =>
-        Preferences.Sections.FirstOrDefault(s => s.Paths.Contains("Charts/" + key));
-
-    /// <summary>"Usa questo aspetto come predefinito": vale dal prossimo avvio, come le altre predefinite.</summary>
-    public static void SaveAsDefault(string key)
-    {
-        if (UiSettings.Current is not { } settings || SectionOf(key) is not { } section) return;
-        var look = Of(key);
-        Preferences.SetDefault(settings, section, "Charts/" + key,
-            look.IsDefault ? null : JsonSerializer.SerializeToNode(look));
-    }
-
-    /// <summary>True se l'aspetto attuale è diverso dalla predefinita salvata.</summary>
-    public static bool DiffersFromDefault(string key)
-    {
-        if (UiSettings.Current is not { } settings || SectionOf(key) is not { } section) return false;
-        var saved = Preferences.DefaultValue(settings, section, "Charts/" + key);
-        var now = Of(key);
-        var current = now.IsDefault ? null : JsonSerializer.SerializeToNode(now);
-        return !JsonNode.DeepEquals(saved, current);
-    }
 }
 
 /// <summary>Cosa offre il menu del tasto destro di un grafico.</summary>
 public sealed class ChartMenuSpec
 {
-    /// <summary>Chiave del grafico (aspetto e Preferenze).</summary>
+    /// <summary>Chiave del grafico: con questa si salva il suo aspetto.</summary>
     public required string Key { get; init; }
 
     /// <summary>Serie del grafico con il colore che hanno adesso.</summary>
@@ -388,7 +339,7 @@ public static class ChartMenu
         if (spec.LineWidth)
         {
             var root = new MenuItem { Header = "Spessore delle linee" };
-            foreach (var (width, label) in new[] { (1.0, "Sottile"), (0.0, "Come nelle Preferenze"), (3.0, "Spesso") })
+            foreach (var (width, label) in new[] { (1.0, "Sottile"), (0.0, "Come in Impostazioni"), (3.0, "Spesso") })
             {
                 var item = new MenuItem { Header = label, IsCheckable = true, IsChecked = Math.Abs(look.LineWidth - width) < 0.01 };
                 item.Click += (_, _) => ChartLooks.Change(spec.Key, l => l.LineWidth = width);
@@ -398,17 +349,6 @@ public static class ChartMenu
         }
 
         menu.Items.Add(new Separator());
-        if (ChartLooks.SectionOf(spec.Key) is { } section)
-        {
-            var save = new MenuItem
-            {
-                Header = "Usa questo aspetto come predefinito",
-                ToolTip = $"Lo salva nelle Preferenze ({section.Group} › {section.Title}): vale a ogni avvio dell'app. I colori si salvano già da soli.",
-                IsEnabled = ChartLooks.DiffersFromDefault(spec.Key),
-            };
-            save.Click += (_, _) => ChartLooks.SaveAsDefault(spec.Key);
-            menu.Items.Add(save);
-        }
         var reset = new MenuItem { Header = "Aspetto iniziale del grafico", IsEnabled = !look.IsDefault };
         reset.Click += (_, _) => ChartLooks.Change(spec.Key, l =>
         {

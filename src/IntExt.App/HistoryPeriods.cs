@@ -23,7 +23,7 @@ public static class HistoryPeriods
                                       "Spento: periodi di calendario (oggi, la settimana da lunedì, il mese dal giorno 1). Vale per tutti gli storici di Rete e Sistema, " +
                                       "compresi Mappa, Router e latenza del Net-Ops.";
 
-    /// <summary>Riprende la scelta dalle impostazioni (all'apertura della finestra e dopo un'importazione delle preferenze).</summary>
+    /// <summary>Riprende la scelta dalle impostazioni (all'apertura della finestra).</summary>
     public static void Apply(UiSettings settings)
     {
         if (HistorySpans.Rolling == settings.HistoryRealPeriods) return;
