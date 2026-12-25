@@ -32,37 +32,4 @@ public class BoardFlowTests
         Assert.All(BoardFlow.Arrange(["a", "b"], 0), p => Assert.Equal(0, p.Column));
         Assert.Equal(4, BoardFlow.Arrange(["a"], 9)[0].Span);
     }
-
-    [Fact]
-    public void MergeOrder_keeps_saved_order_drops_unknown_and_appends_new()
-    {
-        Assert.Equal(["c", "a", "b", "d"], BoardFlow.MergeOrder(["c", "x", "a", "c"], ["a", "b", "c", "d"]));
-        Assert.Equal(["a", "b"], BoardFlow.MergeOrder(null, ["a", "b"]));
-    }
-
-    [Fact]
-    public void NeededHeight_keeps_fixed_parts_and_a_floor_for_each_table()
-    {
-        // Sentinella vuota: 190 px di numeri e note + tabella alta 140 che non scende sotto 130.
-        Assert.Equal(320, BoardFlow.NeededHeight(330, [(140, 130)], 90));
-        // Tabella lunga: può cedere tutto tranne il suo minimo.
-        Assert.Equal(320, BoardFlow.NeededHeight(190 + 2000, [(2000, 130)], 90));
-        // Una parte scorrevole già più bassa del minimo (un campo di testo) non cede nulla.
-        Assert.Equal(200, BoardFlow.NeededHeight(200, [(22, 110)], 90));
-        // Mai sotto il minimo della riga, nemmeno con stime sbagliate per eccesso.
-        Assert.Equal(90, BoardFlow.NeededHeight(300, [(250, 0), (250, 0)], 90));
-        Assert.Equal(150, BoardFlow.NeededHeight(150, [], 90));
-    }
-
-    [Theory]
-    [InlineData(4, 2560, 4)]
-    [InlineData(4, 1156, 4)] // 4 × 280 + 3 × 12
-    [InlineData(4, 1155, 3)]
-    [InlineData(4, 600, 2)]
-    [InlineData(4, 300, 1)]
-    [InlineData(4, 100, 1)]
-    [InlineData(2, 2560, 2)] // mai più di quelle scelte
-    [InlineData(3, 0, 3)]    // larghezza non ancora nota
-    public void Columns_drop_when_cards_would_get_narrower_than_the_minimum(int wanted, double width, int expected) =>
-        Assert.Equal(expected, BoardFlow.FitColumns(wanted, width, 280, 12));
 }

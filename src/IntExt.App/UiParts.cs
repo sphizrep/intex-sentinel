@@ -308,13 +308,6 @@ internal static class UiParts
         return element;
     }
 
-    public static GridSplitter Splitter(bool vertical)
-    {
-        var s = new GridSplitter();
-        s.SetResourceReference(FrameworkElement.StyleProperty, vertical ? "VSplitter" : "HSplitter");
-        return s;
-    }
-
     /// <summary>Pallino colorato + testo, per le righe degli elenchi di avvisi.</summary>
     public static Border Dot(Brush brush) => new()
     {
