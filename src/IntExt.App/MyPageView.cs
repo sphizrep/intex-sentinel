@@ -32,8 +32,8 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
     };
     Decorator ICustomizeHost.CustomizeSlot => _customizeSlot;
 
-    private const double MinTileHeight = 100;
-    private const double Gap = 14;
+    internal const double MinTileHeight = 100;
+    internal const double Gap = 14;
 
     /// <summary>Un riquadro a schermo: il suo contenuto, la cornice, la cella della griglia e il pulsante «⋯».</summary>
     private sealed record Shown(MyTile Tile, Border Frame, Grid Cell, Button More);

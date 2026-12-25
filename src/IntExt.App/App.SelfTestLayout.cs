@@ -56,7 +56,7 @@ public partial class App
             var unnamed = new List<string>();
             foreach (var (nav, label) in Preferences.Pages)
             {
-                if (nav is "NavMyPage") continue;
+                if (nav is "NavMyPage") continue; // i suoi riquadri non stanno in righe: ha il suo collaudo (MyPageAsync)
                 index++;
                 var name = $"{index:00}-{nav}";
                 try
@@ -108,6 +108,7 @@ public partial class App
             await OneCardAndTwoViewsAsync(window, dir);
             await HiddenViewsRoundTripAsync(window);
             await DragAndKeysAsync(window, dir);
+            await MyPageAsync(window, dir);
             await NarrowWindowAsync(window, dir);
             await ShootCustomizeAsync(window, dir);
             await ShootMenusAsync(window, dir);
@@ -485,6 +486,131 @@ public partial class App
         {
             Console.WriteLine($"Finestra stretta: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
             try { window.SelfTestFinish(save: false); } catch (Exception) { }
+        }
+    }
+
+    /// <summary>
+    /// La mia pagina in «Personalizza»: fuori dalla modalità la pagina è ferma e il pulsante sta nella sua prima riga;
+    /// dentro, i riquadri personali hanno gli stessi gesti delle altre pagine. Prova tutto su una pagina personale fatta
+    /// apposta (tre riquadri in una riga, due nella seconda), che alla fine toglie: le pagine personali tornano com'erano.
+    /// Poi il posto del pulsante dove le schede non ci sono (La mia pagina, Avvisi), dove ci sono, e con La mia pagina in
+    /// una finestra a parte.
+    /// </summary>
+    private async Task MyPageAsync(MainWindow window, string dir)
+    {
+        const string name = "Collaudo";
+        var pages = MyPage.Pages.Count;
+        var active = MyPage.ActiveIndex;
+        try
+        {
+            window.OpenNav("NavMyPage");
+            await Task.Delay(900);
+            var page = new MyPageSet
+            {
+                Name = name,
+                Widgets =
+                [
+                    new MyWidget { Kind = "overview", Ref = "net", Size = "M" },
+                    new MyWidget { Kind = "overview", Ref = "sys", Size = "M" },
+                    new MyWidget { Kind = "chart", Ref = "sys.down,sys.up", Size = "M" },
+                    new MyWidget { Kind = "overview", Ref = "sentinel", Size = "L" },
+                    new MyWidget { Kind = "overview", Ref = "lan", Size = "L" },
+                ],
+            };
+            _settings.MyPages.Add(page);
+            var home = _settings.MyPages.Count - 1;
+            MyPage.SetActive(home);
+            await Task.Delay(900);
+            Shot(window, dir, "88-mia-pagina-1-normale", thumb: true);
+            Console.WriteLine($"La mia pagina, fuori da «Personalizza»: {window.SelfTestTiles()}\n  pulsante «Personalizza»: {window.SelfTestButtonPlace(inPage: true, enabled: true)}");
+            if (window.SelfTestTileFrame() is { } tile)
+                await ShootMenuAsync(window, tile, dir, "88-mia-pagina-2-menu-del-riquadro", "un riquadro di La mia pagina, fuori da «Personalizza»");
+            Console.WriteLine("  menu del primo riquadro:\n    " + string.Join("\n    ", window.SelfTestTileMenus(customize: true)));
+
+            var entered = window.SelfTestEnterEdit();
+            await Task.Delay(600);
+            Shot(window, dir, "88-mia-pagina-3-personalizza", thumb: true);
+            Console.WriteLine($"La mia pagina in «Personalizza»{(window.SelfTestEnteredFromButton ? "" : " (NON DAL PULSANTE)")}: {entered}\n  pulsante: {window.SelfTestButtonPlace(inPage: true)}");
+            var hold = window.SelfTestTileDragHold();
+            Shot(window, dir, "88-mia-pagina-4-trascinamento", thumb: true);
+            var dropped = window.SelfTestTileDragRelease(commit: true);
+            await Task.Delay(300);
+            Shot(window, dir, "88-mia-pagina-5-lasciato", thumb: true);
+            Console.WriteLine($"  trascinamento:\n    {hold}\n    {dropped}\n    " + string.Join("\n    ", window.SelfTestTileMoves()));
+            Console.WriteLine("  bordi:\n    " + string.Join("\n    ", window.SelfTestTileGrips()));
+            if (window.SelfTestCardFrame() is { } card)
+                await ShootMenuAsync(window, card, dir, "88-mia-pagina-6-menu-in-personalizza", "un riquadro di La mia pagina in «Personalizza»");
+            Console.WriteLine("  voci del menu, premute:\n    " + string.Join("\n    ", window.SelfTestTileMenu()));
+            await Task.Delay(300);
+            Shot(window, dir, "88-mia-pagina-7-posti-e-misure-cambiati", thumb: true);
+            Console.WriteLine("  togli e rimetti: " + window.SelfTestTileRemoveRestore(() => Shot(window, dir, "88-mia-pagina-8-riquadro-tolto", thumb: true)));
+            Console.WriteLine("  Fine: " + window.SelfTestTileDone());
+            await Task.Delay(400);
+            Shot(window, dir, "88-mia-pagina-9-dopo-fine", thumb: true);
+
+            Console.WriteLine("Annulla in La mia pagina:\n  " + string.Join("\n  ", window.SelfTestTileCancel(home, other: 0)));
+            var keys = window.SelfTestTileKeyboard(photo => Shot(window, dir, $"88-mia-pagina-tastiera-{photo}", thumb: true));
+            Console.WriteLine("Tastiera in «Personalizza», La mia pagina:\n  " + string.Join("\n  ", keys));
+
+            // In una finestra a parte la pagina non si personalizza: il pulsante torna nella riga delle schede, spento, e il
+            // menu dei riquadri non offre «Personalizza questa pagina» (metterebbe in «Personalizza» la pagina aperta qui).
+            Console.WriteLine("La mia pagina in una finestra a parte: " + window.SelfTestDetach("NavMyPage"));
+            await Task.Delay(700);
+            Shot(window, dir, "88-mia-pagina-in-una-finestra-a-parte", thumb: true);
+            Console.WriteLine($"  nella finestra principale: pulsante {window.SelfTestButtonPlace(inPage: false, enabled: false)}\n  menu del primo riquadro, nella finestra a parte:\n    " +
+                              string.Join("\n    ", window.SelfTestTileMenus(customize: false)));
+            window.OpenNav("NavSystem");
+            await Task.Delay(700);
+            Console.WriteLine($"  con Sistema › Risorse nella finestra principale: pulsante {window.SelfTestButtonPlace(inPage: false, enabled: true)}\n    " +
+                              string.Join("\n    ", window.SelfTestTileMenus(customize: false)));
+            Console.WriteLine($"  {window.SelfTestReturn("NavMyPage")} mentre è aperta un'altra pagina: pulsante {window.SelfTestButtonPlace(inPage: false, enabled: true)}");
+            window.OpenNav("NavMyPage");
+            await Task.Delay(700);
+            Console.WriteLine($"  riaperta La mia pagina: pulsante {window.SelfTestButtonPlace(inPage: true, enabled: true)} · {window.SelfTestTiles()}");
+            var again = window.SelfTestDetach("NavMyPage");
+            await Task.Delay(500);
+            Console.WriteLine($"  di nuovo {again} e {window.SelfTestReturn("NavMyPage")} restando su La mia pagina: pulsante {window.SelfTestButtonPlace(inPage: true, enabled: true)}");
+
+            // Una pagina personale vuota: niente da spostare né da rimettere, quindi niente lista in basso.
+            MyPage.SetActive(home);
+            page.Widgets.Clear();
+            MyPage.Save();
+            await Task.Delay(400);
+            var empty = window.SelfTestEnterEdit();
+            await Task.Delay(400);
+            Shot(window, dir, "88-mia-pagina-vuota-in-personalizza", thumb: true);
+            Console.WriteLine($"Pagina personale vuota in «Personalizza»{(window.SelfTestEnteredFromButton ? "" : " (NON DAL PULSANTE)")}: {empty}");
+            window.SelfTestFinish(save: true);
+            await Task.Delay(300);
+
+            // Avvisi non ha schede né riquadri: il pulsante sta nella sua prima riga, e in «Personalizza» non c'è la lista in basso.
+            window.OpenNav("NavAlerts");
+            await Task.Delay(900);
+            Shot(window, dir, "88-avvisi-1-normale", thumb: true);
+            var alerts = window.SelfTestButtonPlace(inPage: true, enabled: true);
+            window.SelfTestEnterEdit();
+            await Task.Delay(500);
+            Shot(window, dir, "88-avvisi-2-personalizza", thumb: true);
+            Console.WriteLine($"Avvisi: pulsante {alerts}\n  in «Personalizza»{(window.SelfTestEnteredFromButton ? "" : " (NON DAL PULSANTE)")}: {window.SelfTestEditBar()}");
+            window.SelfTestFinish(save: false);
+            await Task.Delay(300);
+            window.OpenNav("NavSystem");
+            await Task.Delay(700);
+            Console.WriteLine($"Una pagina con le schede (Sistema › Risorse): pulsante {window.SelfTestButtonPlace(inPage: false, enabled: true)}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"La mia pagina: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+        }
+        finally
+        {
+            try { window.SelfTestFinish(save: false); } catch (Exception) { }
+            try { window.SelfTestReturn("NavMyPage"); } catch (Exception) { }
+            // La pagina di prova sparisce: le pagine personali tornano quelle di prima.
+            for (var i = MyPage.Pages.Count - 1; i >= 0 && MyPage.Pages.Count > 1; i--)
+                if (MyPage.Pages[i].Name == name) MyPage.DeletePage(i);
+            MyPage.SetActive(active);
+            Console.WriteLine($"Pagine personali dopo il collaudo: {MyPage.Pages.Count} (prima {pages}){(MyPage.Pages.Count == pages ? "" : " NON TORNA")}");
         }
     }
 

@@ -12,7 +12,7 @@ namespace IntExt.App;
 /// <summary>Comandi per il collaudo delle righe (App.SelfTestLayout, solo build di prova).</summary>
 public partial class MainWindow
 {
-    /// <summary>Il pulsante «Personalizza» in fondo alla riga delle schede.</summary>
+    /// <summary>Il pulsante «Personalizza»: in fondo alla riga delle schede, o dentro La mia pagina e Avvisi (<see cref="SelfTestButtonPlace"/>).</summary>
     internal FrameworkElement SelfTestCustomizeButton => CustomizeButton;
 
     /// <summary>Lo spazio delle pagine: il tasto destro dove non c'è nient'altro arriva qui.</summary>
@@ -29,6 +29,7 @@ public partial class MainWindow
         if (SelfTestEnteredFromButton) CustomizeButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         else StartEdit();
         SelfTestEnteredFromButton &= _editing && !CustomizeButton.IsVisible; // mentre si personalizza il pulsante lascia il posto alla barra
+        if (_myPageEdit is not null) return SelfTestTiles();
         if (_rowsTargets.Count == 0)
         {
             var regions = _editPage is { } p ? PageEditor.RowRegions(p).Count : 0;

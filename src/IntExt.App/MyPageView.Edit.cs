@@ -346,6 +346,26 @@ public sealed partial class MyPageView
     /// <summary>La griglia dei riquadri (le coordinate di linea, bordi e puntatore sono le sue).</summary>
     internal FrameworkElement EditGrid => _grid;
 
+    /// <summary>I riquadri a schermo nell'ordine dell'elenco: il nome di questa sessione e il titolo.</summary>
+    internal List<(string Key, string Title)> EditTiles() => _shown.Select(s => (KeyOf(s.Tile.Widget), s.Tile.Title)).ToList();
+
+    internal int EditTileCount => _shown.Count;
+
+    /// <summary>Cornice e pulsante «⋯» del riquadro a quel posto: da lì si apre il suo menu, come fa chi usa la pagina.</summary>
+    internal (FrameworkElement Frame, Button More)? EditTileParts(int index) =>
+        index >= 0 && index < _shown.Count ? (_shown[index].Frame, _shown[index].More) : null;
+
+    /// <summary>Quanti bordi ci sono: alla destra dei riquadri (larghezza) e sotto (altezza).</summary>
+    internal (int Widths, int Heights) EditGripCount => _chrome?.GripCount ?? (0, 0);
+
+    /// <summary>Colonne e altezza scelta di un riquadro (0 = automatica), e quanto è grande a schermo.</summary>
+    internal (int Span, double Height, Size Shown)? EditSize(string key) => IndexOf(key) is >= 0 and var index
+        ? (_shown[index].Tile.Widget.Span, _shown[index].Tile.Widget.Height, _shown[index].Frame.RenderSize) : null;
+
+    /// <summary>L'elenco della pagina ha i riquadri nello stesso ordine in cui stanno a schermo.</summary>
+    internal bool EditOrderSaved => MyPage.Active is { } page &&
+        page.Widgets.Where(w => _shown.Any(s => ReferenceEquals(s.Tile.Widget, w))).SequenceEqual(_shown.Select(s => s.Tile.Widget));
+
     /// <summary>Colonne e altezza scelte di ogni riquadro a schermo, nell'ordine dell'elenco (per il collaudo).</summary>
     internal string EditReport() => string.Join(", ", _shown.Select(s =>
         $"{s.Tile.Title}={s.Tile.Widget.Span}c" + (s.Tile.Widget.Height > 0 ? $" h{s.Tile.Widget.Height:0}" : "") +
@@ -389,6 +409,8 @@ public sealed partial class MyPageView
         }
 
         public (Thumb Grip, Rect Place)? GripOf(string name) => _grips.TryGetValue(name, out var grip) ? (grip, _places[name]) : null;
+
+        public (int Widths, int Heights) GripCount => (_grips.Keys.Count(k => k[0] == 'w'), _grips.Keys.Count(k => k[0] == 'h'));
 
         public Point? PointerForTest { get; set; }
 
