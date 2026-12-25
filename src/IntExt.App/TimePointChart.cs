@@ -96,7 +96,6 @@ public sealed class TimePointChart : FrameworkElement
             Axis = true,
             CurrentAxis = () => _axis,
             AxisUnit = AxisUnit,
-            HistoryPeriods = true,
             PageStyle = DefaultStyle,
             Probes = ShowTrend,
         });
@@ -326,7 +325,7 @@ public sealed class TimePointChart : FrameworkElement
         }
 
         dc.PushClip(new RectangleGeometry(new Rect(Left - 6, 0, PlotW + 12, h)));
-        var width = look.Width();
+        var width = ChartLook.LineWidth();
         var baseline = Y(Math.Max(min, 0));
         // Larghezza delle colonne: dalla distanza più piccola fra due prove vicine sullo schermo, fra 2 e 12 px.
         var gap = double.PositiveInfinity;

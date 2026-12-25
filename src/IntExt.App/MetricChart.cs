@@ -187,7 +187,7 @@ public sealed class MetricChart : FrameworkElement
         var main = Points(Values, max, plot, step);
         var second = Points(secondValues, max, plot, step);
         var color = ChartShapes.Solid(Color);
-        var width = look.Width();
+        var width = IntExt.Core.Charts.ChartLook.LineWidth();
         if (style == HistoryChartStyle.Bars)
         {
             DrawBars(dc, plot, max, secondValues);

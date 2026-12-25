@@ -167,7 +167,6 @@ public sealed class ChartMenuSpec
 
     public bool AveragePeak { get; init; } = true;
     public bool Grid { get; init; } = true;
-    public bool LineWidth { get; init; } = true;
     public bool Legend { get; init; }
     public bool Values { get; init; }
 
@@ -183,9 +182,6 @@ public sealed class ChartMenuSpec
     /// <summary>Unità dei valori da scrivere in «Manuale…» (es. "ms").</summary>
     public string AxisUnit { get; init; } = "";
 
-    /// <summary>Grafico di storico: voce «Intervalli reali» (vale per tutti gli storici, vedi <see cref="HistoryPeriods"/>).</summary>
-    public bool HistoryPeriods { get; init; }
-
     /// <summary>
     /// Grafico di prove nel tempo (latenza storica, 1.0.1): in «Mostra» anche fascia minimo–massimo, linea di tendenza e
     /// periodo intero (asse del tempo su tutto il periodo invece che solo dove ci sono prove).
@@ -193,9 +189,16 @@ public sealed class ChartMenuSpec
     public bool Probes { get; init; }
 }
 
-/// <summary>Il menu del tasto destro dei grafici, costruito a ogni apertura da un <see cref="ChartMenuSpec"/>.</summary>
+/// <summary>
+/// Il menu del tasto destro dei grafici, costruito a ogni apertura da un <see cref="ChartMenuSpec"/>. Parla solo del
+/// grafico: colori, serie, tipo, «Mostra», asse e «Ripristina il grafico». Quello che vale per tutta l'app (spessore delle
+/// linee, periodi degli storici, unità) si sceglie in Impostazioni; la disposizione dei riquadri in «Personalizza».
+/// </summary>
 public static class ChartMenu
 {
+    /// <summary>Voce che riporta il grafico com'era all'inizio.</summary>
+    public const string ResetHeader = "Ripristina il grafico";
+
     /// <summary>Dà al grafico il suo menu; <paramref name="spec"/> null = nessun menu (es. grafico vuoto).</summary>
     public static void Attach(FrameworkElement chart, Func<ChartMenuSpec?> spec)
     {
@@ -328,28 +331,9 @@ public static class ChartMenu
             menu.Items.Add(root);
         }
 
-        if (spec.HistoryPeriods)
-        {
-            var root = new MenuItem { Header = "Periodi degli storici" };
-            root.Items.Add(IntExt.App.HistoryPeriods.MenuItem());
-            root.Items.Add(new MenuItem { Header = "Vale per tutti gli storici · anche in Impostazioni › Generale", IsEnabled = false });
-            menu.Items.Add(root);
-        }
-
-        if (spec.LineWidth)
-        {
-            var root = new MenuItem { Header = "Spessore delle linee" };
-            foreach (var (width, label) in new[] { (1.0, "Sottile"), (0.0, "Come in Impostazioni"), (3.0, "Spesso") })
-            {
-                var item = new MenuItem { Header = label, IsCheckable = true, IsChecked = Math.Abs(look.LineWidth - width) < 0.01 };
-                item.Click += (_, _) => ChartLooks.Change(spec.Key, l => l.LineWidth = width);
-                root.Items.Add(item);
-            }
-            menu.Items.Add(root);
-        }
-
-        menu.Items.Add(new Separator());
-        var reset = new MenuItem { Header = "Aspetto iniziale del grafico", IsEnabled = !look.IsDefault };
+        // Il terzo livello di ripristino, quello del singolo oggetto: tipo, serie, linee, griglia e asse tornano com'erano.
+        // I colori hanno la loro voce («Colore automatico») nel sottomenu dei colori.
+        var reset = new MenuItem { Header = ResetHeader, IsEnabled = !look.IsDefault };
         reset.Click += (_, _) => ChartLooks.Change(spec.Key, l =>
         {
             var fresh = new ChartLook();
@@ -357,13 +341,12 @@ public static class ChartMenu
             l.Hidden.Clear();
             l.Average = l.Peak = l.HideGrid = l.HideLegend = l.HideValues = false;
             l.HideRange = l.HideTrend = l.FullPeriod = false;
-            l.LineWidth = 0;
             l.Axis = null;
             l.AxisMin = l.AxisMax = null;
         });
         menu.Items.Add(reset);
 
-        // Menu A: tutte le voci del grafico stanno nella fascia "Aspetto di questo elemento".
+        // Tutte le voci del grafico stanno nella fascia "Aspetto di questo elemento": sotto resta solo la riga della pagina.
         for (var i = firstOwn; i < menu.Items.Count; i++)
             if (menu.Items[i] is MenuItem item) item.In(MenuBand.Look);
     }
@@ -443,7 +426,7 @@ public static class ChartMenu
         var panel = new StackPanel { Margin = new Thickness(22, 16, 22, 20) };
         panel.Children.Add(new TextBlock
         {
-            Text = "I valori fuori dall'intervallo restano disegnati sul bordo. «Da zero» o «Aspetto iniziale» tornano all'asse automatico.",
+            Text = "I valori fuori dall'intervallo restano disegnati sul bordo. «Da zero» o «Ripristina il grafico» tornano all'asse automatico.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12), Opacity = 0.8,
         });
         panel.Children.Add(grid);

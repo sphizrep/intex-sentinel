@@ -144,7 +144,7 @@ public sealed class SensorsView : UserControl
         var chartTools = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         chartTools.Children.Add(styles);
         chartTools.Children.Add(colorHint);
-        // Tasto destro sul grafico: colori dei sensori (come dalla lista), tipo, media e picco, griglia, spessore.
+        // Tasto destro sul grafico: colori dei sensori (come dalla lista), tipo, media e picco, griglia.
         _chart.LookKey = "sensors";
         _chart.AllowHide = false; // i sensori nel grafico si scelgono dalla lista
         _chart.ColorSource = name =>

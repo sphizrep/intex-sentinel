@@ -85,7 +85,6 @@ public sealed class ResourceChart : FrameworkElement
             Axis = true,
             AxisManual = !Bytes,
             CurrentAxis = () => _axis,
-            HistoryPeriods = true,
         });
         ThemeManager.Changed += InvalidateVisual;
         MouseMove += (_, e) => OnMove(e.GetPosition(this).X);
@@ -194,7 +193,7 @@ public sealed class ResourceChart : FrameworkElement
         if (ZoomRequested is null || _starts.Length == 0) return;
         var p = e.GetPosition(this);
         if (p.X < Left || p.X > Left + PlotW || p.Y > ActualHeight - Bottom) return;
-        e.Handled = true; // il riquadro non deve partire col trascinamento della scheda
+        e.Handled = true; // qui trascinare è lo zoom del grafico: nient'altro deve reagire a questo clic
         if (e.ClickCount == 2)
         {
             _dragFrom = _dragTo = null;
@@ -279,7 +278,7 @@ public sealed class ResourceChart : FrameworkElement
             i = j;
         }
         var solid = shown.Where(s => !s.Dashed).ToList();
-        var width = look.Width();
+        var width = ChartLook.LineWidth();
         foreach (var (a, b) in runs)
         {
             // Troppo breve per vedersi (pochi pixel): un punto con una colonnina, in tutti gli stili.

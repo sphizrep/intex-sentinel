@@ -35,7 +35,7 @@ public sealed class AttemptsChart : FrameworkElement
         {
             Key = LookKey,
             Series = [(SeriesName, BarColor)],
-            Hide = false, Styles = false, LineWidth = false,
+            Hide = false, Styles = false,
         });
     }
 

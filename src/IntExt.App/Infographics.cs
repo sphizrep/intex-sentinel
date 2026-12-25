@@ -234,7 +234,7 @@ public sealed class DonutChart : FrameworkElement
             Key = LookKey,
             Series = MenuSlices?.Select(m => (m.Name, ChartLooks.ColorOf(LookKey, m.Name, m.Color))).ToList()
                      ?? Slices.Select(s => (s.Name, ColorOf(s))).ToList(),
-            Hide = false, Styles = false, AveragePeak = false, Grid = false, LineWidth = false,
+            Hide = false, Styles = false, AveragePeak = false, Grid = false,
         });
     }
 
@@ -324,7 +324,7 @@ public sealed class HeatStrip : FrameworkElement
         {
             Key = LookKey,
             Series = [(SeriesName, Effective)],
-            Hide = false, Styles = false, AveragePeak = false, Grid = false, LineWidth = false,
+            Hide = false, Styles = false, AveragePeak = false, Grid = false,
         });
         Height = 22;
         ToolTip = "";

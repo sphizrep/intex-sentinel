@@ -278,7 +278,7 @@ public sealed partial class SettingsView : UserControl
             _settings.ChartLineWidth = IntExt.Core.Charts.ChartLook.GlobalLineWidth = width;
             _settings.Save();
             ChartLooks.RedrawAll();
-        }, LineWidths), "Vale per tutti i grafici. Un grafico a cui hai dato uno spessore suo con il tasto destro tiene il suo."));
+        }, LineWidths), "Uno solo, per tutti i grafici dell'app."));
         panel.Children.Add(Row("Dettaglio dei grafici", Toggle("Dettaglio su tutti i grafici insieme", _settings.ChartHoverAll, on =>
         {
             _settings.ChartHoverAll = ChartHover.Sync = on;

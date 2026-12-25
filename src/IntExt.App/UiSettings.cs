@@ -59,7 +59,7 @@ public sealed class UiSettings
     /// </summary>
     public bool HistoryRealPeriods { get; set; } = true;
 
-    /// <summary>Spessore delle linee di tutti i grafici, in pixel; 0 = normale. Un grafico con uno spessore proprio (tasto destro) usa il suo.</summary>
+    /// <summary>Spessore delle linee di tutti i grafici, in pixel; 0 = quello normale di ogni grafico.</summary>
     public double ChartLineWidth { get; set; }
 
     /// <summary>Intervallo dei grafici della pagina Traffico, in secondi.</summary>

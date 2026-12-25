@@ -402,7 +402,6 @@ public sealed class HistoryChart : FrameworkElement
             Series = [(SentName, UpColor), (ReceivedName, DownColor)],
             PageStyle = _style,
             PageHasStyleButtons = true,
-            HistoryPeriods = true,
         });
         ThemeManager.Changed += InvalidateVisual;
         MouseMove += (_, e) => SetHover(IndexAt(e.GetPosition(this).X));
@@ -533,7 +532,7 @@ public sealed class HistoryChart : FrameworkElement
                 var points = new List<Point>(_buckets.Count);
                 for (var i = 0; i < _buckets.Count; i++) points.Add(new Point(Left + (i + 0.5) * slot, Y(value(_buckets[i]))));
                 if (area) dc.DrawGeometry(ChartShapes.Fade(color, 0x70), null, ChartShapes.Line(points, baseline));
-                ChartShapes.GlowLine(dc, ChartShapes.Line(points), color, look.Width());
+                ChartShapes.GlowLine(dc, ChartShapes.Line(points), color, IntExt.Core.Charts.ChartLook.LineWidth());
                 // Pallini sui punti quando sono pochi (settimana) o sul punto sotto il mouse.
                 var dot = ChartShapes.Solid(color);
                 var ring = ChartShapes.Pen(ChartShapes.CardBrush(this), 2);
