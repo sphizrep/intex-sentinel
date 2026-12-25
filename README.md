@@ -129,6 +129,10 @@ Temperature, ventole e consumi sono letti con
 CPU, scheda madre e ventole richiedono il driver firmato [PawnIO](https://pawnio.eu): l'installer lo offre con una casella
 spenta in partenza, e si toglie da *App installate*.
 
+Per il processore contano *Core Average*, *Core Max* e *CPU Package*, dove ci sono: riepiloghi, temperatura più alta e avvisi
+partono da queste. I valori *Distance to TjMax* dicono quanti gradi mancano al limite del processore: si leggono nella lista,
+segnati come margine, ma non contano come temperature.
+
 ## Sicurezza e privacy
 
 ### Due parti, permessi separati
@@ -159,9 +163,9 @@ Un altro PIN, facoltativo e dell'app, protegge l'apertura della dashboard (*Impo
 
 ### Registro azioni
 
-*Avvisi › Registro azioni* elenca ciò che è stato fatto con i permessi del servizio: quando, chi l'ha deciso, su che cosa e
-con quale esito. L'app può solo leggerlo. Dura un anno, al massimo 20.000 righe. Chi è amministratore del PC può comunque
-modificare il file o fermare il servizio.
+*Avvisi › Registro azioni* elenca ciò che è stato fatto con i permessi del servizio: quando, chi l'ha deciso, su che
+cosa e con quale esito, comprese le conferme rifiutate e il PIN registrato o cambiato. L'app può solo leggerlo. Dura un
+anno, al massimo 20.000 righe. Chi è amministratore del PC può comunque modificare il file o fermare il servizio.
 
 ### Collegamenti a Internet
 
