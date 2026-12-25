@@ -37,13 +37,13 @@ public static partial class Program
             return 0;
         }
 
-        // L'app riavviata come amministratore, dopo il consenso di Windows: approva un'azione delicata e registra la chiave del PIN.
+        // L'app riavviata come amministratore, dopo il consenso di Windows: approva un'azione delicata e consegna al servizio la chiave del PIN.
         if (args.Length is 2 or 3 && args[0] == ApproveSwitch)
         {
             try
             {
-                return ConfirmationFiles.Approve(new DataPaths(), args[1], args.Length == 3 ? Convert.FromBase64String(args[2]) : null)
-                    ? 0 : ApprovedWithoutKey;
+                ConfirmationFiles.Approve(new DataPaths(), args[1], args.Length == 3 ? Convert.FromBase64String(args[2]) : null);
+                return 0;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or FormatException)
             {
@@ -200,9 +200,6 @@ public static partial class Program
 
     /// <summary>Argomento nascosto della conferma: --approve numero [chiave]. Serve solo se avviato come amministratore.</summary>
     public const string ApproveSwitch = "--approve";
-
-    /// <summary>Codice di uscita di --approve: azione approvata, ma chiave non registrata (si riprova alla prossima conferma).</summary>
-    public const int ApprovedWithoutKey = 2;
 
     /// <summary>Argomento nascosto per la build di prova: --service-check [installer].</summary>
     public const string ServiceCheckSwitch = "--service-check";

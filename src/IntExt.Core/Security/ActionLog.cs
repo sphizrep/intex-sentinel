@@ -25,6 +25,7 @@ public static class ActionDescriber
     public static bool IsLogged(IpcRequestKind kind) => !PipeClientPolicy.IsReadOnly(kind) && kind is not
         (IpcRequestKind.StartDiskScan or IpcRequestKind.CancelDiskScan or IpcRequestKind.UpdateBlacklists or IpcRequestKind.SetWriteSplit
             // La conferma da sola non cambia nulla: nel registro va il comando confermato, o rifiutato perché manca la conferma.
+            // Le conferme rifiutate e il PIN registrato li scrive il servizio (ActionRecorder.RecordConfirmation).
             or IpcRequestKind.PrepareConfirmation or IpcRequestKind.ConfirmAction);
 
     /// <summary>La riga del registro, o null se il comando non va registrato.</summary>

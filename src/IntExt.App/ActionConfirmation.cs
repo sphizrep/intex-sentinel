@@ -109,7 +109,7 @@ internal static partial class ActionConfirmation
             using var process = Process.Start(start);
             if (process is null) return false;
             await process.WaitForExitAsync();
-            return process.ExitCode is 0 or Program.ApprovedWithoutKey;
+            return process.ExitCode == 0;
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
