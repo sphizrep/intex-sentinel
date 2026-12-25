@@ -116,6 +116,23 @@ public class PageEditorTests
         Assert.Equal(Visibility.Collapsed, block.Visibility);
     });
 
+    [Fact]
+    public void Chart_pages_of_another_thread_are_left_alone()
+    {
+        // Come quando le prove girano insieme: ognuna ha il suo thread, e le pagine di grafici delle altre sono ancora vive.
+        // Guardarne gli elementi da qui farebbe fallire la ricerca dei riquadri (successo alla prima build su Windows).
+        CardBoard? other = null;
+        Sta.Run(() => other = new CardBoard(new UiSettings(), "NavTest", new Grid(), 1, ("x", "x", new Border())));
+        Sta.Run(() =>
+        {
+            var (page, _, _) = Page();
+
+            Assert.Equal(["a", "b"], PageEditor.Regions(page).Select(r => r.Key));
+            Assert.DoesNotContain(other, CardBoard.Live());
+        });
+        GC.KeepAlive(other);
+    }
+
     /// <summary>Una pagina a griglia con due riquadri, uno per riga: «a» sopra, «b» sotto.</summary>
     private static (Grid Page, Border A, Border B) Page()
     {

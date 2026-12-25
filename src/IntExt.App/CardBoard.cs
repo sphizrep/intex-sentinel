@@ -34,12 +34,21 @@ public sealed class CardBoard
     /// <summary>Pannello delle righe, per i bordi e la linea di inserimento di «Personalizza».</summary>
     internal RowsPanel RowsPanel => _panel;
 
-    /// <summary>Tutte le pagine di riquadri ancora aperte.</summary>
+    /// <summary>
+    /// Tutte le pagine di riquadri ancora aperte, fra quelle del thread che chiede: gli elementi di un altro thread non si
+    /// possono nemmeno guardare. Nell'app il thread è uno solo; nelle prove ogni prova ha il suo, e le pagine di una prova
+    /// finita restano in elenco finché la memoria non viene liberata.
+    /// </summary>
     public static IEnumerable<CardBoard> Live()
     {
-        Boards.RemoveAll(w => !w.TryGetTarget(out _));
-        foreach (var w in Boards)
-            if (w.TryGetTarget(out var b)) yield return b;
+        var live = new List<CardBoard>();
+        lock (Boards)
+        {
+            Boards.RemoveAll(w => !w.TryGetTarget(out _));
+            foreach (var w in Boards)
+                if (w.TryGetTarget(out var b) && b.Host.Dispatcher.CheckAccess()) live.Add(b);
+        }
+        return live;
     }
 
     /// <summary>Riquadri nell'ordine iniziale, con titolo e se sono nascosti.</summary>
@@ -71,7 +80,7 @@ public sealed class CardBoard
         _columns = columns;
         _order = cards.Select(c => c.Key).ToArray();
         _cards = cards.ToDictionary(c => c.Key, c => (c.Title, c.Card));
-        Boards.Add(new WeakReference<CardBoard>(this));
+        lock (Boards) Boards.Add(new WeakReference<CardBoard>(this));
 
         foreach (var (_, _, card) in cards) (card.Parent as Panel)?.Children.Remove(card);
         _grid.Children.Add(_panel);
