@@ -13,55 +13,81 @@ public partial class MainWindow
     private static readonly Thickness SectionBarMargin = new(36, 0, 0, 0);
     private static readonly Thickness SectionBarNarrow = new(12, 0, 0, 0);
 
-    private bool _fittingHeader;
+    /// <summary>Scritte tolte finora: 0 = intestazione intera, <see cref="HeaderLevels"/> = solo icone.</summary>
+    private int _headerLevel;
+    private const int HeaderLevels = 7;
+
+    /// <summary>Quanto spazio ha liberato ogni passo, per sapere quando si può tornare indietro senza provarci.</summary>
+    private readonly double[] _headerSaved = new double[HeaderLevels];
+    private bool _headerQueued;
+    private int _headerFits;
 
     private void SetupHeader()
     {
         foreach (var part in new FrameworkElement[] { HeaderBar, SectionBar, AlertsButton, ServiceChip })
-            part.SizeChanged += (_, e) => { if (e.WidthChanged) FitHeader(); };
+            part.SizeChanged += (_, e) => { if (e.WidthChanged) QueueHeader(); };
+    }
+
+    /// <summary>Un controllo solo per più cambi insieme, e mai dentro il giro di disposizione che li ha provocati.</summary>
+    private void QueueHeader()
+    {
+        if (_headerQueued) return;
+        _headerQueued = true;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            _headerQueued = false;
+            FitHeader();
+        });
     }
 
     /// <summary>Icona e scritta di ogni sezione.</summary>
     private (UIElement Icon, UIElement Label)[] SectionParts() =>
         SectionBar.Children.OfType<RadioButton>().Select(b => ((Panel)b.Content).Children).Select(c => (c[0], c[1])).ToArray();
 
+    /// <summary>Accorcia o allunga l'intestazione solo se serve: quando va già bene non tocca niente.</summary>
     private void FitHeader()
     {
-        if (_fittingHeader || HeaderBar.ActualWidth <= 0) return;
-        _fittingHeader = true;
-        try
+        var available = HeaderBar.ActualWidth;
+        if (available <= 0) return;
+        _headerFits++;
+        var width = HeaderWidth();
+        if (width > available)
         {
-            var sections = SectionParts();
-            void Sections(bool icons, bool labels)
-            {
-                foreach (var (icon, label) in sections)
-                {
-                    icon.Visibility = icons ? Visibility.Visible : Visibility.Collapsed;
-                    label.Visibility = labels ? Visibility.Visible : Visibility.Collapsed;
-                }
-            }
-
-            BrandText.Visibility = SettingsButtonText.Visibility = AlertsButtonText.Visibility = ServiceChipText.Visibility = Visibility.Visible;
-            SectionBar.Margin = SectionBarMargin;
-            Sections(icons: true, labels: true);
-            Action[] steps =
-            [
-                () => BrandText.Visibility = Visibility.Collapsed,
-                () => SettingsButtonText.Visibility = Visibility.Collapsed,
-                () => SectionBar.Margin = SectionBarNarrow,
-                () => AlertsButtonText.Visibility = Visibility.Collapsed,
-                () => ServiceChipText.Visibility = Visibility.Collapsed,
-                () => Sections(icons: false, labels: true),
-                () => Sections(icons: true, labels: false),
-            ];
-            foreach (var step in steps)
-            {
-                if (HeaderWidth() <= HeaderBar.ActualWidth) break;
-                step();
-            }
-            HeaderBar.InvalidateMeasure(); // le misure prese qui erano senza limiti di larghezza
+            while (width > available && _headerLevel < HeaderLevels) width = ShortenHeader(width);
+            return;
         }
-        finally { _fittingHeader = false; }
+        while (_headerLevel > 0 && width + _headerSaved[_headerLevel - 1] <= available - 1)
+        {
+            ShowHeader(_headerLevel - 1);
+            width = HeaderWidth();
+            if (width <= available) continue;
+            ShortenHeader(width); // una scritta nel frattempo si è allungata: si resta come prima
+            break;
+        }
+    }
+
+    private double ShortenHeader(double width)
+    {
+        ShowHeader(_headerLevel + 1);
+        var now = HeaderWidth();
+        _headerSaved[_headerLevel - 1] = width - now;
+        return now;
+    }
+
+    private void ShowHeader(int level)
+    {
+        static Visibility If(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+        _headerLevel = level;
+        BrandText.Visibility = If(level < 1);
+        SettingsButtonText.Visibility = If(level < 2);
+        SectionBar.Margin = level < 3 ? SectionBarMargin : SectionBarNarrow;
+        AlertsButtonText.Visibility = If(level < 4);
+        ServiceChipText.Visibility = If(level < 5);
+        foreach (var (icon, label) in SectionParts())
+        {
+            icon.Visibility = If(level != 6); // prima via le icone; se non basta, le icone al posto dei nomi
+            label.Visibility = If(level < 7);
+        }
     }
 
     /// <summary>Larghezza che serve all'intestazione com'è adesso.</summary>
@@ -88,7 +114,7 @@ public partial class MainWindow
         var sections = SectionParts();
         string Shown(UIElement e) => e.Visibility == Visibility.Visible ? "sì" : "no";
         return $"{ActualWidth:0} px: nome {Shown(BrandText)}, Impostazioni {Shown(SettingsButtonText)}, Avvisi {Shown(AlertsButtonText)}, " +
-               $"protezione {Shown(ServiceChipText)}, icone delle sezioni {Shown(sections[0].Icon)}, nomi delle sezioni {Shown(sections[0].Label)} · " +
+               $"protezione {Shown(ServiceChipText)}, icone delle sezioni {Shown(sections[0].Icon)}, nomi delle sezioni {Shown(sections[0].Label)} · controlli finora {_headerFits} · " +
                (cut.Count == 0 ? "niente di tagliato" : "TAGLIATI: " + string.Join(", ", cut));
     }
 
