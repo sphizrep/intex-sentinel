@@ -221,7 +221,7 @@ public sealed class CpuView : UserControl
             ("Memoria", SystemView.Memory(npu.DedicatedUsed + npu.SharedUsed, 0)));
     }
 
-    /// <summary>Temperature del processore dai sensori (le sei più alte), con la stessa raccolta di Sensori.</summary>
+    /// <summary>Temperature del processore dai sensori (media, massimo e package, poi i core più caldi: sei in tutto), con la stessa raccolta di Sensori.</summary>
     private void RefreshTemps()
     {
         _temps.RangeSeconds = _range;
@@ -235,9 +235,7 @@ public sealed class CpuView : UserControl
         var colors = ThemeManager.Series;
         var series = new List<ChartSeries>();
         var capacity = 2;
-        foreach (var (sensor, key) in SensorGroups.UniqueKeys(latest.Sensors)
-                     .Where(k => k.Sensor.Kind == SensorGroups.Temperature && SensorGroups.ComponentOf(k.Sensor) == SensorGroups.Cpu && SensorGroups.Plausible(k.Sensor))
-                     .OrderByDescending(k => k.Sensor.Value).Take(6))
+        foreach (var (sensor, key) in SensorGroups.CpuTemperatures(latest.Sensors, 6))
         {
             if (_sensors.History(key)?.Range(_range) is not { } range) continue;
             capacity = Math.Max(capacity, range.Capacity);
@@ -248,7 +246,7 @@ public sealed class CpuView : UserControl
         _temps.InvalidateVisual();
         _tempsCaption.Text = series.Count == 0
             ? (latest.DriverInstalled ? "nessuna temperatura del processore letta" : "serve il driver PawnIO (vedi Sistema · Sensori)")
-            : "le sei più alte · tasto destro per l'aspetto";
+            : "media, massimo e package, poi i core più caldi · tasto destro per l'aspetto";
     }
 
     private static string Percent(double? v) => v is { } x ? x.ToString("0", It) + "%" : "—";

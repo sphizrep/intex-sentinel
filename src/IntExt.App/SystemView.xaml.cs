@@ -252,14 +252,15 @@ public partial class SystemView : UserControl
         var colors = ThemeManager.Series;
         var keyed = SensorGroups.UniqueKeys(latest.Sensors).Where(k => SensorGroups.Plausible(k.Sensor)).ToList();
 
-        // ---- Temperature: per ogni componente la più alta fra i suoi sensori, punto per punto ----
+        // ---- Temperature: per ogni componente la più alta fra le letture che lo rappresentano, punto per punto ----
+        var main = SensorGroups.Main(keyed, k => k.Sensor).Where(k => k.Sensor.Kind == SensorGroups.Temperature).ToList();
         var temps = new List<ChartSeries>();
         var hottestPerPoint = new List<double[]>();
         var capacity = 2;
         var index = 0;
         foreach (var component in SensorGroups.Order)
         {
-            var ranges = keyed.Where(k => k.Sensor.Kind == SensorGroups.Temperature && SensorGroups.ComponentOf(k.Sensor) == component)
+            var ranges = main.Where(k => SensorGroups.ComponentOf(k.Sensor) == component)
                 .Select(k => _sensors.History(k.Key)?.Range(_range)).OfType<RangeSeries>().ToList();
             if (ranges.Count == 0) continue;
             capacity = Math.Max(capacity, ranges.Max(r => r.Capacity));
@@ -276,7 +277,7 @@ public partial class SystemView : UserControl
         _temps.Series = temps;
         _temps.InvalidateVisual();
 
-        var hot = keyed.Where(k => k.Sensor.Kind == SensorGroups.Temperature).Select(k => k.Sensor).MaxBy(x => x.Value);
+        var hot = main.Select(k => k.Sensor).MaxBy(x => x.Value);
         var tempStats = StatsOf(SeriesMath.MaxAligned(hottestPerPoint));
         if (hot?.Value is { } hotValue)
         {
