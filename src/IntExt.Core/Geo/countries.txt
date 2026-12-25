@@ -1,0 +1,250 @@
+AD;Andorra;42.53;1.56
+AE;Emirati Arabi Uniti;23.82;54.27
+AF;Afghanistan;33.79;65.92
+AG;Antigua e Barbuda;17.07;-61.76
+AI;Anguilla;18.23;-63.05
+AL;Albania;41.08;20.08
+AM;Armenia;40.21;44.90
+AO;Angola;-12.39;17.62
+AQ;Antartide;-79.32;-47.99
+AR;Argentina;-35.17;-65.18
+AS;Samoa Americane;-14.31;-170.71
+AT;Austria;47.54;14.17
+AU;Australia;-25.58;134.32
+AW;Aruba;12.51;-69.97
+AX;Isole Åland;60.27;19.95
+AZ;Azerbaigian;40.29;47.65
+BA;Bosnia ed Erzegovina;44.14;17.91
+BB;Barbados;13.16;-59.55
+BD;Bangladesh;23.83;90.13
+BE;Belgio;50.66;4.66
+BF;Burkina Faso;12.31;-1.76
+BG;Bulgaria;42.75;25.29
+BH;Bahrain;26.05;50.55
+BI;Burundi;-3.40;29.85
+BJ;Benin;9.54;2.31
+BL;Saint-Barthélemy;17.90;-62.84
+BM;Bermuda;32.31;-64.77
+BN;Brunei;4.52;114.62
+BO;Bolivia;-16.72;-64.67
+BQ;Isole BES;;
+BR;Brasile;-10.84;-53.11
+BS;Bahamas;24.68;-78.07
+BT;Bhutan;27.48;90.33
+BV;Isola Bouvet;;
+BW;Botswana;-22.22;23.80
+BY;Bielorussia;53.56;28.10
+BZ;Belize;17.33;-88.58
+CA;Canada;57.94;-102.33
+CC;Isole Cocos e Keeling;;
+CD;Congo (RD);-2.90;23.62
+CF;Repubblica Centrafricana;6.54;20.39
+CG;Congo;-0.88;15.19
+CH;Svizzera;46.78;8.19
+CI;Costa d'Avorio;7.66;-5.55
+CK;Isole Cook;-21.23;-159.78
+CL;Cile;-35.85;-71.32
+CM;Camerun;5.74;12.72
+CN;Cina;36.60;103.74
+CO;Colombia;3.94;-73.09
+CR;Costa Rica;10.03;-84.28
+CU;Cuba;21.67;-79.14
+CV;Capo Verde;15.13;-23.65
+CW;Curaçao;12.21;-68.97
+CX;Isola del Natale;;
+CY;Cipro;34.95;33.21
+CZ;Repubblica Ceca;49.71;15.28
+DE;Germania;51.07;10.33
+DJ;Gibuti;11.82;42.61
+DK;Danimarca;56.25;9.39
+DM;Dominica;15.44;-61.36
+DO;Repubblica Dominicana;18.94;-70.22
+DZ;Algeria;28.16;2.66
+EC;Ecuador;-1.46;-78.45
+EE;Estonia;58.69;25.85
+EG;Egitto;26.50;29.87
+EH;Sahara Occidentale;24.56;-11.86
+ER;Eritrea;15.26;38.94
+ES;Spagna;40.42;-3.48
+ET;Etiopia;8.64;39.51
+FI;Finlandia;64.48;26.28
+FJ;Figi;-17.81;177.97
+FK;Isole Falkland;-51.75;-58.75
+FM;Stati Federati di Micronesia;6.88;158.24
+FO;Isole Fær Øer;62.12;-6.80
+FR;Francia;46.61;2.51
+GA;Gabon;-0.57;11.83
+GB;Regno Unito;53.88;-2.50
+GD;Grenada;12.10;-61.70
+GE;Georgia;42.05;43.52
+GF;Guyana Francese;;
+GG;Guernsey;49.48;-2.56
+GH;Ghana;8.05;-1.24
+GI;Gibilterra;36.14;-5.35
+GL;Groenlandia;73.18;-41.88
+GM;Gambia;13.38;-15.63
+GN;Guinea;10.45;-10.96
+GP;Guadalupa;;
+GQ;Guinea Equatoriale;1.50;10.50
+GR;Grecia;39.64;22.59
+GS;Georgia del Sud e isole Sandwich meridionali;-54.34;-36.72
+GT;Guatemala;15.86;-90.30
+GU;Guam;13.43;144.77
+GW;Guinea-Bissau;11.95;-14.95
+GY;Guyana;4.77;-58.99
+HK;Hong Kong;22.46;114.14
+HM;Isole Heard e McDonald;-53.08;73.51
+HN;Honduras;14.94;-86.57
+HR;Croazia;45.16;16.57
+HT;Haiti;18.90;-72.52
+HU;Ungheria;47.19;19.49
+ID;Indonesia;-0.18;114.03
+IE;Irlanda;53.17;-8.19
+IL;Israele;31.64;35.14
+IM;Isola di Man;54.22;-4.55
+IN;India;22.87;79.62
+IO;Territori Britannici dell'Oceano Indiano;-7.32;72.45
+IQ;Iraq;33.02;43.79
+IR;Iran;32.52;54.30
+IS;Islanda;65.01;-18.53
+IT;Italia;43.56;12.09
+JE;Jersey;49.21;-2.10
+JM;Giamaica;18.25;-77.50
+JO;Giordania;31.36;36.86
+JP;Giappone;36.73;138.08
+KE;Kenya;0.62;37.83
+KG;Kirghizistan;41.48;74.53
+KH;Cambogia;12.73;104.87
+KI;Kiribati;1.89;-157.40
+KM;Comore;-11.67;43.37
+KN;Saint Kitts e Nevis;17.31;-62.74
+KP;Corea del Nord;40.24;127.19
+KR;Corea del Sud;36.54;127.90
+KW;Kuwait;29.25;47.54
+KY;Isole Cayman;19.33;-81.30
+KZ;Kazakistan;48.15;67.32
+LA;Laos;18.50;103.67
+LB;Libano;33.88;35.75
+LC;Santa Lucia;13.91;-60.97
+LI;Liechtenstein;47.14;9.55
+LK;Sri Lanka;7.66;80.77
+LR;Liberia;6.43;-9.31
+LS;Lesotho;-29.50;28.25
+LT;Lituania;55.38;23.92
+LU;Lussemburgo;49.76;6.06
+LV;Lettonia;56.85;25.04
+LY;Libia;27.05;18.01
+MA;Marocco;29.83;-8.48
+MC;Monaco;43.75;7.41
+MD;Moldavia;47.13;28.44
+ME;Montenegro;42.83;19.17
+MF;Saint-Martin;18.09;-63.05
+MG;Madagascar;-19.41;46.68
+MH;Isole Marshall;7.11;171.20
+MK;Macedonia del Nord;41.66;21.70
+ML;Mali;17.34;-3.64
+MM;Birmania  Myanmar;21.17;96.44
+MN;Mongolia;46.84;103.10
+MO;Macao;22.22;113.50
+MP;Isole Marianne Settentrionali;15.17;145.75
+MQ;Martinica;;
+MR;Mauritania;20.25;-10.38
+MS;Montserrat;16.75;-62.18
+MT;Malta;35.88;14.47
+MU;Mauritius;-20.30;57.55
+MV;Maldive;4.20;73.50
+MW;Malawi;-13.29;34.37
+MX;Messico;23.97;-102.56
+MY;Malesia;3.70;114.72
+MZ;Mozambico;-17.31;35.55
+NA;Namibia;-22.19;17.19
+NC;Nuova Caledonia;-21.55;165.75
+NE;Niger;17.42;9.30
+NF;Isola Norfolk;-29.06;167.94
+NG;Nigeria;9.61;8.08
+NI;Nicaragua;12.85;-85.09
+NL;Paesi Bassi;52.39;5.67
+NO;Norvegia;64.22;14.00
+NP;Nepal;28.24;83.87
+NR;Nauru;-0.52;166.94
+NU;Niue;-19.04;-169.86
+NZ;Nuova Zelanda;-43.93;170.60
+OM;Oman;20.60;56.09
+PA;Panamá;8.49;-80.09
+PE;Perù;-9.13;-74.40
+PF;Polinesia Francese;-17.69;-149.39
+PG;Papua Nuova Guinea;-6.65;144.28
+PH;Filippine;16.05;121.52
+PK;Pakistan;30.02;69.43
+PL;Polonia;52.17;19.40
+PM;Saint Pierre e Miquelon;46.94;-56.32
+PN;Isole Pitcairn;-24.37;-128.31
+PR;Porto Rico;18.25;-66.25
+PS;Stato di Palestina;31.93;35.19
+PT;Portogallo;39.60;-8.00
+PW;Palau;7.52;134.59
+PY;Paraguay;-23.31;-58.41
+QA;Qatar;25.25;51.25
+RE;Réunion;;
+RO;Romania;45.86;24.93
+RS;Serbia;44.22;20.86
+RU;Russia;61.68;96.93
+RW;Ruanda;-2.00;30.00
+SA;Arabia Saudita;24.14;44.49
+SB;Isole Salomone;-9.62;160.17
+SC;Seychelles;-4.68;55.48
+SD;Sudan;15.98;29.96
+SE;Svezia;62.80;16.70
+SG;Singapore;1.37;103.87
+SH;Sant'Elena, Isola di Ascensione e Tristan da Cunha;-15.96;-5.71
+SI;Slovenia;46.10;14.80
+SJ;Svalbard e Jan Mayen;;
+SK;Slovacchia;48.79;19.53
+SL;Sierra Leone;8.58;-11.69
+SM;San Marino;43.94;12.47
+SN;Senegal;14.31;-14.52
+SO;Somalia;4.79;45.74
+SR;Suriname;4.14;-55.93
+SS;Sudan del Sud;7.31;30.15
+ST;São Tomé e Príncipe;0.22;6.60
+SV;El Salvador;13.69;-88.75
+SX;Sint Maarten;18.05;-63.07
+SY;Siria;35.09;38.54
+SZ;Eswatini;-26.65;31.55
+TC;Isole Turks e Caicos;21.80;-71.72
+TD;Ciad;15.37;18.64
+TF;Territori Francesi del Sud;-49.28;69.56
+TG;Togo;8.53;0.94
+TH;Thailandia;15.16;100.94
+TJ;Tagikistan;38.48;71.05
+TK;Tokelau;;
+TL;Timor Est;-8.85;125.85
+TM;Turkmenistan;39.14;59.31
+TN;Tunisia;34.22;9.53
+TO;Tonga;-21.15;-175.21
+TR;Turchia;38.96;35.40
+TT;Trinidad e Tobago;10.46;-61.32
+TV;Tuvalu;;
+TW;Taiwan;23.60;120.87
+TZ;Tanzania;-6.28;34.83
+UA;Ucraina;49.15;31.28
+UG;Uganda;1.30;32.42
+UM;Isole minori esterne degli Stati Uniti;;
+US;Stati Uniti;39.51;-99.17
+UY;Uruguay;-32.83;-55.97
+UZ;Uzbekistan;41.69;63.19
+VA;Città del Vaticano;41.90;12.43
+VC;Saint Vincent e Grenadine;13.25;-61.19
+VE;Venezuela;7.08;-66.16
+VG;Isole Vergini Britanniche;18.42;-64.62
+VI;Isole Vergini Americane;17.75;-64.75
+VN;Vietnam;16.73;106.31
+VU;Vanuatu;-15.15;166.87
+WF;Wallis e Futuna;-14.29;-178.11
+WS;Samoa;-13.62;-172.46
+XK;Kosovo;42.67;20.83
+YE;Yemen;15.95;47.52
+YT;Mayotte;;
+ZA;Sudafrica;-29.00;25.13
+ZM;Zambia;-13.46;27.80
+ZW;Zimbabwe;-18.99;29.93

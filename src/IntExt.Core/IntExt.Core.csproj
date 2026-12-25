@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Logica pura e testabile su qualsiasi sistema: modelli, parser blacklist, confronto IP, contratti IPC. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Storico del traffico su disco (Rete avanzata, dalla 0.11.0). Include la libreria nativa SQLite. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Produttori delle schede di rete (registro IEEE MA-L), letti offline dalla pagina Rete di casa. Rigenerare con scripts/update-oui.py. -->
+    <EmbeddedResource Include="Lan\oui.txt.gz" LogicalName="IntExt.Core.Lan.oui.txt.gz" />
+    <!-- Mappa delle connessioni (0.21): terra a puntini da Natural Earth 1:50m e nomi/centri dei Paesi. Rigenerare con scripts/geo/make_world.js. -->
+    <EmbeddedResource Include="Geo\world-dots.txt.gz" LogicalName="IntExt.Core.Geo.world-dots.txt.gz" />
+    <EmbeddedResource Include="Geo\countries.txt" LogicalName="IntExt.Core.Geo.countries.txt" />
+  </ItemGroup>
+</Project>

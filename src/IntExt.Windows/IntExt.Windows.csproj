@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Accesso alle API di Windows: IP Helper, ETW, Firewall, contatori di sistema. Arriva dal passo 3 in poi. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.8" />
+    <!-- Sensori (temperature, ventole) dal 0.6.0. CPU e scheda madre usano il driver PawnIO, se installato. -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <ProjectReference Include="..\IntExt.Core\IntExt.Core.csproj" />
+  </ItemGroup>
+</Project>

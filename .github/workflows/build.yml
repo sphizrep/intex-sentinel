@@ -1,0 +1,268 @@
+name: build
+
+# Sicurezza: le azioni sono fissate al commit (l'etichetta della versione è nel commento): per aggiornarle si cambia
+# l'impronta qui, non basta che qualcuno sposti l'etichetta.
+#
+# Risparmio dei minuti di GitHub Actions (i runner Windows contano il doppio):
+# - controlli: compilazione e test della parte comune su Linux, per ogni PR e ogni merge su main;
+# - rilascio: build completa su Windows (test Windows, eseguibile, firma, installer, beta)
+#   solo quando su main cambia Directory.Build.props, cioè al cambio di versione, oppure a mano.
+on:
+  push:
+    branches: [ main ]
+    paths-ignore: [ '**.md', 'LICENSE' ]
+  pull_request:
+    paths-ignore: [ '**.md', 'LICENSE' ]
+  workflow_dispatch:  # "Run workflow" dalla scheda Actions: forza anche la build Windows
+
+# Una nuova modifica alla stessa PR ferma la build ancora in corso; le build di main non si annullano né si scavalcano mai.
+concurrency:
+  group: build-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-linux-${{ hashFiles('**/packages.lock.json', 'global.json') }}
+          restore-keys: nuget-linux-
+      # locked-mode: si ferma se le librerie scaricate non sono quelle dei packages.lock.json (versione e impronta).
+      - run: dotnet restore --locked-mode
+      # EnableWindowsTargeting (Directory.Build.props) permette di compilare anche i progetti Windows.
+      - run: dotnet build -c Release --no-restore
+      # I test che leggono Windows dal vivo (IntExt.Windows.Tests) girano solo nella build di rilascio.
+      - run: dotnet test tests/IntExt.Core.Tests/IntExt.Core.Tests.csproj -c Release --no-build
+
+  version:
+    # Su main decide se serve la build di rilascio: solo se è cambiato Directory.Build.props.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.diff.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: diff
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then echo "release=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then BEFORE="$GITHUB_SHA~1"; fi
+          if git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qx 'Directory.Build.props'; then
+            echo "release=true" >> "$GITHUB_OUTPUT"; echo "Versione cambiata: build di rilascio su Windows."
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "Versione invariata: nessuna build Windows."
+          fi
+
+  release:
+    needs: [ checks, version ]
+    if: needs.version.outputs.release == 'true'
+    runs-on: windows-latest
+    # Su main la build di rilascio aspetta l'approvazione del proprietario nell'ambiente «release», l'unico posto dove sta la
+    # chiave di firma. Le build di prova degli altri rami non hanno ambiente: non aspettano, non firmano, non pubblicano.
+    environment: ${{ github.ref == 'refs/heads/main' && 'release' || '' }}
+    permissions:
+      contents: write  # per pubblicare la beta nella pagina Releases
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-win-${{ hashFiles('**/packages.lock.json', 'global.json') }}
+          restore-keys: nuget-win-
+      # locked-mode: si ferma se le librerie scaricate non sono quelle dei packages.lock.json (versione e impronta).
+      - run: dotnet restore --locked-mode
+      - run: dotnet build -c Release --no-restore
+      - run: dotnet test -c Release --no-build
+      - name: Publish (eseguibile con .NET incluso e librerie native accanto, x64)
+        shell: pwsh
+        run: |
+          dotnet publish src/IntExt.App/IntExt.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Restano solo l'eseguibile e le librerie native per Windows x64 che l'installer copia nella cartella protetta.
+          Remove-Item publish/*.pdb, publish/*MonoPosixHelper.dll -Force -ErrorAction SilentlyContinue
+          Remove-Item publish/x86, publish/arm64 -Recurse -Force -ErrorAction SilentlyContinue
+          Get-ChildItem publish -Recurse -File | ForEach-Object { Write-Host $_.FullName.Substring((Resolve-Path publish).Path.Length + 1) }
+      - name: Nessuna libreria scompattata in cartelle temporanee
+        shell: pwsh
+        run: |
+          # Sicurezza: se l'eseguibile dovesse scompattare qualcosa all'avvio lo farebbe in questa cartella, che deve restare vuota.
+          $extract = Join-Path $env:RUNNER_TEMP 'bundle-extract'
+          $env:DOTNET_BUNDLE_EXTRACT_BASE_DIR = $extract
+          $out = Join-Path $env:RUNNER_TEMP 'self-test.txt'
+          $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList '--self-test' -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out
+          Get-Content $out -ErrorAction SilentlyContinue | Write-Host
+          if ($p.ExitCode -ne 0) { throw "Autoverifica delle librerie native non riuscita (codice $($p.ExitCode))." }
+          if ((Test-Path $extract) -and (Get-ChildItem $extract -Recurse -File)) { throw "L'eseguibile ha scompattato file in $extract." }
+          # La variabile DOTNET_STARTUP_HOOKS non deve poter caricare codice nell'app.
+          $config = Get-ChildItem src/IntExt.App/bin/Release -Recurse -Filter 'IntExtMonitor.runtimeconfig.json' | Where-Object { $_.FullName -match 'win-x64' } | Select-Object -First 1
+          if (-not $config -or (Get-Content $config.FullName -Raw) -notmatch '"System\.StartupHookProvider\.IsSupported":\s*false') { throw 'Hook di avvio non disattivati in runtimeconfig.' }
+      - name: Memoria liberata alla chiusura della dashboard (apre e chiude 12 volte, visita ogni pagina)
+        id: reopen
+        shell: pwsh
+        timeout-minutes: 8
+        # Non blocca la release: se una pagina trattiene la finestra chiusa l'app se ne accorge da sola e torna a nasconderla
+        # (come prima della 1.0); qui lo si vede nel registro della build.
+        continue-on-error: true
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'reopen-test.txt'
+          $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList '--self-test-reopen' -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out
+          Get-Content $out -ErrorAction SilentlyContinue | Write-Host
+          if ($p.ExitCode -ne 0) { Write-Host "::error::Collaudo apertura/chiusura della dashboard non riuscito (codice $($p.ExitCode))."; exit 1 }
+      - name: Foto delle pagine in Modalità modifica, righe e colonne (solo build di prova, fuori da main)
+        if: github.ref != 'refs/heads/main'
+        shell: pwsh
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'layout-shots'
+          $out = Join-Path $env:RUNNER_TEMP 'layout-test.txt'
+          $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList '--self-test-layout', "`"$dir`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out
+          Get-Content $out -ErrorAction SilentlyContinue | Write-Host
+          Copy-Item $out $dir -ErrorAction SilentlyContinue
+          Get-ChildItem $dir -Filter *.jpg -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {
+            Write-Host "SHOT-BEGIN $($_.Name)"
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Host $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
+            Write-Host "SHOT-END"
+          }
+      - name: Tutorial guidati, ogni passo ha il suo elemento a schermo (foto solo fuori da main)
+        shell: pwsh
+        timeout-minutes: 12
+        # Per ora non blocca: sul runner mancano Wi-Fi, sensori e rete di casa, e i passi su quelle parti restano senza elemento.
+        # Il controllo che blocca è quello sui sorgenti (TutorialsTests).
+        continue-on-error: true
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'tutorial-shots'
+          $out = Join-Path $env:RUNNER_TEMP 'tutorial-test.txt'
+          $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList '--self-test-tutorials', "`"$dir`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out
+          Get-Content $out -ErrorAction SilentlyContinue | Write-Host
+          if ('${{ github.ref }}' -ne 'refs/heads/main') {
+            Get-ChildItem $dir -Filter *.jpg -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {
+              Write-Host "SHOT-BEGIN $($_.Name)"
+              $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+              for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Host $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
+              Write-Host "SHOT-END"
+            }
+          }
+          if ($p.ExitCode -ne 0) { Write-Host "::warning::Tutorial: qualche passo è rimasto senza elemento (codice $($p.ExitCode))."; exit 1 }
+      - name: Firma digitale dell'eseguibile (certificato personale)
+        if: github.ref == 'refs/heads/main'  # la chiave si usa solo per le versioni vere, mai per le build di prova di un altro ramo
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+        run: ./.github/scripts/sign.ps1 -Files publish/IntExtMonitor.exe -Verifier publish/IntExtMonitor.exe
+      - name: Aggiungi gli script di installazione e le licenze di terzi
+        run: Copy-Item scripts/*.ps1, THIRD-PARTY-NOTICES.txt publish/
+      - name: Driver PawnIO per i sensori (versione e hash fissati)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force deps | Out-Null
+          Invoke-WebRequest "https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe" -OutFile deps/PawnIO_setup.exe
+          $hash = (Get-FileHash deps/PawnIO_setup.exe -Algorithm SHA256).Hash
+          if ($hash -ne "1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032") { throw "Hash di PawnIO_setup.exe inatteso: $hash" }
+          $sig = Get-AuthenticodeSignature deps/PawnIO_setup.exe
+          Write-Host "Firma: $($sig.Status) $($sig.SignerCertificate.Subject)"
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          # Inno Setup a versione e hash fissati (come PawnIO): il compilatore che costruisce l'installer poi firmato
+          # non deve poter cambiare senza che lo si decida qui. Non si usa quello eventualmente presente sul runner.
+          $innoSetup = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+          Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe" -OutFile $innoSetup
+          $innoHash = (Get-FileHash $innoSetup -Algorithm SHA256).Hash
+          if ($innoHash -ne "A549929319F9120716677C685535CA4671E4B937B5FDC87E2585F32D8EB30E8C") { throw "Hash di innosetup-6.7.4.exe inatteso: $innoHash" }
+          $innoDir = Join-Path $env:RUNNER_TEMP 'inno'
+          $p = Start-Process -FilePath $innoSetup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$innoDir`"" -Wait -PassThru
+          $iscc = Join-Path $innoDir 'ISCC.exe'
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $iscc)) { throw "Installazione di Inno Setup non riuscita (codice $($p.ExitCode))." }
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          & $iscc "/DAppVersion=$version" "/DPublishDir=..\publish" installer\IntExtMonitor.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Firma digitale dell'installer
+        if: github.ref == 'refs/heads/main'  # la chiave si usa solo per le versioni vere, mai per le build di prova di un altro ramo
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+        run: ./.github/scripts/sign.ps1 -Files (Get-ChildItem installer-output/*.exe).FullName -Verifier publish/IntExtMonitor.exe
+      - name: Installazione vera, nuova e sopra la versione pubblicata (solo build di prova, fuori da main)
+        if: github.ref != 'refs/heads/main'
+        shell: pwsh
+        timeout-minutes: 12
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./.github/scripts/install-check.ps1 -Setup (Get-ChildItem installer-output/*.exe | Select-Object -First 1).FullName
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true  # spazio Actions pieno non deve bloccare build, test e release
+        with:
+          name: IntExtMonitor-win-x64
+          path: publish/
+          retention-days: 3  # l'installer resta nella pagina Releases: qui basta poco
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true  # spazio Actions pieno non deve bloccare build, test e release
+        with:
+          name: InteXSentinel-Setup
+          path: installer-output/*.exe
+          retention-days: 3
+      - name: Pubblica la versione nella pagina Releases (solo da main; beta fino alla 0.x, stabile dalla 1.0)
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          # Dalla 1.0 le versioni sono stabili: tag v1.0.0 e release normale (non «pre-release»). Fino alla 0.x: v0.23.0-beta.
+          # L'aggiornamento nell'app legge entrambi i tag (UpdateSource.ParseTag) e sceglie la versione più alta.
+          $stable = ([version]$version).Major -ge 1
+          $tag = if ($stable) { "v$version" } else { "v$version-beta" }
+          $title = if ($stable) { "InteX Sentinel $version" } else { "InteX Sentinel $version (beta)" }
+          $notes = if ($stable) { "Installer di InteX Sentinel $version. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo." } else { "Installer della beta. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo." }
+          $pre = if ($stable) { 'false' } else { 'true' }
+          $setup = Get-ChildItem installer-output/*.exe | Select-Object -First 1
+          # Hash SHA-256 dell'installer, verificato dall'app prima di installare un aggiornamento.
+          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          $hashFile = "$($setup.FullName).sha256"
+          Set-Content -Path $hashFile -Value "$hash  $($setup.Name)" -NoNewline -Encoding ascii
+          # La release nasce come bozza, riceve installer e hash e solo alla fine diventa visibile: se GitHub
+          # dà un errore a metà (è successo: HTTP 500 durante il caricamento) non resta mai una beta pubblica a metà,
+          # e rilanciando la build la bozza rimasta viene completata e pubblicata.
+          $draft = gh release view $tag --json isDraft --jq '.isDraft' 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --draft "--prerelease=$pre" --target $env:GITHUB_SHA --title $title --notes $notes
+            if ($LASTEXITCODE -ne 0) { throw "Creazione della release $tag non riuscita." }
+            $draft = 'true'
+          }
+          if ($draft -eq 'true') {
+            # Bozza (nuova o lasciata da una pubblicazione interrotta): installer e hash di QUESTA build, poi si pubblica.
+            gh release upload $tag $setup.FullName $hashFile --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Caricamento dell'installer nella release $tag non riuscito: rilancia la build." }
+            gh release edit $tag --draft=false "--prerelease=$pre"
+            if ($LASTEXITCODE -ne 0) { throw "Pubblicazione della release $tag non riuscita: rilancia la build." }
+          } else {
+            # Una release già pubblicata non viene mai sovrascritta: un nuovo installer
+            # richiede un nuovo numero di versione in Directory.Build.props.
+            $assets = gh release view $tag --json assets --jq '.assets[].name'
+            if ($assets -contains $setup.Name) {
+              Write-Host "La release $tag contiene già $($setup.Name): nessuna sovrascrittura."
+            } else {
+              gh release upload $tag $setup.FullName $hashFile --clobber
+              if ($LASTEXITCODE -ne 0) { throw "Caricamento dell'installer nella release $tag non riuscito." }
+            }
+          }

@@ -1,0 +1,824 @@
+<Window x:Class="IntExt.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:IntExt.App"
+        Title="InteX Sentinel" Height="760" Width="1240" MinHeight="480" MinWidth="820"
+        Icon="pack://application:,,,/Assets/app.ico"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppPageBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Sfondo con aloni e trama di punti, dietro a tutto -->
+        <local:Backdrop Grid.RowSpan="3" />
+
+        <!-- Intestazione: nome, navigazione, stato, impostazioni -->
+        <StackPanel Grid.Row="0">
+        <!-- Sfondo trasparente: il tasto destro nello spazio vuoto della barra apre la gestione delle sezioni -->
+        <DockPanel x:Name="HeaderBar" Margin="20,14,20,8" LastChildFill="False" Background="Transparent">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                <Grid Width="34" Height="34">
+                    <!-- Alone dietro l'icona, come la stazione sul globo della Panoramica -->
+                    <Ellipse Margin="-6" Fill="{DynamicResource AppAccentBrush}" Opacity="0.45" IsHitTestVisible="False">
+                        <Ellipse.Effect>
+                            <BlurEffect Radius="16" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                    <Image Source="pack://application:,,,/Assets/logo.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Grid>
+                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                    <!-- Nome come nel logo: "Inte" pieno, la X con il gradiente viola-ambra, "SENTINEL" sottile e spaziato -->
+                    <TextBlock x:Name="BrandTitle" FontSize="18" AutomationProperties.Name="InteX Sentinel">
+                        <Run Text="Inte" FontWeight="SemiBold" /><Run Text="X" FontWeight="Bold"><Run.Foreground>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#FFB28CFF" Offset="0" />
+                                <GradientStop Color="#FFFFFFFF" Offset="0.55" />
+                                <GradientStop Color="#FFFFC857" Offset="1" />
+                            </LinearGradientBrush>
+                        </Run.Foreground></Run><Run Text=" SENTINEL" FontWeight="Light" FontSize="12" Typography.Capitals="Normal" />
+                    </TextBlock>
+                    <TextBlock Text="Con chi parla il tuo PC" Style="{StaticResource Caption}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Le cinque sezioni (0.23.0). Il pallino rosso conta ciò che richiede attenzione. -->
+            <StackPanel x:Name="SectionBar" DockPanel.Dock="Left" Orientation="Horizontal" Margin="36,0,0,0" VerticalAlignment="Center">
+                <!-- La mia pagina: elementi scelti da pagine diverse, senza schede sotto -->
+                <RadioButton x:Name="SectionMine" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
+                             Checked="Section_Checked" ToolTip="La mia pagina: le cose che guardi davvero, da pagine diverse, in un posto solo">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                        <TextBlock Text="La mia pagina" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="SectionNet" GroupName="section" Style="{StaticResource NavItem}" IsChecked="True" FontSize="15"
+                             Checked="Section_Checked" ToolTip="Dove vanno le connessioni, traffico, protezione e storico">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                        <TextBlock Text="Rete" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <Border x:Name="NetBadge" Visibility="Collapsed" Background="#FFE03E3E" CornerRadius="9" MinWidth="18" Height="18"
+                                Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="NetBadgeText" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="SectionHome" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
+                             Checked="Section_Checked" ToolTip="Dispositivi della rete di casa, Sentinella, router e Wi-Fi">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                        <TextBlock Text="Rete di casa" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="SectionSys" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
+                             Checked="Section_Checked" ToolTip="Risorse del PC, processi, dischi, avvio, sensori e storico">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                        <TextBlock Text="Sistema" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <Border x:Name="SysBadge" Visibility="Collapsed" Background="#FFE03E3E" CornerRadius="9" MinWidth="18" Height="18"
+                                Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="SysBadgeText" Foreground="White" FontSize="11" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </RadioButton>
+                <!-- Strumenti (ex Net-Ops Center): prove di rete da lanciare a mano -->
+                <RadioButton x:Name="SectionOps" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
+                             Checked="Section_Checked" ToolTip="Strumenti: ping, traceroute, DNS, porte e RiR Query, solo quando li lanci tu">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                        <TextBlock Text="Strumenti" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+
+            <Button x:Name="A11yButton" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="10,6"
+                    VerticalAlignment="Center" Click="A11y_Click" ToolTip="Accessibilità: dimensione del testo, contrasto, animazioni"
+                    AutomationProperties.Name="Accessibilità">
+                <TextBlock Text="Aa" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </Button>
+            <!-- Tutorial guidati: quello della pagina aperta, quelli comuni e l'elenco completo -->
+            <Button x:Name="TutorialButton" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="12,6"
+                    VerticalAlignment="Center" Click="Tutorial_Click" ToolTip="Tutorial: la guida a passi di questa pagina e l'elenco di tutti i tutorial"
+                    AutomationProperties.Name="Tutorial">
+                <TextBlock Text="?" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </Button>
+            <Button x:Name="SettingsButton" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="10,6"
+                    VerticalAlignment="Center" Click="Settings_Click" ToolTip="Impostazioni: generale, aspetto, avvisi e soglie, liste e database, PIN, aggiornamenti">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                    <TextBlock Text="Impostazioni" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <!-- Centro avvisi: tutti gli avvisi in un elenco solo; diventa rosso quando una destinazione aspetta una decisione -->
+            <Button x:Name="AlertsButton" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="10,6"
+                    VerticalAlignment="Center" Click="AlertsButton_Click" ToolTip="Centro avvisi: blacklist, traffico, quote, sensori, dischi, rete di casa e Wi-Fi">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="AlertsButtonIcon" Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="AlertsButtonText" Text="Avvisi" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <!-- Stato della protezione: clic = Rete › Protezione -->
+            <Border x:Name="ServiceChip" DockPanel.Dock="Right" Style="{StaticResource Chip}" Cursor="Hand" MouseLeftButtonUp="ServiceChip_Click">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse x:Name="ServiceDot" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ServiceChipText" Text="Connessione al servizio…" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </DockPanel>
+
+        <!-- Schede della sezione scelta: testo con una linea luminosa sotto quella attiva, su una linea sottile che sfuma ai lati -->
+        <Grid x:Name="TabBar" Margin="24,2,20,10" Background="Transparent">
+            <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource AppHairlineBrush}" Margin="-4,0,0,0" />
+            <Grid HorizontalAlignment="Left">
+                <StackPanel x:Name="NetTabs" Orientation="Horizontal">
+                    <RadioButton x:Name="NavNetOverview" GroupName="nav" Style="{StaticResource Tab}" IsChecked="True"
+                                 Content="Panoramica" Checked="Nav_Checked" ToolTip="Dove vanno le connessioni (mappa), traffico adesso, destinazioni da vagliare, blocchi e ultimi avvisi" />
+                    <!-- Schede con una seconda riga: gruppo proprio per restare accese sopra di essa -->
+                    <RadioButton x:Name="NavConnGroup" GroupName="navgroup.conn" Style="{StaticResource Tab}"
+                                 Content="Connessioni" Checked="Group_Checked" ToolTip="Connessioni attive e traffico per programma, in tabella o in grafici" />
+                    <RadioButton x:Name="NavProtection" GroupName="navgroup.prot" Style="{StaticResource Tab}"
+                                 Content="Protezione" Checked="Group_Checked" ToolTip="Destinazioni vagliate, liste, firewall e soglie, programmi bloccati e quote" />
+                    <RadioButton x:Name="NavHistory" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Storico" Checked="Nav_Checked" ToolTip="Report giornalieri e settimanali del traffico per programma e destinazione" />
+                </StackPanel>
+                <StackPanel x:Name="HomeTabs" Orientation="Horizontal" Visibility="Collapsed">
+                    <RadioButton x:Name="NavLan" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Dispositivi" Checked="Nav_Checked" ToolTip="Dispositivi collegati alla rete di casa: nome, tipo, produttore, quando sono stati visti" />
+                    <RadioButton x:Name="NavHomeRouter" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Sentinella e router" Checked="Nav_Checked" ToolTip="Sentinella (router, DNS, DHCP e indirizzi sorvegliati di continuo, con gli eventi da vagliare), linea, IP pubblico, porte UPnP e DHCP" />
+                    <RadioButton x:Name="NavOpsWifi" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Collegamento" Checked="Nav_Checked" ToolTip="Collegamento attivo, via cavo o Wi-Fi. Cavo: velocità, indirizzi, router, errori e pacchetti scartati. Wi-Fi: segnale con storico, banda, canale, protezione, velocità, access point e avvisi (letti dalla scheda del PC)" />
+                </StackPanel>
+                <StackPanel x:Name="SysTabs" Orientation="Horizontal" Visibility="Collapsed">
+                    <RadioButton x:Name="NavSysOverview" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Panoramica" Checked="Nav_Checked" ToolTip="Stato del PC e avvisi dei sensori" />
+                    <RadioButton x:Name="NavResGroup" GroupName="navgroup.res" Style="{StaticResource Tab}"
+                                 Content="Risorse" Checked="Group_Checked" ToolTip="Tutti i grafici del PC; Processore e GPU in dettaglio" />
+                    <RadioButton x:Name="NavProcGroup" GroupName="navgroup.proc" Style="{StaticResource Tab}"
+                                 Content="Processi" Checked="Group_Checked" ToolTip="Programmi in esecuzione, uno per uno o raggruppati per programma con i loro grafici" />
+                    <RadioButton x:Name="NavDisks" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Dischi" Checked="Nav_Checked" ToolTip="Spazio e salute dei dischi (SMART) e pulizia dei file temporanei" />
+                    <RadioButton x:Name="NavStartup" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Avvio e servizi" Checked="Nav_Checked" ToolTip="Programmi che partono all'accesso e servizi di Windows" />
+                    <RadioButton x:Name="NavSensors" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Sensori" Checked="Nav_Checked" ToolTip="Temperature, ventole e soglie" />
+                    <RadioButton x:Name="NavSysHistory" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Storico" Checked="Nav_Checked" ToolTip="CPU, memoria, disco, rete e app più pesanti dei giorni passati (salvati anche con l'app chiusa)" />
+                </StackPanel>
+                <StackPanel x:Name="OpsTabs" Orientation="Horizontal" Visibility="Collapsed">
+                    <RadioButton x:Name="NavOpsPing" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Ping e percorso" Checked="Nav_Checked" ToolTip="Ping (tempo di risposta e pacchetti persi, con grafico e storico) e traceroute (il percorso passo per passo, anche ripetuto con le perdite di ogni passaggio)" />
+                    <RadioButton x:Name="NavOpsPorts" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Porte" Checked="Nav_Checked" ToolTip="Quali servizi ha accesi un dispositivo della rete di casa (solo su richiesta)" />
+                    <RadioButton x:Name="NavOpsSpeed" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Throughput" Checked="Nav_Checked" ToolTip="Test di throughput nella rete di casa (iperf3): quanti dati passano tra questo PC e un altro PC di casa, in TCP o UDP, nei due sensi. «Ricevi test» per fare da server" />
+                    <RadioButton x:Name="NavOpsRir" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="RiR, BGP e DNS" Checked="Nav_Checked" ToolTip="RiR e BGP: chi possiede un indirizzo, un prefisso o un ASN, show route con i percorsi AS e albero di propagazione (solo su Cerca, da RIPE Stat e RDAP). DNS: ricerca di un nome o di un indirizzo, confrontata con le blacklist" />
+                    <RadioButton x:Name="NavOpsLog" GroupName="nav" Style="{StaticResource Tab}"
+                                 Content="Registro" Checked="Nav_Checked" ToolTip="Le prove degli ultimi 90 giorni, da ripetere con il tasto destro" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+        <!-- Pagine senza scheda in alto: La mia pagina, Avvisi e Impostazioni si aprono dai pulsanti della barra -->
+        <StackPanel x:Name="MineTabs" Visibility="Collapsed">
+            <RadioButton x:Name="NavMyPage" GroupName="nav" Style="{StaticResource Tab}" Content="La mia pagina" Checked="Nav_Checked" />
+            <RadioButton x:Name="NavAlerts" GroupName="nav" Style="{StaticResource Tab}" Content="Avvisi" Checked="Nav_Checked" />
+            <RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource Tab}" Content="Impostazioni" Checked="Nav_Checked" />
+        </StackPanel>
+        <!-- Seconde righe di schede, rientrate sotto la scheda che le apre -->
+        <StackPanel x:Name="ConnTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
+            <RadioButton x:Name="NavConnections" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Tabella" Checked="Nav_Checked" ToolTip="Connessioni attive e traffico per programma in tabella" />
+            <RadioButton x:Name="NavTraffic" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Grafici" Checked="Nav_Checked" ToolTip="Traffico, connessioni attive e tentativi bloccati nel tempo" />
+        </StackPanel>
+        <StackPanel x:Name="ProtTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
+            <RadioButton x:Name="NavVetted" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Destinazioni vagliate" Checked="Nav_Checked" ToolTip="Alert delle blacklist con Blocca e Consenti, e le destinazioni già decise (bloccate o consentite)" />
+            <RadioButton x:Name="NavBlacklist" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Liste" Checked="Nav_Checked" ToolTip="Blacklist pubbliche, comportamento di ogni lista, ricerca nelle liste e blacklist manuale" />
+            <RadioButton x:Name="NavNetwork" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Firewall e soglie" Checked="Nav_Checked" ToolTip="Regole del firewall create dall'app e soglie degli avvisi di traffico" />
+            <RadioButton x:Name="NavNetControl" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Programmi e quote" Checked="Nav_Checked" ToolTip="Programmi bloccati in rete e quote di traffico" />
+        </StackPanel>
+        <StackPanel x:Name="ResTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
+            <RadioButton x:Name="NavSystem" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Tutte le risorse" Checked="Nav_Checked" ToolTip="Tutti i grafici del PC: CPU, memoria, disco, rete, temperature e ventole" />
+            <RadioButton x:Name="NavCpu" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Processore" Checked="Nav_Checked" ToolTip="Processore in dettaglio: ogni core, frequenza, temperatura e NPU (acceleratore di IA)" />
+            <RadioButton x:Name="NavGpu" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="GPU" Checked="Nav_Checked" ToolTip="Schede video come in Gestione attività: uso per motore, memoria, temperatura, programmi che le usano" />
+        </StackPanel>
+        <StackPanel x:Name="ProcTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
+            <RadioButton x:Name="NavProcesses" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Tutti i processi" Checked="Nav_Checked" ToolTip="Programmi in esecuzione: CPU, memoria, disco e rete per processo" />
+            <RadioButton x:Name="NavApps" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Raggruppa per programma" Checked="Nav_Checked" ToolTip="Consumo di CPU, memoria, disco e rete per programma, con i quattro grafici" />
+        </StackPanel>
+        <!-- Rete › Protezione: avviso del firewall di terze parti, sopra tutte le sue schede -->
+        <TextBlock x:Name="FirewallBanner" Visibility="Collapsed" TextWrapping="Wrap" Margin="24,0,20,8" FontSize="12.5" />
+        </StackPanel>
+
+        <Grid x:Name="PagesHost" Grid.Row="1" Margin="20,4,20,0">
+
+            <!-- Logo in filigrana dietro le Panoramiche di Rete e Sistema e dietro il Net-Ops: in basso a destra, tagliato dal bordo -->
+            <Grid x:Name="BrandWatermarkHost" ClipToBounds="True" IsHitTestVisible="False" Visibility="Collapsed"
+                  SizeChanged="BrandWatermarkHost_SizeChanged">
+                <!-- Disegnata a vettori con linee sottili (variante "Costellazione", 0.22.3), non più il PNG ingrandito. -->
+                <local:BrandWatermarkMark x:Name="BrandWatermark" Opacity="0.2"
+                                          HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+            </Grid>
+
+            <ContentControl x:Name="MyPagePage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="NetOverviewPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="SysOverviewPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="ProcessesPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="AppsPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="SysHistoryPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="StartupPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="DisksPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="CpuPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="GpuPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="NetControlPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="HistoryPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="LanPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="NetOpsPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="HomeRouterPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="AlertsPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="SettingsPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="WifiPage" Visibility="Collapsed" Focusable="False" />
+
+            <!-- ===================== CONNESSIONI ===================== -->
+            <Grid x:Name="ConnectionsPage" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" MinHeight="140" />
+                </Grid.RowDefinitions>
+
+                <!-- 1.2.5 «Mostra tutto»: una frase che riassume e il pulsante tra livello essenziale e pagina completa (MainWindow.Essential.cs) -->
+                <DockPanel Grid.Row="0" Margin="2,0,2,10">
+                    <Button x:Name="ConnLevelButton" DockPanel.Dock="Right" Content="Mostra tutto" Padding="16,6" MinHeight="36"
+                            Click="ConnLevelButton_Click" />
+                    <TextBlock x:Name="ConnSentence" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+                </DockPanel>
+
+                <!-- Riepilogo luminoso: connessioni, download, upload, alert da vagliare (lo riempie UpdatePulse) -->
+                <local:PulseStrip x:Name="ConnPulse" Grid.Row="1" />
+
+                <!-- Livello essenziale: una riga per programma (lo crea MainWindow.Essential.cs alla prima apertura) -->
+                <ContentControl x:Name="ConnEssentialHost" Grid.Row="2" Focusable="False" Visibility="Collapsed" />
+
+                <Grid x:Name="ConnTopGrid" Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.4*" MinWidth="260" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" MinWidth="200" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:SearchField x:Name="ConnectionsSearch" DockPanel.Dock="Right" Width="220" />
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Connessioni attive" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="ConnectionsCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                            </DockPanel>
+                            <!-- Filtri: stati da mostrare, indirizzi da escludere, righe nascoste -->
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,0" Orientation="Horizontal">
+                                <Button x:Name="StatesButton" Padding="10,4" Margin="0,0,8,0" Click="StatesButton_Click"
+                                        ToolTip="Scegli quali stati delle connessioni mostrare">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE71C;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="StatesButtonText" Text="Stati: tutti" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="ExclusionsButton" Padding="10,4" Margin="0,0,8,0" Click="ExclusionsButton_Click"
+                                        ToolTip="Indirizzi da non mostrare nella tabella: aggiungine quanti vuoi e attivali o disattivali con la spunta">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8D8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="ExclusionsButtonText" Text="Indirizzi esclusi: nessuno" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <!-- Filtri per singola colonna (mostra solo, escludi, evidenzia): il pulsante lo crea SetupFeatures -->
+                                <ContentControl x:Name="ConnectionsColumnFilters" Margin="0,0,8,0" Focusable="False" VerticalAlignment="Center" />
+                                <!-- Pausa e intervallo delle tabelle dal vivo (connessioni e traffico per programma) -->
+                                <local:TablePaceBar x:Name="ConnectionsPace" Margin="0,0,8,0" />
+                                <TextBlock x:Name="HiddenInfo" Style="{StaticResource Caption}" Margin="12,0,6,0" Visibility="Collapsed" />
+                                <Button x:Name="ShowHiddenButton" Content="Mostra nascoste" Padding="10,4" Visibility="Collapsed"
+                                        Click="ShowHidden_Click" />
+                            </WrapPanel>
+                            <DataGrid x:Name="ConnectionsGrid" Margin="0,10,0,0">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Programma" Width="170" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="2,0,4,0">
+                                                    <Border DockPanel.Dock="Left" Width="3" CornerRadius="1.5" Margin="0,3,7,3" Background="#FFE03E3E"
+                                                            Visibility="{Binding IsBlacklisted, Converter={StaticResource BoolToVis}}" />
+                                                    <local:Monogram DockPanel.Dock="Left" Text="{Binding Program}" Margin="0,0,8,0" />
+                                                    <TextBlock Text="{Binding Program}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="62" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTemplateColumn Header="Proto" Width="64" SortMemberPath="Protocol" ClipboardContentBinding="{Binding Protocol}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <local:Pill Text="{Binding Protocol}" Margin="2,0" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <!-- Destinazione: indirizzo e porta insieme, la porta più tenue (come nel mockup) -->
+                                    <DataGridTemplateColumn Header="Destinazione" Width="*" MinWidth="150" SortMemberPath="RemoteAddress" ClipboardContentBinding="{Binding Destination}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Style="{StaticResource MonoText}" Margin="2,0,4,0" ToolTip="{Binding Destination}">
+                                                    <Run Text="{Binding RemoteAddress, Mode=OneWay}" /><Run Text="{Binding PortText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Host" Binding="{Binding Host}" Width="*" MinWidth="90" ElementStyle="{StaticResource SoftText}" />
+                                    <!-- Paese dal database geografico sul PC (0.21); vuoto con la mappa spenta -->
+                                    <DataGridTextColumn Header="Paese" Binding="{Binding CountryName, Mode=OneWay}" Width="100" ElementStyle="{StaticResource SoftText}" />
+                                    <!-- Stato in italiano con un pallino del suo colore (rosso se la destinazione è in blacklist) -->
+                                    <DataGridTemplateColumn Header="Stato" Width="120" SortMemberPath="StateText" ClipboardContentBinding="{Binding StateText}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <local:StateDot Text="{Binding StateText}" Tone="{Binding StateTone}" ToolTip="{Binding StateTip}" Margin="2,0" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Traffico" Width="170" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <local:TrafficCell Margin="2,0,6,0" Sent="{Binding BytesSent}" Received="{Binding BytesReceived}"
+                                                                   SentText="{Binding Sent}" ReceivedText="{Binding Received}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Blacklist" Width="120" SortMemberPath="Blacklists" ClipboardContentBinding="{Binding Blacklists}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <!-- Pillola rossa piena e luminosa con il nome della lista; "—" se l'indirizzo è pulito -->
+                                                <local:Pill Text="{Binding Blacklists}" Tone="#E03E3E" Filled="True" EmptyText="—" Margin="2,0" ToolTip="{Binding Blacklists}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Locale" Binding="{Binding Local}" Width="150" ElementStyle="{StaticResource MonoDim}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+
+                    <GridSplitter Grid.Column="1" Style="{StaticResource VSplitter}" />
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:SearchField x:Name="ProgramsSearch" DockPanel.Dock="Right" Width="150" />
+                                <ContentControl x:Name="ProgramsColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
+                                <ContentControl x:Name="ProgramsGroupSlot" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Traffico per programma" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <DataGrid x:Name="ProgramsGrid" Margin="0,10,0,0">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Programma" Width="*" SortMemberPath="Program" MinWidth="110" ClipboardContentBinding="{Binding Program}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="2,0,4,0">
+                                                    <local:Monogram DockPanel.Dock="Left" Text="{Binding Program}" Margin="0,0,8,0" />
+                                                    <TextBlock Text="{Binding Program}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Conn." Binding="{Binding Connections}" Width="56" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTemplateColumn Header="Traffico" Width="170" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <local:TrafficCell Margin="2,0,6,0" Sent="{Binding BytesSent}" Received="{Binding BytesReceived}"
+                                                                   SentText="{Binding Sent}" ReceivedText="{Binding Received}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+            </Grid>
+
+            <!-- ===================== PROTEZIONE · DESTINAZIONI VAGLIATE (0.23.0: prima in fondo a Connessioni) ===================== -->
+            <Grid x:Name="VettedPage" Visibility="Collapsed">
+                <Grid x:Name="ConnBottomGrid">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.4*" MinWidth="260" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" MinWidth="200" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:SearchField x:Name="AlertsSearch" DockPanel.Dock="Right" Width="220" />
+                                <ContentControl x:Name="AlertsColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Alert recenti" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="AlertsCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                            </DockPanel>
+                            <DataGrid x:Name="AlertsGrid" Margin="0,10,0,0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Quando" Binding="{Binding TimeText}" Width="128" SortMemberPath="Time" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTemplateColumn Header="Programma" Width="150" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="2,0,4,0">
+                                                    <local:Monogram DockPanel.Dock="Left" Text="{Binding Program}" Margin="0,0,8,0" />
+                                                    <TextBlock Text="{Binding Program}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Destinazione" Binding="{Binding Destination}" Width="*" MinWidth="140" ElementStyle="{StaticResource MonoText}" />
+                                    <DataGridTextColumn Header="Segnalato da" Binding="{Binding Blacklists}" Width="130" ElementStyle="{StaticResource SoftText}" />
+                                    <DataGridTemplateColumn Header="Stato" Width="104" SortMemberPath="Status" ClipboardContentBinding="{Binding Status}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <local:Pill Text="{Binding Status}" Margin="2,0" ToolTip="{Binding Details}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="" Width="170" CanUserSort="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPending}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </StackPanel.Style>
+                                                    <Button Content="Blocca" Padding="10,2" Margin="0,0,6,0" Click="AlertBlock_Click"
+                                                            Style="{DynamicResource DangerButtonStyle}" />
+                                                    <Button Content="Consenti" Padding="10,2" Click="AlertAllow_Click" />
+                                                </StackPanel>
+                                                <!-- Blocco deciso dallo scudo: solo Consenti, per sbloccarlo -->
+                                                <Button Content="Consenti" Padding="10,2" HorizontalAlignment="Left" Click="AlertAllow_Click"
+                                                        ToolTip="Sblocca la destinazione (toglie le regole create in automatico)">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsAutomatic}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+
+                    <GridSplitter Grid.Column="1" Style="{StaticResource VSplitter}" />
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:SearchField x:Name="VettedSearch" DockPanel.Dock="Right" Width="150" />
+                                <ContentControl x:Name="VettedColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Vagliate" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="VettedCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                            </DockPanel>
+                            <DataGrid x:Name="VettedGrid" Margin="0,10,0,0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Indirizzo" Binding="{Binding Address}" Width="*" MinWidth="100" ElementStyle="{StaticResource MonoText}" />
+                                    <DataGridTemplateColumn Header="Stato" Width="100" SortMemberPath="Status" ClipboardContentBinding="{Binding Status}">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <local:Pill Text="{Binding Status}" Margin="2,0" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Tentativi" Binding="{Binding AttemptsText}" Width="80" SortMemberPath="Attempts" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTextColumn Header="Ultimo" Binding="{Binding LastAttemptText}" Width="100" SortMemberPath="LastAttempt" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTemplateColumn Header="" Width="90" CanUserSort="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="{Binding ToggleText}" Padding="10,2" Click="VettedToggle_Click" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- ===================== TRAFFICO ===================== -->
+            <Grid x:Name="TrafficPage" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Intervallo di tempo dei grafici, come nel pannello Sistema -->
+                <DockPanel Grid.Row="0" Margin="2,0,0,12">
+                    <ContentControl x:Name="TrafficLayoutSlot" DockPanel.Dock="Right" Focusable="False" VerticalAlignment="Center" />
+                    <Border DockPanel.Dock="Right" Background="{DynamicResource AppInsetBrush}" CornerRadius="20" Padding="3"
+                            BorderBrush="{DynamicResource AppHairlineBrush}" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <StackPanel x:Name="TrafficRangeBar" Orientation="Horizontal" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock DockPanel.Dock="Left" Text="Grafici di rete" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TrafficSubtitle" Style="{StaticResource Caption}" Margin="14,4,14,0" HorizontalAlignment="Left"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+
+                <UniformGrid Grid.Row="1" Columns="4" Margin="0,4,0,16">
+                    <Border Style="{StaticResource KpiCell}">
+                        <StackPanel>
+                            <TextBlock Text="Upload adesso" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="KpiUp" Text="—" Style="{StaticResource BigValue}" Foreground="#FF3B82F6" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource KpiCell}">
+                        <StackPanel>
+                            <TextBlock Text="Download adesso" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="KpiDown" Text="—" Style="{StaticResource BigValue}" Foreground="#FF10B981" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource KpiCell}">
+                        <StackPanel>
+                            <TextBlock x:Name="KpiPeakLabel" Text="Picco nell'intervallo" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="KpiPeak" Text="—" Style="{StaticResource BigValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource KpiCellLast}" Cursor="Hand" MouseLeftButtonUp="KpiTop_Click"
+                            ToolTip="Clic per i dettagli del programma">
+                        <StackPanel>
+                            <TextBlock Text="Programma più attivo" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="KpiTop" Text="—" Style="{StaticResource BigValue}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Riquadri dei grafici: disposti da CardBoard (colonne, ordine e riquadri mostrati a scelta) -->
+                <Grid x:Name="TrafficBoardHost" Grid.Row="2">
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Traffico totale" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="TotalCaption" Text="ultimi 5 minuti · tutti i programmi" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                            </DockPanel>
+                            <local:LineChart x:Name="TotalChart" LookKey="traffic.total" Margin="0,10,0,0" />
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Connessioni attive" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="ConnCountCaption" Style="{StaticResource Caption}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <local:LineChart x:Name="ConnCountChart" LookKey="traffic.connections" Margin="0,10,0,0" ByteScale="False" EmptyText="Nessuna connessione nel periodo" />
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Per programma" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="ProgramsCaption" Text="i 5 più attivi · clic sulla legenda per i dettagli" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                            </DockPanel>
+                            <local:LineChart x:Name="ProgramsChart" LookKey="traffic.programs" Margin="0,10,0,0" />
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Totale per programma" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="da quando l'app è aperta · clic su un programma per i dettagli" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                            </DockPanel>
+                            <local:BarChart x:Name="TopChart" LookKey="traffic.top" Margin="0,10,0,0" />
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Tentativi bloccati" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="BlockedCaption" Style="{StaticResource Caption}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <local:LineChart x:Name="BlockedChart" LookKey="traffic.blocked" Margin="0,10,0,0" ByteScale="False" EmptyText="Nessun tentativo bloccato nel periodo" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- ===================== BLACKLIST ===================== -->
+            <Grid x:Name="BlacklistPage" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="0">
+                    <!-- Aggiornamento solo a mano (0.20.0): data dell'ultimo download, avviso oltre 7 giorni, pulsante (MainWindow.Shield.cs) -->
+                    <DockPanel Margin="0,0,0,10">
+                        <Button x:Name="BlacklistUpdateAll" DockPanel.Dock="Right" Content="Aggiorna tutte le liste" Click="BlacklistUpdateAll_Click"
+                                Style="{DynamicResource AccentButtonStyle}" Padding="14,5" VerticalAlignment="Center" Margin="12,0,0,0"
+                                ToolTip="Scarica adesso tutte le liste accese. Le liste non si aggiornano mai da sole: si scaricano solo quando premi qui o «Aggiorna» su una lista." />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="BlacklistUpdateSummary" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" />
+                            <TextBlock x:Name="BlacklistStaleBanner" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12.5" Margin="0,4,0,0" Foreground="#F59E0B" />
+                        </StackPanel>
+                    </DockPanel>
+                <ItemsControl x:Name="ListSummary" Margin="0,0,0,12">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <!-- Una scheda per lista: voci, aggiornamento e comportamento dello scudo (MainWindow.Shield.cs) -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,12,0" ToolTip="{Binding Tip}">
+                                <Grid>
+                                    <local:Motif Kind="Hexagons" Margin="-16,-14" />
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding CategoryText}" Style="{StaticResource Caption}" HorizontalAlignment="Left" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding RangesText}" Style="{StaticResource BigValue}" />
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Aggiorna" Click="ListUpdate_Click" IsEnabled="{Binding CanUpdate}" Padding="10,1" FontSize="12"
+                                                    Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Scarica adesso questa lista (le liste non si aggiornano da sole)" />
+                                            <TextBlock Text="{Binding UpdatedText}" HorizontalAlignment="Left" TextWrapping="Wrap"
+                                                       ToolTip="{Binding UpdatedTip}" VerticalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding UpdatedWarn}" Value="True">
+                                                                <Setter Property="Foreground" Value="#F59E0B" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DockPanel>
+                                        <ComboBox Margin="0,8,0,0" SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" IsEnabled="{Binding CanChange}"
+                                                  ToolTip="Che cosa fa l'app quando il PC si collega a una destinazione di questa lista">
+                                            <ComboBoxItem Content="Spenta" ToolTip="Non viene scaricata né confrontata" />
+                                            <ComboBoxItem Content="Solo nota" ToolTip="La connessione mostra la lista, senza avvisi" />
+                                            <ComboBoxItem Content="Avviso" ToolTip="Notifica con Blocca e Consenti (predefinito)" />
+                                            <ComboBoxItem Content="Blocco automatico" ToolTip="Blocca appena vede la prima connessione (quella può riuscire) e avvisa dopo.&#10;Le destinazioni che hai sbloccato a mano (Sbloccata in Destinazioni vagliate) non vengono ribloccate da sole: ricevi l'avviso." />
+                                        </ComboBox>
+                                        <CheckBox Margin="0,6,0,0" Content="{Binding PreventiveLabel}" IsChecked="{Binding Preventive, Mode=TwoWay}"
+                                                  IsEnabled="{Binding CanPreventive}" ToolTip="{Binding PreventiveTip}" />
+                                        <TextBlock Text="{Binding PreventiveText}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding ApplyVisibility}">
+                                            <Button Content="Applica" Click="ListApply_Click" IsEnabled="{Binding CanChange}" Padding="12,3"
+                                                    ToolTip="Manda la scelta al servizio; finché non premi Applica resta in vigore quella salvata" />
+                                            <Button Content="Annulla" Click="ListDiscard_Click" IsEnabled="{Binding CanChange}" Padding="12,3" Margin="6,0,0,0"
+                                                    ToolTip="Torna alla scelta salvata" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding AppliedText}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                   ToolTip="Letto dal servizio: è la scelta davvero in vigore" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </StackPanel>
+
+                <Grid x:Name="BlacklistGrid" Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.4*" MinWidth="300" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" MinWidth="300" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <local:SearchField x:Name="BlacklistSearch" DockPanel.Dock="Right" Width="240" />
+                                <local:BeaconDot DockPanel.Dock="Left" />
+                                <TextBlock Text="Destinazioni pericolose" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="BlacklistCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                            </DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="Prefissi, indirizzi e domini segnalati dalle liste. Cerca un IP (es. 1.10.16.1) o un dominio (es. esempio.com) per sapere se e da quale lista è segnalato, oppure parte di un prefisso o il nome di una lista." />
+                            <DataGrid x:Name="BlacklistEntriesGrid" Margin="0,10,0,0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Prefisso / indirizzo / dominio" Binding="{Binding Range}" Width="*" MinWidth="160" />
+                                    <DataGridTextColumn Header="Lista" Binding="{Binding ListName}" Width="190" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                    <GridSplitter Grid.Column="1" Style="{StaticResource VSplitter}" />
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <Button DockPanel.Dock="Right" Content="Esporta…" Padding="12,3" Margin="6,0,0,0" Click="ManualExport_Click"
+                                        ToolTip="Salva la blacklist manuale in un file di testo (una voce per riga, nota dopo #)" />
+                                <Button DockPanel.Dock="Right" Content="Importa…" Padding="12,3" Click="ManualImport_Click"
+                                        ToolTip="Aggiunge le voci di un file di testo o CSV: IP, prefissi o domini, uno per riga" />
+                                <TextBlock Text="Aggiunti a mano" Style="{StaticResource CardTitle}" HorizontalAlignment="Left" />
+                            </DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="Indirizzi IP, prefissi CIDR pubblici o domini che vuoi trattare come pericolosi: valgono come una lista in più, con il comportamento scelto nella sua scheda qui sopra. Un dominio vale anche per i suoi sottodomini." />
+                            <Grid DockPanel.Dock="Top" Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ManualAddressBox" Grid.Column="0" MinHeight="30" Margin="0,0,8,0" VerticalContentAlignment="Center"
+                                         ToolTip="IP, prefisso o dominio, es. 45.33.32.156, 45.33.32.0/24 oppure esempio-malevolo.com" KeyDown="ManualBox_KeyDown" />
+                                <TextBox x:Name="ManualNoteBox" Grid.Column="1" MinHeight="30" Margin="0,0,8,0" VerticalContentAlignment="Center"
+                                         ToolTip="Nota facoltativa (es. perché lo aggiungi)" KeyDown="ManualBox_KeyDown" />
+                                <Button Grid.Column="2" Content="Aggiungi" Padding="14,5" Click="ManualAdd_Click"
+                                        Style="{DynamicResource AccentButtonStyle}" />
+                            </Grid>
+                            <Grid DockPanel.Dock="Top" Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Indirizzo, prefisso o dominio" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                                <TextBlock Grid.Column="1" Text="Nota (facoltativa)" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                            </Grid>
+                            <TextBlock x:Name="ManualError" DockPanel.Dock="Top" Foreground="#FFE03E3E" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed" />
+                            <DataGrid x:Name="ManualGrid" Margin="0,10,0,0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Voce" Binding="{Binding Range}" Width="*" MinWidth="120" />
+                                    <DataGridTextColumn Header="Nota" Binding="{Binding Note}" Width="*" />
+                                    <DataGridTextColumn Header="Aggiunto il" Binding="{Binding AddedText}" Width="110" SortMemberPath="AddedAt" />
+                                    <DataGridTemplateColumn Header="" Width="90" CanUserSort="False">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="Rimuovi" Padding="10,2" Click="ManualRemove_Click" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- ===================== SISTEMA ===================== -->
+            <!-- ===================== GESTIONE RETE (costruita in NetworkView.cs) ===================== -->
+            <ContentControl x:Name="NetworkPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="SensorsPage" Visibility="Collapsed" Focusable="False" />
+
+            <local:SystemView x:Name="SystemPage" Visibility="Collapsed" />
+        </Grid>
+
+        <!-- Barra in basso leggibile (0.23.0): servizio, data delle liste, ora dell'ultimo dato; i contatori tecnici nel suggerimento -->
+        <StackPanel x:Name="StatusBar" Grid.Row="2" Margin="22,8,22,12" Orientation="Horizontal" HorizontalAlignment="Left" Background="Transparent">
+            <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="Gray" VerticalAlignment="Center" Margin="0,0,7,0" />
+            <TextBlock x:Name="StatusService" Style="{StaticResource Caption}" VerticalAlignment="Center" Text="Connessione al servizio…" />
+            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="  ·  " />
+            <TextBlock x:Name="StatusLists" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="  ·  " />
+            <TextBlock x:Name="StatusLast" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+            <!-- Avviso del firewall (0.23.1): compatto qui in basso, testo intero al passaggio del mouse; non sposta mai le pagine -->
+            <StackPanel x:Name="StatusFirewall" Orientation="Horizontal" Visibility="Collapsed" Background="Transparent" Cursor="Hand"
+                        ToolTipService.ShowDuration="60000" MouseLeftButtonUp="ServiceChip_Click">
+                <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="  ·  " />
+                <TextBlock x:Name="StatusFirewallText" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Allarme della Panoramica: sfumatura rossa su tutta la finestra, sopra a tutto ma senza toccare il mouse -->
+        <local:AlarmVignette Grid.RowSpan="3" Panel.ZIndex="100" IsHitTestVisible="False" />
+    </Grid>
+</Window>

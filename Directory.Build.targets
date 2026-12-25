@@ -1,0 +1,9 @@
+<Project>
+  <!-- Sicurezza: ogni progetto ha un packages.lock.json con versione e impronta di tutte le librerie, anche di quelle che si
+       portano dietro da sole. La build su GitHub usa «dotnet restore (locked-mode)» e si ferma se qualcosa non corrisponde.
+       Dopo aver cambiato una versione: «dotnet restore» sul proprio PC e si salvano nel repository i file aggiornati.
+       Sta qui e non in Directory.Build.props perché quel file, quando cambia su main, fa partire la build di rilascio. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,381 @@
+<Application x:Class="IntExt.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown"
+             ThemeMode="Dark">
+    <!-- Tema Fluent di Windows 11 (chiaro o scuro come il sistema). I colori arrivano dal tema con DynamicResource. -->
+    <Application.Resources>
+        <!-- Niente stili espliciti per DataGrid e TextBox: sostituirebbero lo stile Fluent. Si impostano nel codice. -->
+        <!-- Colori di fondo della palette: ThemeManager li sostituisce all'avvio e a ogni cambio di tema. -->
+        <SolidColorBrush x:Key="AppPageBrush" Color="#0D0F13" />
+        <SolidColorBrush x:Key="AppCardBrush" Color="#15171C" />
+        <SolidColorBrush x:Key="AppCardStrokeBrush" Color="#14FFFFFF" />
+        <SolidColorBrush x:Key="AppSelectedBrush" Color="#2A2E38" />
+        <SolidColorBrush x:Key="AppGridBrush" Color="#262A32" />
+        <!-- Profondità: riempimento sfumato e appena trasparente delle schede, bordo in rilievo, fondo "incassato" dei selettori. -->
+        <SolidColorBrush x:Key="AppCardFillBrush" Color="#E615171C" />
+        <SolidColorBrush x:Key="AppCardEdgeBrush" Color="#14FFFFFF" />
+        <SolidColorBrush x:Key="AppInsetBrush" Color="#4D000000" />
+        <!-- Tabelle: riga selezionata (tinta leggera, il testo resta del suo colore) e riga comparsa da poco. -->
+        <SolidColorBrush x:Key="AppRowSelectedBrush" Color="#3D3987E5" />
+        <SolidColorBrush x:Key="AppRowNewBrush" Color="#2610B981" />
+        <SolidColorBrush x:Key="AppRowMarkBrush" Color="#38F59E0B" />
+        <!-- Stile "Costellazione" (ThemeManager li ricalcola dalla palette): luce del colore principale, voce attiva,
+             riga sotto il mouse e linea sottile tra le righe che sfuma ai lati. -->
+        <SolidColorBrush x:Key="AppAccentBrush" Color="#3987E5" />
+        <SolidColorBrush x:Key="AppActiveFillBrush" Color="#333987E5" />
+        <SolidColorBrush x:Key="AppActiveEdgeBrush" Color="#553987E5" />
+        <SolidColorBrush x:Key="AppRowHoverBrush" Color="#0AFFFFFF" />
+        <SolidColorBrush x:Key="AppRowLineBrush" Color="#10FFFFFF" />
+        <SolidColorBrush x:Key="AppHairlineBrush" Color="#22FFFFFF" />
+        <SolidColorBrush x:Key="AppHairlineVBrush" Color="#1AFFFFFF" />
+        <SolidColorBrush x:Key="AppSectionLineBrush" Color="#14FFFFFF" />
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!--
+            Cella comune a tutte le tabelle (la applica TableSetup.ApplyLook). Rispetto a quella Fluent:
+            contenuto centrato in verticale (testo e celle disegnate stanno sulla stessa riga), stesso rientro
+            delle intestazioni. La selezione la disegna la riga (AppRow), così la luce attraversa tutta la riga
+            invece di ripetersi in ogni cella. Lo sfondo della cella si può impostare (riga nuova, evidenziata).
+        -->
+        <Style x:Key="AppCell" TargetType="DataGridCell">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                            <ContentPresenter VerticalAlignment="Center" Margin="4,0,4,0"
+                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+            Riga delle tabelle (stile "Costellazione"): niente griglia, solo una linea sottile che sfuma ai lati.
+            Al passaggio del mouse si schiarisce appena; selezionata si accende con una luce che parte da sinistra
+            e una barretta luminosa sul bordo. Stesso contenuto del modello Fluent (celle, dettagli, intestazione).
+        -->
+        <Style x:Key="AppRow" TargetType="DataGridRow">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppRowLineBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="Validation.ErrorTemplate" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridRow">
+                        <Grid>
+                            <Border x:Name="Light" Background="{TemplateBinding Background}" CornerRadius="8"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" />
+                            <Rectangle x:Name="Glow" Width="10" HorizontalAlignment="Left" Margin="-4,4,0,4" RadiusX="5" RadiusY="5"
+                                       Fill="{DynamicResource AppAccentBrush}" Opacity="0" IsHitTestVisible="False">
+                                <Rectangle.Effect>
+                                    <BlurEffect Radius="8" />
+                                </Rectangle.Effect>
+                            </Rectangle>
+                            <Rectangle x:Name="Bar" Width="2.5" HorizontalAlignment="Left" Margin="0,6,0,6" RadiusX="1.25" RadiusY="1.25"
+                                       Fill="{DynamicResource AppAccentBrush}" Visibility="Hidden" IsHitTestVisible="False" />
+                            <SelectiveScrollingGrid>
+                                <SelectiveScrollingGrid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </SelectiveScrollingGrid.ColumnDefinitions>
+                                <SelectiveScrollingGrid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </SelectiveScrollingGrid.RowDefinitions>
+                                <DataGridCellsPresenter Grid.Column="1" ItemsPanel="{TemplateBinding ItemsPanel}"
+                                                        SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                <DataGridDetailsPresenter Grid.Row="1" Grid.Column="1"
+                                                          SelectiveScrollingGrid.SelectiveScrollingOrientation="{Binding AreRowDetailsFrozen, ConverterParameter={x:Static SelectiveScrollingOrientation.Vertical}, Converter={x:Static DataGrid.RowDetailsScrollingConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                          Visibility="{TemplateBinding DetailsVisibility}" />
+                                <DataGridRowHeader Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
+                                                   SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
+                                                   Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}" />
+                            </SelectiveScrollingGrid>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Light" Property="Background" Value="{DynamicResource AppRowHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Light" Property="Background" Value="{DynamicResource AppRowSelectedBrush}" />
+                                <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="Glow" Property="Opacity" Value="0.8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <!--
+            Sezione di una pagina (stile "Costellazione", come nel mockup approvato): niente riquadro, il contenuto galleggia
+            sullo sfondo a puntini; le sezioni sono separate solo da una linea sottile sotto, che sfuma ai lati.
+            (Il nome "Card" resta per compatibilità: lo usano tutte le pagine.)
+        -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppSectionLineBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="8,12,8,16" />
+        </Style>
+
+        <!-- Caratteri a larghezza fissa per indirizzi, porte, PID e orari (come nel mockup). -->
+        <FontFamily x:Key="MonoFont">Cascadia Mono, Cascadia Code, Consolas</FontFamily>
+        <Style x:Key="MonoText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="MonoDim" TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <!-- Testo secondario delle tabelle (host, descrizioni): un po' più tenue del testo principale. -->
+        <Style x:Key="SoftText" TargetType="TextBlock">
+            <Setter Property="Opacity" Value="0.78" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+
+        <!-- Riepilogo senza riquadro (stile "Costellazione"): numeri che galleggiano sullo sfondo, separati da una linea verticale sottile. -->
+        <Style x:Key="KpiCell" TargetType="Border">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppHairlineVBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,1,0" />
+            <Setter Property="Padding" Value="2,4,22,4" />
+            <Setter Property="Margin" Value="0,0,22,0" />
+        </Style>
+        <Style x:Key="KpiCellLast" TargetType="Border" BasedOn="{StaticResource KpiCell}">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="BigValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="30" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+        </Style>
+
+        <!-- Voci di navigazione (Connessioni / Traffico / Sistema…): selettore a segmenti, la voce attiva è una pillola piena. -->
+        <Style x:Key="NavItem" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <!-- Voce attiva: pillola con la luce del colore principale e un alone sfocato dietro (solo l'alone è sfocato, il testo no). -->
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <Border x:Name="Halo" CornerRadius="22" Margin="6,4" Background="{DynamicResource AppAccentBrush}" Opacity="0" IsHitTestVisible="False">
+                                <Border.Effect>
+                                    <BlurEffect Radius="18" />
+                                </Border.Effect>
+                            </Border>
+                            <Border x:Name="Bg" CornerRadius="22" Padding="18,8" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AppRowHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AppActiveFillBrush}" />
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource AppActiveEdgeBrush}" />
+                                <Setter TargetName="Halo" Property="Opacity" Value="0.35" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Segmento compatto (es. scelta dell'intervallo di tempo nel pannello Sistema). -->
+        <Style x:Key="Segment" TargetType="RadioButton" BasedOn="{StaticResource NavItem}">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <!-- Segmento scelto: luce del colore principale con un alone sfocato dietro (come nel mockup) -->
+                            <Border x:Name="Halo" CornerRadius="16" Margin="4,3" Background="{DynamicResource AppAccentBrush}" Opacity="0" IsHitTestVisible="False">
+                                <Border.Effect>
+                                    <BlurEffect Radius="12" />
+                                </Border.Effect>
+                            </Border>
+                            <Border x:Name="Bg" CornerRadius="16" Padding="12,6" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource AppActiveFillBrush}" />
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource AppActiveEdgeBrush}" />
+                                <Setter TargetName="Halo" Property="Opacity" Value="0.3" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+            Schede di una sezione (Panoramica, Connessioni…): solo testo; quella attiva è bianca, in grassetto,
+            con una linea luminosa sotto e un bagliore sfocato che la accompagna.
+        -->
+        <Style x:Key="Tab" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Margin" Value="0,0,24,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <ContentPresenter Margin="2,6,2,11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Rectangle x:Name="Glow" Height="8" VerticalAlignment="Bottom" Margin="0,0,0,-3" RadiusX="4" RadiusY="4"
+                                       Fill="{DynamicResource AppAccentBrush}" Opacity="0" IsHitTestVisible="False">
+                                <Rectangle.Effect>
+                                    <BlurEffect Radius="10" />
+                                </Rectangle.Effect>
+                            </Rectangle>
+                            <Rectangle x:Name="Line" Height="2" VerticalAlignment="Bottom" RadiusX="1" RadiusY="1"
+                                       Fill="{DynamicResource AppAccentBrush}" Opacity="0" />
+                            <Rectangle x:Name="Focus" Height="1" VerticalAlignment="Bottom" Margin="0,0,0,-3"
+                                       Fill="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Hidden" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <Setter TargetName="Line" Property="Opacity" Value="0.35" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                                <Setter TargetName="Line" Property="Opacity" Value="1" />
+                                <Setter TargetName="Glow" Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- "Chip" di stato nell'intestazione. -->
+        <!-- Senza riquadro: punto colorato e testo, come le scritte sopra le scene delle Panoramiche. -->
+        <Style x:Key="Chip" TargetType="Border">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Divisori trascinabili tra i riquadri. -->
+        <Style x:Key="VSplitter" TargetType="GridSplitter">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="ResizeBehavior" Value="PreviousAndNext" />
+            <Setter Property="Cursor" Value="SizeWE" />
+            <Setter Property="ToolTip" Value="Trascina per ridimensionare" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Border Background="Transparent">
+                            <Rectangle x:Name="Grip" Width="2" Height="28" RadiusX="1" RadiusY="1" Opacity="0.14"
+                                       Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Grip" Property="Opacity" Value="1" />
+                                <Setter TargetName="Grip" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Grip" Property="Opacity" Value="1" />
+                                <Setter TargetName="Grip" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="HSplitter" TargetType="GridSplitter">
+            <Setter Property="Height" Value="16" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="ResizeBehavior" Value="PreviousAndNext" />
+            <Setter Property="Cursor" Value="SizeNS" />
+            <Setter Property="ToolTip" Value="Trascina per ridimensionare" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Border Background="Transparent">
+                            <Rectangle x:Name="Grip" Width="28" Height="2" RadiusX="1" RadiusY="1" Opacity="0.14"
+                                       Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Grip" Property="Opacity" Value="1" />
+                                <Setter TargetName="Grip" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Grip" Property="Opacity" Value="1" />
+                                <Setter TargetName="Grip" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Application.Resources>
+</Application>

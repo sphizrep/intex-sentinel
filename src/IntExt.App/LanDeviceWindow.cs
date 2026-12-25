@@ -1,0 +1,252 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using IntExt.Core.Lan;
+using static IntExt.App.UiParts;
+
+namespace IntExt.App;
+
+/// <summary>
+/// Scheda di un dispositivo della rete di casa (doppio clic nella pagina Rete di casa): tutto ciò che l'app sa
+/// (indirizzi, produttore, come si è presentato in rete, avvistamenti) e i dati dell'utente modificabili:
+/// nome, tipo, proprietario, note, "conosciuto". Stile "Costellazione": niente riquadri, titolo e icona luminosi, linee sottili.
+/// </summary>
+public sealed class LanDeviceWindow : Window
+{
+    private readonly LanMonitor _monitor;
+    private readonly LanDevice _device;
+    private readonly TextBox _name = new() { MinWidth = 260 };
+    private readonly ComboBox _category = new() { MinWidth = 260 };
+    private readonly TextBox _owner = new() { MinWidth = 260 };
+    private readonly TextBox _notes = new() { MinHeight = 64, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    private readonly CheckBox _known = new() { Content = "Conosciuto (è mio o lo conosco: niente avvisi)", Margin = new Thickness(0, 10, 0, 0) };
+
+    public LanDeviceWindow(Window owner, LanMonitor monitor, LanDevice device, Action<string> showConnections)
+    {
+        _monitor = monitor;
+        _device = device;
+        Owner = owner;
+        Icon = owner.Icon;
+        var vendor = LanMonitor.VendorOf(device);
+        var display = LanDeviceBook.DisplayName(device, vendor);
+        Title = "Scheda del dispositivo – " + display;
+        SetResourceReference(BackgroundProperty, "AppPageBrush");
+        Width = 820;
+        Height = 700;
+        MinWidth = 600;
+        MinHeight = 480;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        ShowInTaskbar = false;
+
+        var guess = LanMonitor.GuessOf(device);
+        var auto = DeviceClassifier.Classify(device, vendor);
+        var online = monitor.Book.IsOnline(device, DateTimeOffset.Now);
+        var profile = device.Profile;
+
+        // ---- Testata: icona luminosa, nome, tipo e modello ----
+        var accent = ThemeManager.ColorOf(Metric.Download);
+        var icon = new TextBlock
+        {
+            Text = DeviceGlyphs.Of(guess.Category), FontSize = 40, VerticalAlignment = VerticalAlignment.Center,
+            Foreground = new SolidColorBrush(accent), Margin = new Thickness(0, 0, 18, 0),
+            Effect = new DropShadowEffect { Color = accent, BlurRadius = 22, ShadowDepth = 0, Opacity = 0.8 },
+        };
+        icon.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
+        var title = new TextBlock { Text = display, FontSize = 24, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        var subtitle = Caption(string.Join(" · ", new[]
+        {
+            DeviceClassifier.Label(guess.Category), profile?.ModelText, online ? "acceso" : "non visto ora",
+            device.IsSelf ? "questo PC" : device.IsGateway ? "router della rete" : null,
+        }.Where(s => !string.IsNullOrEmpty(s))));
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        titles.Children.Add(title);
+        titles.Children.Add(subtitle);
+        AddGlow(title);
+        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
+        DockPanel.SetDock(icon, Dock.Left);
+        head.Children.Add(icon);
+        head.Children.Add(titles);
+
+        // ---- Colonna sinistra: identità e avvistamenti ----
+        var identity = Facts(
+            ("IP", device.HasIpv4 ? device.Ip : "nessun IPv4 (visto solo in IPv6)"),
+            ("IPv6", device.Ipv6.Count == 0 ? null : string.Join("\n", device.Ipv6)),
+            ("MAC", device.Mac + (device.RandomMac ? "  (casuale, privato)" : "")),
+            ("MAC precedenti", device.PreviousMacs.Count == 0 ? null : string.Join("\n", device.PreviousMacs)),
+            ("Produttore della scheda", vendor ?? (device.RandomMac ? "non ricavabile da un MAC casuale" : "non nel registro IEEE")),
+            ("Nome dichiarato", device.HostName ?? "nessuno (NetBIOS e mDNS non hanno risposto)"),
+            ("Rete", monitor.Book.NetworkState(device.Network)?.Description),
+            ("Primo avvistamento", device.FirstSeen.ToLocalTime().ToString("dd/MM/yyyy HH:mm")),
+            ("Ultimo avvistamento", online ? "adesso" : device.LastSeen.ToLocalTime().ToString("dd/MM/yyyy HH:mm")));
+
+        // ---- Colonna destra: come si presenta ----
+        var presents = profile is null || profile.IsEmpty
+            ? (FrameworkElement)Note("Non ha ancora risposto alle domande mDNS e SSDP. Succede con telefoni e PC (di solito non si annunciano) " +
+                   "o se il dispositivo era spento durante l'ultima scansione. Il tipo è dedotto da nome e produttore.")
+            : Facts(
+                ("Si chiama", profile.FriendlyName),
+                ("Produttore", profile.Manufacturer),
+                ("Modello", profile.ModelText is { } m && m != profile.Manufacturer ? m : null),
+                ("Servizi annunciati", profile.Services.Count == 0 ? null : string.Join("\n", profile.Services.Select(s => $"{ServiceNames.Service(s)}  ({s})"))),
+                ("UPnP", profile.UpnpTypes.Count == 0 ? null : string.Join("\n", profile.UpnpTypes.Select(ServiceNames.UpnpType).Distinct())),
+                ("Sistema (SSDP)", profile.Server),
+                ("Ultima risposta", profile.SeenAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")));
+        var reason = Note($"Tipo riconosciuto: {DeviceClassifier.Label(auto.Category)}, {auto.Reason}." +
+                          (device.UserCategory is { } chosen && chosen != auto.Category ? $" Hai scelto: {DeviceClassifier.Label(chosen)}." : ""));
+
+        var columns = new Grid();
+        columns.ColumnDefinitions.Add(new ColumnDefinition());
+        columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1) });
+        columns.ColumnDefinitions.Add(new ColumnDefinition());
+        columns.Children.Add(At(Section("Identità", identity), 0, 0));
+        var divider = new Border { Margin = new Thickness(0, 4, 0, 4) };
+        divider.SetResourceReference(Border.BackgroundProperty, "AppHairlineVBrush");
+        columns.Children.Add(At(divider, 0, 1));
+        var right = new StackPanel();
+        right.Children.Add(presents);
+        right.Children.Add(reason);
+        columns.Children.Add(At(Section("Come si presenta in rete", right, left: 24), 0, 2));
+
+        // ---- Dati dell'utente ----
+        _name.Text = device.Name ?? "";
+        _category.Items.Add(new ComboBoxItem { Content = $"Automatico ({DeviceClassifier.Label(auto.Category)})", Tag = null });
+        foreach (var c in DeviceClassifier.All.Where(c => c != DeviceCategory.Unknown))
+            _category.Items.Add(new ComboBoxItem { Content = DeviceClassifier.Label(c), Tag = c });
+        _category.SelectedItem = _category.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, device.UserCategory)) ?? _category.Items[0];
+        _owner.Text = device.Owner ?? "";
+        _notes.Text = device.Notes ?? "";
+        _known.IsChecked = device.Known || device.IsSelf;
+        _known.IsEnabled = !device.IsSelf;
+
+        var form = new Grid();
+        form.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        form.ColumnDefinitions.Add(new ColumnDefinition());
+        form.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+        form.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        form.ColumnDefinitions.Add(new ColumnDefinition());
+        for (var i = 0; i < 3; i++) form.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        Field(form, 0, 0, "Nome", _name, "Vuoto = quello rilevato: " + LanDeviceBook.DisplayName(new LanDevice
+        {
+            Mac = device.Mac, Ip = device.Ip, HostName = device.HostName, Profile = device.Profile, IsSelf = device.IsSelf, IsGateway = device.IsGateway,
+        }, vendor));
+        Field(form, 0, 3, "Tipo", _category, "Cambia icona e categoria se l'app ha sbagliato.");
+        Field(form, 1, 0, "Proprietario", _owner, "Di chi è (facoltativo).");
+        var notesLabel = Label("Note");
+        notesLabel.VerticalAlignment = VerticalAlignment.Top;
+        notesLabel.Margin = new Thickness(0, 14, 12, 0);
+        form.Children.Add(At(notesLabel, 2, 0));
+        _notes.Margin = new Thickness(0, 10, 0, 0);
+        Grid.SetColumnSpan(_notes, 4);
+        form.Children.Add(At(_notes, 2, 1));
+        var yours = new StackPanel();
+        yours.Children.Add(form);
+        yours.Children.Add(_known);
+
+        // ---- Pulsanti ----
+        var save = new Button { Content = "Salva", IsDefault = true, Padding = new Thickness(18, 5, 18, 5) };
+        save.SetResourceReference(StyleProperty, "AccentButtonStyle");
+        save.Click += (_, _) => Save();
+        var cancel = new Button { Content = "Chiudi", IsCancel = true, Padding = new Thickness(18, 5, 18, 5), Margin = new Thickness(8, 0, 0, 0) };
+        var buttons = new DockPanel { Margin = new Thickness(0, 18, 0, 0) };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal };
+        actions.Children.Add(UiParts.Button("Copia IP", () => Copy(device.Ip)));
+        actions.Children.Add(UiParts.Button("Copia MAC", () => Copy(device.Mac)));
+        if (!device.IsSelf)
+            actions.Children.Add(UiParts.Button("Connessioni di questo PC verso il dispositivo", () => { showConnections(device.Ip); Close(); }));
+        ((Button)actions.Children[0]).Margin = new Thickness(0);
+        var ok = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        ok.Children.Add(save);
+        ok.Children.Add(cancel);
+        DockPanel.SetDock(ok, Dock.Right);
+        buttons.Children.Add(ok);
+        buttons.Children.Add(actions);
+
+        var body = new StackPanel();
+        body.Children.Add(columns);
+        body.Children.Add(Section("I tuoi dati", yours, top: 22));
+        var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+
+        var root = new DockPanel { Margin = new Thickness(26, 22, 26, 20) };
+        DockPanel.SetDock(head, Dock.Top);
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        root.Children.Add(head);
+        root.Children.Add(buttons);
+        root.Children.Add(scroll);
+        Content = root;
+        Loaded += (_, _) => Keyboard.Focus(_name);
+    }
+
+    private void Save()
+    {
+        var category = (_category.SelectedItem as ComboBoxItem)?.Tag as DeviceCategory?;
+        _monitor.Book.Edit(_device, _name.Text, category, _owner.Text, _notes.Text, _known.IsChecked == true);
+        _monitor.Changed();
+        DialogResult = true;
+    }
+
+    private static void Copy(string text)
+    {
+        try { Clipboard.SetText(text); }
+        catch (System.Runtime.InteropServices.COMException) { } // appunti occupati da un altro programma
+    }
+
+    /// <summary>Sezione senza riquadro: titolo con il punto luminoso e il contenuto sotto.</summary>
+    private static StackPanel Section(string title, UIElement content, double left = 0, double top = 0)
+    {
+        var panel = new StackPanel { Margin = new Thickness(left, top, 0, 0) };
+        var header = Header(title);
+        header.Margin = new Thickness(0, 0, 0, 10);
+        panel.Children.Add(header);
+        panel.Children.Add(content);
+        return panel;
+    }
+
+    /// <summary>Coppie etichetta/valore su due colonne; le voci senza valore non compaiono.</summary>
+    private static Grid Facts(params (string Label, string? Value)[] facts)
+    {
+        var grid = new Grid { Margin = new Thickness(0, 0, 16, 0) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        var row = 0;
+        foreach (var (label, value) in facts)
+        {
+            if (string.IsNullOrWhiteSpace(value)) continue;
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var l = Caption(label);
+            l.Margin = new Thickness(0, 3, 14, 3);
+            l.VerticalAlignment = VerticalAlignment.Top;
+            grid.Children.Add(At(l, row, 0));
+            var v = new TextBox
+            {
+                Text = value, IsReadOnly = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent,
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 3), Padding = new Thickness(0),
+            };
+            v.SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
+            grid.Children.Add(At(v, row, 1));
+            row++;
+        }
+        return grid;
+    }
+
+    private static TextBlock Note(string text)
+    {
+        var t = Caption(text, wrap: true);
+        t.Margin = new Thickness(0, 10, 16, 0);
+        return t;
+    }
+
+    private static TextBlock Label(string text) => new()
+    {
+        Text = text, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 10, 12, 0),
+    };
+
+    private static void Field(Grid form, int row, int column, string label, Control input, string hint)
+    {
+        form.Children.Add(At(Label(label), row, column));
+        input.Margin = new Thickness(0, 10, 0, 0);
+        input.ToolTip = hint;
+        form.Children.Add(At(input, row, column + 1));
+    }
+}

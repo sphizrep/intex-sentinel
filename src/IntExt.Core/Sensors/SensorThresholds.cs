@@ -1,0 +1,97 @@
+using IntExt.Core.Ipc;
+
+namespace IntExt.Core.Sensors;
+
+/// <summary>
+/// Una soglia sui sensori: scatta se un sensore del componente resta oltre il valore (o sotto, per le ventole ferme)
+/// per almeno Seconds secondi.
+/// </summary>
+public sealed class SensorThresholdRule
+{
+    /// <summary>Componente (vedi <see cref="SensorGroups"/>): CPU, GPU, Scheda madre, Dischi, Ventole.</summary>
+    public string Component { get; set; } = SensorGroups.Cpu;
+    /// <summary>Tipo di sensore: Temperatura o Ventola.</summary>
+    public string Kind { get; set; } = SensorGroups.Temperature;
+    /// <summary>True = avvisa quando il valore scende sotto la soglia (ventola ferma o troppo lenta).</summary>
+    public bool Below { get; set; }
+    public bool Enabled { get; set; } = true;
+    public double Value { get; set; }
+    public int Seconds { get; set; } = 30;
+
+    /// <summary>
+    /// Soglie consigliate, tutte modificabili. Sono volutamente prudenti: sotto i limiti a cui i componenti
+    /// iniziano a rallentare per proteggersi (circa 95-100 °C per le CPU, 85-90 °C per le GPU, 70 °C per gli SSD).
+    /// </summary>
+    public static List<SensorThresholdRule> Suggested() =>
+    [
+        new() { Component = SensorGroups.Cpu, Value = 90, Seconds = 30 },
+        new() { Component = SensorGroups.Gpu, Value = 85, Seconds = 30 },
+        new() { Component = SensorGroups.Motherboard, Value = 80, Seconds = 60 },
+        new() { Component = SensorGroups.Storage, Value = 65, Seconds = 60 },
+        new() { Component = SensorGroups.Fans, Kind = SensorGroups.Fan, Below = true, Value = 300, Seconds = 30, Enabled = false },
+    ];
+
+    public string Label => Kind == SensorGroups.Temperature
+        ? $"{Component}: temperatura oltre"
+        : Below ? $"{Component}: velocità sotto" : $"{Component}: velocità oltre";
+
+    public string Unit => SensorGroups.Unit(Kind);
+
+    public string Describe() =>
+        $"{Label} {Value:0} {Unit} per oltre {Seconds} s";
+}
+
+public sealed record SensorAlert(SensorThresholdRule Rule, SensorDto Sensor, double Value, DateTimeOffset Since)
+{
+    public string Title => Rule.Kind == SensorGroups.Temperature
+        ? $"{Rule.Component}: temperatura alta"
+        : Rule.Below ? "Ventola ferma o troppo lenta" : "Ventola molto veloce";
+
+    public string Text =>
+        $"{Sensor.Name} ({Sensor.Hardware}): {Value:0} {Rule.Unit} da oltre {Rule.Seconds} s (soglia {Rule.Value:0} {Rule.Unit}).";
+}
+
+/// <summary>
+/// Controlla le soglie a ogni lettura. Un avviso scatta una volta quando il sensore resta oltre la soglia per la
+/// durata richiesta; si riarma quando rientra, e comunque non prima di <see cref="Cooldown"/>.
+/// </summary>
+public sealed class SensorThresholdMonitor
+{
+    private readonly Dictionary<(SensorThresholdRule, string), DateTimeOffset> _beyond = new();
+    private readonly Dictionary<(SensorThresholdRule, string), DateTimeOffset> _fired = new();
+    private readonly HashSet<string> _spun = new();
+
+    public TimeSpan Cooldown { get; init; } = TimeSpan.FromMinutes(10);
+
+    public List<SensorAlert> Check(DateTimeOffset now, IEnumerable<SensorThresholdRule> rules, IEnumerable<SensorDto> sensors)
+    {
+        var alerts = new List<SensorAlert>();
+        var active = new HashSet<(SensorThresholdRule, string)>();
+        var readings = sensors.Where(SensorGroups.Plausible).ToList();
+
+        // Una ventola conta per "ferma" solo se in questa sessione ha girato: i connettori vuoti segnano sempre 0.
+        foreach (var s in readings.Where(s => s.Kind == SensorGroups.Fan && s.Value > 0))
+            _spun.Add(SensorGroups.Key(s));
+
+        foreach (var rule in rules.Where(r => r.Enabled && r.Value > 0))
+        {
+            foreach (var s in readings)
+            {
+                if (s.Kind != rule.Kind || SensorGroups.ComponentOf(s) != rule.Component) continue;
+                var value = (double)s.Value!.Value;
+                var key = (rule, SensorGroups.Key(s));
+                var beyond = rule.Below ? value < rule.Value && _spun.Contains(key.Item2) : value > rule.Value;
+                if (!beyond) continue;
+                active.Add(key);
+                if (!_beyond.TryGetValue(key, out var since)) _beyond[key] = since = now;
+                if (now - since < TimeSpan.FromSeconds(rule.Seconds)) continue;
+                if (_fired.TryGetValue(key, out var last) && now - last < Cooldown) continue;
+                _fired[key] = now;
+                alerts.Add(new SensorAlert(rule, s, value, since));
+            }
+        }
+        foreach (var key in _beyond.Keys.Where(k => !active.Contains(k)).ToList()) _beyond.Remove(key);
+        foreach (var key in _fired.Keys.Where(k => now - _fired[k] >= Cooldown).ToList()) _fired.Remove(key);
+        return alerts;
+    }
+}

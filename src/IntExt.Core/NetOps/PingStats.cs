@@ -1,0 +1,128 @@
+namespace IntExt.Core.NetOps;
+
+/// <summary>
+/// Riepilogo di una serie di ping: inviati, ricevuti, persi, tempo minimo/medio/massimo e variazione (jitter,
+/// media delle differenze tra due risposte consecutive, come in RFC 3550 senza la media mobile).
+/// </summary>
+public sealed record PingStats(int Sent, int Received, double? Min, double? Avg, double? Max, double? Jitter, double? Last)
+{
+    public int Lost => Sent - Received;
+
+    /// <summary>Percentuale persa, 0-100 (0 se non si è inviato nulla).</summary>
+    public double LossPercent => Sent == 0 ? 0 : 100.0 * Lost / Sent;
+
+    public static readonly PingStats Empty = new(0, 0, null, null, null, null, null);
+
+    /// <summary>Statistiche dai tempi di risposta in millisecondi; null = nessuna risposta (persa).</summary>
+    public static PingStats Of(IReadOnlyList<double?> replies)
+    {
+        if (replies.Count == 0) return Empty;
+        var ok = replies.Where(r => r.HasValue).Select(r => r!.Value).ToList();
+        double? jitter = null;
+        if (ok.Count >= 2)
+        {
+            double sum = 0;
+            for (var i = 1; i < ok.Count; i++) sum += Math.Abs(ok[i] - ok[i - 1]);
+            jitter = sum / (ok.Count - 1);
+        }
+        return new PingStats(replies.Count, ok.Count,
+            ok.Count > 0 ? ok.Min() : null, ok.Count > 0 ? ok.Average() : null, ok.Count > 0 ? ok.Max() : null, jitter, replies[^1]);
+    }
+
+    /// <summary>Giudizio in parole, per chi non sa che cosa sia un buon ping.</summary>
+    public string Verdict(TargetScope scope)
+    {
+        if (Sent == 0) return "nessuna prova";
+        if (Received == 0) return "nessuna risposta: spento, irraggiungibile o non risponde al ping";
+        var lan = scope is TargetScope.Local or TargetScope.Loopback;
+        var (good, fair) = lan ? (5.0, 30.0) : (40.0, 120.0);
+        var quality = Avg <= good ? "ottimo" : Avg <= fair ? "buono" : "lento";
+        var loss = LossPercent switch
+        {
+            0 => "nessuna perdita",
+            < 2 => "perdite rare",
+            < 10 => "qualche perdita",
+            _ => "molte perdite",
+        };
+        return $"{quality}, {loss}";
+    }
+}
+
+/// <summary>
+/// Un passaggio del traceroute ripetuto (stile MTR): l'indirizzo che risponde a quel numero di salti e le statistiche
+/// delle risposte di tutte le prove. Un passaggio che non risponde mai è normale (molti router ignorano queste prove);
+/// conta la perdita che continua fino all'ultimo passaggio.
+/// </summary>
+public sealed class HopStats(int ttl)
+{
+    private readonly List<double?> _replies = new();
+
+    public int Ttl { get; } = ttl;
+
+    /// <summary>Ultimo indirizzo che ha risposto a questo numero di salti (può cambiare: percorsi bilanciati).</summary>
+    public string? Address { get; private set; }
+
+    /// <summary>Tutti gli indirizzi visti a questo salto, nell'ordine.</summary>
+    public List<string> Addresses { get; } = new();
+
+    public string? HostName { get; set; }
+
+    /// <summary>True se a questo salto ha risposto la destinazione stessa.</summary>
+    public bool IsDestination { get; private set; }
+
+    public IReadOnlyList<double?> Replies => _replies;
+
+    public PingStats Stats => PingStats.Of(_replies);
+
+    /// <summary>Aggiunge una prova: chi ha risposto (null = nessuno) e in quanto tempo.</summary>
+    public void Add(string? address, double? ms, bool destination)
+    {
+        _replies.Add(address is null ? null : ms ?? 0);
+        if (address is null) return;
+        Address = address;
+        if (!Addresses.Contains(address)) Addresses.Add(address);
+        if (destination) IsDestination = true;
+    }
+}
+
+/// <summary>Lettura di un percorso: dove si perde (se si perde) e cosa significa.</summary>
+public static class RouteVerdict
+{
+    /// <summary>
+    /// Primo salto da cui la perdita prosegue fino alla destinazione (null se non c'è perdita reale).
+    /// Una perdita solo su un passaggio intermedio, con quelli dopo a posto, è il router che limita le risposte: non conta.
+    /// </summary>
+    public static int? LossStart(IReadOnlyList<HopStats> hops, double threshold = 5)
+    {
+        var answered = hops.Where(h => h.Stats.Received > 0).ToList();
+        if (answered.Count == 0) return null;
+        var last = answered[^1];
+        if (last.Stats.LossPercent < threshold) return null;
+        var start = last.Ttl;
+        for (var i = answered.Count - 2; i >= 0; i--)
+        {
+            if (answered[i].Stats.LossPercent < threshold) break;
+            start = answered[i].Ttl;
+        }
+        return start;
+    }
+
+    /// <summary>Frase per l'utente: rete di casa, operatore o destinazione.</summary>
+    public static string Explain(IReadOnlyList<HopStats> hops, Func<string, TargetScope> scopeOf)
+    {
+        if (hops.Count == 0) return "Nessun dato.";
+        var reached = hops.Any(h => h.IsDestination);
+        var start = LossStart(hops);
+        if (start is null)
+            return reached ? "Percorso sano: nessuna perdita che arriva fino alla destinazione." : "La destinazione non ha risposto: può ignorare le prove o essere irraggiungibile.";
+        var hop = hops.First(h => h.Ttl == start);
+        var scope = hop.Address is { } a && System.Net.IPAddress.TryParse(a, out _) ? scopeOf(a) : TargetScope.Public;
+        var where = scope switch
+        {
+            TargetScope.Local or TargetScope.Loopback => "nella rete di casa (router o collegamento del PC)",
+            TargetScope.Carrier => "nella rete dell'operatore, subito dopo il router",
+            _ => start <= 3 ? "subito dopo il router, nella rete dell'operatore" : "più avanti su Internet, fuori dalla tua rete",
+        };
+        return $"Le perdite iniziano al passaggio {start} e arrivano fino alla fine: il problema è {where}.";
+    }
+}

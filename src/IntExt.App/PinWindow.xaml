@@ -1,0 +1,31 @@
+<Window x:Class="IntExt.App.PinWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="InteX Sentinel" Width="380" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="True" Topmost="True"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Background="{DynamicResource AppPageBrush}">
+    <StackPanel Margin="28,24">
+        <!-- Logo PNG 512 px ridotto con filtro di qualità: l'icona .ico ingrandita risultava sfocata. -->
+        <Image Source="pack://application:,,,/Assets/logo.png" Width="64" Height="64" HorizontalAlignment="Center"
+               RenderOptions.BitmapScalingMode="HighQuality" />
+        <TextBlock x:Name="TitleText" Margin="0,12,0,4" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock x:Name="SubtitleText" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.75" Margin="0,0,0,16" />
+
+        <TextBlock x:Name="PinLabel" Text="PIN" Margin="0,0,0,4" />
+        <PasswordBox x:Name="PinBox" FontSize="18" MaxLength="12" KeyDown="Pin_KeyDown" />
+        <StackPanel x:Name="ConfirmPanel" Visibility="Collapsed">
+            <TextBlock Text="Ripeti il PIN" Margin="0,12,0,4" />
+            <PasswordBox x:Name="ConfirmBox" FontSize="18" MaxLength="12" KeyDown="Pin_KeyDown" />
+        </StackPanel>
+
+        <TextBlock x:Name="ErrorText" Foreground="#FFC42B1C" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed" />
+
+        <Button x:Name="OkButton" Margin="0,18,0,0" Padding="0,8" HorizontalAlignment="Stretch" IsDefault="True"
+                Click="Ok_Click" Style="{DynamicResource AccentButtonStyle}" />
+        <Button x:Name="ForgotButton" Content="Ho dimenticato il PIN" Margin="0,8,0,0" Padding="0,6"
+                HorizontalAlignment="Stretch" Click="Forgot_Click" />
+        <Button x:Name="CancelButton" Content="Annulla" Margin="0,8,0,0" Padding="0,6"
+                HorizontalAlignment="Stretch" IsCancel="True" />
+    </StackPanel>
+</Window>

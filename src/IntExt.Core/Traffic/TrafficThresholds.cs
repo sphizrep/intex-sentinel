@@ -1,0 +1,125 @@
+namespace IntExt.Core.Traffic;
+
+public enum ThresholdKind
+{
+    /// <summary>Un singolo programma invia più di Value byte/s.</summary>
+    ProgramUpload,
+    /// <summary>Un singolo programma riceve più di Value byte/s.</summary>
+    ProgramDownload,
+    /// <summary>Il traffico totale in uscita supera Value % della velocità di upload della linea.</summary>
+    TotalUpload,
+    /// <summary>Il traffico totale in entrata supera Value % della velocità di download della linea.</summary>
+    TotalDownload,
+}
+
+/// <summary>Una soglia di traffico: scatta se il valore resta sopra la soglia per almeno Seconds secondi.</summary>
+public sealed class ThresholdRule
+{
+    public ThresholdKind Kind { get; set; }
+    public bool Enabled { get; set; } = true;
+    /// <summary>Byte/s per le soglie per programma, percentuale (1-100) per quelle sul totale.</summary>
+    public double Value { get; set; }
+    public int Seconds { get; set; } = 30;
+
+    public bool IsPercent => Kind is ThresholdKind.TotalUpload or ThresholdKind.TotalDownload;
+
+    /// <summary>Soglie consigliate: le stesse proposte all'utente, tutte modificabili.</summary>
+    public static List<ThresholdRule> Suggested() =>
+    [
+        new() { Kind = ThresholdKind.ProgramUpload, Value = 1 * ByteFormat.MB, Seconds = 30, Enabled = true },
+        new() { Kind = ThresholdKind.ProgramDownload, Value = 10 * ByteFormat.MB, Seconds = 60, Enabled = false },
+        new() { Kind = ThresholdKind.TotalUpload, Value = 80, Seconds = 60, Enabled = true },
+        new() { Kind = ThresholdKind.TotalDownload, Value = 80, Seconds = 60, Enabled = true },
+    ];
+
+    public string Describe() => Kind switch
+    {
+        ThresholdKind.ProgramUpload => $"Un programma invia più di {ByteFormat.Rate(Value)} per oltre {Seconds} s",
+        ThresholdKind.ProgramDownload => $"Un programma riceve più di {ByteFormat.Rate(Value)} per oltre {Seconds} s",
+        ThresholdKind.TotalUpload => $"Upload totale oltre il {Value:0}% della linea per oltre {Seconds} s",
+        _ => $"Download totale oltre il {Value:0}% della linea per oltre {Seconds} s",
+    };
+}
+
+/// <summary>Velocità della connessione a Internet indicata dall'utente, in Mbit/s (0 = non indicata).</summary>
+public sealed class LineSpeed
+{
+    public double DownloadMbps { get; set; }
+    public double UploadMbps { get; set; }
+
+    public static double ToBytesPerSecond(double mbps) => mbps * 1_000_000 / 8;
+}
+
+public sealed record ThresholdAlert(ThresholdRule Rule, string? Program, double Rate, double Limit, DateTimeOffset Since)
+{
+    public string Title => Rule.Kind switch
+    {
+        ThresholdKind.ProgramUpload => $"{Program} sta inviando molti dati",
+        ThresholdKind.ProgramDownload => $"{Program} sta ricevendo molti dati",
+        ThresholdKind.TotalUpload => "Upload della linea quasi saturo",
+        _ => "Download della linea quasi saturo",
+    };
+
+    public string Text => Rule.IsPercent
+        ? $"{ByteFormat.Rate(Rate)} da {(int)Math.Round((DateTimeOffset.Now - Since).TotalSeconds)} s (soglia {ByteFormat.Rate(Limit)}, {Rule.Value:0}% della linea)."
+        : $"{ByteFormat.Rate(Rate)} da oltre {Rule.Seconds} s (soglia {ByteFormat.Rate(Limit)}).";
+}
+
+/// <summary>
+/// Controlla le soglie a ogni campione. Una soglia scatta una volta quando il valore resta sopra per la
+/// durata richiesta; si riarma dopo che è tornato sotto, e comunque non prima di <see cref="Cooldown"/>.
+/// </summary>
+public sealed class ThresholdMonitor
+{
+    private readonly Dictionary<(ThresholdKind, string), DateTimeOffset> _above = new();
+    private readonly Dictionary<(ThresholdKind, string), DateTimeOffset> _fired = new();
+
+    public TimeSpan Cooldown { get; init; } = TimeSpan.FromMinutes(10);
+
+    public List<ThresholdAlert> Check(
+        DateTimeOffset now,
+        IEnumerable<ThresholdRule> rules,
+        LineSpeed line,
+        IReadOnlyDictionary<string, (double Sent, double Received)> programRates,
+        double totalSent,
+        double totalReceived)
+    {
+        var alerts = new List<ThresholdAlert>();
+        var active = new HashSet<(ThresholdKind, string)>();
+        foreach (var rule in rules.Where(r => r.Enabled && r.Value > 0))
+        {
+            switch (rule.Kind)
+            {
+                case ThresholdKind.ProgramUpload:
+                case ThresholdKind.ProgramDownload:
+                    foreach (var (program, rates) in programRates)
+                    {
+                        var rate = rule.Kind == ThresholdKind.ProgramUpload ? rates.Sent : rates.Received;
+                        Evaluate(rule, program, rate, rule.Value);
+                    }
+                    break;
+                case ThresholdKind.TotalUpload when line.UploadMbps > 0:
+                    Evaluate(rule, "", totalSent, LineSpeed.ToBytesPerSecond(line.UploadMbps) * rule.Value / 100);
+                    break;
+                case ThresholdKind.TotalDownload when line.DownloadMbps > 0:
+                    Evaluate(rule, "", totalReceived, LineSpeed.ToBytesPerSecond(line.DownloadMbps) * rule.Value / 100);
+                    break;
+            }
+        }
+        foreach (var key in _above.Keys.Where(k => !active.Contains(k)).ToList()) _above.Remove(key);
+        foreach (var key in _fired.Keys.Where(k => now - _fired[k] >= Cooldown).ToList()) _fired.Remove(key);
+        return alerts;
+
+        void Evaluate(ThresholdRule rule, string program, double rate, double limit)
+        {
+            if (rate <= limit) return;
+            var key = (rule.Kind, program);
+            active.Add(key);
+            if (!_above.TryGetValue(key, out var since)) _above[key] = since = now;
+            if (now - since < TimeSpan.FromSeconds(rule.Seconds)) return;
+            if (_fired.TryGetValue(key, out var last) && now - last < Cooldown) return;
+            _fired[key] = now;
+            alerts.Add(new ThresholdAlert(rule, program.Length == 0 ? null : program, rate, limit, since));
+        }
+    }
+}

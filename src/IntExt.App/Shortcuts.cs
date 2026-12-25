@@ -1,0 +1,139 @@
+using System.Windows.Input;
+
+namespace IntExt.App;
+
+/// <summary>Una scorciatoia da tastiera: identificativo, cosa fa, tasti predefiniti. <paramref name="Fixed"/> = di Windows, non si cambia.</summary>
+public sealed record ShortcutAction(string Id, string Label, string Default, bool Fixed = false);
+
+/// <summary>
+/// Scorciatoie da tastiera dell'app. Si cambiano in Preferenze › Scorciatoie (UiSettings.Shortcuts: id → tasti,
+/// stringa vuota = nessuna scorciatoia) e valgono subito. I tasti si scrivono come "Ctrl+Shift+E" (nomi di
+/// System.Windows.Input.Key), e si mostrano in italiano ("Ctrl+Maiusc+E").
+/// </summary>
+public static class Shortcuts
+{
+    public static readonly IReadOnlyList<ShortcutAction> Actions =
+    [
+        new("menu", "Menu del tasto destro sull'elemento attivo (anche il tasto Menu)", "Shift+F10", Fixed: true),
+        new("areas", "Passa tra sezioni, schede e contenuto della pagina", "F6"),
+        new("preferences", "Preferenze di questa pagina", "Ctrl+OemComma"),
+        new("search", "Cerca nella tabella della pagina", "Ctrl+F"),
+        new("edit", "Modalità modifica della pagina", "Ctrl+E"),
+        new("zoom.in", "Testo più grande", "Ctrl+OemPlus"),
+        new("zoom.out", "Testo più piccolo", "Ctrl+OemMinus"),
+        new("zoom.reset", "Testo al 100 %", "Ctrl+D0"),
+        new("section.1", "Vai a Rete", "Ctrl+D1"),
+        new("section.2", "Vai a Sistema", "Ctrl+D2"),
+        new("section.3", "Vai a Strumenti", "Ctrl+D3"),
+        new("section.4", "Vai a Rete di casa", "Ctrl+D4"),
+        new("section.5", "Vai a La mia pagina", "Ctrl+D5"),
+        new("alerts", "Apri il centro avvisi", "Ctrl+D6"),
+        .. Enumerable.Range(1, 9).Select(n => new ShortcutAction($"tab.{n}", $"Vai alla scheda n. {n} della sezione", $"Alt+D{n}")),
+        new("deselect", "Chiudi la ricerca o togli la selezione nella tabella", "Escape", Fixed: true),
+    ];
+
+    /// <summary>Tasti assegnati adesso all'azione ("" = nessuno).</summary>
+    public static string GestureOf(UiSettings settings, ShortcutAction action) =>
+        !action.Fixed && settings.Shortcuts.TryGetValue(action.Id, out var g) ? g : action.Default;
+
+    /// <summary>Azione (modificabile) con questi tasti, se c'è.</summary>
+    public static ShortcutAction? Find(UiSettings settings, string gesture) =>
+        gesture.Length == 0 ? null : Actions.FirstOrDefault(a => !a.Fixed && Same(GestureOf(settings, a), gesture));
+
+    /// <summary>Assegna i tasti a un'azione (null = torna ai predefiniti, "" = nessuna) e salva.</summary>
+    public static void Set(UiSettings settings, ShortcutAction action, string? gesture)
+    {
+        if (gesture is null || gesture == action.Default) settings.Shortcuts.Remove(action.Id);
+        else settings.Shortcuts[action.Id] = gesture;
+        settings.Save();
+    }
+
+    public static bool Same(string a, string b) =>
+        Parse(a) is { } x && Parse(b) is { } y && x.Modifiers == y.Modifiers && x.Key == y.Key;
+
+    /// <summary>Tasti premuti in un evento della tastiera, nella forma salvata; null per i soli tasti modificatori.</summary>
+    public static string? FromEvent(KeyEventArgs e)
+    {
+        var key = e.Key switch
+        {
+            Key.System => e.SystemKey,
+            Key.ImeProcessed => e.ImeProcessedKey,
+            _ => e.Key,
+        };
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt
+            or Key.LWin or Key.RWin or Key.None or Key.DeadCharProcessed) return null;
+        return Format(Keyboard.Modifiers, key);
+    }
+
+    public static string Format(ModifierKeys modifiers, Key key)
+    {
+        // Il tastierino numerico vale come i tasti in alto (Ctrl+più del tastierino = Ctrl+più).
+        key = key switch
+        {
+            Key.Add => Key.OemPlus,
+            Key.Subtract => Key.OemMinus,
+            >= Key.NumPad0 and <= Key.NumPad9 => Key.D0 + (key - Key.NumPad0),
+            _ => key,
+        };
+        var parts = new List<string>();
+        if (modifiers.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
+        if (modifiers.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
+        if (modifiers.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
+        if (modifiers.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
+        parts.Add(key.ToString());
+        return string.Join("+", parts);
+    }
+
+    public static (ModifierKeys Modifiers, Key Key)? Parse(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var modifiers = ModifierKeys.None;
+        var parts = text.Split('+', StringSplitOptions.TrimEntries);
+        // "Ctrl++" non si usa: il più si scrive OemPlus.
+        for (var i = 0; i < parts.Length - 1; i++)
+            modifiers |= parts[i].ToLowerInvariant() switch
+            {
+                "ctrl" => ModifierKeys.Control,
+                "shift" or "maiusc" => ModifierKeys.Shift,
+                "alt" => ModifierKeys.Alt,
+                "win" => ModifierKeys.Windows,
+                _ => ModifierKeys.None,
+            };
+        return Enum.TryParse<Key>(parts[^1], ignoreCase: true, out var key) ? (modifiers, key) : null;
+    }
+
+    /// <summary>Tasti scritti per chi legge: "Ctrl+Maiusc+E", "Ctrl+,", "Alt+1"; "nessuna" se vuoto.</summary>
+    public static string Display(string gesture)
+    {
+        if (Parse(gesture) is not { } g) return "nessuna";
+        var parts = new List<string>();
+        if (g.Modifiers.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
+        if (g.Modifiers.HasFlag(ModifierKeys.Shift)) parts.Add("Maiusc");
+        if (g.Modifiers.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
+        if (g.Modifiers.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
+        parts.Add(g.Key switch
+        {
+            >= Key.D0 and <= Key.D9 => ((int)(g.Key - Key.D0)).ToString(),
+            Key.OemPlus => "più",
+            Key.OemMinus => "meno",
+            Key.OemComma => ",",
+            Key.OemPeriod => ".",
+            Key.Escape => "Esc",
+            Key.Return => "Invio",
+            Key.Space => "Spazio",
+            Key.Delete => "Canc",
+            Key.Back => "Backspace",
+            Key.Apps => "Menu",
+            Key.PageUp => "PagSu",
+            Key.PageDown => "PagGiù",
+            _ => g.Key.ToString(),
+        });
+        return string.Join("+", parts);
+    }
+
+    /// <summary>Testo da mettere a destra di una voce di menu (vuoto se l'azione non ha tasti).</summary>
+    public static string MenuText(string id) =>
+        UiSettings.Current is { } s && Actions.FirstOrDefault(a => a.Id == id) is { } a && GestureOf(s, a) is { Length: > 0 } g
+            ? Display(g)
+            : "";
+}

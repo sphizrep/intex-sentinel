@@ -1,0 +1,782 @@
+using IntExt.Core.Charts;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using IntExt.Core;
+
+namespace IntExt.App;
+
+public sealed record ChartSeries(string Name, double[] Values, Color Color, bool Dashed = false, double[]? Min = null, double[]? Max = null)
+{
+    /// <summary>Serie dallo storico: con più secondi per punto porta anche minimo e picco per la fascia chiara.</summary>
+    public static ChartSeries From(string name, IntExt.Core.RangeSeries range, Color color) =>
+        range.HasBand ? new(name, range.Values, color, Min: range.Min, Max: range.Max) : new(name, range.Values, color);
+
+    /// <summary>True se c'è la fascia minimo–picco da disegnare.</summary>
+    public bool HasBand => !Dashed && Min is { } lo && Max is { } hi && lo.Length == Values.Length && hi.Length == Values.Length;
+}
+
+public sealed record BarItem(string Label, double Sent, double Received);
+
+/// <summary>Colori dei grafici: seguono la palette scelta (vedi <see cref="ThemeManager"/>).</summary>
+public static class ChartPalette
+{
+    public static Color Sent => ThemeManager.ColorOf(Metric.Upload);
+    public static Color Received => ThemeManager.ColorOf(Metric.Download);
+    public static Color[] Series => ThemeManager.Series;
+}
+
+/// <summary>Forme e pennelli condivisi dai grafici: curve morbide, riempimento sfumato, scale leggibili.</summary>
+internal static class ChartShapes
+{
+    public static Brush Resource(FrameworkElement e, string key, Brush fallback) => (e.TryFindResource(key) as Brush) ?? fallback;
+
+    public static Brush Primary(FrameworkElement e) => Resource(e, "TextFillColorPrimaryBrush", Brushes.Gray);
+    public static Brush GridBrush(FrameworkElement e) => Resource(e, "AppGridBrush", Brushes.Gray);
+    public static Brush CardBrush(FrameworkElement e) => Resource(e, "AppCardBrush", Brushes.Transparent);
+
+    public static Pen Pen(Brush brush, double thickness, bool dashed = false)
+    {
+        var pen = new Pen(brush, thickness) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        if (dashed) pen.DashStyle = new DashStyle([3, 3], 0);
+        pen.Freeze();
+        return pen;
+    }
+
+    public static Brush Solid(Color c)
+    {
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        return b;
+    }
+
+    /// <summary>Sfumatura verticale dal colore della serie a trasparente, per l'area sotto la linea.</summary>
+    public static Brush Fade(Color c, byte alpha = 0x58)
+    {
+        var b = new LinearGradientBrush(Color.FromArgb(alpha, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B), 90);
+        b.Freeze();
+        return b;
+    }
+
+    /// <summary>
+    /// Linea luminosa (stile "Costellazione"): due passate larghe e trasparenti del suo colore fanno l'alone, poi la
+    /// linea netta. Costa poco (niente effetti sfocati) e vale per tutti i grafici dell'app.
+    /// </summary>
+    public static void GlowLine(DrawingContext dc, Geometry line, Color c, double width, bool dashed = false)
+    {
+        if (!dashed)
+        {
+            dc.DrawGeometry(null, Pen(Solid(Color.FromArgb(0x16, c.R, c.G, c.B)), width + 7), line);
+            dc.DrawGeometry(null, Pen(Solid(Color.FromArgb(0x30, c.R, c.G, c.B)), width + 3), line);
+        }
+        dc.DrawGeometry(null, Pen(Solid(c), width, dashed), line);
+    }
+
+    /// <summary>Punto del valore di adesso: bianco, con un anello e un alone del colore della serie.</summary>
+    public static void NowDot(DrawingContext dc, Point p, Color c)
+    {
+        dc.DrawEllipse(Solid(Color.FromArgb(0x22, c.R, c.G, c.B)), null, p, 11, 11);
+        dc.DrawEllipse(Solid(Color.FromArgb(0x48, c.R, c.G, c.B)), null, p, 7.5, 7.5);
+        dc.DrawEllipse(Brushes.White, null, p, 4.2, 4.2);
+    }
+
+    /// <summary>Griglia a puntini, appena visibile (le linee della griglia del mockup).</summary>
+    public static Pen DottedGrid(FrameworkElement e)
+    {
+        var brush = GridBrush(e);
+        var pen = new Pen(brush, 1) { DashStyle = new DashStyle([1.5, 5], 0), DashCap = PenLineCap.Round };
+        pen.Freeze();
+        return pen;
+    }
+
+    /// <summary>Fascia chiusa fra una linea alta e una bassa (stessi x): sopra da sinistra a destra, sotto al ritorno.</summary>
+    public static Geometry Band(IReadOnlyList<Point> top, IReadOnlyList<Point> bottom)
+    {
+        var g = new StreamGeometry();
+        if (top.Count >= 2 && bottom.Count == top.Count)
+            using (var ctx = g.Open())
+            {
+                ctx.BeginFigure(top[0], true, true);
+                for (var i = 1; i < top.Count; i++) ctx.LineTo(top[i], false, false);
+                for (var i = bottom.Count - 1; i >= 0; i--) ctx.LineTo(bottom[i], false, false);
+            }
+        g.Freeze();
+        return g;
+    }
+
+    /// <summary>Linea morbida che passa per tutti i punti senza mai superarli (niente gobbe sotto lo zero).</summary>
+    public static Geometry Line(IReadOnlyList<Point> p, double? baseline = null)
+    {
+        var g = new StreamGeometry();
+        using (var ctx = g.Open())
+        {
+            if (baseline is { } y0)
+            {
+                ctx.BeginFigure(new Point(p[0].X, y0), true, true);
+                ctx.LineTo(p[0], false, false);
+            }
+            else
+            {
+                ctx.BeginFigure(p[0], false, false);
+            }
+            for (var i = 0; i < p.Count - 1; i++)
+            {
+                var a = p[Math.Max(i - 1, 0)];
+                var b = p[i];
+                var c = p[i + 1];
+                var d = p[Math.Min(i + 2, p.Count - 1)];
+                var lo = Math.Min(b.Y, c.Y);
+                var hi = Math.Max(b.Y, c.Y);
+                var c1 = new Point(b.X + (c.X - a.X) / 6, Math.Clamp(b.Y + (c.Y - a.Y) / 6, lo, hi));
+                var c2 = new Point(c.X - (d.X - b.X) / 6, Math.Clamp(c.Y - (d.Y - b.Y) / 6, lo, hi));
+                ctx.BezierTo(c1, c2, c, baseline is null, true);
+            }
+            if (baseline is { } y1) ctx.LineTo(new Point(p[^1].X, y1), false, false);
+        }
+        g.Freeze();
+        return g;
+    }
+
+    /// <summary>Arrotonda un massimo a 1, 2, 2,5, 5 o 10 × 10^n (per °C, RPM, percentuali).</summary>
+    public static double NiceDecimal(double v)
+    {
+        if (v <= 1) return 1;
+        var exp = Math.Pow(10, Math.Floor(Math.Log10(v)));
+        foreach (var m in new[] { 1, 2, 2.5, 5, 10 })
+            if (v <= m * exp) return m * exp;
+        return 10 * exp;
+    }
+
+    /// <summary>Arrotonda un massimo in byte a 1, 2, 5, 10, 20, 50… della sua unità (B, KB, MB…).</summary>
+    public static double NiceBytes(double v)
+    {
+        if (v <= 1) return 1;
+        var unit = Math.Pow(1024, Math.Floor(Math.Log(v, 1024)));
+        foreach (var m in new[] { 1, 2, 5, 10, 20, 50, 100, 200, 500 })
+            if (v <= m * unit) return m * unit;
+        return 1024 * unit;
+    }
+}
+
+internal static class ChartText
+{
+    public static FormattedText Make(Visual v, string text, double size, Brush brush, bool bold = false) =>
+        new(text, CultureInfo.GetCultureInfo("it-IT"), FlowDirection.LeftToRight,
+            new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal,
+                bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
+            size, brush, VisualTreeHelper.GetDpi(v).PixelsPerDip);
+
+    /// <summary>Colore del testo coerente con il tema della finestra.</summary>
+    public static Brush Foreground(FrameworkElement e) =>
+        (e.TryFindResource("TextFillColorSecondaryBrush") as Brush) ?? Brushes.Gray;
+}
+
+/// <summary>
+/// Grafico a linee con più serie, assi, griglia e legenda. Valori in byte/s. Passando il mouse mostra l'istante e il
+/// valore di ogni serie (solo in questo grafico, o in tutti insieme se è attivo <see cref="ChartHover.Sync"/>).
+/// </summary>
+public sealed class LineChart : FrameworkElement
+{
+    public LineChart()
+    {
+        ChartHover.Attach(this);
+        ChartLooks.Track(this);
+        ChartMenu.Attach(this, MenuSpec);
+    }
+
+    /// <summary>Voci del menu del tasto destro (null senza <see cref="LookKey"/>); usato anche dalla scheda che ospita il grafico.</summary>
+    public ChartMenuSpec? MenuSpec() => LookKey is null ? null : new ChartMenuSpec
+    {
+        Key = LookKey,
+        Series = Series.Select(s => (s.Name, ColorOf(s))).ToList(),
+        ColorScope = ColorScope,
+        ColorSource = ColorSource,
+        Hide = AllowHide,
+        PageStyle = ChartStyle ?? (Series.Count <= 2 ? HistoryChartStyle.Area : HistoryChartStyle.Line),
+        PageHasStyleButtons = ChartStyle is not null,
+        Legend = true,
+        Axis = true,
+        AxisManual = !ByteScale,
+        CurrentAxis = () => (_axisMin, _axisMax),
+    };
+
+    /// <summary>Asse verticale disegnato adesso (da zero, stretto sui dati o manuale: vedi <see cref="ChartAxis"/>).</summary>
+    private double _axisMin, _axisMax = 1;
+
+    /// <summary>Posizione di un valore sull'asse, da 0 (in basso) a 1 (in alto).</summary>
+    private double Frac(double v) => Math.Clamp((v - _axisMin) / Math.Max(1e-9, _axisMax - _axisMin), 0, 1);
+
+    /// <summary>Chiave per la personalizzazione col tasto destro (vedi <see cref="ChartLooks"/>); null = nessun menu.</summary>
+    public string? LookKey { get; set; }
+
+    /// <summary>Gruppo dei colori scelti a mano (null = <see cref="LookKey"/>).</summary>
+    public string? ColorScope { get; set; }
+
+    /// <summary>Colori gestiti dalla pagina (es. Sensori): se c'è, il grafico usa i colori delle serie così come arrivano.</summary>
+    public Func<string, (Color Current, bool Custom, Action<Color?> Set, string ResetLabel)?>? ColorSource { get; set; }
+
+    /// <summary>False se la pagina sceglie già lei le serie da mostrare (es. Sensori).</summary>
+    public bool AllowHide { get; set; } = true;
+
+    /// <summary>
+    /// Versione essenziale (schede di Sistema · Risorse, come nel mockup): niente etichette sugli assi, solo la scala
+    /// scritta piano in alto a sinistra; il dettaglio resta passando il mouse.
+    /// </summary>
+    public bool Compact { get; set; }
+
+    /// <summary>
+    /// Con <see cref="Compact"/>: assi accennati per i riquadri piccoli (La mia pagina). Valori sull'asse verticale e tempo
+    /// su quello orizzontale scritti piccoli e in trasparenza, griglia leggera anche in verticale, al posto della sola scala.
+    /// </summary>
+    public bool FaintAxes { get; set; }
+
+    /// <summary>False per non disegnare la legenda (riquadri con una sola linea, già col nome nel titolo).</summary>
+    public bool ShowLegend { get; set; } = true;
+
+    /// <summary>Etichetta del bordo destro dell'asse del tempo (con <see cref="FaintAxes"/>).</summary>
+    public string NowLabel { get; set; } = "adesso";
+
+    /// <summary>Colore effettivo di una serie: quello scelto col tasto destro, altrimenti quello della pagina.</summary>
+    private Color ColorOf(ChartSeries s) =>
+        LookKey is null || ColorSource is not null ? s.Color : ChartLooks.ColorOf(ColorScope ?? LookKey, s.Name, s.Color);
+
+    /// <summary>Serie disegnate (senza quelle nascoste, con i colori scelti); calcolate a ogni disegno.</summary>
+    private List<ChartSeries> _shown = new();
+
+    public static readonly DependencyProperty SeriesProperty = DependencyProperty.Register(
+        nameof(Series), typeof(IReadOnlyList<ChartSeries>), typeof(LineChart),
+        new FrameworkPropertyMetadata(Array.Empty<ChartSeries>(), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public IReadOnlyList<ChartSeries> Series { get => (IReadOnlyList<ChartSeries>)GetValue(SeriesProperty); set => SetValue(SeriesProperty, value); }
+
+    /// <summary>Numero di punti dell'asse orizzontale (es. 150 campioni da 2 s = 5 minuti).</summary>
+    public int Capacity { get; set; } = 150;
+
+    public string TimeSpanLabel { get; set; } = "5 min fa";
+
+    /// <summary>
+    /// Serie allineate a sinistra invece che sull'istante attuale: ogni serie parte dal suo primo campione (secondo 1),
+    /// per sovrapporre misure fatte in momenti diversi (es. il confronto dei test di throughput). Niente «adesso» a destra.
+    /// </summary>
+    public bool AlignStart { get; set; }
+
+    /// <summary>Etichetta del bordo destro dell'asse del tempo (assi classici); con <see cref="AlignStart"/> di solito la durata.</summary>
+    public string EndLabel { get; set; } = "adesso";
+
+    /// <summary>Durata dell'asse in secondi, per scrivere "12 s fa" nel dettaglio; 0 = non indicata.</summary>
+    public int RangeSeconds { get; set; }
+
+    /// <summary>Secondi riassunti da ogni punto (dallo storico, <see cref="IntExt.Core.RangeSeries.StepSeconds"/>); oltre 1 i punti sono medie.</summary>
+    public int StepSeconds { get; set; } = 1;
+
+    public Func<double, string> Format { get; set; } = v => ByteFormat.Format((long)v) + "/s";
+
+    /// <summary>False per valori che non sono byte (°C, RPM, %): la scala si arrotonda a 1, 2, 5 × 10^n.</summary>
+    public bool ByteScale { get; set; } = true;
+
+    /// <summary>Massimo fisso della scala (es. 100 per le percentuali); 0 = si adatta ai valori.</summary>
+    public double Maximum { get; set; }
+
+    /// <summary>Testo mostrato quando non c'è nulla da disegnare.</summary>
+    public string EmptyText { get; set; } = "Nessun traffico nel periodo";
+
+    /// <summary>
+    /// Linee, aree o colonne (come in Storico). Null = comportamento classico: linee, con l'area sfumata solo
+    /// quando le serie sono al massimo due.
+    /// </summary>
+    public HistoryChartStyle? ChartStyle { get; set; }
+
+    /// <summary>Clic su una voce della legenda (nome della serie). Se qualcuno ascolta, la legenda diventa cliccabile.</summary>
+    public event Action<string>? LegendClicked;
+
+    /// <summary>Tasto destro su una voce della legenda (nome della serie), ad esempio per cambiarne il colore.</summary>
+    public event Action<string>? LegendRightClicked;
+
+    private readonly List<(Rect Area, string Name)> _legend = new();
+    private Rect _plot;
+
+    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        var p = e.GetPosition(this);
+        var onLegend = _legend.Any(l => l.Area.Contains(p));
+        Cursor = (LegendClicked is not null || LegendRightClicked is not null || CanToggleFromLegend) && onLegend ? System.Windows.Input.Cursors.Hand : null;
+        var inside = _plot.Width > 0 && !onLegend && p.X >= _plot.Left - 4 && p.X <= _plot.Right + 4 && p.Y >= _plot.Top - 4 && p.Y <= _plot.Bottom + 4;
+        ChartHover.Set(this, inside ? Math.Clamp((p.X - _plot.Left) / _plot.Width, 0, 1) : null);
+    }
+
+    protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        ChartHover.Set(this, null);
+    }
+
+    protected override void OnMouseLeftButtonUp(System.Windows.Input.MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonUp(e);
+        var p = e.GetPosition(this);
+        foreach (var (area, name) in _legend)
+            if (area.Contains(p))
+            {
+                if (LegendClicked is not null) LegendClicked(name);
+                else if (CanToggleFromLegend)
+                {
+                    var names = Series.Select(x => x.Name).ToList();
+                    ChartLooks.Change(LookKey!, l => l.SetHidden(name, !l.IsHidden(name), names));
+                }
+                return;
+            }
+    }
+
+    /// <summary>Senza altri usi della legenda, un clic su una voce mostra o nasconde quella serie.</summary>
+    private bool CanToggleFromLegend => LookKey is not null && AllowHide && Series.Count > 1;
+
+    protected override void OnMouseRightButtonUp(System.Windows.Input.MouseButtonEventArgs e)
+    {
+        base.OnMouseRightButtonUp(e);
+        if (LegendRightClicked is null) return;
+        var p = e.GetPosition(this);
+        foreach (var (area, name) in _legend)
+            if (area.Contains(p)) { LegendRightClicked(name); e.Handled = true; return; }
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var w = ActualWidth;
+        var h = ActualHeight;
+        _legend.Clear();
+        var faint = Compact && FaintAxes;
+        if (w < 80 || h < (faint ? 36 : 60)) return;
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); // riceve il mouse su tutta l'area
+        var fg = ChartText.Foreground(this);
+        var look = ChartLooks.Of(LookKey);
+        var gridPen = ChartShapes.DottedGrid(this);
+        var style = ChartLooks.Style(LookKey) ?? ChartStyle;
+        var all = Series.Select(s => s with { Color = ColorOf(s) }).ToList();
+        _shown = all.Where(s => !AllowHide || !look.IsHidden(s.Name)).ToList();
+
+        // Legenda in alto (le serie nascoste restano, più chiare).
+        double lx = 0;
+        var noLegend = look.HideLegend || !ShowLegend;
+        var legendH = noLegend ? 0.0 : 22;
+        if (!noLegend)
+            foreach (var s in all)
+            {
+                var hidden = AllowHide && look.IsHidden(s.Name);
+                var t = ChartText.Make(this, s.Name, 12, fg);
+                if (lx + t.Width + 24 > w) break;
+                _legend.Add((new Rect(lx, 0, t.Width + 20, legendH), s.Name));
+                dc.PushOpacity(hidden ? 0.4 : 1);
+                dc.DrawRoundedRectangle(ChartShapes.Solid(s.Color), null, new Rect(lx, 9, 12, 4), 2, 2);
+                dc.DrawText(t, new Point(lx + 16, 3));
+                dc.Pop();
+                lx += t.Width + 32;
+            }
+
+        var banded = _shown.SelectMany(s => style != HistoryChartStyle.Bars && s.HasBand ? s.Max!.Concat(look.Axis is null ? [] : s.Min!) : s.Values);
+        (_axisMin, _axisMax) = ChartAxis.Range(look, banded, ByteScale ? ChartShapes.NiceBytes : ChartShapes.NiceDecimal, Maximum > 0 ? Maximum : null);
+        var max = _axisMax;
+        var yLabelW = Compact ? 0 : Math.Max(ChartText.Make(this, Format(max), 11, fg).Width, 40) + 6;
+        var plot = faint
+            ? new Rect(0, legendH + 4, Math.Max(10, w - 8), Math.Max(10, h - legendH - 4 - FaintAxisHeight))
+            : Compact
+            ? new Rect(0, legendH + 6, Math.Max(10, w - 10), Math.Max(10, h - legendH - 12))
+            : new Rect(yLabelW, legendH + 4, Math.Max(10, w - yLabelW - 4), Math.Max(10, h - legendH - 22));
+        _plot = plot;
+
+        if (faint) DrawFaintAxes(dc, plot, max, fg, look.HideGrid);
+        else
+        {
+            for (var i = 0; i <= 4; i++)
+            {
+                var y = plot.Bottom - plot.Height * i / 4;
+                if (!look.HideGrid || i == 0) dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+                if (Compact) continue;
+                var label = ChartText.Make(this, Format(_axisMin + (max - _axisMin) * i / 4), 11, fg);
+                dc.DrawText(label, new Point(plot.Left - label.Width - 6, y - label.Height / 2));
+            }
+            if (Compact)
+            {
+                dc.PushOpacity(0.6);
+                dc.DrawText(ChartText.Make(this, _axisMin > 0 ? $"scala {Format(_axisMin)}–{Format(max)}" : "scala " + Format(max), 10.5, fg), new Point(plot.Left + 2, plot.Top + 2));
+                dc.Pop();
+            }
+            else
+            {
+                var left = ChartText.Make(this, TimeSpanLabel, 11, fg);
+                dc.DrawText(left, new Point(plot.Left, plot.Bottom + 4));
+                var right = ChartText.Make(this, EndLabel, 11, fg);
+                dc.DrawText(right, new Point(plot.Right - right.Width, plot.Bottom + 4));
+            }
+        }
+
+        var step = plot.Width / Math.Max(1, Capacity - 1);
+        var hover = ChartHover.For(this);
+        if (style == HistoryChartStyle.Bars)
+        {
+            DrawBars(dc, plot, max, hover);
+        }
+        else
+        {
+            // Aree: ogni serie ha la sua sfumatura, più leggera quando le serie sono tante, per non coprirsi a vicenda.
+            var fill = style switch
+            {
+                HistoryChartStyle.Area => true,
+                HistoryChartStyle.Line => false,
+                _ => _shown.Count <= 2,
+            };
+            var alpha = (byte)(style == HistoryChartStyle.Area ? (_shown.Count <= 2 ? 0x60 : 0x38) : 0x40);
+            var width = look.Width();
+            foreach (var s in _shown)
+            {
+                if (s.Values.Length < 2) continue;
+                var x0 = StartX(plot, step, s.Values.Length);
+                var pts = s.Values.Select((v, i) => new Point(x0 + i * step, plot.Bottom - Frac(v) * plot.Height)).ToList();
+                if (s.HasBand && _shown.Count <= 4)
+                {
+                    // Fascia minimo–picco: la linea è la media del gruppo, la fascia tiene visibili i picchi brevi.
+                    List<Point> Pts(double[] values) => values.Select((v, i) => new Point(x0 + i * step, plot.Bottom - Frac(v) * plot.Height)).ToList();
+                    dc.DrawGeometry(ChartShapes.Fade(s.Color, 0x2C), null, ChartShapes.Band(Pts(s.Max!), Pts(s.Min!)));
+                }
+                if (fill && !s.Dashed)
+                    dc.DrawGeometry(ChartShapes.Fade(s.Color, alpha), null, ChartShapes.Line(pts, plot.Bottom));
+                ChartShapes.GlowLine(dc, ChartShapes.Line(pts), s.Color, width, s.Dashed);
+            }
+        }
+
+        foreach (var s in _shown.Where(s => !s.Dashed))
+            ChartGuides.Draw(this, dc, plot, look, s.Color, s.Values, v => plot.Bottom - Frac(v) * plot.Height, Format,
+                label: _shown.Count <= 2);
+
+        if (hover is null && style != HistoryChartStyle.Bars && !AlignStart)
+            foreach (var s in _shown.Where(s => !s.Dashed && s.Values.Length >= 2 && double.IsFinite(s.Values[^1])).Take(4))
+                ChartShapes.NowDot(dc, new Point(plot.Right, plot.Bottom - Frac(s.Values[^1]) * plot.Height), s.Color);
+
+        if (!_shown.Any(s => s.Values.Any(v => v > 0)))
+        {
+            var empty = ChartText.Make(this, EmptyText, 13, fg);
+            dc.DrawText(empty, new Point(plot.Left + (plot.Width - empty.Width) / 2, plot.Top + (plot.Height - empty.Height) / 2));
+        }
+
+        if (hover is { } f)
+        {
+            if (style == HistoryChartStyle.Bars) DrawBarsHover(dc, plot, f);
+            else DrawHover(dc, plot, step, max, f);
+        }
+    }
+
+    /// <summary>Ascissa del primo campione di una serie: a destra (finisce adesso) o, con <see cref="AlignStart"/>, a sinistra.</summary>
+    private double StartX(Rect plot, double step, int length) => AlignStart ? plot.Left : plot.Right - (length - 1) * step;
+
+    /// <summary>Spazio sotto il grafico per le etichette del tempo con <see cref="FaintAxes"/>.</summary>
+    private const double FaintAxisHeight = 13;
+
+    /// <summary>
+    /// Assi accennati (stile "Costellazione"): griglia a puntini orizzontale (0, metà, massimo) e verticale (quarti di tempo),
+    /// valori piccoli in trasparenza appoggiati sulle righe a sinistra, tempo sotto. Le etichette si diradano nei riquadri stretti.
+    /// </summary>
+    private void DrawFaintAxes(DrawingContext dc, Rect plot, double max, Brush fg, bool hideGrid)
+    {
+        var grid = ChartShapes.DottedGrid(this);
+        dc.DrawLine(grid, new Point(plot.Left, plot.Bottom), new Point(plot.Right, plot.Bottom));
+        var rows = plot.Height >= 70 ? 4 : 2;
+        dc.PushOpacity(0.55);
+        for (var i = 1; i <= rows; i++)
+        {
+            var y = Math.Round(plot.Bottom - plot.Height * i / rows) + 0.5;
+            if (!hideGrid) dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
+            if (rows == 4 && i % 2 == 1) continue; // nei riquadri più alti le righe intermedie restano senza numero
+            var label = ChartText.Make(this, Format(_axisMin + (max - _axisMin) * i / rows), 9.5, fg);
+            dc.DrawText(label, new Point(plot.Left + 2, i == rows ? y + 1 : y - label.Height));
+        }
+        dc.Pop();
+
+        // Tempo: quarti dell'intervallo, solo estremi e metà quando lo spazio è poco.
+        var span = RangeSeconds > 0 ? RangeSeconds : 0;
+        var parts = plot.Width >= 360 ? 4 : plot.Width >= 180 ? 2 : 1;
+        dc.PushOpacity(0.5);
+        for (var i = 0; i <= parts; i++)
+        {
+            var x = Math.Round(plot.Left + plot.Width * i / parts) + 0.5;
+            if (!hideGrid && i > 0 && i < parts) dc.DrawLine(grid, new Point(x, plot.Top), new Point(x, plot.Bottom));
+            var text = i == parts ? NowLabel
+                : i == 0 ? (span > 0 ? MetricChart.Ago(span) : TimeSpanLabel)
+                : span > 0 ? MetricChart.Ago(span * (1 - (double)i / parts)) : null;
+            if (text is null) continue;
+            var label = ChartText.Make(this, text, 9.5, fg);
+            var lx = i == 0 ? plot.Left : i == parts ? plot.Right - label.Width : x - label.Width / 2;
+            dc.DrawText(label, new Point(lx, plot.Bottom + 1));
+        }
+        dc.Pop();
+    }
+
+    /// <summary>
+    /// Colonne: i campioni sono raccolti in gruppi (uno ogni pochi secondi o minuti, secondo la larghezza) e per
+    /// ogni gruppo c'è una colonna per serie, affiancate, alta quanto la media del gruppo.
+    /// </summary>
+    private void DrawBars(DrawingContext dc, Rect plot, double max, double? hover)
+    {
+        var count = BarCount(plot);
+        var slot = plot.Width / count;
+        if (hover is { } f)
+        {
+            var c = ChartShapes.Resource(this, "AppSelectedBrush", Brushes.Transparent);
+            var j = Math.Min(count - 1, (int)(f * count));
+            dc.DrawRoundedRectangle(c, null, new Rect(plot.Left + j * slot, plot.Top, slot, plot.Height), 3, 3);
+        }
+        var shown = _shown.Where(s => s.Values.Length > 0).ToList();
+        if (shown.Count == 0) return;
+        var group = slot * 0.8;
+        var barW = Math.Max(1, group / shown.Count - (shown.Count > 1 && group / shown.Count > 4 ? 1 : 0));
+        for (var k = 0; k < shown.Count; k++)
+        {
+            var brush = ChartShapes.Solid(shown[k].Color);
+            var averages = Buckets(shown[k].Values, count);
+            for (var j = 0; j < count; j++)
+            {
+                if (averages[j] is not { } v || v <= 0) continue;
+                var bh = Frac(v) * plot.Height;
+                var x = plot.Left + j * slot + slot * 0.1 + k * (group / shown.Count);
+                dc.DrawRoundedRectangle(brush, null, new Rect(x, plot.Bottom - bh, barW, bh), Math.Min(2, barW / 2), Math.Min(2, barW / 2));
+            }
+        }
+    }
+
+    private void DrawBarsHover(DrawingContext dc, Rect plot, double f)
+    {
+        var count = BarCount(plot);
+        var slot = plot.Width / count;
+        var j = Math.Min(count - 1, (int)(f * count));
+        var found = new List<(Color Color, string Text, double Value)>();
+        foreach (var s in _shown)
+            if (s.Values.Length > 0 && Buckets(s.Values, count)[j] is { } v)
+                found.Add((s.Color, $"{s.Name}  {Format(v)}", v));
+        const int most = 8;
+        var lines = (found.Count > most ? found.OrderByDescending(l => l.Value).Take(most) : found)
+            .Select(l => ((Color?)l.Color, l.Text)).ToList();
+        if (found.Count > most) lines.Add((null, $"e altre {found.Count - most}"));
+        if (lines.Count == 0) lines.Add((null, "nessun dato"));
+        // Ogni colonna è una media: l'intestazione dice di quanto tempo.
+        var header = "";
+        if (AlignStart)
+        {
+            var capacity = Math.Max(1, Math.Max(Capacity, _shown.Select(s => s.Values.Length).DefaultIfEmpty(0).Max()));
+            var from = (int)Math.Ceiling((double)j * capacity / count) + 1;
+            var to = Math.Max(from, (int)Math.Ceiling((double)(j + 1) * capacity / count));
+            header = from == to ? $"secondo {from}" : $"media dei secondi {from}–{to}";
+        }
+        else if (RangeSeconds > 0)
+        {
+            var from = (1 - (double)j / count) * RangeSeconds;
+            var to = (1 - (double)(j + 1) / count) * RangeSeconds;
+            header = $"media da {MetricChart.Ago(from)} a {MetricChart.Ago(to)}";
+        }
+        ChartHover.DrawBox(this, dc, plot.Left + (j + 0.5) * slot, plot, header, lines);
+    }
+
+    /// <summary>Quanti gruppi di colonne: abbastanza larghi per tutte le serie, al massimo uno per campione.</summary>
+    private int BarCount(Rect plot)
+    {
+        var series = Math.Max(1, _shown.Count(s => s.Values.Length > 0));
+        var count = (int)(plot.Width / (series * 5 + 6));
+        return Math.Clamp(count, 1, Math.Clamp(Math.Max(1, Capacity), 1, 60));
+    }
+
+    /// <summary>Media dei valori di ogni gruppo; i valori sono allineati a destra sull'asse di <see cref="Capacity"/> punti.</summary>
+    private double?[] Buckets(double[] values, int count)
+    {
+        var capacity = Math.Max(Capacity, values.Length);
+        if (AlignStart) capacity = Math.Max(capacity, _shown.Select(s => s.Values.Length).DefaultIfEmpty(0).Max());
+        var offset = AlignStart ? 0 : capacity - values.Length;
+        var sum = new double[count];
+        var n = new int[count];
+        for (var i = 0; i < values.Length; i++)
+        {
+            var j = Math.Min(count - 1, (int)((long)(offset + i) * count / capacity));
+            sum[j] += values[i];
+            n[j]++;
+        }
+        var result = new double?[count];
+        for (var j = 0; j < count; j++) result[j] = n[j] > 0 ? sum[j] / n[j] : null;
+        return result;
+    }
+
+    /// <summary>Linea verticale sull'istante sotto il mouse, un punto su ogni serie e il riquadro con i valori.</summary>
+    private void DrawHover(DrawingContext dc, Rect plot, double step, double max, double f)
+    {
+        var x = plot.Left + f * plot.Width;
+        var fg = ChartText.Foreground(this);
+        dc.DrawLine(ChartShapes.Pen(fg, 1), new Point(x, plot.Top), new Point(x, plot.Bottom));
+        var ring = ChartShapes.Pen(ChartShapes.CardBrush(this), 2);
+        var found = new List<(Color Color, string Text, double Value)>();
+        foreach (var s in _shown)
+        {
+            if (s.Values.Length == 0) continue;
+            var x0 = StartX(plot, step, s.Values.Length);
+            var i = (int)Math.Round((x - x0) / step);
+            if (i < 0 || i >= s.Values.Length) continue;
+            var v = s.Values[i];
+            dc.DrawEllipse(ChartShapes.Solid(s.Color), ring,
+                new Point(x0 + i * step, plot.Bottom - Frac(v) * plot.Height), 4, 4);
+            found.Add((s.Color, s.HasBand ? $"{s.Name}  {Format(v)}  (picco {Format(s.Max![i])})" : $"{s.Name}  {Format(v)}", v));
+        }
+        // Con molte serie (es. dieci programmi) si mostrano le più alte, per non coprire tutto il grafico.
+        const int most = 8;
+        var lines = (found.Count > most ? found.OrderByDescending(l => l.Value).Take(most) : found)
+            .Select(l => ((Color?)l.Color, l.Text)).ToList();
+        if (found.Count > most) lines.Add((null, $"e altre {found.Count - most}"));
+        if (lines.Count == 0) lines.Add((null, "nessun dato"));
+        var header = AlignStart ? $"secondo {(int)Math.Round(f * Math.Max(1, Capacity - 1)) + 1}"
+            : RangeSeconds > 0 ? MetricChart.Ago((1 - f) * RangeSeconds) : "";
+        if (StepSeconds > 1 && header.Length > 0) header = $"media di {IntExt.Core.SampleSteps.Label(StepSeconds)} · {header}";
+        ChartHover.DrawBox(this, dc, x, plot, header, lines);
+    }
+}
+
+/// <summary>Barre orizzontali inviati/ricevuti per programma.</summary>
+public sealed class BarChart : FrameworkElement
+{
+    public static readonly DependencyProperty ItemsProperty = DependencyProperty.Register(
+        nameof(Items), typeof(IReadOnlyList<BarItem>), typeof(BarChart),
+        new FrameworkPropertyMetadata(Array.Empty<BarItem>(), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public IReadOnlyList<BarItem> Items { get => (IReadOnlyList<BarItem>)GetValue(ItemsProperty); set => SetValue(ItemsProperty, value); }
+
+    /// <summary>Clic su una riga (etichetta dell'elemento). Se qualcuno ascolta, le righe diventano cliccabili.</summary>
+    public event Action<string>? ItemClicked;
+
+    private readonly List<(Rect Area, string Label)> _rows = new();
+    private int _hover = -1;
+
+    /// <summary>Chiave per la personalizzazione col tasto destro (colori, inviati/ricevuti, legenda, valori).</summary>
+    public string? LookKey { get; set; }
+
+    private const string SentName = "Inviati", ReceivedName = "Ricevuti";
+
+    private Color SentColor => ChartLooks.ColorOf(LookKey, SentName, ChartPalette.Sent);
+    private Color ReceivedColor => ChartLooks.ColorOf(LookKey, ReceivedName, ChartPalette.Received);
+
+    public BarChart()
+    {
+        ChartLooks.Track(this);
+        ChartMenu.Attach(this, () => LookKey is null ? null : new ChartMenuSpec
+        {
+            Key = LookKey,
+            Series = [(SentName, SentColor), (ReceivedName, ReceivedColor)],
+            Styles = false, AveragePeak = false, Grid = false, LineWidth = false, Legend = true, Values = true,
+        });
+    }
+
+    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        var p = e.GetPosition(this);
+        var row = _rows.FindIndex(r => r.Area.Contains(p));
+        Cursor = ItemClicked is not null && row >= 0 ? System.Windows.Input.Cursors.Hand : null;
+        if (row == _hover) return;
+        _hover = row;
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_hover < 0) return;
+        _hover = -1;
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseLeftButtonUp(System.Windows.Input.MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonUp(e);
+        var p = e.GetPosition(this);
+        foreach (var (area, label) in _rows)
+            if (area.Contains(p)) { ItemClicked?.Invoke(label); return; }
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var w = ActualWidth;
+        var h = ActualHeight;
+        _rows.Clear();
+        if (w < 120 || h < 40) return;
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); // riceve il mouse su tutta l'area
+        var fg = ChartText.Foreground(this);
+        var look = ChartLooks.Of(LookKey);
+        var sentColor = SentColor;
+        var receivedColor = ReceivedColor;
+        var showSent = !look.IsHidden(SentName);
+        var showReceived = !look.IsHidden(ReceivedName);
+        double Sent(BarItem i) => showSent ? i.Sent : 0;
+        double Received(BarItem i) => showReceived ? i.Received : 0;
+
+        // Legenda
+        if (!look.HideLegend)
+        {
+            double lx = 0;
+            foreach (var (name, color, shown) in new[] { (SentName, sentColor, showSent), (ReceivedName, receivedColor, showReceived) })
+            {
+                if (!shown) continue;
+                dc.DrawRoundedRectangle(ChartShapes.Solid(color), null, new Rect(lx, 5, 12, 12), 3, 3);
+                var t = ChartText.Make(this, name, 12, fg);
+                dc.DrawText(t, new Point(lx + 16, 3));
+                lx += t.Width + 32;
+            }
+        }
+
+        if (Items.Count == 0)
+        {
+            var empty = ChartText.Make(this, "Nessun traffico registrato", 13, fg);
+            dc.DrawText(empty, new Point((w - empty.Width) / 2, h / 2 - empty.Height / 2));
+            return;
+        }
+
+        var top = look.HideLegend ? 2.0 : 28;
+        var rowH = Math.Min(30, (h - top) / Items.Count);
+        var labelW = Math.Min(w * 0.35, Items.Max(i => ChartText.Make(this, i.Label, 12, fg).Width) + 10);
+        var valueW = 70.0;
+        var barW = Math.Max(10, w - labelW - valueW);
+        var max = Math.Max(1, Items.Max(i => Sent(i) + Received(i)));
+
+        for (var i = 0; i < Items.Count; i++)
+        {
+            var it = Items[i];
+            var y = top + i * rowH;
+            _rows.Add((new Rect(0, y, w, rowH), it.Label));
+            if (i == _hover)
+                dc.DrawRoundedRectangle(ChartShapes.Resource(this, "AppSelectedBrush", Brushes.Transparent), null, new Rect(0, y, w, rowH), 4, 4);
+            var label = ChartText.Make(this, it.Label, 12, fg);
+            label.MaxTextWidth = labelW - 8;
+            label.MaxLineCount = 1;
+            label.Trimming = TextTrimming.CharacterEllipsis;
+            dc.DrawText(label, new Point(0, y + (rowH - label.Height) / 2));
+
+            var bh = Math.Max(6, rowH * 0.6);
+            var by = y + (rowH - bh) / 2;
+            var sw = barW * Sent(it) / max;
+            var rw = barW * Received(it) / max;
+            // Due segmenti affiancati con 2 px di stacco, estremità arrotondate.
+            var gap = sw > 0 && rw > 0 ? 2 : 0;
+            dc.DrawRoundedRectangle(ChartShapes.Solid(sentColor), null, new Rect(labelW, by, Math.Max(0, sw), bh), 4, 4);
+            dc.DrawRoundedRectangle(ChartShapes.Solid(receivedColor), null, new Rect(labelW + sw + gap, by, Math.Max(0, rw - gap), bh), 4, 4);
+            if (look.HideValues) continue;
+            var value = ChartText.Make(this, ByteFormat.Format((long)(Sent(it) + Received(it))), 11, fg);
+            dc.DrawText(value, new Point(labelW + sw + rw + 6, y + (rowH - value.Height) / 2));
+        }
+
+        if (_hover >= 0 && _hover < Items.Count)
+        {
+            // Dettaglio della riga sotto il mouse, sotto la riga (o sopra, se è in fondo).
+            var it = Items[_hover];
+            var y = top + (_hover + 1) * rowH + 2;
+            var area = new Rect(labelW, y, Math.Max(10, w - labelW), Math.Max(10, h - y));
+            if (h - y < 70) area = new Rect(labelW, Math.Max(0, top + _hover * rowH - 72), Math.Max(10, w - labelW), 70);
+            ChartHover.DrawBox(this, dc, labelW + 20, area, it.Label,
+            [
+                (sentColor, "Inviati  " + ByteFormat.Format((long)it.Sent)),
+                (receivedColor, "Ricevuti  " + ByteFormat.Format((long)it.Received)),
+                (null, "Totale  " + ByteFormat.Format((long)(it.Sent + it.Received))),
+            ]);
+        }
+    }
+}
