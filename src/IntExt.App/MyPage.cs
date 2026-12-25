@@ -194,7 +194,7 @@ public static class MyPage
         ChangedEvent.Handlers?.Invoke();
     }
 
-    /// <summary>Salva senza ricostruire la pagina (opzioni che il riquadro applica da sé).</summary>
+    /// <summary>Salva senza ricostruire la pagina (opzioni che il riquadro applica da sé; posto e misure cambiati in «Personalizza»).</summary>
     public static void SaveQuietly() => _settings?.Save();
 
     /// <summary>
@@ -293,20 +293,6 @@ public static class MyPage
     public static void Remove(MyWidget widget)
     {
         if (Active is not { } page || !page.Widgets.Remove(widget)) return;
-        Save();
-    }
-
-    /// <summary>Sposta un riquadro al posto dato (trascinamento) o di un passo.</summary>
-    public static void Move(MyWidget widget, int to)
-    {
-        if (Active is not { } page) return;
-        var list = page.Widgets;
-        var from = list.IndexOf(widget);
-        if (from < 0) return;
-        to = Math.Clamp(to, 0, list.Count - 1);
-        if (to == from) return;
-        list.RemoveAt(from);
-        list.Insert(to, widget);
         Save();
     }
 

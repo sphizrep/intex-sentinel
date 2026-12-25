@@ -209,7 +209,13 @@ public partial class MainWindow
 
     private void MoveRegionDrag(Point screen)
     {
-        if (_dragFrom is null || TargetOf(_dragFrom.Region) is not { } t) return;
+        if (_dragFrom is null) return;
+        if (_myPageEdit is { } my)
+        {
+            my.ShowDrop(_dragFrom.Region.Key, screen);
+            return;
+        }
+        if (TargetOf(_dragFrom.Region) is not { } t) return;
         _drop = PresentationSource.FromVisual(t.Panel) is null ? null : DropAt(t, _dragFrom.Region.Key, t.Panel.PointFromScreen(screen));
         t.Chrome?.SetMark(_drop?.Mark);
     }
@@ -223,6 +229,11 @@ public partial class MainWindow
         _drop = null;
         if (from is null) return;
         from.SetDragging(false);
+        if (_myPageEdit is { } my)
+        {
+            my.EndDrop(commit);
+            return;
+        }
         if (TargetOf(from.Region) is not { } t) return;
         t.Chrome?.SetMark(null);
         if (commit && drop is { } d) ApplyDrop(t, from.Region.Key, d);
@@ -308,10 +319,13 @@ public partial class MainWindow
     /// <summary>Sposta un riquadro con una freccia (Alt+freccia, o la voce del menu). False se da quella parte non c'è posto.</summary>
     private bool MoveRegionByArrow(PageRegion region, Key arrow)
     {
-        if (TargetOf(region) is not { } t) return false;
+        if (!CanMove(region)) return false;
         var card = _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>().FirstOrDefault(a => ReferenceEquals(a.Region.Element, region.Element));
         // Le cornici restano quelle (i riquadri sono gli stessi): così la tastiera non perde il riquadro che sta spostando.
-        if (!RowsChange(t, rows => ArrowMove(rows, region.Key, arrow, t.Panel.IsShown), refresh: false))
+        var moved = _myPageEdit is { } my
+            ? my.StepTile(region.Key, ArrowOf(arrow))
+            : TargetOf(region) is { } t && RowsChange(t, rows => ArrowMove(rows, region.Key, arrow, t.Panel.IsShown), refresh: false);
+        if (!moved)
         {
             Announce(card, "Da questa parte non si sposta oltre");
             return false;
@@ -348,7 +362,7 @@ public partial class MainWindow
     /// <summary>Lo stesso, dati il tasto, i tasti tenuti premuti e il riquadro che ha la tastiera. True se il tasto era per «Personalizza».</summary>
     private bool EditKey(Key key, ModifierKeys modifiers, RegionAdorner? card)
     {
-        if (!_editing || _myPageEdit is not null) return false;
+        if (!_editing) return false;
         if (key == Key.Escape && modifiers == ModifierKeys.None)
         {
             if (_dragFrom is not null)
@@ -392,6 +406,8 @@ public partial class MainWindow
     private RegionAdorner? NeighbourOf(RegionAdorner card, Key arrow)
     {
         if (_editPage is not { } page) return null;
+        if (_myPageEdit is { } my)
+            return my.NeighbourOf(card.Region.Key, ArrowOf(arrow)) is { } key ? CardOrder().FirstOrDefault(c => c.Region.Key == key) : null;
         var cards = CardOrder().Select(c => (Card: c, Box: new Rect(c.Region.Element.TranslatePoint(new Point(), page), c.Region.Element.RenderSize))).ToList();
         var at = cards.FindIndex(c => ReferenceEquals(c.Card, card));
         if (at < 0) return null;
@@ -422,6 +438,10 @@ public partial class MainWindow
     private List<RegionAdorner> CardOrder()
     {
         if (_editPage is not { } page) return [];
+        // In La mia pagina l'ordine è quello dell'elenco: in una riga i riquadri possono cominciare ad altezze diverse.
+        if (_myPageEdit is { } my)
+            return _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>().Where(a => a.Region.Element.IsVisible)
+                .Select(a => (Card: a, At: my.PlaceOf(a.Region.Key)?.Place ?? int.MaxValue)).OrderBy(c => c.At).Select(c => c.Card).ToList();
         return _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>().Where(a => a.Region.Element.IsVisible)
             .Select(a => (Card: a, At: a.Region.Element.TranslatePoint(new Point(), page)))
             .OrderBy(c => Math.Round(c.At.Y)).ThenBy(c => c.At.X).Select(c => c.Card).ToList();
@@ -439,7 +459,7 @@ public partial class MainWindow
         {
             var card = order[i];
             KeyboardNavigation.SetTabIndex(card, 1 + i);
-            var place = "";
+            var place = _myPageEdit is not null ? $"posto {i + 1} di {order.Count}" : "";
             if (TargetOf(card.Region) is { } t && t.Panel.PlaceOf(card.Region.Key) is { } p)
             {
                 var lines = t.Panel.Lines;
@@ -464,47 +484,58 @@ public partial class MainWindow
         {
             if (!_cardOrderQueued) return;
             _cardOrderQueued = false;
-            if (_editing && _myPageEdit is null) UpdateCardOrder();
+            if (_editing) UpdateCardOrder();
         });
     }
 
     /// <summary>
-    /// Menu di un riquadro in «Personalizza»: le stesse mosse della tastiera, con i loro tasti scritti accanto; poi le due
-    /// misure della riga che si possono rimettere com'erano all'inizio, e in fondo «Nascondi». Dove i riquadri non si
-    /// spostano resta solo «Nascondi».
+    /// Menu di un riquadro in «Personalizza»: le stesse mosse della tastiera, con i loro tasti scritti accanto; poi le
+    /// misure che si possono rimettere com'erano all'inizio (della riga, oppure del riquadro in La mia pagina, che ha
+    /// anche le sue larghezze pronte), e in fondo «Nascondi» (in La mia pagina «Togli»). Dove i riquadri non si spostano
+    /// resta solo «Nascondi».
     /// </summary>
     private List<object> RegionMenu(RegionAdorner card)
     {
         var region = card.Region;
         var items = new List<object>();
-        if (TargetOf(region) is { } t && RowLayout.RowOf(t.Rows, region.Key) is >= 0 and var row)
+        void Moves(Func<Key, bool> can)
         {
-            MenuItem Move(string header, string gesture, Key arrow)
+            foreach (var (header, gesture, arrow) in new[]
+                     {
+                         ("Sposta a sinistra", "Alt+←", Key.Left), ("Sposta a destra", "Alt+→", Key.Right),
+                         ("Sposta in su", "Alt+↑", Key.Up), ("Sposta in giù", "Alt+↓", Key.Down),
+                     })
             {
                 var item = MenuGrammar.Plain(header, () =>
                 {
                     MoveRegionByArrow(region, arrow);
                     card.Focus(); // chiuso il menu si può andare avanti con Alt e le frecce
-                }, ArrowMove(RowLayout.Clone(t.Rows), region.Key, arrow, t.Panel.IsShown));
+                }, can(arrow));
                 item.InputGestureText = gesture;
-                return item;
+                items.Add(item);
             }
+            items.Add(new Separator());
+        }
+        if (_myPageEdit is { } my)
+        {
+            Moves(arrow => my.CanStep(region.Key, ArrowOf(arrow)));
+            items.AddRange(my.SizeItems(region.Key));
+            items.Add(new Separator());
+        }
+        else if (TargetOf(region) is { } t && RowLayout.RowOf(t.Rows, region.Key) is >= 0 and var row)
+        {
+            Moves(arrow => ArrowMove(RowLayout.Clone(t.Rows), region.Key, arrow, t.Panel.IsShown));
             // Le cornici si rifanno: il riquadro del menu resta quello scelto.
             void Measure(Action change)
             {
                 _focusAfterRefresh = region.Key;
                 change();
             }
-            items.Add(Move("Sposta a sinistra", "Alt+←", Key.Left));
-            items.Add(Move("Sposta a destra", "Alt+→", Key.Right));
-            items.Add(Move("Sposta in su", "Alt+↑", Key.Up));
-            items.Add(Move("Sposta in giù", "Alt+↓", Key.Down));
-            items.Add(new Separator());
             items.Add(MenuGrammar.Plain("Larghezze uguali nella riga", () => Measure(() => RowsSetWeights(t, row, null, refresh: true)), t.Rows[row].Weights is not null));
             items.Add(MenuGrammar.Plain("Altezza automatica per la riga", () => Measure(() => RowsSetHeight(t, row, null, refresh: true)), t.Rows[row].Height is not null));
             items.Add(new Separator());
         }
-        var hide = MenuGrammar.Plain($"Nascondi «{region.Title}»", () => HideRegionByKey(card), CanHide(region));
+        var hide = MenuGrammar.Plain((_myPageEdit is null ? "Nascondi" : "Togli") + $" «{region.Title}»", () => HideRegionByKey(card), CanHide(region));
         hide.InputGestureText = "Canc";
         items.Add(hide);
         return items;

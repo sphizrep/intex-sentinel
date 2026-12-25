@@ -15,7 +15,7 @@ namespace IntExt.App;
 /// i riquadri. Si spostano trascinandoli (una linea mostra dove cadranno), si ridimensionano dai bordi, si nascondono con la
 /// × e si rimettono dall'elenco «Riquadri nascosti» in basso; in alto lo spazio tra le righe delle tabelle. Si lavora su una
 /// copia della disposizione della pagina (<see cref="PageEdit"/>, la stessa per ogni tipo di pagina): Fine la salva, Annulla
-/// lascia quella di prima.
+/// lascia quella di prima. In La mia pagina i gesti sono gli stessi, sui suoi riquadri (MainWindow.EditTiles.cs).
 /// Fuori da lì la pagina sta ferma, e la disposizione salvata si applica a ogni apertura della pagina e ogni volta che
 /// la pagina cambia i riquadri che mostra (<see cref="CheckPageView"/>).
 /// </summary>
@@ -32,9 +32,7 @@ public partial class MainWindow
     private List<PageRegion> _editRegions = new();
     private Border? _editBanner, _hiddenStrip;
     private WrapPanel? _hiddenStripItems;
-
-    /// <summary>La mia pagina in «Personalizza»: ha riquadri suoi (MyPageView), non quelli generici delle altre pagine.</summary>
-    private MyPageView? _myPageEdit;
+    private TextBlock? _hiddenStripLabel;
     private Button? _editResetButton, _editDensityButton;
 
     private void SetupEditMode()
@@ -199,7 +197,7 @@ public partial class MainWindow
         {
             _focusFirstCard = byKeyboard;
             StartEdit();
-            if (!_editing || _myPageEdit is not null) _focusFirstCard = false;
+            if (!_editing) _focusFirstCard = false;
         }
     }
 
@@ -213,14 +211,14 @@ public partial class MainWindow
         if (nav == nameof(NavConnections)) ShowConnectionsFull(); // si sistemano i riquadri della pagina completa (1.2.5)
         if (page is ContentControl { Content: MyPageView my })
         {
-            // Spostare, ridimensionare e togliere i riquadri personali: li gestisce La mia pagina, che salva da sola.
+            // I riquadri personali: posto, misure e presenza li tiene La mia pagina, che salva da sola a ogni cambio.
             _editing = true;
             _editPage = page;
             _editNav = nav;
-            _myPageEdit = my;
-            _editRegions = new();
-            my.BeginEdit();
+            EnterTilesEdit(my);
+            _editRegions = my.EditRegions();
             ShowEditChrome(true);
+            RefreshEditOverlay();
             return;
         }
         _editing = true;
@@ -249,11 +247,12 @@ public partial class MainWindow
         var hadKeyboard = Keyboard.FocusedElement is RegionAdorner ||
             Keyboard.FocusedElement is DependencyObject focused &&
             (_editBanner is { } banner && IsOrInside(focused, banner) || _hiddenStrip is { } strip && IsOrInside(focused, strip));
-        if (_myPageEdit is { } my)
+        if (_myPageEdit is not null)
         {
-            _myPageEdit = null;
+            CancelRegionDrag();
+            ClearEditOverlay();
+            LeaveTilesEdit(save);
             ShowEditChrome(false);
-            my.EndEdit(save);
             _editPage = null;
             _editNav = null;
         }
@@ -278,10 +277,8 @@ public partial class MainWindow
         if (show && _editBanner is null) BuildEditChrome();
         if (_editBanner is null || _hiddenStrip is null) return;
         _editBanner.Visibility = _hiddenStrip.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        // La mia pagina: niente "Ripristina" né riquadri nascosti (quelli tolti si rimettono con Annulla o «+ Aggiungi»).
-        var generic = _myPageEdit is null ? Visibility.Visible : Visibility.Collapsed;
-        if (show) _hiddenStrip.Visibility = generic;
-        if (_editResetButton is not null) _editResetButton.Visibility = generic;
+        // La mia pagina non ha una disposizione iniziale a cui tornare: per ripartire ci sono i suoi «Modelli…».
+        if (_editResetButton is not null) _editResetButton.Visibility = _myPageEdit is null ? Visibility.Visible : Visibility.Collapsed;
         // Lo spazio tra le righe si sceglie solo dove ci sono tabelle.
         if (_editDensityButton is not null)
             _editDensityButton.Visibility = show && _myPageEdit is null && _editPage is { } page && PageEditor.Descendants(page).OfType<DataGrid>().Any()
@@ -327,11 +324,7 @@ public partial class MainWindow
         KeyboardNavigation.SetTabIndex(reset, EditTabBanner + 1);
         KeyboardNavigation.SetTabIndex(cancel, EditTabBanner + 2);
         KeyboardNavigation.SetTabIndex(done, EditTabBanner + 3);
-        _editBannerTitle = new TextBlock
-        {
-            VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
-            ToolTip = "Con la tastiera: Tab porta su un riquadro, Alt più una freccia lo sposta, Canc lo nasconde.",
-        };
+        _editBannerTitle = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         dock.Children.Add(_editBannerTitle);
         _editBanner = new Border
         {
@@ -344,7 +337,7 @@ public partial class MainWindow
 
         _hiddenStripItems = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
         var stripDock = new DockPanel();
-        var label = UiParts.Caption("Riquadri nascosti");
+        var label = _hiddenStripLabel = UiParts.Caption("Riquadri nascosti");
         label.Margin = new Thickness(0, 0, 14, 0);
         label.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(label, Dock.Left);
@@ -371,12 +364,15 @@ public partial class MainWindow
             _editBannerTitle.Inlines.Clear();
             _editBannerTitle.Inlines.Add(new Run("✎  Stai personalizzando "));
             _editBannerTitle.Inlines.Add(new Run(PageLabel(_editNav)) { FontWeight = FontWeights.SemiBold });
-            _editBannerTitle.Inlines.Add(new Run(_myPageEdit is not null
-                ? "   trascina un riquadro sopra un altro per spostarlo, bordi e angolo per la dimensione, ✕ per toglierlo"
+            var some = _editRegions.Any(r => r.Element.IsVisible);
+            _editBannerTitle.Inlines.Add(new Run(_myPageEdit is not null && some
+                ? "   trascina un riquadro per spostarlo · i bordi per ridimensionare · × per togliere"
                 : _rowsTargets.Count > 0
                 ? "   trascina un riquadro per spostarlo · i bordi per ridimensionare · × per nascondere"
-                : _editRegions.Any(r => r.Element.IsVisible) ? "   in questa pagina i riquadri non si spostano: puoi nasconderli con la ×"
+                : some ? "   in questa pagina i riquadri non si spostano: puoi nasconderli con la ×"
                 : "   in questa pagina non ci sono riquadri da spostare") { FontSize = 12 });
+            _editBannerTitle.ToolTip = "Con la tastiera: Tab porta su un riquadro, Alt più una freccia lo sposta, Canc lo " +
+                                       (_myPageEdit is null ? "nasconde." : "toglie.");
         }
         if (_editDensityButton is not null)
         {
@@ -386,19 +382,25 @@ public partial class MainWindow
 
         if (_hiddenStripItems is null) return;
         _hiddenStripItems.Children.Clear();
-        var hidden = HiddenHere();
-        if (hidden.Count == 0)
+        // In La mia pagina la × toglie: il riquadro resta qui solo finché si personalizza.
+        var tiles = _myPageEdit;
+        if (_hiddenStripLabel is not null) _hiddenStripLabel.Text = tiles is null ? "Riquadri nascosti" : "Riquadri tolti";
+        var back = tiles is not null
+            ? tiles.RemovedHere().Select(r => (r.Title, Restore: (Action)(() => RestoreTile(r.Key)))).ToList()
+            : HiddenHere().Select(r => (r.Title, Restore: (Action)(() => ShowRegion(r, true)))).ToList();
+        if (back.Count == 0)
         {
-            _hiddenStripItems.Children.Add(UiParts.Caption("nessuno. Quelli che nascondi con la × finiscono qui, e da qui li rimetti."));
+            _hiddenStripItems.Children.Add(UiParts.Caption(tiles is null
+                ? "nessuno. Quelli che nascondi con la × finiscono qui, e da qui li rimetti."
+                : "nessuno. Quelli che togli con la × restano qui finché non premi «Fine»: un clic li rimette."));
             return;
         }
-        foreach (var region in hidden)
+        foreach (var (title, restore) in back)
         {
-            var r = region;
-            var add = UiParts.Button("+ " + r.Title, () => ShowRegion(r, true));
+            var add = UiParts.Button("+ " + title, restore);
             add.Margin = new Thickness(0, 2, 8, 2);
-            add.ToolTip = "Rimetti il riquadro nella pagina, dov'era";
-            System.Windows.Automation.AutomationProperties.SetName(add, $"Rimetti {r.Title} nella pagina");
+            add.ToolTip = tiles is null ? "Rimetti il riquadro nella pagina, dov'era" : "Rimetti il riquadro nella pagina (dopo «Fine» non si può più)";
+            System.Windows.Automation.AutomationProperties.SetName(add, $"Rimetti {title} nella pagina");
             KeyboardNavigation.SetTabIndex(add, EditTabHidden);
             _hiddenStripItems.Children.Add(add);
         }
@@ -455,6 +457,13 @@ public partial class MainWindow
 
     private void ShowRegion(PageRegion region, bool visible)
     {
+        if (_myPageEdit is { } my)
+        {
+            // Togliere un riquadro personale: la pagina si ricostruisce e le cornici si rifanno da sole (TilesChanged).
+            if (visible) RestoreTile(region.Key);
+            else my.RemoveTile(region.Key);
+            return;
+        }
         if (!visible && !CanHide(region)) return;
         _editWorking.Hidden.Remove(region.Key);
         if (!visible) _editWorking.Hidden.Add(region.Key);
@@ -473,10 +482,13 @@ public partial class MainWindow
 
     /// <summary>
     /// L'ultimo riquadro a schermo non si nasconde: una pagina vuota non serve, e non si saprebbe come riaverla. Dei
-    /// grafici di una pagina di grafici ne resta sempre almeno uno.
+    /// grafici di una pagina di grafici ne resta sempre almeno uno. La mia pagina può restare vuota: dice lei come riempirla.
     /// </summary>
-    private bool CanHide(PageRegion region) =>
+    private bool CanHide(PageRegion region) => _myPageEdit is not null ||
         _editRegions.Count(r => r.Element.IsVisible && (region.Board is null || ReferenceEquals(r.Board, region.Board))) > 1;
+
+    /// <summary>Il riquadro si può spostare: sta nelle righe della pagina, oppure è un riquadro di La mia pagina.</summary>
+    private bool CanMove(PageRegion region) => _myPageEdit is not null || TargetOf(region) is not null;
 
     private void ClearEditOverlay()
     {
@@ -499,7 +511,7 @@ public partial class MainWindow
             if (!_editing || _editPage is null) return;
             _focusAfterRefresh ??= (Keyboard.FocusedElement as RegionAdorner)?.Region.Key; // due richieste di fila: la seconda rifà le cornici della prima
             ClearEditOverlay();
-            _editRegions = PageEditor.Regions(_editPage);
+            _editRegions = _myPageEdit is { } my ? my.EditRegions() : PageEditor.Regions(_editPage);
             foreach (var region in _editRegions.Where(r => r.Element.IsVisible))
             {
                 if (AdornerLayer.GetAdornerLayer(region.Element) is not { } layer) continue;
@@ -536,7 +548,9 @@ public partial class MainWindow
             Region = region;
             _owner = owner;
             _visuals = new VisualCollection(this) { _root };
-            var rows = owner.TargetOf(region) is not null;
+            var rows = owner.CanMove(region);
+            // In La mia pagina la × toglie il riquadro dalla pagina, e il riquadro ha già il suo titolo in vista.
+            var tile = owner._myPageEdit is not null;
 
             // Il riquadro si sceglie con Tab o con un clic: la cornice diventa piena, e i tasti (Alt+frecce, Canc) valgono per
             // lui. Resta scelto anche mentre è aperto il suo menu, che si prende la tastiera: così si vede di chi è il menu.
@@ -548,8 +562,9 @@ public partial class MainWindow
             // pagina gli scorresse via da sotto sembrerebbe un trascinamento.
             RequestBringIntoView += (_, e) => e.Handled |= _clicking;
             System.Windows.Automation.AutomationProperties.SetName(this, region.Title);
-            System.Windows.Automation.AutomationProperties.SetHelpText(this, rows
-                ? "Alt più una freccia per spostarlo, Canc per nasconderlo"
+            System.Windows.Automation.AutomationProperties.SetHelpText(this, tile
+                ? "Alt più una freccia per spostarlo, Canc per toglierlo"
+                : rows ? "Alt più una freccia per spostarlo, Canc per nasconderlo"
                 : "Canc per nasconderlo");
             // Quello che sta sotto una cornice che si trascina non si usa finché si personalizza: con il mouse lo copre la
             // cornice, e Tab lo salta (va da un riquadro all'altro). All'uscita torna com'era (Release).
@@ -634,16 +649,18 @@ public partial class MainWindow
                 IsHitTestVisible = false, Opacity = 0.92,
             };
             chip.SetResourceReference(Border.BackgroundProperty, "AppActiveFillBrush");
-            _root.Children.Add(chip);
+            if (!tile) _root.Children.Add(chip);
 
             var close = new Button
             {
                 Content = "×", Width = 26, Height = 26, Padding = new Thickness(0), FontSize = 14,
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 8, 0),
-                ToolTip = $"Nascondi «{region.Title}» (lo ritrovi in basso, fra i riquadri nascosti)",
+                ToolTip = tile
+                    ? $"Togli «{region.Title}» dalla pagina (fino a «Fine» lo rimetti dalla lista in basso)"
+                    : $"Nascondi «{region.Title}» (lo ritrovi in basso, fra i riquadri nascosti)",
                 IsTabStop = false, // con la tastiera c'è Canc sul riquadro: Tab passa da un riquadro all'altro senza fermarsi qui
             };
-            System.Windows.Automation.AutomationProperties.SetName(close, $"Nascondi {region.Title}");
+            System.Windows.Automation.AutomationProperties.SetName(close, (tile ? "Togli " : "Nascondi ") + region.Title);
             if (!owner.CanHide(region))
             {
                 close.IsEnabled = false;

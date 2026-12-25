@@ -3,72 +3,53 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
+using IntExt.Core;
 
 namespace IntExt.App;
 
 /// <summary>
 /// La scheda "La mia pagina": selettore delle pagine personali in alto (pillole, «+» per aggiungerne una, tasto destro per
 /// rinominare, duplicare, spostare o eliminare) e i riquadri su una griglia di 12 colonne, aggiornati ogni secondo mentre si guarda.
+/// Fuori da «Personalizza» la pagina sta ferma: i riquadri si spostano, si ridimensionano e si tolgono lì, con gli stessi
+/// gesti delle altre pagine (MyPageView.Edit.cs).
 /// </summary>
-public sealed class MyPageView : UserControl
+public sealed partial class MyPageView : UserControl
 {
-    internal const int Columns = 12;
+    internal const int Columns = TileFlow.Columns;
 
     private readonly StackPanel _pages = new() { Orientation = Orientation.Horizontal };
-    private readonly Grid _grid = new();
+    private readonly TileGrid _grid = new();
     private readonly TextBlock _empty;
     private readonly DispatcherTimer _timer = UiScope.Track(new() { Interval = TimeSpan.FromSeconds(1) });
-    private readonly List<(MyTile Tile, Border Frame)> _shown = new();
+    private readonly List<Shown> _shown = new();
     private readonly Action<string> _open;
+    private readonly Func<MenuItem?>? _customize;
 
-    private const double MinTileWidthColumns = 2;
     private const double MinTileHeight = 100;
     private const double Gap = 14;
 
-    private Border? _dragFrame;
-    private Point _dragStart;
-    private bool _dragging;
+    /// <summary>Un riquadro a schermo: il suo contenuto, la cornice, la cella della griglia e il pulsante «⋯».</summary>
+    private sealed record Shown(MyTile Tile, Border Frame, Grid Cell, Button More);
 
-    // Ridimensionamento in corso dal bordo destro, dal bordo in basso o dall'angolo.
-    private FrameworkElement? _resizeGrip;
-    private Point _resizeStart;
-    private Size _resizeFrom;
-    private int _resizeSpan;
-    private double _resizeHeight;
-
-    /// <summary>Modalità modifica (Ctrl+E): bordi evidenziati, si sposta trascinando tutto il riquadro, × per toglierlo.</summary>
-    public bool Editing { get; private set; }
-    private List<MyWidget>? _editBefore;
-
-    /// <summary>Entra nella Modalità modifica: si ricorda i riquadri della pagina per "Annulla".</summary>
-    public void BeginEdit()
+    /// <summary>La griglia dei riquadri: avvisa ogni volta che li ha messi al loro posto (i bordi di «Personalizza» li seguono).</summary>
+    private sealed class TileGrid : Grid
     {
-        if (Editing) return;
-        _editBefore = MyPage.Active?.Widgets.Select(w => w.Clone()).ToList();
-        Editing = true;
-        Rebuild();
-    }
+        public event Action? Arranged;
 
-    /// <summary>Esce dalla Modalità modifica: Fine tiene le modifiche (già salvate), Annulla rimette la pagina com'era.</summary>
-    public void EndEdit(bool save)
-    {
-        if (!Editing) return;
-        Editing = false;
-        if (!save && _editBefore is not null && MyPage.Active is { } page)
+        protected override Size ArrangeOverride(Size arrangeSize)
         {
-            page.Widgets.Clear();
-            page.Widgets.AddRange(_editBefore);
-            _editBefore = null;
-            MyPage.Save();
-            return;
+            var size = base.ArrangeOverride(arrangeSize);
+            Arranged?.Invoke();
+            return size;
         }
-        _editBefore = null;
-        Rebuild();
     }
 
-    public MyPageView(Action<string> openPage)
+    /// <param name="openPage">Apre una scheda dell'app (doppio clic sul titolo di un riquadro, «Apri la pagina d'origine»).</param>
+    /// <param name="customizeItem">La riga «Personalizza questa pagina» per il menu dei riquadri; null dove non serve.</param>
+    public MyPageView(Action<string> openPage, Func<MenuItem?>? customizeItem = null)
     {
         _open = openPage;
+        _customize = customizeItem;
         for (var i = 0; i < Columns; i++) _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var add = UiParts.Button("+ Aggiungi riquadro", () => { }, accent: true);
@@ -216,14 +197,12 @@ public sealed class MyPageView : UserControl
 
     private void Rebuild()
     {
-        foreach (var (tile, _) in _shown) tile.Dispose();
+        CancelEditGestures(); // un bordo o un riquadro che si stava trascinando: i riquadri di prima non ci sono più
+        foreach (var shown in _shown) shown.Tile.Dispose();
         _shown.Clear();
         _grid.Children.Clear();
-        _grid.RowDefinitions.Clear();
         BuildPages();
 
-        var row = 0;
-        var col = 0;
         foreach (var widget in MyPage.Active?.Widgets ?? [])
         {
             MyTile? tile;
@@ -234,26 +213,60 @@ public sealed class MyPageView : UserControl
                 tile = null;
             }
             if (tile is null) continue;
-            var span = widget.Span;
-            if (col + span > Columns) { row++; col = 0; }
-            while (_grid.RowDefinitions.Count <= row) _grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var frame = Frame(tile);
-            var cell = Cell(frame, tile);
-            Grid.SetRow(cell, row);
-            Grid.SetColumn(cell, col);
-            Grid.SetColumnSpan(cell, span);
+            var (frame, more) = Frame(tile);
+            var cell = new Grid { Margin = new Thickness(0, 0, Gap, Gap) };
+            cell.Children.Add(frame);
             _grid.Children.Add(cell);
-            _shown.Add((tile, frame));
+            _shown.Add(new Shown(tile, frame, cell, more));
             if (tile is PingTile ping) ping.AttachHost(this);
             tile.MenuRequested += menu => FillMenu(menu, tile);
-            col += span;
-            if (col >= Columns) { row++; col = 0; }
         }
+        Place();
         _empty.Visibility = _shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Refresh();
+        if (Editing) EditRebuilt();
     }
 
-    private Border Frame(MyTile tile)
+    /// <summary>
+    /// Mette ogni riquadro al suo posto nella griglia: in fila nell'ordine dell'elenco, a capo quando la riga è piena
+    /// (<see cref="TileFlow.Arrange"/>). Con <paramref name="spans"/> prova altre larghezze senza toccare quelle salvate:
+    /// serve mentre si trascina un bordo.
+    /// </summary>
+    private void Place(IReadOnlyList<int>? spans = null)
+    {
+        var places = TileFlow.Arrange(spans ?? _shown.Select(s => s.Tile.Widget.Span).ToList(), Columns);
+        var rows = places.Count == 0 ? 0 : places[^1].Row + 1;
+        while (_grid.RowDefinitions.Count < rows) _grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var i = 0; i < _shown.Count; i++)
+        {
+            var cell = _shown[i].Cell;
+            Grid.SetRow(cell, places[i].Row);
+            Grid.SetColumn(cell, places[i].Column);
+            Grid.SetColumnSpan(cell, places[i].Span);
+        }
+        while (_grid.RowDefinitions.Count > rows) _grid.RowDefinitions.RemoveAt(_grid.RowDefinitions.Count - 1);
+    }
+
+    /// <summary>
+    /// L'altezza del riquadro: quella scelta trascinando il bordo in basso, oppure automatica (quanto serve al contenuto, e
+    /// comunque quanto il riquadro più alto della riga). Un riquadro con un'altezza sua sta in cima alla riga, con il titolo
+    /// alla stessa altezza di quelli accanto.
+    /// </summary>
+    private static void ApplyHeight(Border frame, MyWidget widget)
+    {
+        if (widget.Height > 0)
+        {
+            frame.Height = Math.Max(MinTileHeight, widget.Height);
+            frame.VerticalAlignment = VerticalAlignment.Top;
+        }
+        else
+        {
+            frame.ClearValue(HeightProperty);
+            frame.ClearValue(VerticalAlignmentProperty);
+        }
+    }
+
+    private (Border Frame, Button More) Frame(MyTile tile)
     {
         var from = UiParts.Caption(tile.From);
         var name = UiParts.Title(tile.Title);
@@ -262,9 +275,11 @@ public sealed class MyPageView : UserControl
         {
             Content = "⋯", Padding = new Thickness(6, 0, 6, 2), Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Top, ToolTip = "Opzioni del riquadro",
+            // In «Personalizza» il suo angolo è della × della cornice; il posto resta, così il titolo non si sposta.
+            Visibility = Editing ? Visibility.Hidden : Visibility.Visible,
         };
         System.Windows.Automation.AutomationProperties.SetName(more, $"Opzioni di {tile.Title}");
-        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6), Background = System.Windows.Media.Brushes.Transparent };
         DockPanel.SetDock(more, Dock.Right);
         head.Children.Add(more);
         var titles = new StackPanel();
@@ -279,78 +294,25 @@ public sealed class MyPageView : UserControl
         var frame = new Border
         {
             Child = stack, Padding = new Thickness(14, 10, 14, 12),
-            CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(Editing ? 2 : 1),
+            CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1),
         };
-        // Il suggerimento sta sulla riga del titolo, mai sopra il contenuto: sopra un grafico ne coprirebbe una parte.
-        head.ToolTip = Editing ? "Trascina il riquadro per spostarlo · bordi e angolo per la dimensione · × per toglierlo"
-            : tile.Nav is null ? "Trascina il titolo per spostare · bordo destro e in basso per la dimensione · tasto destro per le opzioni"
-            : "Doppio clic per aprire la pagina d'origine · trascina il titolo per spostare · bordo destro e in basso per la dimensione · tasto destro per le opzioni";
-        if (tile.Widget.Height > 0) frame.Height = Math.Max(MinTileHeight, tile.Widget.Height);
-        frame.SetResourceReference(Border.BorderBrushProperty, Editing ? "AppAccentBrush" : "AppSectionLineBrush");
+        ApplyHeight(frame, tile.Widget);
+        frame.SetResourceReference(Border.BorderBrushProperty, "AppSectionLineBrush");
         frame.SetResourceReference(Border.BackgroundProperty, "AppInsetBrush");
         System.Windows.Automation.AutomationProperties.SetName(frame, $"{tile.Title}, {tile.From}");
-        ToolTipService.SetInitialShowDelay(head, 1200);
 
-        // Doppio clic e trascinamento dal titolo (in Modalità modifica da tutto il riquadro), per non disturbare caselle e
-        // pulsanti. Cursore normale: quello di spostamento compare solo mentre si trascina.
-        head.Background = System.Windows.Media.Brushes.Transparent;
-        if (Editing)
+        if (tile.Nav is { } nav)
         {
-            var remove = new Button
+            // Il suggerimento sta sulla riga del titolo, mai sopra il contenuto: sopra un grafico ne coprirebbe una parte.
+            head.ToolTip = "Doppio clic per aprire la pagina d'origine";
+            ToolTipService.SetInitialShowDelay(head, 1200);
+            head.PreviewMouseLeftButtonDown += (_, e) =>
             {
-                Content = "✕", Padding = new Thickness(6, 0, 6, 2), Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
-                VerticalAlignment = VerticalAlignment.Top, ToolTip = "Togli il riquadro (Annulla in alto lo rimette)",
+                if (e.ClickCount != 2 || Editing || e.OriginalSource is DependencyObject d && IsInside<ButtonBase>(d, head)) return;
+                _open(nav);
+                e.Handled = true;
             };
-            System.Windows.Automation.AutomationProperties.SetName(remove, $"Togli {tile.Title}");
-            remove.Click += (_, _) => MyPage.Remove(tile.Widget);
-            DockPanel.SetDock(remove, Dock.Right);
-            head.Children.Insert(0, remove);
         }
-        var grab = Editing ? (UIElement)frame : head;
-        grab.PreviewMouseLeftButtonDown += (_, e) =>
-        {
-            if (e.OriginalSource is DependencyObject d && (IsInside<ButtonBase>(d, frame) || IsInside<TextBoxBase>(d, frame) ||
-                IsInside<Selector>(d, frame) || IsInside<ScrollBar>(d, frame) || IsInside<Thumb>(d, frame))) return;
-            if (!Editing && e.OriginalSource is DependencyObject h && !IsWithin(h, frame, head)) return;
-            if (e.ClickCount == 2 && tile.Nav is { } nav && !Editing) { _open(nav); e.Handled = true; return; }
-            _dragFrame = frame;
-            _dragStart = e.GetPosition(this);
-            _dragging = false;
-        };
-        grab.PreviewMouseMove += (_, e) =>
-        {
-            if (_dragFrame != frame || e.LeftButton != MouseButtonState.Pressed) return;
-            var p = e.GetPosition(this);
-            if (!_dragging && (Math.Abs(p.X - _dragStart.X) > 6 || Math.Abs(p.Y - _dragStart.Y) > 6))
-            {
-                _dragging = true;
-                frame.Opacity = 0.6;
-                Mouse.OverrideCursor = Cursors.SizeAll;
-                grab.CaptureMouse();
-            }
-        };
-        grab.PreviewMouseLeftButtonUp += (_, e) =>
-        {
-            if (_dragFrame != frame) return;
-            var wasDragging = _dragging;
-            _dragFrame = null;
-            _dragging = false;
-            frame.Opacity = 1;
-            Mouse.OverrideCursor = null;
-            if (grab.IsMouseCaptured) grab.ReleaseMouseCapture();
-            if (!wasDragging) return;
-            e.Handled = true;
-            var target = _shown.FirstOrDefault(s => s.Frame != frame && Inside(s.Frame, e));
-            if (target.Tile is not null && MyPage.Active is { } page) MyPage.Move(tile.Widget, page.Widgets.IndexOf(target.Tile.Widget));
-        };
-        grab.LostMouseCapture += (_, _) =>
-        {
-            if (_dragFrame != frame || !_dragging) return;
-            _dragFrame = null;
-            _dragging = false;
-            frame.Opacity = 1;
-            Mouse.OverrideCursor = null;
-        };
 
         var menu = new ContextMenu();
         frame.ContextMenu = menu;
@@ -369,7 +331,7 @@ public sealed class MyPageView : UserControl
             menu.Placement = PlacementMode.Bottom;
             menu.IsOpen = true;
         };
-        return frame;
+        return (frame, more);
     }
 
     private static bool IsInside<T>(DependencyObject d, DependencyObject stop) where T : DependencyObject
@@ -379,128 +341,19 @@ public sealed class MyPageView : UserControl
         return false;
     }
 
-    /// <summary>Il punto cliccato sta dentro <paramref name="target"/> (prima di arrivare a <paramref name="stop"/>)?</summary>
-    private static bool IsWithin(DependencyObject d, DependencyObject stop, DependencyObject target)
-    {
-        for (var x = d; x is not null && x != stop; x = UpOf(x))
-            if (x == target) return true;
-        return false;
-    }
-
     private static DependencyObject? UpOf(DependencyObject x) =>
         x is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(x) : LogicalTreeHelper.GetParent(x);
 
-    // ---------------- Dimensione libera ----------------
-
     /// <summary>
-    /// Il riquadro con le sue maniglie: bordo destro (larghezza, a scatti di una colonna su 12), bordo in basso (altezza
-    /// libera) e angolo (tutte e due). Si salva al rilascio; "Dimensione" nel menu torna alle misure pronte.
+    /// Menu di un riquadro, dal pulsante «⋯» o dal tasto destro: apri la pagina d'origine, le voci proprie del riquadro,
+    /// l'intervallo, copia in un'altra pagina, togli. Posto e misure si cambiano in «Personalizza», che è l'ultima riga.
     /// </summary>
-    private Grid Cell(Border frame, MyTile tile)
-    {
-        var cell = new Grid { Margin = new Thickness(0, 0, Gap, Gap) };
-        cell.Children.Add(frame);
-        cell.Children.Add(Grip(cell, frame, tile, horizontal: true, vertical: false));
-        cell.Children.Add(Grip(cell, frame, tile, horizontal: false, vertical: true));
-        cell.Children.Add(Grip(cell, frame, tile, horizontal: true, vertical: true));
-        return cell;
-    }
-
-    private Border Grip(Grid cell, Border frame, MyTile tile, bool horizontal, bool vertical)
-    {
-        var corner = horizontal && vertical;
-        var grip = new Border
-        {
-            Background = System.Windows.Media.Brushes.Transparent,
-            Width = horizontal ? (corner ? 16 : 10) : double.NaN,
-            Height = vertical ? (corner ? 16 : 10) : double.NaN,
-            HorizontalAlignment = horizontal ? HorizontalAlignment.Right : HorizontalAlignment.Stretch,
-            VerticalAlignment = vertical ? VerticalAlignment.Bottom : VerticalAlignment.Stretch,
-            Margin = new Thickness(0, corner || !horizontal ? 0 : 12, horizontal ? -6 : (corner ? 0 : 16), vertical ? -6 : (corner ? 0 : 16)),
-            Cursor = corner ? Cursors.SizeNWSE : horizontal ? Cursors.SizeWE : Cursors.SizeNS,
-            ToolTip = corner ? "Trascina per cambiare larghezza e altezza · doppio clic: altezza automatica"
-                : horizontal ? "Trascina per allargare o stringere il riquadro (a colonne)"
-                : "Trascina per allungare o accorciare il riquadro · doppio clic: altezza automatica",
-        };
-        if (Editing)
-        {
-            grip.SetResourceReference(Border.BackgroundProperty, "AppAccentBrush");
-            grip.Opacity = corner ? 0.8 : 0.35;
-            grip.CornerRadius = new CornerRadius(3);
-        }
-        System.Windows.Automation.AutomationProperties.SetName(grip, $"Dimensione di {tile.Title}");
-        grip.MouseLeftButtonDown += (_, e) =>
-        {
-            if (e.ClickCount == 2 && vertical)
-            {
-                tile.Widget.Height = 0;
-                MyPage.Save();
-                e.Handled = true;
-                return;
-            }
-            _resizeGrip = grip;
-            _resizeStart = e.GetPosition(this);
-            _resizeFrom = new Size(cell.ActualWidth + Gap, frame.ActualHeight);
-            _resizeSpan = tile.Widget.Span;
-            _resizeHeight = tile.Widget.Height;
-            grip.CaptureMouse();
-            e.Handled = true;
-        };
-        grip.MouseMove += (_, e) =>
-        {
-            if (_resizeGrip != grip || e.LeftButton != MouseButtonState.Pressed) return;
-            var p = e.GetPosition(this);
-            if (horizontal && _grid.ActualWidth > 0)
-            {
-                var column = _grid.ActualWidth / Columns;
-                _resizeSpan = (int)Math.Clamp(Math.Round((_resizeFrom.Width + p.X - _resizeStart.X) / column), MinTileWidthColumns, Columns);
-                Grid.SetColumnSpan(cell, Math.Min(_resizeSpan, Columns - Grid.GetColumn(cell)));
-            }
-            if (vertical)
-            {
-                _resizeHeight = Math.Max(MinTileHeight, _resizeFrom.Height + p.Y - _resizeStart.Y);
-                frame.Height = _resizeHeight;
-            }
-        };
-        grip.MouseLeftButtonUp += (_, e) =>
-        {
-            if (_resizeGrip != grip) return;
-            _resizeGrip = null;
-            grip.ReleaseMouseCapture();
-            e.Handled = true;
-            var changed = false;
-            if (horizontal && _resizeSpan != tile.Widget.Span) { tile.Widget.Columns = _resizeSpan; changed = true; }
-            if (vertical && Math.Abs(_resizeHeight - tile.Widget.Height) > 1) { tile.Widget.Height = Math.Round(_resizeHeight); changed = true; }
-            if (changed) MyPage.Save(); // ricostruisce la pagina: i riquadri dopo tornano a scorrere al loro posto
-        };
-        grip.LostMouseCapture += (_, _) => { if (_resizeGrip == grip) _resizeGrip = null; };
-        return grip;
-    }
-
-    /// <summary>Menu completo di un riquadro: apri, voci proprie, dimensione, posizione, togli.</summary>
     private void FillMenu(ContextMenu menu, MyTile tile)
     {
         if (tile.Nav is { } nav) menu.Items.Add(MenuGrammar.Item("Apri la pagina d'origine", () => _open(nav), bold: true));
         tile.FillMenu(menu);
         if (MyPage.Active is { } active) menu.Items.Add(MyTile.AllRangesMenu(active));
         var w = tile.Widget;
-        var size = MenuGrammar.Sub("Dimensione", MenuBand.Look);
-        foreach (var (label, key) in new[] { ("Piccolo (un quarto)", "S"), ("Medio (un terzo)", "M"), ("Grande (metà)", "L"), ("Tutta la larghezza", "XL") })
-            size.Items.Add(MenuGrammar.Check(label, w.Columns == 0 && w.Size == key, _ => { w.Size = key; w.Columns = 0; MyPage.Save(); }));
-        if (w.Columns != 0) size.Items.Add(MenuGrammar.Check($"Libera ({w.Columns} colonne su 12)", true, _ => { }));
-        size.Items.Add(new Separator());
-        var autoHeight = MenuGrammar.Item("Altezza automatica", () => { w.Height = 0; MyPage.Save(); });
-        autoHeight.IsEnabled = w.Height > 0;
-        size.Items.Add(autoHeight);
-        menu.Items.Add(size);
-        var list = MyPage.Active?.Widgets ?? [];
-        var index = list.IndexOf(w);
-        var before = MenuGrammar.Item("Sposta prima", () => MyPage.Move(w, index - 1), MenuBand.Look);
-        before.IsEnabled = index > 0;
-        menu.Items.Add(before);
-        var after = MenuGrammar.Item("Sposta dopo", () => MyPage.Move(w, index + 1), MenuBand.Look);
-        after.IsEnabled = index >= 0 && index < list.Count - 1;
-        menu.Items.Add(after);
         var others = MyPage.Pages.Select((p, i) => (p, i)).Where(x => x.i != MyPage.ActiveIndex).ToList();
         if (others.Count > 0)
         {
@@ -510,12 +363,7 @@ public sealed class MyPageView : UserControl
             menu.Items.Add(copy);
         }
         menu.Items.Add(MenuGrammar.Item($"Togli «{tile.Title}» da {MyPage.Active?.Name ?? "La mia pagina"}", () => MyPage.Remove(w), MenuBand.Page));
-    }
-
-    private static bool Inside(FrameworkElement element, MouseEventArgs e)
-    {
-        var p = e.GetPosition(element);
-        return p.X >= 0 && p.Y >= 0 && p.X <= element.ActualWidth && p.Y <= element.ActualHeight;
+        if (_customize?.Invoke() is { } customize) menu.Items.Add(customize);
     }
 
     private ScrollViewer _scroll = null!;
@@ -536,10 +384,10 @@ public sealed class MyPageView : UserControl
     private void Refresh()
     {
         if (!IsVisible) return;
-        foreach (var (tile, frame) in _shown)
+        foreach (var shown in _shown)
         {
-            if (!OnScreen(frame)) continue;
-            try { tile.Refresh(); }
+            if (!OnScreen(shown.Frame)) continue;
+            try { shown.Tile.Refresh(); }
             catch (Exception) { } // una lettura non disponibile non deve fermare la pagina
         }
     }

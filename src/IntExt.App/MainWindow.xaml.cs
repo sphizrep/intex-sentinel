@@ -138,7 +138,9 @@ public partial class MainWindow : Window
         ShowSection(sender as RadioButton);
 
         var app = Application.Current as App;
-        Show(MyPagePage, NavMyPage, () => new MyPageView(OpenNav));
+        // «Personalizza questa pagina» nel menu di un riquadro personale vale solo finché La mia pagina è aperta qui: da una
+        // finestra a parte metterebbe in «Personalizza» la pagina che questa finestra mostra in quel momento.
+        Show(MyPagePage, NavMyPage, () => new MyPageView(OpenNav, () => CurrentNav() == nameof(NavMyPage) ? CustomizeItem() : null));
         Show(AlertsPage, NavAlerts, () => new LowWindowScroll(new AlertsPageView(new AlertsView(_model, OpenAlertSource, address => _ = DecideAsync(IpcRequestKind.Allow, address),
             address => BlockDestinationAsync(address)), new ActionLogView(_model)), 0, measureFloor: true));
         Show(SettingsPage, NavSettings, () => new SettingsView(this, _model, _settings));
