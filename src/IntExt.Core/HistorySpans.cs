@@ -36,7 +36,7 @@ public static class HistorySpans
         _ => "3 mesi",
     };
 
-    /// <summary>Chiave salvata nelle preferenze ("day", "week", "2weeks", "month", "3months").</summary>
+    /// <summary>Chiave salvata nelle impostazioni ("day", "week", "2weeks", "month", "3months").</summary>
     public static string Key(HistorySpan span) => span switch
     {
         HistorySpan.Day => "day",

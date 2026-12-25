@@ -2,8 +2,8 @@ namespace IntExt.Core.Charts;
 
 /// <summary>
 /// Aspetto di un grafico scelto dall'utente con il tasto destro: tipo (linee, aree, colonne), serie nascoste,
-/// linee della media e del picco, griglia e spessore. I colori delle serie stanno a parte (si salvano subito,
-/// come gli altri colori), questo invece entra nelle predefinite delle Preferenze ("Charts/chiave").
+/// linee della media e del picco, griglia e spessore. Si salva a ogni scelta (UiSettings.Charts, per chiave del
+/// grafico); i colori delle serie stanno a parte, con gli altri colori.
 /// </summary>
 public sealed class ChartLook
 {
@@ -73,12 +73,12 @@ public sealed class ChartLook
     }
 
     /// <summary>
-    /// Spessore scelto in Preferenze per tutti i grafici, in pixel; 0 = quello normale di ogni grafico.
+    /// Spessore scelto in Impostazioni › Aspetto per tutti i grafici, in pixel; 0 = quello normale di ogni grafico.
     /// Vale per i grafici a cui non è stato dato uno spessore proprio con il tasto destro.
     /// </summary>
     public static double GlobalLineWidth { get; set; }
 
-    /// <summary>Spessore effettivo delle linee: quello del grafico, altrimenti quello delle Preferenze, altrimenti il normale.</summary>
+    /// <summary>Spessore effettivo delle linee: quello del grafico, altrimenti quello di Impostazioni, altrimenti il normale.</summary>
     public double Width(double normal = 2) =>
         LineWidth > 0 ? Math.Clamp(LineWidth, 0.5, 6)
         : GlobalLineWidth > 0 ? Math.Clamp(GlobalLineWidth, 0.5, 6)
