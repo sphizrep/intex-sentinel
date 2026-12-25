@@ -1,82 +1,55 @@
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 
 namespace IntExt.App;
 
 /// <summary>
-/// Menu A nella finestra: ogni menu del tasto destro segue le cinque fasce; le schede di navigazione hanno il loro menu
-/// (apri, pagina iniziale, modifica la pagina).
+/// Il tasto destro nella finestra parla solo della cosa su cui si clicca. Su un grafico o su un riquadro c'è in fondo una
+/// sola riga per la pagina, «Personalizza questa pagina»; la stessa riga, da sola, è il menu dello sfondo della pagina.
+/// Le righe delle tabelle e le barre delle schede non la hanno: lì il menu è delle righe e delle schede. Quello che vale
+/// per tutta l'app (unità, spessore delle linee, periodi degli storici) si sceglie in Impostazioni; il tutorial della
+/// pagina è nel «?» in alto.
 /// </summary>
 public partial class MainWindow
 {
+    internal const string CustomizeHeader = "Personalizza questa pagina";
+    private const string CustomizeDone = "Fine della personalizzazione";
+
     private void SetupMenuGrammar()
     {
-        MenuGrammar.Extend(this, menu =>
+        MenuGrammar.Extend(this, AddCustomizeItem);
+        // Sfondo della pagina: dove nessun elemento più interno ha un menu suo. Su pulsanti, caselle, elenchi a discesa e
+        // cursori non compare: lì il tasto destro non ha mai fatto niente, e un menu della pagina sembrerebbe del controllo.
+        AttachBarMenu(PagesHost, source => !IsControl(source), menu =>
         {
-            AddPageEditItems(menu);
-            AddTutorialItem(menu);
+            if (CustomizeItem() is { } item) menu.Items.Add(item);
         });
         foreach (var (name, label) in Preferences.Pages)
             if (FindName(name) is RadioButton tab) AttachTabMenu(tab, name, label);
     }
 
-    /// <summary>In ogni tasto destro della finestra: Modalità modifica e layout pronti della pagina aperta.</summary>
-    private void AddPageEditItems(ContextMenu menu)
+    private bool IsControl(DependencyObject source) =>
+        Within<ButtonBase>(source, PagesHost) || Within<ComboBox>(source, PagesHost) || Within<RangeBase>(source, PagesHost) || Within<Thumb>(source, PagesHost);
+
+    /// <summary>La riga della pagina in fondo ai menu di grafici e riquadri, dentro la pagina e non nelle tabelle.</summary>
+    private void AddCustomizeItem(ContextMenu menu)
     {
-        const string edit = "Modifica questa pagina", leave = "Esci dalla Modalità modifica";
-        if (MenuGrammar.Has(menu, edit) || MenuGrammar.Has(menu, leave) || MenuGrammar.Has(menu, "Modifica la pagina") || CurrentNav() is not { } nav) return;
-        menu.Items.Add(MenuGrammar.Item(_editing ? leave : edit, ToggleEditMode, MenuBand.Customize, Shortcuts.MenuText("edit")));
-        var current = _editing ? _editWorking.Preset : _settings.PageEdits.GetValueOrDefault(nav)?.Preset;
-        var presets = MenuGrammar.Sub("Layout pronto", MenuBand.Page);
-        var source = PresetMenu(current, SetPagePreset);
-        foreach (var item in source.Items.Cast<object>().ToList())
-        {
-            source.Items.Remove(item);
-            presets.Items.Add(item);
-        }
-        menu.Items.Add(presets);
-
-        var density = MenuGrammar.Sub("Densità delle tabelle", MenuBand.Page);
-        var currentDensity = _settings.PageEdits.GetValueOrDefault(nav)?.Density;
-        density.Items.Add(MenuGrammar.Check("Come in Accessibilità", currentDensity is null, _ => SetPageDensity(null)));
-        foreach (var (id, name) in PageEditor.Densities)
-        {
-            var d = id;
-            density.Items.Add(MenuGrammar.Check(name, currentDensity == id, _ => SetPageDensity(d)));
-        }
-        menu.Items.Add(density);
-
-        var units = MenuGrammar.Sub("Unità e orari (tutta l'app)", MenuBand.Page);
-        units.Items.Add(MenuGrammar.Check("Byte in base 1000 (kB, MB)", _settings.ByteUnits == "decimal",
-            on => SetUnits(() => _settings.ByteUnits = on ? "decimal" : "binary")));
-        units.Items.Add(MenuGrammar.Check("Velocità in bit al secondo (Mbit/s)", _settings.RatesInBits,
-            on => SetUnits(() => _settings.RatesInBits = on)));
-        units.Items.Add(MenuGrammar.Check("Temperature in °F", _settings.TemperatureUnit == "F",
-            on => SetUnits(() => _settings.TemperatureUnit = on ? "F" : "C")));
-        units.Items.Add(MenuGrammar.Check("Orari come «oggi 14:32»", _settings.TimeStyle == "day",
-            on => SetUnits(() => _settings.TimeStyle = on ? "day" : "date")));
-        menu.Items.Add(units);
+        if (menu.PlacementTarget is not { } owner || owner is DataGrid) return;
+        if (!IsOrInside(owner, PagesHost) && !Within<Adorner>(owner, this)) return;
+        if (MenuGrammar.Has(menu, CustomizeHeader) || MenuGrammar.Has(menu, CustomizeDone)) return;
+        if (CustomizeItem() is { } item) menu.Items.Add(item);
     }
 
-    /// <summary>Densità delle tabelle della pagina aperta.</summary>
-    private void SetPageDensity(string? density)
-    {
-        if (CurrentNav() is not { } nav || CurrentPage() is not { } page) return;
-        var edit = _editing ? _editWorking : _settings.PageEdits.GetValueOrDefault(nav)?.Clone() ?? new PageEdit();
-        edit.Density = density;
-        if (!_editing) StorePageEdit(nav, edit);
-        _editedPages.Add(page);
-        PageEditor.Apply(page, edit);
-    }
+    /// <summary>«Personalizza questa pagina» (o «Fine», a personalizzazione aperta); null dove non c'è una pagina da sistemare.</summary>
+    private MenuItem? CustomizeItem() =>
+        CanCustomize() ? MenuGrammar.Item(_editing ? CustomizeDone : CustomizeHeader, ToggleEditMode, MenuBand.Customize, Shortcuts.MenuText("edit")) : null;
 
-    /// <summary>Unità e orari dal tasto destro: le stesse scelte di Impostazioni › Generale, valgono subito.</summary>
-    private void SetUnits(Action change)
-    {
-        change();
-        _settings.Save();
-        DisplayUnits.Apply(_settings);
-        ChartLooks.RedrawAll();
-    }
-
+    /// <summary>
+    /// Menu di una scheda: apri, pagina iniziale, rinomina, sposta, nascondi, finestra a parte e l'elenco delle schede
+    /// della riga. Per sistemare la pagina c'è il pulsante «Personalizza».
+    /// </summary>
     private void AttachTabMenu(RadioButton tab, string name, string label)
     {
         tab.ContextMenu = new ContextMenu();
@@ -87,13 +60,6 @@ public partial class MainWindow
             menu.Items.Add(MenuGrammar.Item($"Apri {label}", () => tab.IsChecked = true, bold: true));
             menu.Items.Add(StartPageChoice.Item(_settings, name));
             AddTabCustomItems(menu, tab, name, label);
-            if (IntExt.Core.Help.Tutorials.ForPage(name) is { } tutorial)
-                menu.Items.Add(MenuGrammar.Item(TutorialMenuHeader, () => StartTutorial(tutorial.Id), MenuBand.Customize));
-            menu.Items.Add(MenuGrammar.Item(_editing && _editNav == name ? "Esci dalla Modalità modifica" : "Modifica la pagina", () =>
-            {
-                tab.IsChecked = true;
-                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => { if (!_editing) StartEdit(); else if (_editNav == name) FinishEdit(save: true); });
-            }, MenuBand.Customize, Shortcuts.MenuText("edit")));
             MenuGrammar.Normalize(menu);
         };
     }

@@ -18,7 +18,7 @@ public static class Shortcuts
         new("areas", "Passa tra sezioni, schede e contenuto della pagina", "F6"),
         new("preferences", "Apri le Impostazioni", "Ctrl+OemComma"),
         new("search", "Cerca nella tabella della pagina", "Ctrl+F"),
-        new("edit", "Modalità modifica della pagina", "Ctrl+E"),
+        new("edit", "Personalizza la pagina aperta", "Ctrl+E"),
         new("zoom.in", "Testo più grande", "Ctrl+OemPlus"),
         new("zoom.out", "Testo più piccolo", "Ctrl+OemMinus"),
         new("zoom.reset", "Testo al 100 %", "Ctrl+D0"),

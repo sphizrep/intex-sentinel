@@ -24,8 +24,8 @@ public partial class MainWindow
     {
         // Barra delle sezioni: spazio vuoto e logo. Sui pulsanti a destra (Avvisi, Impostazioni…) non compare.
         AttachBarMenu(HeaderBar, source => !Within<ButtonBase>(source, HeaderBar) && !IsOrInside(source, ServiceChip), AddSectionManageItems);
-        // Riga di schede della sezione aperta e seconde righe.
-        AttachBarMenu(TabBar, _ => true, menu =>
+        // Riga di schede della sezione aperta e seconde righe. Il pulsante «Personalizza» in fondo alla riga non è una scheda.
+        AttachBarMenu(TabBar, source => !IsOrInside(source, CustomizeButton), menu =>
         {
             if (new Panel[] { NetTabs, HomeTabs, SysTabs, OpsTabs }.FirstOrDefault(r => r.Visibility == Visibility.Visible && IsOrInside(r, TabBar)) is { } row)
                 AddRowManageItems(menu, row);

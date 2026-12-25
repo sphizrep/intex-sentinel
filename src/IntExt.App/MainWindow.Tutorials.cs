@@ -7,8 +7,8 @@ using IntExt.Core.Help;
 namespace IntExt.App;
 
 /// <summary>
-/// Tutorial guidati nella finestra: da dove si aprono (pulsante «?» in alto, tasto destro, Impostazioni › Guida e glossario,
-/// proposta di «Orientarsi» dopo la guida al primo avvio) e come un aggancio scritto nei dati diventa un elemento a schermo.
+/// Tutorial guidati nella finestra: da dove si aprono (pulsante «?» in alto, Impostazioni › Guida e glossario, proposta di
+/// «Orientarsi» dopo la guida al primo avvio) e come un aggancio scritto nei dati diventa un elemento a schermo.
 /// </summary>
 public partial class MainWindow
 {
@@ -25,7 +25,7 @@ public partial class MainWindow
     internal void StartTutorial(string id)
     {
         if (Tutorials.Find(id) is not { } tutorial) return;
-        if (_editing) FinishEdit(save: true); // i riquadri in Modalità modifica hanno maniglie e menu propri
+        if (_editing) FinishEdit(save: true); // mentre si personalizza i riquadri hanno maniglie e menu propri
         // I passi su Connessioni › Tabella indicano colonne, filtri e la tabella completa (1.2.5): si apre quella, senza cambiare la scelta.
         if (Enumerable.Range(0, tutorial.Steps.Count).Any(i => tutorial.PageAt(i) == nameof(NavConnections))) ShowConnectionsFull();
         TutorialGuide.Start(tutorial);
@@ -57,13 +57,6 @@ public partial class MainWindow
     {
         OpenNav(nameof(NavSettings));
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => (SettingsPage.Content as SettingsView)?.Open(SettingsView.Section.Guide));
-    }
-
-    /// <summary>Tasto destro in qualsiasi punto della pagina: il tutorial della pagina aperta, se c'è.</summary>
-    private void AddTutorialItem(ContextMenu menu)
-    {
-        if (MenuGrammar.Has(menu, TutorialMenuHeader) || Tutorials.ForPage(TutorialNav()) is not { } tutorial) return;
-        menu.Items.Add(MenuGrammar.Item(TutorialMenuHeader, () => StartTutorial(tutorial.Id), MenuBand.Customize));
     }
 
     /// <summary>

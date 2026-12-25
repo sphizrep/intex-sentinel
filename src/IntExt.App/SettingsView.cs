@@ -467,7 +467,7 @@ public sealed partial class SettingsView : UserControl
         tutorialsTitle.Margin = new Thickness(0, 10, 0, 2);
         panel.Children.Add(tutorialsTitle);
         panel.Children.Add(Caption("Una guida a passi dentro la pagina vera: un riquadro accanto all'elemento di cui parla, con Avanti, Indietro e Salta. " +
-                                   "Non cambiano nessuna impostazione. Si aprono anche dal pulsante «?» in alto e dal tasto destro.", wrap: true));
+                                   "Non cambiano nessuna impostazione. Si aprono anche dal pulsante «?» in alto.", wrap: true));
         foreach (var (group, items) in IntExt.Core.Help.Tutorials.Grouped)
         {
             var groupTitle = new TextBlock { Text = group, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 2) };

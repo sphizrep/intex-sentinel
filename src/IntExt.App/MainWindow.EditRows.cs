@@ -60,7 +60,7 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                CrashLog.Write("Modalità modifica: righe non disponibili su " + _editNav, ex);
+                CrashLog.Write("Personalizza: righe non disponibili su " + _editNav, ex);
                 PageEditor.HideRows(page);
             }
         }
@@ -72,7 +72,6 @@ public partial class MainWindow
                           !_boardsReset.Contains(board) && _boardsBefore.TryGetValue(board, out var before) && before.Rows is not null;
             var (rows, spans) = board.CurrentRows();
             board.SetRowsQuiet(rows, spans);
-            board.EditorDrags = true;
             if (board.RowsPanel is { } panel)
                 _rowsTargets.Add(new RowsTarget { Panel = panel, Rows = board.CurrentRows().Rows, Spans = spans, Board = board, Touched = touched });
         }
@@ -104,7 +103,6 @@ public partial class MainWindow
                 }
                 continue;
             }
-            board.EditorDrags = false;
             if (save && t.Touched) board.SetRows(t.Rows, t.Spans);
             else if (save && _boardsReset.Contains(board)) board.SetRows(null, null);
             else if (_boardsBefore.TryGetValue(board, out var before)) board.Restore(before);

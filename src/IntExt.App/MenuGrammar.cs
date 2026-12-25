@@ -4,8 +4,9 @@ using System.Windows.Controls;
 namespace IntExt.App;
 
 /// <summary>
-/// Le cinque fasce di ogni menu del tasto destro (menu A), sempre in quest'ordine: chi usa l'app impara dove cercare.
-/// Una fascia vuota sparisce, l'ordine non cambia mai.
+/// Le fasce di ogni menu del tasto destro, sempre in quest'ordine: chi usa l'app impara dove cercare. Una fascia vuota
+/// sparisce, l'ordine non cambia mai. Un menu parla dell'oggetto cliccato: le scelte che valgono per tutta l'app stanno
+/// in Impostazioni, e per sistemare la pagina c'è una riga sola, «Personalizza questa pagina».
 /// </summary>
 public enum MenuBand
 {
@@ -17,9 +18,9 @@ public enum MenuBand
     Copy = 2,
     /// <summary>3 · Aspetto di questo elemento (colori, stile, colonne).</summary>
     Look = 3,
-    /// <summary>4 · Questa pagina (layout, sezioni).</summary>
+    /// <summary>4 · Dove sta l'oggetto: La mia pagina, pagina iniziale, schede e sezioni nelle barre.</summary>
     Page = 4,
-    /// <summary>5 · Personalizza e accessibilità.</summary>
+    /// <summary>5 · «Personalizza questa pagina», sempre l'ultima riga.</summary>
     Customize = 5,
 }
 
@@ -130,67 +131,15 @@ public static class MenuGrammar
             {
                 if (!ReferenceEquals(pending, menu)) return;
                 pending = null;
-                Unfold(menu);
                 foreach (var old in menu.Items.OfType<FrameworkElement>().Where(i => ReferenceEquals(i.Tag, tag)).ToList())
                     menu.Items.Remove(old);
                 var before = menu.Items.Count;
                 add(menu);
                 for (var i = before; i < menu.Items.Count; i++)
                     if (menu.Items[i] is FrameworkElement added) added.Tag = tag;
-                Fold(menu);
                 Normalize(menu);
             };
         }));
-    }
-
-    /// <summary>Sottomenu che raccoglie, nei menu delle righe, le voci che valgono per tutta la tabella o la pagina.</summary>
-    public const string FoldHeader = "Tabella e pagina";
-
-    private static readonly object FoldTag = new();
-
-    /// <summary>
-    /// Menu di una riga di tabella (nuova navigazione 0.23.0): in cima restano solo le azioni su quella riga e le copie;
-    /// aspetto e pagina vanno nel sottomenu «Tabella e pagina ›». Gli altri menu restano come sono.
-    /// </summary>
-    private static void Fold(ContextMenu menu)
-    {
-        if (menu.PlacementTarget is not DataGrid) return;
-        var items = menu.Items.Cast<object>().ToList();
-        if (!items.Any(i => i is MenuItem m && BandOf(m) == MenuBand.Actions && m.IsEnabled)) return;
-        var global = items.Where(i => i is MenuItem && BandOf(i) >= MenuBand.Look).ToList();
-        if (global.Count < 2) return;
-        var sub = new MenuItem { Header = FoldHeader, Tag = FoldTag }.In(MenuBand.Page);
-        foreach (var item in items.Where(i => i is not MenuItem ? BandAfter(items, i) >= MenuBand.Look : global.Contains(i)))
-        {
-            menu.Items.Remove(item);
-            sub.Items.Add(item);
-        }
-        Normalize(sub);
-        menu.Items.Add(sub);
-    }
-
-    /// <summary>Rimette nel menu le voci raccolte dall'apertura precedente, prima che il menu venga ricostruito.</summary>
-    private static void Unfold(ContextMenu menu)
-    {
-        foreach (var sub in menu.Items.OfType<MenuItem>().Where(i => ReferenceEquals(i.Tag, FoldTag)).ToList())
-        {
-            var kids = sub.Items.Cast<object>().ToList();
-            sub.Items.Clear();
-            menu.Items.Remove(sub);
-            foreach (var kid in kids) menu.Items.Add(kid);
-        }
-    }
-
-    /// <summary>Fascia di un separatore: quella della voce che lo precede.</summary>
-    private static MenuBand BandAfter(List<object> items, object separator)
-    {
-        var band = MenuBand.Header;
-        foreach (var item in items)
-        {
-            if (ReferenceEquals(item, separator)) return band;
-            if (item is not Separator) band = BandOf(item);
-        }
-        return band;
     }
 
     /// <summary>True se il menu ha già una voce con questo testo.</summary>

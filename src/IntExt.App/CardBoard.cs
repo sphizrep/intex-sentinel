@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using IntExt.Core;
@@ -29,8 +28,9 @@ public sealed class BoardLayout
 
 /// <summary>
 /// Pagina di riquadri (grafici) personalizzabile: si sceglie su quante colonne disporli, quali mostrare e quali
-/// tenere a tutta larghezza; si scambiano di posto trascinandone uno sopra un altro e si ridimensionano con i divisori.
-/// Tutto viene ricordato nelle preferenze e torna come all'inizio con "Ripristina".
+/// tenere a tutta larghezza, e si ridimensionano con i divisori. I riquadri si spostano solo in «Personalizza», con le
+/// righe: fuori da lì la pagina sta ferma, e il tasto destro su un riquadro parla solo del suo grafico.
+/// Tutto viene ricordato nelle impostazioni e torna come all'inizio con "Ripristina".
 /// </summary>
 public sealed class CardBoard
 {
@@ -56,12 +56,6 @@ public sealed class CardBoard
     private int _rows;
     private double[] _rowMins = [];
     private string[] _defaultWide = [];
-
-    private FrameworkElement? _source;
-    private FrameworkElement? _target;
-    private Point _start;
-    private bool _dragging;
-    private DropAdorner? _adorner;
 
     /// <summary>Scatta dopo ogni modifica del layout (i grafici possono ridisegnarsi).</summary>
     public event Action? Changed;
@@ -181,17 +175,7 @@ public sealed class CardBoard
         _cards = cards.ToDictionary(c => c.Key, c => (c.Title, c.Card));
         _state = Load();
 
-        foreach (var (key, _, card) in cards)
-        {
-            var cardKey = key;
-            MenuGrammar.Extend(card, menu => AddCardItems(menu, cardKey));
-            (card.Parent as Panel)?.Children.Remove(card);
-            card.ToolTip ??= "Trascina il riquadro sopra un altro per scambiarli di posto";
-            card.PreviewMouseLeftButtonDown += OnDown;
-            card.PreviewMouseMove += OnMove;
-            card.PreviewMouseLeftButtonUp += OnUp;
-            card.LostMouseCapture += (_, _) => EndDrag();
-        }
+        foreach (var (_, _, card) in cards) (card.Parent as Panel)?.Children.Remove(card);
 
         _empty = UiParts.Caption("Nessun riquadro in questa pagina: aggiungine dal pulsante Layout, in alto a destra.");
         _empty.HorizontalAlignment = HorizontalAlignment.Center;
@@ -592,9 +576,6 @@ public sealed class CardBoard
     /// <summary>Pannello delle righe (con <see cref="RowsMode"/>).</summary>
     internal RowsPanel? RowsPanel => _rowsPanel;
 
-    /// <summary>In Modalità modifica lo spostamento dei riquadri lo fa la modalità (con le righe), non la pagina.</summary>
-    public bool EditorDrags { get; set; }
-
     /// <summary>Righe e colonne di oggi (quelle scelte o, se non ci sono, quelle della disposizione a colonne) e le colonne occupate.</summary>
     public (List<LayoutRow> Rows, Dictionary<string, int> Spans) CurrentRows()
     {
@@ -740,7 +721,7 @@ public sealed class CardBoard
             {
                 Header = (n == 1 ? "1 colonna" : $"{n} colonne") + (rows ? " (tutte le righe)" : ""), IsCheckable = true,
                 IsChecked = !rows && _state.Columns == n,
-                ToolTip = rows ? "Toglie le righe scelte in Modalità modifica e mette tutti i riquadri su queste colonne" : null,
+                ToolTip = rows ? "Toglie le righe scelte con «Personalizza» e mette tutti i riquadri su queste colonne" : null,
             };
             item.Click += (_, _) => Update(s =>
             {
@@ -788,158 +769,9 @@ public sealed class CardBoard
         return menu;
     }
 
-    /// <summary>Menu A sui riquadri: nascondi, a tutta larghezza (fascia 3) e il layout della pagina (fascia 4).</summary>
-    private void AddCardItems(ContextMenu menu, string key)
-    {
-        var title = _cards[key].Title;
-        var visible = _state.Order.Count(k => !_state.Hidden.Contains(k));
-        menu.Items.Add(visible > 1
-            ? MenuGrammar.Item($"Nascondi il riquadro «{title}»", () => Update(s => Toggle(s.Hidden, key, true)), MenuBand.Look)
-            : MenuGrammar.Unavailable($"Nascondi il riquadro «{title}»", "è l'ultimo mostrato", MenuBand.Look));
-        if (_state.Rows is null)
-            menu.Items.Add(MenuGrammar.Check("A tutta larghezza", _state.Wide.Contains(key), on => Update(s => Toggle(s.Wide, key, on)), MenuBand.Look));
-        else
-            menu.Items.Add(MenuGrammar.Unavailable("A tutta larghezza", "righe e colonne si scelgono in Modalità modifica (Ctrl+E)", MenuBand.Look));
-        if (_fit)
-        {
-            menu.Items.Add(MenuGrammar.Item($"Ritira il riquadro «{title}»", () => SetCollapsed(key, true), MenuBand.Look));
-            if (_state.Heights.ContainsKey(key))
-                menu.Items.Add(MenuGrammar.Item("Altezza secondo il contenuto", () => Update(s => s.Heights.Remove(key), keepSizes: true), MenuBand.Look));
-        }
-        var page = MenuGrammar.Sub("Questa pagina", MenuBand.Page);
-        var layout = BuildMenu();
-        foreach (var item in layout.Items.Cast<object>().ToList())
-        {
-            layout.Items.Remove(item);
-            page.Items.Add(item);
-        }
-        menu.Items.Add(page);
-    }
-
     private static void Toggle(List<string> list, string key, bool present)
     {
         list.Remove(key);
         if (present) list.Add(key);
-    }
-
-    // ---------------- Scambio di posto col trascinamento ----------------
-
-    private void OnDown(object sender, MouseButtonEventArgs e)
-    {
-        if (EditorDrags)
-        {
-            _source = null;
-            return;
-        }
-        // Dentro tabelle, barre di scorrimento, divisori, campi e cursori il trascinamento è loro (larghezza o ordine delle
-        // colonne, selezione di più righe, scorrimento): se il riquadro prendesse il mouse, Windows annullerebbe il
-        // loro trascinamento e la colonna allargata tornerebbe com'era. Il riquadro si sposta dal resto (titolo, bordi).
-        if (OwnsDrag(e.OriginalSource as DependencyObject, (DependencyObject)sender))
-        {
-            _source = null;
-            return;
-        }
-        _source = (FrameworkElement)sender;
-        _start = e.GetPosition(_source);
-        _dragging = false;
-    }
-
-    private void OnMove(object sender, MouseEventArgs e)
-    {
-        if (_source is null || sender != _source) return;
-        if (e.LeftButton != MouseButtonState.Pressed)
-        {
-            if (!_dragging) _source = null;
-            return;
-        }
-        if (!_dragging)
-        {
-            // Parte solo dopo un movimento deciso: un clic normale (legenda, barre, menu) resta un clic.
-            var d = e.GetPosition(_source) - _start;
-            if (Math.Abs(d.X) < 10 && Math.Abs(d.Y) < 10) return;
-            _dragging = true;
-            _source.Opacity = 0.5;
-            Mouse.OverrideCursor = Cursors.SizeAll;
-            _source.CaptureMouse();
-        }
-
-        var target = _cards.Values.Select(c => c.Card).FirstOrDefault(c => c != _source && c.IsVisible && Contains(c, e));
-        if (target == _target) return;
-        ClearAdorner();
-        _target = target;
-        if (target is not null && AdornerLayer.GetAdornerLayer(target) is { } layer)
-        {
-            _adorner = new DropAdorner(target);
-            layer.Add(_adorner);
-        }
-    }
-
-    private void OnUp(object sender, MouseButtonEventArgs e)
-    {
-        if (!_dragging)
-        {
-            _source = null;
-            return;
-        }
-        var source = _source;
-        var target = _target;
-        EndDrag();
-        e.Handled = true; // il rilascio conclude lo spostamento, non è un clic sul riquadro
-        if (source is null || target is null) return;
-
-        var a = _state.Order.FindIndex(k => _cards[k].Card == source);
-        var b = _state.Order.FindIndex(k => _cards[k].Card == target);
-        if (a < 0 || b < 0) return;
-        Update(s => (s.Order[a], s.Order[b]) = (s.Order[b], s.Order[a]), keepSizes: true);
-    }
-
-    /// <summary>True se tra il punto premuto e il riquadro c'è un controllo che usa il trascinamento per sé.</summary>
-    private static bool OwnsDrag(DependencyObject? from, DependencyObject card)
-    {
-        for (var d = from; d is not null && d != card; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
-            if (d is DataGrid or Thumb or ScrollBar or TextBoxBase or Slider or GridSplitter or PasswordBox or ResourceChart) return true; // Storico: trascinare = zoom
-        return false;
-    }
-
-    private void EndDrag()
-    {
-        ClearAdorner();
-        _target = null;
-        if (_source is { } s)
-        {
-            s.Opacity = 1;
-            if (s.IsMouseCaptured) s.ReleaseMouseCapture();
-        }
-        if (_dragging) Mouse.OverrideCursor = null;
-        _dragging = false;
-        _source = null;
-    }
-
-    private void ClearAdorner()
-    {
-        if (_adorner is null) return;
-        (_adorner.Parent as AdornerLayer)?.Remove(_adorner);
-        _adorner = null;
-    }
-
-    private static bool Contains(FrameworkElement card, MouseEventArgs e)
-    {
-        var p = e.GetPosition(card);
-        return p.X >= 0 && p.Y >= 0 && p.X <= card.ActualWidth && p.Y <= card.ActualHeight;
-    }
-
-    /// <summary>Contorno colorato sul riquadro che riceverà quello trascinato.</summary>
-    private sealed class DropAdorner : Adorner
-    {
-        public DropAdorner(UIElement element) : base(element) => IsHitTestVisible = false;
-
-        protected override void OnRender(DrawingContext dc)
-        {
-            var accent = (AdornedElement as FrameworkElement)?.TryFindResource("AccentFillColorDefaultBrush") as SolidColorBrush
-                         ?? Brushes.DodgerBlue;
-            var fill = new SolidColorBrush(Color.FromArgb(0x26, accent.Color.R, accent.Color.G, accent.Color.B));
-            var size = AdornedElement.RenderSize;
-            dc.DrawRoundedRectangle(fill, new Pen(accent, 2), new Rect(1, 1, Math.Max(0, size.Width - 2), Math.Max(0, size.Height - 2)), 14, 14);
-        }
     }
 }

@@ -10,9 +10,10 @@ using System.Windows.Threading;
 namespace IntExt.App;
 
 /// <summary>
-/// Modalità modifica (Ctrl+E) su ogni pagina: i riquadri si scambiano di posto trascinandoli, si nascondono con la ×
-/// e si rimettono dal cassetto in basso; in alto si sceglie un layout pronto. Fine salva, Annulla torna com'era.
-/// Fuori dalla modalità le modifiche salvate si applicano a ogni apertura della pagina.
+/// «Personalizza» (il pulsante in fondo alla riga delle schede, Ctrl+E) su ogni pagina: è l'unico posto in cui si sistemano
+/// i riquadri. Si spostano trascinandoli, si nascondono con la × e si rimettono dal cassetto in basso; in alto lo spazio
+/// tra le righe delle tabelle e, per ora, i layout pronti. Fine salva, Annulla torna com'era. Fuori da lì la pagina sta
+/// ferma, e le modifiche salvate si applicano a ogni apertura della pagina.
 /// </summary>
 public partial class MainWindow
 {
@@ -31,9 +32,32 @@ public partial class MainWindow
 
     /// <summary>La mia pagina in Modalità modifica: ha riquadri suoi (MyPageView), non quelli generici delle altre pagine.</summary>
     private MyPageView? _myPageEdit;
-    private Button? _editResetButton;
+    private Button? _editResetButton, _editDensityButton;
 
-    private void SetupEditMode() => OnShortcut("edit", ToggleEditMode);
+    private void SetupEditMode()
+    {
+        OnShortcut("edit", ToggleEditMode);
+        UpdateCustomizeButton();
+    }
+
+    private void Customize_Click(object sender, RoutedEventArgs e) => ToggleEditMode();
+
+    /// <summary>C'è una pagina da sistemare: una delle pagine dell'app, aperta qui e non in una finestra a parte.</summary>
+    private bool CanCustomize() => CurrentNav() is { } nav && !_detached.ContainsKey(nav);
+
+    /// <summary>
+    /// Il pulsante «Personalizza» in fondo alla riga delle schede: c'è su ogni pagina che si può sistemare (non in
+    /// Impostazioni) e lascia il posto alla barra con Fine e Annulla mentre si personalizza.
+    /// </summary>
+    private void UpdateCustomizeButton()
+    {
+        CustomizeButton.Visibility = CurrentNav() is not null && !_editing ? Visibility.Visible : Visibility.Collapsed;
+        CustomizeButton.IsEnabled = CanCustomize();
+        var keys = Shortcuts.MenuText("edit");
+        CustomizeButton.ToolTip = CustomizeButton.IsEnabled
+            ? "Sposta, ridimensiona e nascondi i riquadri di questa pagina" + (keys.Length > 0 ? $" ({keys})" : "")
+            : "Questa pagina è aperta in una finestra a parte: riportala qui per personalizzarla";
+    }
 
     /// <summary>Nome della scheda aperta (es. "NavConnections").</summary>
     internal string? CurrentNav() =>
@@ -45,6 +69,7 @@ public partial class MainWindow
     private void ApplyPageEdits()
     {
         if (_editing && _editNav != CurrentNav()) FinishEdit(save: true);
+        UpdateCustomizeButton();
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
             if (_editing || CurrentPage() is not { } page || CurrentNav() is not { } nav) return;
@@ -59,7 +84,7 @@ public partial class MainWindow
             {
                 // Una modifica salvata che non va più d'accordo con la pagina (cambiata da una versione nuova) non deve
                 // chiudere l'app: si scarta per questa scheda e si annota nel registro.
-                CrashLog.Write($"Modalità modifica: modifica salvata di {nav} scartata", ex);
+                CrashLog.Write($"Personalizza: disposizione salvata di {nav} scartata", ex);
                 if (_settings.PageEdits.Remove(nav)) StorePageEdit(nav, new PageEdit());
             }
         });
@@ -83,7 +108,7 @@ public partial class MainWindow
 
     private void StartEdit()
     {
-        if (CurrentPage() is not { } page || CurrentNav() is not { } nav) return;
+        if (!CanCustomize() || CurrentPage() is not { } page || CurrentNav() is not { } nav) return;
         if (nav == nameof(NavConnections)) ShowConnectionsFull(); // si sistemano i riquadri della pagina completa (1.2.5)
         if (page is ContentControl { Content: MyPageView my })
         {
@@ -154,6 +179,11 @@ public partial class MainWindow
         if (show) _editDrawer.Visibility = generic;
         if (_editBannerPreset?.Parent is Button presetButton) presetButton.Visibility = generic;
         if (_editResetButton is not null) _editResetButton.Visibility = generic;
+        // Lo spazio tra le righe si sceglie solo dove ci sono tabelle.
+        if (_editDensityButton is not null)
+            _editDensityButton.Visibility = show && _myPageEdit is null && _editPage is { } page && PageEditor.Descendants(page).OfType<DataGrid>().Any()
+                ? Visibility.Visible : Visibility.Collapsed;
+        UpdateCustomizeButton();
         if (show) UpdateEditBanner();
     }
 
@@ -184,10 +214,23 @@ public partial class MainWindow
             menu.IsOpen = true;
         };
         DockPanel.SetDock(presets, Dock.Right);
+        var density = _editDensityButton = new Button
+        {
+            Content = "Righe delle tabelle ▾", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(8, 0, 0, 0),
+        };
+        density.Click += (_, _) =>
+        {
+            var menu = DensityMenu();
+            menu.PlacementTarget = density;
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
+        };
+        DockPanel.SetDock(density, Dock.Right);
         dock.Children.Add(done);
         dock.Children.Add(cancel);
         dock.Children.Add(reset);
         dock.Children.Add(presets);
+        dock.Children.Add(density);
         _editBannerTitle = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         dock.Children.Add(_editBannerTitle);
         _editBanner = new Border
@@ -224,7 +267,7 @@ public partial class MainWindow
         if (_editBannerTitle is not null)
         {
             _editBannerTitle.Inlines.Clear();
-            _editBannerTitle.Inlines.Add(new Run("✎  Stai modificando "));
+            _editBannerTitle.Inlines.Add(new Run("✎  Stai personalizzando "));
             _editBannerTitle.Inlines.Add(new Run(PageLabel(_editNav)) { FontWeight = FontWeights.SemiBold });
             _editBannerTitle.Inlines.Add(new Run(_myPageEdit is not null
                 ? "   trascina un riquadro sopra un altro per spostarlo, bordi e angolo per la dimensione, ✕ per toglierlo"
@@ -233,6 +276,11 @@ public partial class MainWindow
                 : "   trascina un riquadro sopra un altro per scambiarli, × per nasconderlo") { FontSize = 12 });
         }
         if (_editBannerPreset is not null) _editBannerPreset.Text = $"Layout: {PageEditor.PresetName(_editWorking.Preset)} ▾";
+        if (_editDensityButton is not null)
+        {
+            var name = PageEditor.DensityName(_editWorking.Density);
+            _editDensityButton.ToolTip = $"Spazio tra le righe delle tabelle di questa pagina. Adesso: {char.ToLowerInvariant(name[0])}{name[1..]}.";
+        }
 
         if (_editDrawerItems is null) return;
         _editDrawerItems.Children.Clear();
@@ -254,7 +302,32 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Menu dei layout pronti (anche fuori dalla Modalità modifica, dal tasto destro).</summary>
+    /// <summary>Spazio tra le righe delle tabelle della pagina: quello di Impostazioni › Accessibilità o uno suo.</summary>
+    private ContextMenu DensityMenu()
+    {
+        var menu = new ContextMenu();
+        var current = _editWorking.Density;
+        var global = MenuGrammar.Check(PageEditor.DensityName(null), current is null, _ => SetEditDensity(null));
+        global.ToolTip = "Lo spazio tra le righe scelto in Impostazioni › Accessibilità, uguale per tutte le tabelle";
+        menu.Items.Add(global);
+        menu.Items.Add(new Separator());
+        foreach (var (id, name) in PageEditor.Densities)
+        {
+            var d = id;
+            menu.Items.Add(MenuGrammar.Check(name, current == id, _ => SetEditDensity(d)));
+        }
+        return menu;
+    }
+
+    private void SetEditDensity(string? density)
+    {
+        if (_myPageEdit is not null || _editPage is not { } page) return;
+        _editWorking.Density = density;
+        PageEditor.ApplyDensity(page, _editWorking);
+        UpdateEditBanner();
+    }
+
+    /// <summary>Menu dei layout pronti, dalla barra di «Personalizza».</summary>
     private static ContextMenu PresetMenu(string? current, Action<string?> pick)
     {
         var menu = new ContextMenu();
@@ -280,22 +353,6 @@ public partial class MainWindow
         if (_editPage is { } page) PageEditor.Apply(page, _editWorking);
         EnterRowsEdit();
         RefreshEditOverlay();
-    }
-
-    /// <summary>Layout pronto della pagina aperta, scelto dal tasto destro senza entrare in Modalità modifica.</summary>
-    private void SetPagePreset(string? id)
-    {
-        if (CurrentNav() is not { } nav || CurrentPage() is not { } page) return;
-        if (_editing)
-        {
-            SetEditPreset(id);
-            return;
-        }
-        var edit = _settings.PageEdits.GetValueOrDefault(nav) ?? new PageEdit();
-        edit.Preset = id;
-        StorePageEdit(nav, edit);
-        _editedPages.Add(page);
-        PageEditor.Apply(page, edit);
     }
 
     private void ResetEditedPage()
@@ -478,8 +535,8 @@ public partial class MainWindow
                 StrokeThickness = 1.5, StrokeDashArray = [4, 3], RadiusX = 8, RadiusY = 8, Margin = new Thickness(2),
             };
             _frame.SetResourceReference(Shape.StrokeProperty, "AppAccentBrush");
-            // Sui riquadri delle pagine di grafici il trascinamento lo fa già la pagina: il riquadro resta cliccabile sotto.
-            // Con le righe (1.1.2) lo fa la Modalità modifica anche lì.
+            // I riquadri si spostano con le righe, anche nelle pagine di grafici. Un riquadro di una pagina di grafici rimasto
+            // senza righe (non dovrebbe succedere) non si trascina e resta cliccabile sotto.
             var rows = owner.TargetOf(region) is not null;
             if (region.InBoard && !rows) _frame.IsHitTestVisible = false;
             else

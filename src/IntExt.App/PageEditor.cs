@@ -20,7 +20,7 @@ public sealed class PageEdit
     /// <summary>Layout pronto: null (come l'hai fatta tu), "essential", "analyst", "wall", "compact".</summary>
     public string? Preset { get; set; }
 
-    /// <summary>Densità delle tabelle di questa pagina: null (come in Accessibilità), "comfy", "normal", "tight".</summary>
+    /// <summary>Spazio tra le righe delle tabelle di questa pagina: null (come in Impostazioni › Accessibilità), "comfy", "normal", "tight".</summary>
     public string? Density { get; set; }
 
     /// <summary>Altezze scelte trascinando il bordo basso di un riquadro (1.1.1), in DIP; senza voce = automatica.</summary>
@@ -211,7 +211,7 @@ public static partial class PageEditor
             if (ShowRows(page, rowRegions, edit.Rows!, edit.Spans) && RowsOf(page) is { } panel)
                 panel.MaxColumns = preset == "compact" ? 1 : null;
         }
-        ApplyDensity(page, edit.Density ?? (preset is "analyst" or "compact" ? "tight" : null));
+        ApplyDensity(page, edit);
         ApplyScale(page, preset == "wall" ? 1.25 : 1);
     }
 
@@ -502,8 +502,18 @@ public static partial class PageEditor
             SetWidth(r.Element, Math.Max(MinWidth, edit.Widths[r.Key]));
     }
 
-    /// <summary>Densità scelte per pagina: nome e testo.</summary>
-    public static readonly (string Id, string Name)[] Densities = [("comfy", "Comoda"), ("normal", "Standard"), ("tight", "Compatta")];
+    /// <summary>
+    /// Spazio tra le righe delle tabelle scelto per una pagina: gli stessi tre di Impostazioni › Accessibilità, che vale
+    /// per tutte le tabelle dove la pagina non ne ha uno suo.
+    /// </summary>
+    public static readonly (string Id, string Name)[] Densities = [("comfy", "Ampie"), ("normal", "Normali"), ("tight", "Compatte")];
+
+    /// <summary>Testo della scelta (null = nessuna scelta per la pagina).</summary>
+    public static string DensityName(string? id) => Densities.FirstOrDefault(d => d.Id == id).Name ?? "Come in Impostazioni";
+
+    /// <summary>Applica solo lo spazio tra le righe delle tabelle, senza rifare la disposizione della pagina.</summary>
+    public static void ApplyDensity(FrameworkElement page, PageEdit edit) =>
+        ApplyDensity(page, edit.Density ?? (edit.Preset is "analyst" or "compact" ? "tight" : null));
 
     private static void ApplyDensity(FrameworkElement page, string? density)
     {

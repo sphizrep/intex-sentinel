@@ -133,7 +133,11 @@
 
         <!-- Schede della sezione scelta: testo con una linea luminosa sotto quella attiva, su una linea sottile che sfuma ai lati -->
         <Grid x:Name="TabBar" Margin="24,2,20,10" Background="Transparent">
-            <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource AppHairlineBrush}" Margin="-4,0,0,0" />
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.ColumnSpan="2" Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource AppHairlineBrush}" Margin="-4,0,0,0" />
             <Grid HorizontalAlignment="Left">
                 <StackPanel x:Name="NetTabs" Orientation="Horizontal">
                     <RadioButton x:Name="NavNetOverview" GroupName="nav" Style="{StaticResource Tab}" IsChecked="True"
@@ -183,6 +187,17 @@
                                  Content="Registro" Checked="Nav_Checked" ToolTip="Le prove degli ultimi 90 giorni, da ripetere con il tasto destro" />
                 </StackPanel>
             </Grid>
+            <!-- «Personalizza»: l'unico posto in cui si sistemano i riquadri della pagina aperta. Sta in fondo alla riga delle
+                 schede su ogni pagina che si può sistemare (dopo le schede anche nell'ordine del tasto Tab); mentre si
+                 personalizza lascia il posto alla barra con Fine e Annulla. Alto quanto le schede: la riga non cambia altezza. -->
+            <Button x:Name="CustomizeButton" Grid.Column="1" VerticalAlignment="Top" Margin="12,0,0,6" Padding="10,4"
+                    Click="Customize_Click" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True"
+                    AutomationProperties.Name="Personalizza questa pagina">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                    <TextBlock Text="Personalizza" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
         </Grid>
         <!-- Pagine senza scheda in alto: La mia pagina, Avvisi e Impostazioni si aprono dai pulsanti della barra -->
         <StackPanel x:Name="MineTabs" Visibility="Collapsed">
@@ -225,7 +240,8 @@
         <TextBlock x:Name="FirewallBanner" Visibility="Collapsed" TextWrapping="Wrap" Margin="24,0,20,8" FontSize="12.5" />
         </StackPanel>
 
-        <Grid x:Name="PagesHost" Grid.Row="1" Margin="20,4,20,0">
+        <!-- Sfondo trasparente: il tasto destro nello spazio vuoto di una pagina apre la riga «Personalizza questa pagina» -->
+        <Grid x:Name="PagesHost" Grid.Row="1" Margin="20,4,20,0" Background="Transparent">
 
             <!-- Logo in filigrana dietro le Panoramiche di Rete e Sistema e dietro il Net-Ops: in basso a destra, tagliato dal bordo -->
             <Grid x:Name="BrandWatermarkHost" ClipToBounds="True" IsHitTestVisible="False" Visibility="Collapsed"

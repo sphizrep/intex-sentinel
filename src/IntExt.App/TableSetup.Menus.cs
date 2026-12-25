@@ -19,8 +19,9 @@ public sealed class TableColumnState
 }
 
 /// <summary>
-/// Menu A sulle tabelle: tasto destro sull'intestazione (ordina, colonne mostrate, sposta, larghezza) e le fasce
-/// comuni aggiunte al menu delle righe di ogni pagina (copia, aspetto della tabella).
+/// Menu del tasto destro sulle tabelle. Sull'intestazione: ordina, colonne mostrate, sposta, larghezza, ripristina le
+/// colonne. Su una riga: le azioni della pagina su quella riga più le copie comuni; le colonne si scelgono solo
+/// dall'intestazione, così il menu di una riga parla della riga.
 /// </summary>
 public sealed partial class TableSetup
 {
@@ -91,9 +92,6 @@ public sealed partial class TableSetup
         if (item is ProgramRow program && rows.Count <= 1)
             Add(menu, MyPage.MenuItemFor("program:" + program.Program, program.Program));
 
-        var look = MenuGrammar.Sub("Aspetto di questa tabella", MenuBand.Look);
-        FillColumnItems(look);
-        Add(menu, look);
         MenuGrammar.Normalize(menu);
     }
 
@@ -131,15 +129,6 @@ public sealed partial class TableSetup
         menu.Items.Add(ResetColumnsItem());
         MenuGrammar.Normalize(menu);
         menu.IsOpen = true;
-    }
-
-    /// <summary>Voci "Colonne mostrate" e "Ripristina colonne" per il sottomenu "Aspetto di questa tabella".</summary>
-    private void FillColumnItems(MenuItem root)
-    {
-        var columns = new MenuItem { Header = "Colonne mostrate" };
-        FillColumnChecks(columns);
-        root.Items.Add(columns);
-        root.Items.Add(ResetColumnsItem());
     }
 
     private void FillColumnChecks(MenuItem root)
