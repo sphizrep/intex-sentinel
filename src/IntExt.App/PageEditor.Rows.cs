@@ -54,11 +54,14 @@ public static partial class PageEditor
 
     /// <summary>
     /// True se i riquadri a schermo non sono più quelli a cui è stata applicata l'ultima disposizione: la pagina ha cambiato
-    /// vista da sola (Traceroute al posto di Ping, l'altro elenco di Dispositivi, «Mostra tutto» in Connessioni). Le righe
-    /// valgono per i riquadri che si vedono, quindi la disposizione va applicata di nuovo.
+    /// vista da sola (Traceroute al posto di Ping, l'altro elenco di Dispositivi, i risultati di una ricerca arrivati
+    /// adesso). La disposizione vale per i riquadri che si vedono, quindi va applicata di nuovo.
     /// </summary>
     internal static bool ViewChanged(FrameworkElement page) =>
         AppliedTo.TryGetValue(page, out var applied) && !applied.SetEquals(RowRegions(page).Select(r => r.Key));
+
+    /// <summary>Smette di seguire i cambi di vista della pagina, finché una disposizione non le viene applicata di nuovo.</summary>
+    internal static void Forget(FrameworkElement page) => AppliedTo.Remove(page);
 
     /// <summary>Nascosto con la ×, non dalla pagina stessa (es. lo strumento non scelto di Strumenti).</summary>
     private static bool HiddenByEditor(FrameworkElement e) =>

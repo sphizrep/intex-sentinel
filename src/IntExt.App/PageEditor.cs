@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using IntExt.Core;
 using IntExt.Core.Preferences;
@@ -52,8 +53,20 @@ public sealed class PageEdit
 /// Un riquadro di una pagina che si può nascondere o spostare. La chiave è il suo nome fisso: quello dato dalla pagina di
 /// grafici a cui appartiene (<paramref name="Board"/>), o altrimenti <see cref="PageCard.IdProperty"/>.
 /// </summary>
-public sealed record PageRegion(string Key, string Title, FrameworkElement Element, CardBoard? Board)
+public sealed class PageRegion(string key, FrameworkElement element, CardBoard? board, string? title = null)
 {
+    private string? _title = title;
+
+    public string Key { get; } = key;
+    public FrameworkElement Element { get; } = element;
+    public CardBoard? Board { get; } = board;
+
+    /// <summary>
+    /// Titolo da mostrare in «Personalizza»: quello dato con <see cref="PageCard.TitleProperty"/> o, in mancanza, quello
+    /// scritto in cima al riquadro. Si cerca solo quando serve: i riquadri si elencano molto più spesso di quanto si mostri il loro titolo.
+    /// </summary>
+    public string Title => _title ??= PageCard.GetTitle(Element) ?? PageEditor.TitleOf(Element);
+
     public bool InBoard => Board is not null;
 }
 
@@ -104,18 +117,18 @@ public static partial class PageEditor
                 if (VisualTreeHelper.GetChild(node, i) is not FrameworkElement child) continue;
                 if (boardCards.TryGetValue(child, out var bc))
                 {
-                    found.Add(new PageRegion(bc.Key, bc.Title, child, bc.Board));
+                    found.Add(new PageRegion(bc.Key, child, bc.Board, bc.Title));
                     continue;
                 }
                 if (PageCard.GetId(child) is { Length: > 0 } id)
                 {
-                    found.Add(new PageRegion(Unique(id), PageCard.GetTitle(child) ?? TitleOf(child), child, null));
+                    found.Add(new PageRegion(Unique(id), child, null));
                     continue;
                 }
                 if (child is MetricCard || cardStyle is not null && child is Border { Style: var s } && ReferenceEquals(s, cardStyle))
                 {
                     var title = TitleOf(child);
-                    found.Add(new PageRegion(StableKey(child, Unique(UnnamedPrefix + title)), title, child, null));
+                    found.Add(new PageRegion(StableKey(child, Unique(UnnamedPrefix + title)), child, null, title));
                     continue;
                 }
                 Walk(child);
@@ -127,7 +140,7 @@ public static partial class PageEditor
         // Riquadri nascosti di una pagina di grafici: non sono nella pagina, ma si devono poter rimettere.
         foreach (var b in boards)
             foreach (var c in b.Cards.Where(c => c.Hidden && found.All(f => f.Key != c.Key || f.Board != b)))
-                found.Add(new PageRegion(c.Key, c.Title, c.Card, b));
+                found.Add(new PageRegion(c.Key, c.Card, b, c.Title));
         return found;
     }
 
@@ -142,7 +155,7 @@ public static partial class PageEditor
     }
 
     /// <summary>Titolo di un riquadro: il primo titolo di scheda, o altrimenti il primo testo.</summary>
-    private static string TitleOf(FrameworkElement element)
+    internal static string TitleOf(FrameworkElement element)
     {
         var titleStyle = Application.Current?.TryFindResource("CardTitle") as Style;
         TextBlock? first = null;
@@ -177,6 +190,19 @@ public static partial class PageEditor
     public static void Apply(FrameworkElement page, PageEdit? edit)
     {
         edit ??= new PageEdit();
+        // Le righe spostano i riquadri da un contenitore all'altro, e un elemento tolto dalla pagina perde la tastiera
+        // anche se ci torna subito: chi stava scrivendo in una casella della pagina la ritrova attiva alla fine.
+        var focused = Keyboard.FocusedElement as FrameworkElement;
+        if (focused is not null && !IsInside(focused, page)) focused = null;
+        try { ApplyNow(page, edit); }
+        finally
+        {
+            if (focused is { IsKeyboardFocused: false, IsVisible: true }) focused.Focus();
+        }
+    }
+
+    private static void ApplyNow(FrameworkElement page, PageEdit edit)
+    {
         // Prima si torna alla pagina originale; le righe, se ci sono, si rimettono alla fine.
         HideRows(page);
         var regions = Regions(page);

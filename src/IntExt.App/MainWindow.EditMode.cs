@@ -15,7 +15,7 @@ namespace IntExt.App;
 /// dal cassetto in basso; in alto lo spazio tra le righe delle tabelle. Si lavora su una copia della disposizione della
 /// pagina (<see cref="PageEdit"/>, la stessa per ogni tipo di pagina): Fine la salva, Annulla lascia quella di prima.
 /// Fuori da lì la pagina sta ferma, e la disposizione salvata si applica a ogni apertura della pagina e ogni volta che
-/// la pagina cambia vista da sola (<see cref="WatchPageViews"/>).
+/// la pagina cambia i riquadri che mostra (<see cref="CheckPageView"/>).
 /// </summary>
 public partial class MainWindow
 {
@@ -39,45 +39,75 @@ public partial class MainWindow
     {
         OnShortcut("edit", ToggleEditMode);
         UpdateCustomizeButton();
-        WatchPageViews();
+        LayoutUpdated += CheckPageView;
+        Closed += (_, _) => LayoutUpdated -= CheckPageView;
     }
 
-    private bool _viewCheckQueued;
+    private bool _viewCheckBusy, _viewCheckQueued;
 
     /// <summary>
-    /// Una scheda può cambiare vista con un clic dentro la pagina: Traceroute al posto di Ping, l'altro elenco di
-    /// Dispositivi, «Mostra tutto» in Connessioni. Le righe valgono per i riquadri che si vedono: se dopo un clic non sono
-    /// più quelli a cui la disposizione era stata applicata, la si applica di nuovo, così ogni vista ha subito le sue righe
-    /// senza aspettare che la scheda venga riaperta. Mentre si personalizza, barre e maniglie passano alla vista nuova.
+    /// Una pagina può cambiare da sola i riquadri che mostra: Traceroute al posto di Ping, l'altro elenco di Dispositivi,
+    /// «Mostra tutto» in Connessioni, i risultati di una ricerca in RiR che arrivano dopo qualche secondo. La disposizione
+    /// vale per i riquadri che si vedono: se non sono più quelli a cui era stata applicata la si applica di nuovo, così
+    /// ogni vista ha subito le sue righe e un riquadro nascosto con la × non ricompare.
     /// </summary>
-    private void WatchPageViews()
+    /// <remarks>
+    /// Si guarda alla fine di ogni giro di disposizione della finestra, cioè prima che il cambiamento arrivi a schermo: non
+    /// importa che cosa l'ha provocato (un clic, dei dati arrivati), e la pagina non si vede mai nella forma sbagliata.
+    /// Il controllo è leggero (i riquadri di una pagina sono poche decine) e non fa niente sulle pagine senza una
+    /// disposizione scelta. Mentre si personalizza il cambio si fa un attimo dopo, perché servono le misure aggiornate
+    /// della pagina: cornici e maniglie passano ai riquadri che si vedono, e la copia di lavoro resta quella.
+    /// </remarks>
+    private void CheckPageView(object? sender, EventArgs e)
     {
-        void Check(object sender, RoutedEventArgs e)
+        if (_viewCheckBusy || _viewCheckQueued) return;
+        var page = _editing ? _editPage : CurrentPage();
+        if (page is null) return;
+        try
         {
-            if (_viewCheckQueued) return;
+            if (!PageEditor.ViewChanged(page)) return;
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("Personalizza: riquadri della pagina non letti", ex);
+            PageEditor.Forget(page);
+            return;
+        }
+        if (_editing)
+        {
             _viewCheckQueued = true;
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+            Dispatcher.BeginInvoke(DispatcherPriority.Normal, () =>
             {
                 _viewCheckQueued = false;
-                if (_editing)
+                if (!_editing || _myPageEdit is not null || _editPage is not { } edited) return;
+                _viewCheckBusy = true;
+                try
                 {
-                    // La copia di lavoro resta quella: le righe già scelte per la vista di prima si tengono da parte.
-                    if (_myPageEdit is not null || _editPage is not { } edited || !PageEditor.ViewChanged(edited)) return;
+                    if (!PageEditor.ViewChanged(edited)) return;
+                    // Le righe già scelte per la vista di prima si tengono da parte (EnterRowsEdit).
                     LeaveRowsEdit();
                     PageEditor.Apply(edited, _editWorking);
                     EnterRowsEdit();
                     RefreshEditOverlay();
-                    return;
                 }
-                if (CurrentPage() is not { } page || CurrentNav() is not { } nav) return;
-                if (_settings.PageEdits.GetValueOrDefault(nav) is not { Rows.Count: > 0 } edit || !PageEditor.ViewChanged(page)) return;
-                try { PageEditor.Apply(page, edit); }
-                catch (Exception ex) { CrashLog.Write($"Personalizza: disposizione di {nav} non riapplicata al cambio di vista", ex); }
+                catch (Exception ex)
+                {
+                    CrashLog.Write($"Personalizza: cambio di vista di {_editNav} non seguito", ex);
+                    PageEditor.Forget(edited);
+                }
+                finally { _viewCheckBusy = false; }
             });
+            return;
         }
-        PagesHost.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(Check), handledEventsToo: true);
-        PagesHost.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(Check), handledEventsToo: true);
-        PagesHost.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(Check), handledEventsToo: true);
+        _viewCheckBusy = true;
+        try { ApplySaved(page, CurrentNav()); }
+        catch (Exception ex)
+        {
+            // Non si riprova a ogni giro: la pagina resta com'è finché non viene riaperta.
+            CrashLog.Write("Personalizza: disposizione non riapplicata al cambio di vista", ex);
+            PageEditor.Forget(page);
+        }
+        finally { _viewCheckBusy = false; }
     }
 
     private void Customize_Click(object sender, RoutedEventArgs e) => ToggleEditMode();
@@ -120,7 +150,7 @@ public partial class MainWindow
             {
                 // Altezze scelte fino alla 1.2.8 senza righe: entrano nelle righe adesso, a pagina aperta, una volta sola.
                 if (edit is not null && PageEditor.AdoptLegacyHeights(page, edit)) StorePageEdit(nav, edit);
-                PageEditor.Apply(page, edit);
+                ApplySaved(page, nav);
             }
             catch (Exception ex)
             {
@@ -128,10 +158,25 @@ public partial class MainWindow
                 // chiudere l'app: si scarta per questa scheda, si annota nel registro e la pagina torna a quella iniziale.
                 CrashLog.Write($"Personalizza: disposizione salvata di {nav} scartata", ex);
                 StorePageEdit(nav, new PageEdit());
-                try { PageEditor.Apply(page, null); }
-                catch (Exception again) { CrashLog.Write($"Personalizza: disposizione iniziale di {nav} non applicata", again); }
+                try { ApplySaved(page, nav); }
+                catch (Exception again)
+                {
+                    CrashLog.Write($"Personalizza: disposizione iniziale di {nav} non applicata", again);
+                    PageEditor.Forget(page);
+                }
             }
         });
+    }
+
+    /// <summary>
+    /// Applica alla pagina la disposizione salvata della scheda. Senza niente di scelto la pagina torna quella iniziale e
+    /// non c'è più niente da tenere applicato: i suoi cambi di vista non si seguono.
+    /// </summary>
+    private void ApplySaved(FrameworkElement page, string? nav)
+    {
+        var edit = nav is null ? null : _settings.PageEdits.GetValueOrDefault(nav);
+        PageEditor.Apply(page, edit);
+        if (edit is null || edit.IsEmpty) PageEditor.Forget(page);
     }
 
     /// <summary>Salva la disposizione di una pagina: resta finché non la si cambia o non si ripristina la pagina.</summary>
@@ -200,7 +245,7 @@ public partial class MainWindow
         ShowEditChrome(false);
         if (save && _editNav is { } nav) StorePageEdit(nav, _editWorking);
         // La pagina mostra la disposizione salvata: quella appena scelta o, con Annulla, quella di prima.
-        if (_editPage is { } page) PageEditor.Apply(page, _editNav is { } n ? _settings.PageEdits.GetValueOrDefault(n) : null);
+        if (_editPage is { } page) ApplySaved(page, _editNav);
         _editPage = null;
         _editNav = null;
     }
