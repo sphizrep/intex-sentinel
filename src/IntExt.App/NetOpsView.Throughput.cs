@@ -158,7 +158,7 @@ public sealed partial class NetOpsView
         historyBody.Children.Add(_tpHistoryCaption);
         historyBody.Children.Add(_tpHistory);
         var historyCard = Card(historyBody);
-        historyCard.ToolTip = "Un punto per test verso l'indirizzo scritto in alto (linea: media; fascia: dal secondo più lento al più veloce).";
+        Note(historyCard, "Un punto per test verso l'indirizzo scritto in alto (linea: media; fascia: dal secondo più lento al più veloce).");
 
         _tpGrid.Columns.Add(CompareColumn());
         _tpGrid.Columns.Add(TableCells.Text("Quando", nameof(ThroughputRow.TimeText), nameof(ThroughputRow.Time), new DataGridLength(120)));

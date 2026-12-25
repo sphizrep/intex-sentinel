@@ -78,11 +78,11 @@ public sealed class GpuView : UserControl
         _table.CountChanged += () => _processCount.Text = _table.CountText + " programmi";
 
         var enginesCard = Card(Stack(_engines, Header("Motori", _enginesCaption)));
-        enginesCard.ToolTip = "Ogni tipo di motore della scheda: 3D (giochi, interfaccia), Copia (trasferimenti di memoria), Decodifica e Codifica video " +
-                              "(film, streaming, registrazioni), Calcolo (IA e calcoli). Come la scheda GPU di Gestione attività.";
+        Note(enginesCard, "Ogni tipo di motore della scheda: 3D (giochi, interfaccia), Copia (trasferimenti di memoria), Decodifica e Codifica video " +
+                          "(film, streaming, registrazioni), Calcolo (IA e calcoli). Come la scheda GPU di Gestione attività.");
         var memoryCard = Card(Stack(_memory, Header("Memoria della GPU", _memoryCaption)));
-        memoryCard.ToolTip = "Dedicata: la memoria della scheda video (VRAM). Condivisa: memoria del PC prestata alla scheda quando la sua non basta, " +
-                             "o usata sempre dalle schede integrate.";
+        Note(memoryCard, "Dedicata: la memoria della scheda video (VRAM). Condivisa: memoria del PC prestata alla scheda quando la sua non basta, " +
+                         "o usata sempre dalle schede integrate.");
         var sensorCard = Card(Stack(_sensorChart, Header("Temperature e ventole", _sensorCaption)));
         var processCard = Card(Stack(_grid, Header("Programmi che la usano", _processCount),
             Caption("Uso della GPU di ogni programma: il motore più occupato della scheda che usa di più (come Gestione attività).", wrap: true)));

@@ -68,11 +68,11 @@ public partial class SystemView : UserControl
         PowerCard.Setup("Consumo stimato", "M13 2L4 14h7l-1 8 9-12h-7z", _power, () => ThemeManager.Series[2 % ThemeManager.Series.Length]);
         PowerCard.RingValue = -1;
         PowerCard.RingCaption = "stima";
-        PowerCard.ToolTip = PowerNote + "\nTrascina la scheda sopra un'altra per scambiarle di posto.";
+        PowerCard.Note = PowerNote;
         _battery.LookKey = "system.battery";
         BatteryCard.Setup("Batteria", "M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M21 11v2 M5 11v2 M8 11v2", _battery, () => UiParts.GoodColor);
         BatteryCard.RingCaption = "carica";
-        BatteryCard.ToolTip = BatteryNote + "\nTrascina la scheda sopra un'altra per scambiarle di posto.";
+        BatteryCard.Note = BatteryNote;
 
         _system.Updated += () => { if (IsVisible) Refresh(); };
         GpuCard.Setup("GPU", "", Metric.Gpu, "GPU", lookKey: "system.gpu");

@@ -120,14 +120,14 @@ public sealed class RirResultView : UserControl
         sections.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
         sections.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var prefixCard = Card(Stack(_prefixes, Header("Prefissi annunciati", _prefixesCaption, _prefixSearch)));
-        prefixCard.ToolTip = "Prefissi che la rete annuncia adesso, secondo i collettori RIPE RIS. Doppio clic: scrive il prefisso nella ricerca.";
+        Note(prefixCard, "Prefissi che la rete annuncia adesso, secondo i collettori RIPE RIS. Doppio clic: scrive il prefisso nella ricerca.");
         var neighbourCard = Card(Stack(_neighbours, Header("Vicini", _neighboursCaption)));
-        neighbourCard.ToolTip = "Reti collegate direttamente (RIPE RIS). Sinistra = fornitori o pari, verso Internet; destra = clienti.\n" +
-                                "«Visto da» = quanti collettori vedono il collegamento. I nomi vengono dal database ASN sul PC, se scaricato.\n" +
-                                "Doppio clic: scrive l'ASN nella ricerca.";
+        Note(neighbourCard, "Reti collegate direttamente (RIPE RIS). Sinistra = fornitori o pari, verso Internet; destra = clienti.\n" +
+                            "«Visto da» = quanti collettori vedono il collegamento. I nomi vengono dal database ASN sul PC, se scaricato.\n" +
+                            "Doppio clic: scrive l'ASN nella ricerca.");
         var historyCard = Card(Stack(_history, Header("Storico degli annunci", null), _historyCaption));
-        historyCard.ToolTip = "Chi ha annunciato il prefisso nel tempo (RIPE RIS). Più reti d'origine nello stesso periodo possono indicare un dirottamento\n" +
-                              "o un servizio distribuito (anycast). Doppio clic: scrive l'ASN nella ricerca.";
+        Note(historyCard, "Chi ha annunciato il prefisso nel tempo (RIPE RIS). Più reti d'origine nello stesso periodo possono indicare un dirottamento\n" +
+                          "o un servizio distribuito (anycast). Doppio clic: scrive l'ASN nella ricerca.");
         var registrationCard = Card(Stack(_registration, Header("Registrazione (RDAP)", _registrationCaption)));
         sections.Children.Add(At(prefixCard, 0, 0));
         sections.Children.Add(At(neighbourCard, 0, 2));

@@ -42,15 +42,15 @@ public sealed class CpuView : UserControl
         _npu.Chart.Percent = true;
         _npu.Chart.FaintAxes = true;
         _npu.RingCaption = "in uso";
-        _npu.ToolTip = "NPU: acceleratore di intelligenza artificiale del processore (es. Intel AI Boost). " +
-                       "La usano Windows e alcune app per effetti video, sottotitoli, riconoscimento… Uso letto come in Gestione attività.";
+        _npu.Note = "NPU: acceleratore di intelligenza artificiale del processore (es. Intel AI Boost). " +
+                    "La usano Windows e alcune app per effetti video, sottotitoli, riconoscimento… Uso letto come in Gestione attività.";
         _frequency.Format = v => (v / 1000).ToString("0.00", It) + " GHz";
         _temps.Format = v => DisplayUnits.Temp(v);
 
         var coresCard = Card(Stack(_cores, Header("Processori logici", _coresCaption)));
-        coresCard.ToolTip = "Uso di ogni processore logico negli ultimi 60 secondi, come la vista «Processori logici» di Gestione attività.";
+        Note(coresCard, "Uso di ogni processore logico negli ultimi 60 secondi, come la vista «Processori logici» di Gestione attività.");
         var frequencyCard = Card(Stack(_frequency, Header("Frequenza", _frequencyCaption)));
-        frequencyCard.ToolTip = "Frequenza attuale: frequenza base × prestazioni del processore (come Gestione attività). Sale col turbo, scende a riposo.";
+        Note(frequencyCard, "Frequenza attuale: frequenza base × prestazioni del processore (come Gestione attività). Sale col turbo, scende a riposo.");
         var tempsCard = Card(Stack(_temps, Header("Temperature", _tempsCaption)));
         _info.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _info.ColumnDefinitions.Add(new ColumnDefinition());

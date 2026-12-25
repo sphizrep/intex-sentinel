@@ -94,15 +94,15 @@ public sealed class ResourceHistoryView : UserControl
         var netCard = Card(Stack(_net, Header("Rete", _netCaption)));
         // Consumo stimato (somma dei sensori di potenza) e scritture temporanee/permanenti.
         var powerCard = Card(Stack(_power, Header("Consumo stimato", _powerCaption)));
-        powerCard.ToolTip = SystemView.PowerNote;
+        Note(powerCard, SystemView.PowerNote);
         var gpuCard = Card(Stack(_gpu, Header("GPU", _gpuCaption)));
-        gpuCard.ToolTip = "Utilizzo della scheda video più usata in ogni istante, come in Gestione attività (l'NPU non è compresa).\n" +
-                          "Registrato dal servizio dalla 0.18 in poi: i periodi precedenti restano vuoti.";
+        Note(gpuCard, "Utilizzo della scheda video più usata in ogni istante, come in Gestione attività (l'NPU non è compresa).\n" +
+                      "Registrato dal servizio dalla 0.18 in poi: i periodi precedenti restano vuoti.");
         var writesCard = Card(Stack(_writes, Header("Scritture su disco", _writesCaption)));
-        writesCard.ToolTip = "Temporanee: cartelle temporanee, cache di browser e app, file di paging e di ibernazione.\n" +
-                             "Permanenti: tutto il resto (documenti, programmi, impostazioni, database…).\n" +
-                             "Non classificate: file di cui Windows non ha dato il nome (aperti prima dell'ascolto) e dati interni del disco.\n\n" +
-                             "Si accende in Impostazioni › Generale.";
+        Note(writesCard, "Temporanee: cartelle temporanee, cache di browser e app, file di paging e di ibernazione.\n" +
+                         "Permanenti: tutto il resto (documenti, programmi, impostazioni, database…).\n" +
+                         "Non classificate: file di cui Windows non ha dato il nome (aperti prima dell'ascolto) e dati interni del disco.\n\n" +
+                         "Si accende in Impostazioni › Generale.");
 
         // ---- Tabella delle app ----
         _grid.Columns.Add(TableCells.Named("App", nameof(ResourceAppRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));

@@ -280,15 +280,16 @@ public sealed class MyPageView : UserControl
         {
             Child = stack, Padding = new Thickness(14, 10, 14, 12),
             CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(Editing ? 2 : 1),
-            ToolTip = Editing ? "Trascina il riquadro per spostarlo · bordi e angolo per la dimensione · × per toglierlo"
-                : tile.Nav is null ? "Trascina il titolo per spostare · bordo destro e in basso per la dimensione · tasto destro per le opzioni"
-                : "Doppio clic per aprire la pagina d'origine · trascina il titolo per spostare · bordo destro e in basso per la dimensione · tasto destro per le opzioni",
         };
+        // Il suggerimento sta sulla riga del titolo, mai sopra il contenuto: sopra un grafico ne coprirebbe una parte.
+        head.ToolTip = Editing ? "Trascina il riquadro per spostarlo · bordi e angolo per la dimensione · × per toglierlo"
+            : tile.Nav is null ? "Trascina il titolo per spostare · bordo destro e in basso per la dimensione · tasto destro per le opzioni"
+            : "Doppio clic per aprire la pagina d'origine · trascina il titolo per spostare · bordo destro e in basso per la dimensione · tasto destro per le opzioni";
         if (tile.Widget.Height > 0) frame.Height = Math.Max(MinTileHeight, tile.Widget.Height);
         frame.SetResourceReference(Border.BorderBrushProperty, Editing ? "AppAccentBrush" : "AppSectionLineBrush");
         frame.SetResourceReference(Border.BackgroundProperty, "AppInsetBrush");
         System.Windows.Automation.AutomationProperties.SetName(frame, $"{tile.Title}, {tile.From}");
-        ToolTipService.SetInitialShowDelay(frame, 1200);
+        ToolTipService.SetInitialShowDelay(head, 1200);
 
         // Doppio clic e trascinamento dal titolo (in Modalità modifica da tutto il riquadro), per non disturbare caselle e
         // pulsanti. Cursore normale: quello di spostamento compare solo mentre si trascina.

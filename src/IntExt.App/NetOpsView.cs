@@ -1210,10 +1210,10 @@ public sealed partial class NetOpsView : UserControl
         latencyBody.Children.Add(_latencyStats);
         latencyBody.Children.Add(_hopDetail);
         var latencyCard = Card(latencyBody);
-        latencyCard.ToolTip = "Costruita dai ping e dai traceroute che hai già lanciato verso il bersaglio (nessuna prova in più): un punto per prova.\n" +
-                              "Linea: tempo medio; fascia chiara: dal minimo al massimo. Per un traceroute conta la destinazione finale.\n" +
-                              "Clic su una prova nell'elenco sotto: il suo bersaglio in questo grafico (e i passaggi di un traceroute).\n" +
-                              "Doppio clic: la mini finestra del bersaglio, con la latenza e le ultime prove.";
+        Note(latencyCard, "Costruita dai ping e dai traceroute che hai già lanciato verso il bersaglio (nessuna prova in più): un punto per prova.\n" +
+                          "Linea: tempo medio; fascia chiara: dal minimo al massimo. Per un traceroute conta la destinazione finale.\n" +
+                          "Clic su una prova nell'elenco sotto: il suo bersaglio in questo grafico (e i passaggi di un traceroute).\n" +
+                          "Doppio clic: la mini finestra del bersaglio, con la latenza e le ultime prove.");
         latencyCard.Margin = new Thickness(0, 0, 0, 12);
 
         // Il grafico non schiaccia più la tabella: almeno intestazione e 9 righe, poi la pagina scorre (1.1.1).

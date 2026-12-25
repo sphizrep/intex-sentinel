@@ -60,7 +60,7 @@ public sealed class AsnPanel
         body.Children.Add(buttons);
         body.Children.Add(sources);
         Card = UiParts.Card(body);
-        Card.ToolTip = "Si aggiorna solo quando premi «Aggiorna database ASN»: nessun download automatico.";
+        Note(Card, "Si aggiorna solo quando premi «Aggiorna database ASN»: nessun download automatico.");
         AsnStore.Changed += Reload;
         Card.Unloaded += (_, _) => AsnStore.Changed -= Reload;
         Card.Loaded += (_, _) => { AsnStore.Changed -= Reload; AsnStore.Changed += Reload; Reload(); };

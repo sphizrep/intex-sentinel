@@ -10,7 +10,8 @@
     -->
     <Border Style="{StaticResource Card}" Padding="8,16,8,18">
         <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True">
+            <!-- Riga del titolo: l'unico posto della scheda in cui compare una spiegazione (MetricCard.Note), mai sopra il grafico -->
+            <DockPanel x:Name="TitleRow" DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True" Background="Transparent">
                 <!-- «Dettaglio ›»: apre la pagina del componente (CPU, GPU) o Dischi; solo dove serve -->
                 <Button x:Name="DetailLink" DockPanel.Dock="Right" Content="Dettaglio ›" Padding="10,2" Margin="12,0,0,0"
                         VerticalAlignment="Center" Visibility="Collapsed" Click="DetailLink_Click" />

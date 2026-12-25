@@ -34,8 +34,8 @@ public sealed class HomeRouterPage : UserControl
         _dhcpGrid.ColumnDefinitions.Add(new ColumnDefinition());
         _dhcpGrid.Margin = new Thickness(0, 6, 0, 0);
         var dhcpCard = Card(Stack(_dhcpGrid, Header("DHCP", _dhcpCaption)));
-        dhcpCard.ToolTip = "Chi ha dato al PC il suo indirizzo nella rete di casa (di solito il router), letto dalla scheda di rete di Windows.\n" +
-                           "Un server DHCP diverso dal solito è segnalato dalla Sentinella.";
+        Note(dhcpCard, "Chi ha dato al PC il suo indirizzo nella rete di casa (di solito il router), letto dalla scheda di rete di Windows.\n" +
+                       "Un server DHCP diverso dal solito è segnalato dalla Sentinella.");
         var cards = new List<(string Key, string Title, FrameworkElement Card)> { ("sentinel", "Sentinella", _sentinel.Card) };
         if (_router is not null) cards.Add(("router", "Router", _router.Card));
         cards.Add(("dhcp", "DHCP", dhcpCard));
@@ -44,8 +44,8 @@ public sealed class HomeRouterPage : UserControl
         var layoutSlot = new ContentControl { Focusable = false, VerticalAlignment = VerticalAlignment.Top };
         var intro = Caption("La Sentinella controlla di continuo router, server DNS e DHCP e indirizzi contesi della rete di casa e avvisa quando qualcosa cambia " +
                             "(«È normale» su un evento: non avvisa più per quella situazione). Sotto, router e DHCP: l'IP pubblico si legge solo quando premi " +
-                            "il pulsante. Per cercare un nome o un indirizzo usa Strumenti › RiR, BGP e DNS. Trascina un riquadro sopra un altro per scambiarli, la freccia ▾ accanto al titolo per ritirarli, Layout per colonne e " +
-                            "riquadri nascosti.", wrap: true);
+                            "il pulsante. Per cercare un nome o un indirizzo usa Strumenti › RiR, BGP e DNS. Per spostare i riquadri usa «Personalizza» in alto a destra; " +
+                            "la freccia ▾ accanto al titolo li ritira, Layout sceglie colonne e riquadri nascosti.", wrap: true);
         intro.Margin = new Thickness(0, 0, 12, 8);
         var top = new DockPanel();
         DockPanel.SetDock(layoutSlot, Dock.Right);

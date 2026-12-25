@@ -76,7 +76,7 @@ public sealed class GeoPanel
         body.Children.Add(buttons);
         body.Children.Add(sources);
         Card = UiParts.Card(body);
-        Card.ToolTip = "Si aggiorna solo quando premi «Aggiorna database geografico»: nessun download automatico.";
+        Note(Card, "Si aggiorna solo quando premi «Aggiorna database geografico»: nessun download automatico.");
         GeoStore.Changed += Reload;
         Card.Unloaded += (_, _) => GeoStore.Changed -= Reload;
         Card.Loaded += (_, _) => { GeoStore.Changed -= Reload; GeoStore.Changed += Reload; Reload(); };
