@@ -1,21 +1,26 @@
 using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using IntExt.Core.Preferences;
 
 namespace IntExt.App;
 
 public partial class App
 {
     /// <summary>
-    /// Collaudo della build fuori da main (CI, argomento nascosto --self-test-layout cartella): su ogni pagina entra in
-    /// «Personalizza» dal suo pulsante, mette la pagina a righe, sposta un riquadro, salva e ripristina, fotografando ogni
-    /// passo nella cartella, e controlla che nessun grafico abbia sopra il suggerimento del suo riquadro. Poi apre i menu
-    /// del tasto destro veri (grafico, riga di tabella, sfondo della pagina, scheda) e ne scrive le voci, prova «Righe
-    /// delle tabelle», fotografa le sezioni di Impostazioni e prova «Ripristina tutte le pagine». Serve a vedere su
-    /// Windows vero quello che da qui non si vede; non blocca mai la build. Cambia la disposizione delle pagine: mai su
-    /// un PC vero.
+    /// Collaudo della build fuori da main (CI, argomento nascosto --self-test-layout cartella). Parte con le disposizioni
+    /// di una 1.2.8 passate dalla conversione, come al primo avvio dopo l'aggiornamento, e le fotografa. Poi su ogni pagina
+    /// entra in «Personalizza» dal suo pulsante, sposta un riquadro, salva e ripristina, fotografando ogni passo nella
+    /// cartella e scrivendo che cosa resta salvato e come stanno i riquadri a schermo; controlla che nessun grafico abbia
+    /// sopra il suggerimento del suo riquadro, che una pagina non resti mai vuota, che un avviso rimetta il riquadro a cui
+    /// porta e che le pagine con un riquadro solo, o con due che si danno il cambio, tengano l'altezza scelta. Infine apre
+    /// i menu del tasto destro veri e ne scrive le voci, prova «Righe delle tabelle», fotografa le sezioni di Impostazioni
+    /// e prova «Ripristina tutte le pagine». Serve a vedere su Windows vero quello che da qui non si vede; non blocca mai
+    /// la build. Cambia la disposizione delle pagine: mai su un PC vero.
     /// </summary>
     public string? SelfTestLayoutDir { get; init; }
 
@@ -30,6 +35,8 @@ public partial class App
             // che non c'è: non nasconde righe e non cambia le altre foto.
             foreach (var table in FilteredTables)
                 _settings.ColumnFilters[table] = [new() { Column = "Program", Highlight = "zz-collaudo" }];
+            // Prima di aprire la finestra: le pagine di grafici leggono la loro disposizione mentre si costruiscono.
+            var converted = ConvertOldLayouts();
             ShowDashboard();
             if (_dashboard is not { } window) throw new InvalidOperationException("La dashboard non si è aperta.");
             window.WindowState = WindowState.Normal;
@@ -39,6 +46,7 @@ public partial class App
             window.Height = 1000;
             await Task.Delay(2000);
             await ShootBgpAsync(window, dir);
+            await ShootConvertedAsync(window, dir, converted);
             var index = 0;
             int charts = 0, fromButton = 0;
             var covered = new List<string>();
@@ -51,7 +59,8 @@ public partial class App
                 {
                     window.OpenNav(nav);
                     await Task.Delay(900);
-                    Shot(window, dir, name + "-a-normale");
+                    Shot(window, dir, name + "-a-normale", thumb: true);
+                    var keys = window.SelfTestRegionKeys();
                     var tips = window.SelfTestChartTips();
                     charts += tips.Charts;
                     covered.AddRange(tips.Covered.Select(c => $"{label}: {c}"));
@@ -62,14 +71,15 @@ public partial class App
                     Shot(window, dir, name + "-b-personalizza", thumb: true);
                     var change = window.SelfTestChangeRows();
                     await Task.Delay(700);
-                    Shot(window, dir, name + "-c-righe-cambiate", thumb: true);
+                    Shot(window, dir, name + "-c-righe-cambiate");
                     window.SelfTestFinish(save: true);
                     await Task.Delay(700);
-                    Shot(window, dir, name + "-d-salvata");
+                    Shot(window, dir, name + "-d-salvata", thumb: true);
+                    var saved = window.SelfTestSaved(nav);
                     window.SelfTestReset();
                     await Task.Delay(700);
                     Shot(window, dir, name + "-e-ripristinata");
-                    Console.WriteLine($"{name} ({label}): {report} · cambio: {change}");
+                    Console.WriteLine($"{name} ({label}): {report} · cambio: {change}\n  riquadri: {keys}\n  salvata: {saved}\n  ripristinata: {window.SelfTestSaved(nav)}");
                 }
                 catch (Exception ex)
                 {
@@ -81,6 +91,9 @@ public partial class App
             Console.WriteLine(covered.Count == 0
                 ? $"Suggerimenti dei riquadri sopra i grafici: nessuno ({charts} grafici guardati)"
                 : $"Suggerimenti dei riquadri sopra i grafici: {covered.Count} su {charts} grafici\n  " + string.Join("\n  ", covered));
+            await NeverEmptyAsync(window, dir);
+            await RevealFromAlertAsync(window);
+            await OneCardAndTwoViewsAsync(window, dir);
             await ShootCustomizeAsync(window, dir);
             await ShootMenusAsync(window, dir);
             await ShootFilterMarksAsync(window, dir);
@@ -96,6 +109,214 @@ public partial class App
         _tray?.Dispose();
         _tray = null;
         Shutdown(0);
+    }
+
+    /// <summary>
+    /// Disposizioni come le salva la 1.2.8, con le stesse forme di un PC vero: pagine di grafici con righe scelte, con
+    /// colonne e riquadri larghi, nascosti e ritirati; altre pagine con altezze e larghezze trascinate, posti scambiati e
+    /// un layout pronto; proporzioni dei divisori.
+    /// </summary>
+    private const string OldLayouts = """
+        {"Boards":{"system":{"Columns":2,"Order":["cpu","memory","disk","net","gpu","temps","fans","power"],
+                             "Rows":[{"Columns":3,"Cards":["memory","gpu","cpu"]},{"Columns":4,"Cards":["net","temps","fans","power"]},{"Columns":1,"Cards":["disk"]}]},
+                   "home.router":{"Columns":1,"Order":["sentinel","router","dhcp"],"Heights":{"sentinel":520},
+                                  "Rows":[{"Columns":1,"Cards":["router"]},{"Columns":2,"Cards":["dhcp","sentinel"],"Weights":[1,2],"Height":437}]},
+                   "traffic":{"Columns":2,"Order":["top","total","programs","connections","blocked"],"Hidden":["blocked"],"Wide":["top"]},
+                   "components.cpu":{"Columns":3,"Order":["usage","cores","npu","temps","frequency","info"],"Collapsed":["info"],"ColumnSizes":[2,1,1]}},
+         "PageEdits":{"NavConnections":{"Places":{"t:Un riquadro di una volta":[0,1,1,1]},"Density":"tight"},
+                      "NavOpsPing":{"Places":{"t:Risposte":[1,0,1,2]}},
+                      "NavOpsSpeed":{"Heights":{"t:Con chi":300,"t:Ricevi test":300,"t:Velocità durante la prova":420,"t:Test verso questo indirizzo":500},
+                                     "Widths":{"t:Con chi":520}},
+                      "NavOpsPorts":{"Heights":{"t:Porte aperte":937}},
+                      "NavHistory":{"Preset":"analyst","Hidden":["t:Per destinazione"]}},
+         "Layout":{"connections.rows":[2,1],"sensors.columns":[1,1],"chartHeight.sensors":[240]}}
+        """;
+
+    /// <summary>Converte <see cref="OldLayouts"/> e mette le disposizioni tra le impostazioni, come al primo avvio dopo l'aggiornamento.</summary>
+    private List<string> ConvertOldLayouts()
+    {
+        try
+        {
+            var json = (JsonObject)JsonNode.Parse(OldLayouts)!;
+            SettingsMigration.Apply(json);
+            var edits = json["PageEdits"].Deserialize<Dictionary<string, PageEdit>>() ?? new();
+            foreach (var (nav, edit) in edits) _settings.PageEdits[nav] = edit;
+            Console.WriteLine($"Conversione delle disposizioni: schema {json[SettingsMigration.VersionProperty]}, " +
+                              $"disposizione a parte dei grafici {(json.ContainsKey("Boards") ? "RIMASTA" : "tolta")}, " +
+                              $"Layout: {string.Join(", ", (json["Layout"] as JsonObject)?.Select(p => p.Key) ?? [])}; pagine: {string.Join(", ", edits.Keys)}");
+            return edits.Keys.ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Conversione delle disposizioni: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Apre le pagine con una disposizione convertita: di ognuna una foto, che cosa resta salvato e come stanno i riquadri.
+    /// Poi «Ripristina la pagina» su ognuna, così il resto del collaudo parte dalle disposizioni iniziali.
+    /// </summary>
+    private async Task ShootConvertedAsync(MainWindow window, string dir, List<string> navs)
+    {
+        foreach (var nav in navs)
+        {
+            try
+            {
+                window.OpenNav(nav);
+                await Task.Delay(1500);
+                Shot(window, dir, $"80-convertita-{nav}", thumb: true);
+                Console.WriteLine($"Convertita {nav}: {window.SelfTestSaved(nav)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Convertita {nav}: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+            }
+        }
+        foreach (var nav in navs)
+        {
+            try
+            {
+                window.OpenNav(nav);
+                await Task.Delay(700);
+                window.SelfTestReset();
+                await Task.Delay(300);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Convertita {nav}, ripristino: ERRORE {ex.GetType().Name}: {ex.Message}");
+                try { window.SelfTestFinish(save: false); } catch (Exception) { }
+            }
+        }
+        var left = navs.Where(_settings.PageEdits.ContainsKey).ToList();
+        Console.WriteLine("Disposizioni convertite, dopo «Ripristina la pagina»: " + (left.Count == 0 ? "nessuna voce rimasta" : "RIMASTE " + string.Join(", ", left)));
+    }
+
+    /// <summary>
+    /// Una pagina non resta mai vuota: con una disposizione salvata che nasconde tutti i riquadri si vedono tutti, e in
+    /// «Personalizza» l'ultimo riquadro a schermo non si nasconde. Su una pagina di grafici e su una pagina normale.
+    /// </summary>
+    private static async Task NeverEmptyAsync(MainWindow window, string dir)
+    {
+        foreach (var nav in new[] { "NavTraffic", "NavConnections" })
+        {
+            try
+            {
+                window.OpenNav(nav);
+                await Task.Delay(900);
+                var keys = window.SelfTestCards().Keys;
+                window.SelfTestStore(nav, new PageEdit { Hidden = keys.ToList() });
+                await Task.Delay(700);
+                var shown = window.SelfTestCards().Visible;
+                Shot(window, dir, $"81-mai-vuota-{nav}", thumb: true);
+                var editing = window.SelfTestHideAll();
+                window.SelfTestStore(nav, null);
+                await Task.Delay(500);
+                Console.WriteLine($"Mai una pagina vuota, {nav}: con tutti i {keys.Count} riquadri salvati come nascosti a schermo ce ne sono {shown}; " +
+                                  $"in «Personalizza» {editing}; alla fine a schermo {window.SelfTestCards().Visible}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Mai una pagina vuota, {nav}: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+                try { window.SelfTestFinish(save: false); } catch (Exception) { }
+            }
+        }
+    }
+
+    /// <summary>Un avviso della Sentinella porta al suo riquadro anche se era stato nascosto: torna nella pagina e nella disposizione salvata.</summary>
+    private static async Task RevealFromAlertAsync(MainWindow window)
+    {
+        try
+        {
+            const string nav = "NavHomeRouter";
+            window.OpenNav(nav);
+            await Task.Delay(900);
+            window.SelfTestStore(nav, new PageEdit { Hidden = ["sentinel"] });
+            await Task.Delay(700);
+            var before = window.SelfTestCards();
+            window.OpenNav("NavAlerts");
+            await Task.Delay(500);
+            window.ShowSentinelPage();
+            await Task.Delay(900);
+            Console.WriteLine($"Avviso che porta a un riquadro nascosto: prima a schermo {before.Visible} di {before.Keys.Count}, dopo {window.SelfTestCards().Visible}; " +
+                              $"{window.SelfTestSaved(nav)}");
+            window.SelfTestStore(nav, null);
+            await Task.Delay(300);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Avviso che porta a un riquadro nascosto: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+        }
+    }
+
+    /// <summary>
+    /// Pagine con un riquadro solo (Processi) e con due che si danno il cambio (Dispositivi: rete attuale e dispositivi
+    /// conosciuti): l'altezza scelta per la riga resta, quella scelta in una vista non cancella quella dell'altra, e
+    /// passando da una vista all'altra ognuna prende subito la sua, senza riaprire la scheda.
+    /// </summary>
+    private static async Task OneCardAndTwoViewsAsync(MainWindow window, string dir)
+    {
+        try
+        {
+            window.OpenNav("NavProcesses");
+            await Task.Delay(900);
+            var one = window.SelfTestRowHeight(420);
+            await Task.Delay(700);
+            Shot(window, dir, "82-un-riquadro-con-altezza", thumb: true);
+            Console.WriteLine($"Un riquadro solo, altezza 420 (Processi): {one} · dopo il ridisegno: {window.SelfTestShown()}");
+            window.SelfTestReset();
+            await Task.Delay(300);
+
+            window.OpenNav("NavLan");
+            await Task.Delay(900);
+            var first = window.SelfTestRowHeight(360);
+            await Task.Delay(700);
+            Shot(window, dir, "83-due-viste-1-rete-attuale", thumb: true);
+            var tabs = window.SelfTestVisible<RadioButton>();
+            if (tabs.FirstOrDefault(r => r.Content as string == "Dispositivi conosciuti") is not { } known ||
+                tabs.FirstOrDefault(r => r.Content as string == "Rete attuale") is not { } network)
+            {
+                Console.WriteLine($"Due viste (Dispositivi): schede non trovate; prima vista: {first}");
+                window.SelfTestReset();
+                return;
+            }
+            known.IsChecked = true;
+            await Task.Delay(800);
+            Shot(window, dir, "83-due-viste-2-conosciuti", thumb: true);
+            var other = window.SelfTestShown();
+            var second = window.SelfTestRowHeight(440);
+            await Task.Delay(700);
+            Shot(window, dir, "83-due-viste-3-conosciuti-con-altezza", thumb: true);
+            network.IsChecked = true;
+            await Task.Delay(800);
+            var back = window.SelfTestShown();
+            Shot(window, dir, "83-due-viste-4-rete-attuale-senza-cambiare-scheda", thumb: true);
+            window.OpenNav("NavAlerts");
+            await Task.Delay(400);
+            window.OpenNav("NavLan");
+            await Task.Delay(900);
+            Shot(window, dir, "83-due-viste-5-rete-attuale-riaperta", thumb: true);
+            Console.WriteLine($"Due viste (Dispositivi):\n  rete attuale, altezza 360: {first}\n  passando ai conosciuti: {other}\n" +
+                              $"  conosciuti, altezza 440: {second}\n  tornando alla rete attuale senza cambiare scheda: {back}\n" +
+                              $"  rete attuale riaperta: {window.SelfTestSaved("NavLan")}");
+
+            // Cambio di vista mentre si personalizza: barre e maniglie passano ai riquadri che si vedono.
+            var editing = window.SelfTestEnterEdit();
+            known.IsChecked = true;
+            await Task.Delay(800);
+            Shot(window, dir, "83-due-viste-6-cambio-vista-in-personalizza", thumb: true);
+            Console.WriteLine($"  in «Personalizza» sulla rete attuale: {editing}\n  passando ai conosciuti senza uscire: {window.SelfTestEditRows()}");
+            window.SelfTestFinish(save: false);
+            network.IsChecked = true;
+            await Task.Delay(500);
+            window.SelfTestReset();
+            await Task.Delay(300);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Un riquadro solo e due viste: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+            try { window.SelfTestFinish(save: false); } catch (Exception) { }
+        }
     }
 
     /// <summary>

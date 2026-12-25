@@ -29,9 +29,110 @@ public partial class MainWindow
         else StartEdit();
         SelfTestEnteredFromButton &= _editing && !CustomizeButton.IsVisible; // mentre si personalizza il pulsante lascia il posto alla barra
         if (_rowsTargets.Count == 0)
-            return $"nessuna riga ({(_editPage is { } p ? PageEditor.RowRegions(p).Count : 0)} riquadri; {PageEditor.LastRowsFailure ?? "-"}; {TreeReport(_editPage)})";
-        return string.Join("; ", _rowsTargets.Select(t => (t.Board is null ? "pagina" : "grafici") + " " +
-                                                          string.Join(" | ", t.Rows.Select(r => $"{r.Columns} col: {string.Join(", ", r.Cards)}"))));
+        {
+            var regions = _editPage is { } p ? PageEditor.RowRegions(p).Count : 0;
+            var why = regions == 0 ? "-" : _editNav is "NavNetOverview" or "NavSysOverview" ? "Panoramica: solo nascondere" : PageEditor.LastRowsFailure ?? "-";
+            return $"nessuna riga ({regions} riquadri; {why}; {TreeReport(_editPage)})";
+        }
+        return SelfTestEditRows();
+    }
+
+    /// <summary>Le righe che si stanno sistemando adesso in «Personalizza», e quelle tenute da parte per un'altra vista.</summary>
+    internal string SelfTestEditRows() => !_editing ? "fuori da «Personalizza»" : _rowsTargets.Count == 0 ? "nessuna riga" :
+        string.Join("; ", _rowsTargets.Select(t => (t.Board is null ? "pagina" : "grafici") + " " + RowsText(t.Rows) +
+                                                   (t.Kept.Count > 0 ? $" (da parte: {RowsText(t.Kept)})" : "")));
+
+    private static string RowsText(IEnumerable<LayoutRow> rows) =>
+        string.Join(" | ", rows.Select(r => $"{r.Columns} col{(r.Height is { } h ? $" h{h:0}" : "")}: {string.Join(", ", r.Cards)}"));
+
+    /// <summary>La disposizione salvata della scheda e come stanno davvero i riquadri adesso, fuori da «Personalizza».</summary>
+    internal string SelfTestSaved(string nav)
+    {
+        var edit = _settings.PageEdits.GetValueOrDefault(nav);
+        var saved = edit is null
+            ? "nessuna voce"
+            : "righe " + (edit.Rows is { Count: > 0 } rows ? RowsText(rows) : "-") +
+              (edit.Spans.Count > 0 ? ", colonne occupate " + string.Join(", ", edit.Spans.Select(s => $"{s.Key}={s.Value}")) : "") +
+              (edit.Hidden.Count > 0 ? ", nascosti " + string.Join(", ", edit.Hidden) : "") +
+              (edit.Density is { } density ? $", tabelle {density}" : "") +
+              (edit.LegacyHeights is { Count: > 0 } ? ", ALTEZZE DI PRIMA NON ANCORA NELLE RIGHE" : "");
+        return saved + " · a schermo: " + SelfTestShown();
+    }
+
+    /// <summary>Come stanno i riquadri della pagina aperta: nelle righe dei grafici, nelle righe della pagina o al loro posto.</summary>
+    internal string SelfTestShown()
+    {
+        if (CurrentPage() is not { } page) return "nessuna pagina";
+        page.UpdateLayout();
+        if (CardBoard.Live().FirstOrDefault(b => IsInsidePage(b.Host, page)) is { } board) return "grafici, " + board.RowsPanel.DebugReport();
+        return PageEditor.RowsOf(page) is { } panel ? "righe, " + panel.DebugReport() : "posti originali";
+    }
+
+    /// <summary>
+    /// I riquadri della pagina aperta con la chiave con cui si salvano: quella data dalla pagina di grafici, il nome
+    /// dell'elemento o, in mancanza, il titolo. Serve a dare a ognuno un nome che non dipenda dal titolo.
+    /// </summary>
+    internal string SelfTestRegionKeys()
+    {
+        if (CurrentPage() is not { } page) return "nessuna pagina";
+        var regions = PageEditor.Regions(page);
+        return regions.Count == 0 ? "nessuno" : string.Join(", ", regions.Select(r =>
+            (r.InBoard ? "grafico " : r.Key.StartsWith("t:", StringComparison.Ordinal) ? "" : "nome ") + $"«{r.Key}»" + (r.Element.IsVisible ? "" : " (non a schermo)")));
+    }
+
+    /// <summary>Quanti riquadri della pagina aperta sono a schermo, e quanti ne ha in tutto.</summary>
+    internal (int Visible, List<string> Keys) SelfTestCards()
+    {
+        if (CurrentPage() is not { } page) return (0, []);
+        page.UpdateLayout();
+        var regions = PageEditor.Regions(page);
+        return (regions.Count(r => r.Element.IsVisible), regions.Select(r => r.Key).ToList());
+    }
+
+    /// <summary>Mette (o toglie, con null) la disposizione salvata di una scheda e, se è quella aperta, la applica per la via di sempre.</summary>
+    internal void SelfTestStore(string nav, PageEdit? edit)
+    {
+        if (edit is null) _settings.PageEdits.Remove(nav);
+        else _settings.PageEdits[nav] = edit;
+        if (CurrentNav() != nav || CurrentPage() is not { } page) return;
+        _editedPages.Add(page);
+        ApplyPageEdits();
+    }
+
+    /// <summary>
+    /// In «Personalizza» nasconde i riquadri uno alla volta, finché l'app lo permette, poi annulla: dice quanti ne restano
+    /// a schermo e quante volte la × era spenta.
+    /// </summary>
+    internal string SelfTestHideAll()
+    {
+        StartEdit();
+        if (!_editing || _editPage is not { } page) return "non si è aperta";
+        var refused = 0;
+        foreach (var region in PageEditor.Regions(page))
+        {
+            _editRegions = PageEditor.Regions(page); // come dopo ogni cambio, senza aspettare il ridisegno
+            if (!region.Element.IsVisible) continue;
+            if (CanHide(region)) ShowRegion(region, false);
+            else refused++;
+            page.UpdateLayout();
+        }
+        var left = PageEditor.Regions(page).Count(r => r.Element.IsVisible);
+        FinishEdit(save: false);
+        return $"ne restano a schermo {left}, × spenta {refused} volte";
+    }
+
+    /// <summary>In «Personalizza» dà un'altezza alla prima riga della pagina aperta e salva. Dice che cosa è rimasto salvato.</summary>
+    internal string SelfTestRowHeight(double height)
+    {
+        StartEdit();
+        if (_rowsTargets.FirstOrDefault() is not { } t || t.Rows.Count == 0)
+        {
+            FinishEdit(save: false);
+            return "nessuna riga (" + (PageEditor.LastRowsFailure ?? "-") + ")";
+        }
+        RowsChange(t, rows => rows[0].Height = height);
+        FinishEdit(save: true);
+        return CurrentNav() is { } nav ? SelfTestSaved(nav) : "nessuna scheda";
     }
 
     /// <summary>Quanti riquadri si vedono nell'albero visivo e in quello logico (per capire perché una pagina non ne ha).</summary>
