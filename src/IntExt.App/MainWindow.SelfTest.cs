@@ -1,5 +1,9 @@
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 using IntExt.Core;
 
 namespace IntExt.App;
@@ -7,9 +11,23 @@ namespace IntExt.App;
 /// <summary>Comandi per il collaudo delle righe (App.SelfTestLayout, solo build di prova).</summary>
 public partial class MainWindow
 {
+    /// <summary>Il pulsante «Personalizza» in fondo alla riga delle schede.</summary>
+    internal FrameworkElement SelfTestCustomizeButton => CustomizeButton;
+
+    /// <summary>Lo spazio delle pagine: il tasto destro dove non c'è nient'altro arriva qui.</summary>
+    internal FrameworkElement SelfTestPagesHost => PagesHost;
+
+    internal FrameworkElement? SelfTestTab(string nav) => FindName(nav) as FrameworkElement;
+
+    /// <summary>True se la modalità si è aperta dal pulsante «Personalizza», come farebbe chi usa l'app.</summary>
+    internal bool SelfTestEnteredFromButton { get; private set; }
+
     internal string SelfTestEnterEdit()
     {
-        StartEdit();
+        SelfTestEnteredFromButton = CustomizeButton.IsVisible && CustomizeButton.IsEnabled;
+        if (SelfTestEnteredFromButton) CustomizeButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        else StartEdit();
+        SelfTestEnteredFromButton &= _editing && !CustomizeButton.IsVisible; // mentre si personalizza il pulsante lascia il posto alla barra
         if (_rowsTargets.Count == 0)
             return $"nessuna riga ({(_editPage is { } p ? PageEditor.RowRegions(p).Count : 0)} riquadri; {PageEditor.LastRowsFailure ?? "-"}; {TreeReport(_editPage)})";
         return string.Join("; ", _rowsTargets.Select(t => (t.Board is null ? "pagina" : "grafici") + " " +
@@ -68,6 +86,124 @@ public partial class MainWindow
     }
 
     internal void SelfTestFinish(bool save) => FinishEdit(save);
+
+    /// <summary>
+    /// Grafici della pagina aperta con sopra il suggerimento di un loro contenitore (riquadro, scheda, pagina): passando
+    /// sul grafico ne coprirebbe una parte. Dice quanti grafici ha guardato e quali non vanno.
+    /// </summary>
+    internal (int Charts, List<string> Covered) SelfTestChartTips()
+    {
+        var covered = new List<string>();
+        var charts = 0;
+        if (CurrentPage() is not { } page) return (0, covered);
+        foreach (var chart in PageEditor.Descendants(page).OfType<FrameworkElement>()
+                     .Where(e => e.IsVisible && e.GetType().Name.EndsWith("Chart", StringComparison.Ordinal)))
+        {
+            charts++;
+            for (var d = VisualTreeHelper.GetParent(chart); d is not null && !ReferenceEquals(d, PagesHost); d = VisualTreeHelper.GetParent(d))
+            {
+                if (d is not FrameworkElement { ToolTip: { } tip } owner) continue;
+                var text = (tip as string ?? tip.ToString() ?? "").ReplaceLineEndings(" ");
+                covered.Add($"{chart.GetType().Name} sotto {owner.GetType().Name} «{(text.Length <= 50 ? text : text[..49] + "…")}»");
+                break;
+            }
+        }
+        return (charts, covered);
+    }
+
+    /// <summary>
+    /// «Righe delle tabelle» nella barra di «Personalizza», sulla pagina aperta: sceglie le righe compatte, salva, poi
+    /// ripristina la pagina. Dice se il pulsante c'era e che altezza minima avevano le righe a ogni passo.
+    /// </summary>
+    internal string SelfTestRowSpacing()
+    {
+        if (CurrentNav() is not { } nav || CurrentPage() is not { } page) return "nessuna pagina";
+        var table = PageEditor.Descendants(page).OfType<DataGrid>().FirstOrDefault();
+        if (table is null) return "la pagina non ha tabelle";
+        var before = table.MinRowHeight;
+        StartEdit();
+        var button = _editDensityButton is { IsVisible: true };
+        SetEditDensity("tight");
+        var during = table.MinRowHeight;
+        FinishEdit(save: true);
+        var saved = _settings.PageEdits.GetValueOrDefault(nav)?.Density;
+        var after = table.MinRowHeight;
+        SelfTestReset();
+        var kept = _settings.PageEdits.GetValueOrDefault(nav)?.Density;
+        return $"pulsante nella barra {(button ? "sì" : "NO")}, righe da {before:0} a {during:0} px, salvate «{saved ?? "-"}» ({after:0} px), " +
+               $"dopo «Ripristina la pagina» «{kept ?? "-"}» ({table.MinRowHeight:0} px)";
+    }
+
+    /// <summary>
+    /// Apre il menu del tasto destro di un elemento per la via vera, quella del tasto Menu della tastiera: l'evento parte
+    /// dall'elemento, risale la finestra e si apre il menu del primo elemento che ne ha uno. Se la tastiera finta non
+    /// basta, ripiega sull'evento lanciato a mano. Dice anche per quale via il menu si è aperto.
+    /// </summary>
+    internal static (ContextMenu? Menu, string How) SelfTestOpenMenu(UIElement target)
+    {
+        foreach (var open in SelfTestOpenMenus()) open.IsOpen = false;
+        if (PresentationSource.FromVisual(target) is { } source)
+        {
+            InputManager.Current.ProcessInput(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Apps) { RoutedEvent = Keyboard.KeyUpEvent, Source = target });
+            if (SelfTestOpenMenus().FirstOrDefault() is { } byKey) return (byKey, "tasto Menu");
+        }
+        var constructor = typeof(ContextMenuEventArgs).GetConstructor(BindingFlags.Instance | BindingFlags.NonPublic, null,
+            [typeof(object), typeof(bool), typeof(double), typeof(double)], null);
+        if (constructor?.Invoke([target, true, -1.0, -1.0]) is not ContextMenuEventArgs args) return (null, "evento non disponibile");
+        target.RaiseEvent(args);
+        if (SelfTestOpenMenus().FirstOrDefault() is { } own) return (own, "evento");
+        if (args.Handled) return (null, "evento gestito senza menu");
+        for (DependencyObject? d = target; d is not null; d = VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d))
+        {
+            if (d is not FrameworkElement { ContextMenu: { } menu } owner) continue;
+            menu.PlacementTarget = owner;
+            menu.Placement = PlacementMode.Center;
+            menu.IsOpen = true;
+            return (menu, "evento");
+        }
+        return (null, "nessun menu");
+    }
+
+    /// <summary>I menu del tasto destro aperti in questo momento (ognuno sta in una finestrella sua).</summary>
+    internal static List<ContextMenu> SelfTestOpenMenus()
+    {
+        var found = new List<ContextMenu>();
+        foreach (PresentationSource source in PresentationSource.CurrentSources)
+            if (source.RootVisual is { } root && PageEditor.Descendants(root).OfType<ContextMenu>().FirstOrDefault() is { IsOpen: true } menu)
+                found.Add(menu);
+        return found;
+    }
+
+    /// <summary>Le righe di un menu come le legge chi lo apre: «›» per i sottomenu, tra parentesi le voci spente.</summary>
+    internal static List<string> SelfTestMenuLines(ItemsControl menu) =>
+        menu.Items.Cast<object>().Select(item => item switch
+        {
+            Separator => "—",
+            MenuItem m => (m.Header as string ?? m.Header?.ToString() ?? "?") + (m.HasItems ? " ›" : "") +
+                          (m.InputGestureText.Length > 0 ? $" [{m.InputGestureText}]" : "") + (m.IsEnabled ? "" : " (spenta)"),
+            _ => item.GetType().Name,
+        }).ToList();
+
+    /// <summary>
+    /// La prima cella a schermo di una tabella con righe, nella pagina aperta: da lì parte il tasto destro di una riga.
+    /// La riga viene scelta, come fa il tasto destro del mouse prima di aprire il menu.
+    /// </summary>
+    internal DataGridCell? SelfTestFirstCell()
+    {
+        if (CurrentPage() is not { } page) return null;
+        foreach (var grid in PageEditor.Descendants(page).OfType<DataGrid>().Where(g => g.IsVisible && g.Items.Count > 0))
+        {
+            grid.BringIntoView();
+            grid.UpdateLayout();
+            grid.ScrollIntoView(grid.Items[0]);
+            grid.UpdateLayout();
+            if (grid.ItemContainerGenerator.ContainerFromIndex(0) is not DataGridRow row ||
+                PageEditor.Descendants(row).OfType<DataGridCell>().FirstOrDefault(c => c.IsVisible) is not { } cell) continue;
+            grid.SelectedItem = grid.Items[0];
+            return cell;
+        }
+        return null;
+    }
 
     /// <summary>Gli elementi di un tipo che in questo momento sono a schermo nella finestra, nell'ordine dell'albero visivo.</summary>
     internal List<T> SelfTestVisible<T>() where T : FrameworkElement

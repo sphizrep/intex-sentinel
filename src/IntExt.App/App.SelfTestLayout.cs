@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -9,9 +10,12 @@ public partial class App
 {
     /// <summary>
     /// Collaudo della build fuori da main (CI, argomento nascosto --self-test-layout cartella): su ogni pagina entra in
-    /// Modalità modifica, mette la pagina a righe, sposta un riquadro, salva e ripristina, fotografando ogni passo nella
-    /// cartella. Poi fotografa le sezioni di Impostazioni e prova «Ripristina tutte le pagine». Serve a vedere su Windows
-    /// vero quello che da qui non si vede; non blocca mai la build. Cambia la disposizione delle pagine: mai su un PC vero.
+    /// «Personalizza» dal suo pulsante, mette la pagina a righe, sposta un riquadro, salva e ripristina, fotografando ogni
+    /// passo nella cartella, e controlla che nessun grafico abbia sopra il suggerimento del suo riquadro. Poi apre i menu
+    /// del tasto destro veri (grafico, riga di tabella, sfondo della pagina, scheda) e ne scrive le voci, prova «Righe
+    /// delle tabelle», fotografa le sezioni di Impostazioni e prova «Ripristina tutte le pagine». Serve a vedere su
+    /// Windows vero quello che da qui non si vede; non blocca mai la build. Cambia la disposizione delle pagine: mai su
+    /// un PC vero.
     /// </summary>
     public string? SelfTestLayoutDir { get; init; }
 
@@ -36,6 +40,8 @@ public partial class App
             await Task.Delay(2000);
             await ShootBgpAsync(window, dir);
             var index = 0;
+            int charts = 0, fromButton = 0;
+            var covered = new List<string>();
             foreach (var (nav, label) in Preferences.Pages)
             {
                 if (nav is "NavMyPage") continue;
@@ -46,9 +52,14 @@ public partial class App
                     window.OpenNav(nav);
                     await Task.Delay(900);
                     Shot(window, dir, name + "-a-normale");
+                    var tips = window.SelfTestChartTips();
+                    charts += tips.Charts;
+                    covered.AddRange(tips.Covered.Select(c => $"{label}: {c}"));
                     var report = window.SelfTestEnterEdit();
+                    if (window.SelfTestEnteredFromButton) fromButton++;
+                    else report = "NON dal pulsante · " + report;
                     await Task.Delay(700);
-                    Shot(window, dir, name + "-b-modifica", thumb: true);
+                    Shot(window, dir, name + "-b-personalizza", thumb: true);
                     var change = window.SelfTestChangeRows();
                     await Task.Delay(700);
                     Shot(window, dir, name + "-c-righe-cambiate", thumb: true);
@@ -66,6 +77,12 @@ public partial class App
                     try { window.SelfTestFinish(save: false); } catch (Exception) { }
                 }
             }
+            Console.WriteLine($"Pulsante «Personalizza»: apre la modalità e lascia il posto alla barra su {fromButton} pagine su {index}");
+            Console.WriteLine(covered.Count == 0
+                ? $"Suggerimenti dei riquadri sopra i grafici: nessuno ({charts} grafici guardati)"
+                : $"Suggerimenti dei riquadri sopra i grafici: {covered.Count} su {charts} grafici\n  " + string.Join("\n  ", covered));
+            await ShootCustomizeAsync(window, dir);
+            await ShootMenusAsync(window, dir);
             await ShootFilterMarksAsync(window, dir);
             await ShootSettingsAsync(window, dir);
             await ResetAllPagesAsync(dir);
@@ -79,6 +96,84 @@ public partial class App
         _tray?.Dispose();
         _tray = null;
         Shutdown(0);
+    }
+
+    /// <summary>
+    /// Il pulsante «Personalizza» a grandezza naturale, in fondo alla riga delle schede, e «Righe delle tabelle» nella
+    /// barra della modalità su una pagina con tabelle.
+    /// </summary>
+    private static async Task ShootCustomizeAsync(MainWindow window, string dir)
+    {
+        try
+        {
+            window.OpenNav("NavSystem");
+            await Task.Delay(900);
+            var button = window.SelfTestCustomizeButton;
+            ShotPart(window, button, dir, "92-pulsante-personalizza", around: 110);
+            Console.WriteLine($"Pulsante «Personalizza»: a schermo {(button.IsVisible ? "sì" : "NO")}, " +
+                              $"nome per i lettori di schermo «{System.Windows.Automation.AutomationProperties.GetName(button)}», suggerimento «{button.ToolTip}»");
+            window.OpenNav("NavConnections");
+            await Task.Delay(900);
+            Console.WriteLine("Righe delle tabelle: " + window.SelfTestRowSpacing());
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Pulsante «Personalizza»: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+        }
+    }
+
+    /// <summary>
+    /// I menu del tasto destro veri, uno per tipo di oggetto: un grafico, lo sfondo della pagina, una scheda, una riga di
+    /// tabella. Di ognuno scrive le voci nel registro e fa una foto del menu sopra la finestra.
+    /// </summary>
+    private static async Task ShootMenusAsync(MainWindow window, string dir)
+    {
+        try
+        {
+            window.OpenNav("NavSystem");
+            await Task.Delay(900);
+            if (window.SelfTestVisible<MetricCard>().FirstOrDefault() is { } card)
+                await ShootMenuAsync(window, card.Chart, dir, "93-menu-1-grafico", "un grafico (Sistema › Risorse)");
+            else Console.WriteLine("Menu di un grafico: nessuna scheda a schermo");
+            await ShootMenuAsync(window, window.SelfTestPagesHost, dir, "93-menu-2-sfondo", "lo sfondo della pagina");
+            if (window.SelfTestTab("NavSystem") is { } tab)
+                await ShootMenuAsync(window, tab, dir, "93-menu-3-scheda", "una scheda in alto");
+            // Il registro degli Strumenti ha la prova di esempio messa all'inizio: è l'unica tabella con righe senza il servizio.
+            window.OpenNav("NavOpsLog");
+            await Task.Delay(900);
+            if (window.SelfTestFirstCell() is { } cell)
+            {
+                await Task.Delay(300);
+                await ShootMenuAsync(window, cell, dir, "93-menu-4-riga", "una riga di tabella (Strumenti › Registro)");
+            }
+            else Console.WriteLine("Menu di una riga di tabella: nessuna tabella con righe a schermo");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Menu del tasto destro: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+        }
+    }
+
+    private static async Task ShootMenuAsync(MainWindow window, UIElement target, string dir, string name, string what)
+    {
+        var (menu, how) = IntExt.App.MainWindow.SelfTestOpenMenu(target);
+        if (menu is null)
+        {
+            Console.WriteLine($"Menu su {what}: non si è aperto ({how})");
+            return;
+        }
+        // Le voci ci sono già: il menu le prende mentre si apre. Una foto subito, nel caso il menu si richiuda da solo
+        // (sul runner la finestra può non essere quella attiva), e una a menu fermo, che è quella buona.
+        var lines = IntExt.App.MainWindow.SelfTestMenuLines(menu);
+        var shot = ShotMenu(window, menu, dir, name);
+        await Task.Delay(400);
+        if (menu.IsOpen) shot |= ShotMenu(window, menu, dir, name);
+        if (!shot) Console.WriteLine($"Menu su {what}: foto non riuscita (menu ancora aperto: {(menu.IsOpen ? "sì" : "no")})");
+        Console.WriteLine($"Menu su {what} (via {how}): {lines.Count(l => l != "—")} righe, {lines.Count(l => l.Contains(" ›"))} sottomenu\n  " + string.Join("\n  ", lines));
+        foreach (var sub in menu.Items.OfType<MenuItem>().Where(i => i.HasItems))
+            Console.WriteLine($"    {sub.Header} › " + string.Join(" | ", IntExt.App.MainWindow.SelfTestMenuLines(sub)));
+        menu.IsOpen = false;
+        await Task.Delay(250);
     }
 
     /// <summary>Tabelle di «Connessioni · Tabella» a cui il collaudo mette un filtro per colonna: una ha il pulsante con la scritta, l'altra solo l'icona.</summary>
@@ -253,6 +348,35 @@ public partial class App
         jpeg.Frames.Add(BitmapFrame.Create(crop));
         using var file = File.Create(Path.Combine(dir, name + ".jpg"));
         jpeg.Save(file);
+    }
+
+    /// <summary>
+    /// Un menu aperto, a grandezza naturale, disegnato sopra la foto della finestra nel punto in cui compare a schermo
+    /// (il menu sta in una finestrella sua, che la foto della finestra non prende), con un po' di contorno.
+    /// </summary>
+    private static bool ShotMenu(Window window, ContextMenu menu, string dir, string name, double around = 150)
+    {
+        if (Render(window, out var root) is not { } bitmap || root is null) return false;
+        menu.UpdateLayout();
+        if (menu.ActualWidth < 2 || menu.ActualHeight < 2 || PresentationSource.FromVisual(menu) is null) return false;
+        var area = new Rect(root.PointFromScreen(menu.PointToScreen(new Point(0, 0))), new Size(menu.ActualWidth, menu.ActualHeight));
+        var composed = new DrawingVisual();
+        using (var dc = composed.RenderOpen())
+        {
+            dc.DrawImage(bitmap, new Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight));
+            dc.DrawRectangle(new VisualBrush(menu) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, area);
+        }
+        var whole = new RenderTargetBitmap(bitmap.PixelWidth, bitmap.PixelHeight, 96, 96, PixelFormats.Pbgra32);
+        whole.Render(composed);
+        area.Inflate(around, around);
+        area.Intersect(new Rect(0, 0, whole.PixelWidth, whole.PixelHeight));
+        if (area.IsEmpty || area.Width < 2 || area.Height < 2) return false;
+        var crop = new CroppedBitmap(whole, new Int32Rect((int)area.X, (int)area.Y, (int)area.Width, (int)area.Height));
+        var jpeg = new JpegBitmapEncoder { QualityLevel = 88 };
+        jpeg.Frames.Add(BitmapFrame.Create(crop));
+        using var file = File.Create(Path.Combine(dir, name + ".jpg"));
+        jpeg.Save(file);
+        return true;
     }
 
     private static void Shot(Window window, string dir, string name, bool thumb = false)

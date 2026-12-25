@@ -124,7 +124,7 @@ jobs:
           $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList '--self-test-reopen' -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out
           Get-Content $out -ErrorAction SilentlyContinue | Write-Host
           if ($p.ExitCode -ne 0) { Write-Host "::error::Collaudo apertura/chiusura della dashboard non riuscito (codice $($p.ExitCode))."; exit 1 }
-      - name: Foto delle pagine in Modalità modifica, righe e colonne (solo build di prova, fuori da main)
+      - name: Foto delle pagine in «Personalizza» e dei menu del tasto destro (solo build di prova, fuori da main)
         if: github.ref != 'refs/heads/main'
         shell: pwsh
         timeout-minutes: 10
