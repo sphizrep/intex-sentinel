@@ -37,7 +37,10 @@ public sealed class MyWidget
     public double Height { get; set; }
 
     /// <summary>Colonne occupate su 12.</summary>
-    public int Span => Columns is >= 2 and <= 12 ? Columns : Size switch { "S" => 3, "L" => 6, "XL" => 12, _ => 4 };
+    public int Span => Columns is >= 2 and <= 12 ? Columns : SpanOf(Size);
+
+    /// <summary>Colonne di una misura con nome ("S", "M", "L", "XL").</summary>
+    public static int SpanOf(string size) => size switch { "S" => 3, "L" => 6, "XL" => 12, _ => 4 };
 
     /// <summary>Grafici: secondi mostrati e stile ("Line", "Area", "Bars").</summary>
     public int RangeSeconds { get; set; } = 3600;

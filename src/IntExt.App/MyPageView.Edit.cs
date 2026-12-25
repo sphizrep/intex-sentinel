@@ -289,22 +289,24 @@ public sealed partial class MyPageView
         [("Piccolo (un quarto)", "S"), ("Medio (un terzo)", "M"), ("Grande (metà)", "L"), ("Tutta la larghezza", "XL")];
 
     /// <summary>
-    /// Le voci di misura del menu di un riquadro in «Personalizza»: le larghezze pronte (con quella libera, se il bordo è
-    /// stato trascinato) e l'altezza automatica.
+    /// Le voci di misura del menu di un riquadro in «Personalizza»: le larghezze pronte (più quella libera, se il bordo è
+    /// stato lasciato su una larghezza che non è nessuna di quelle) e l'altezza automatica.
     /// </summary>
     internal List<object> SizeItems(string key)
     {
         if (!Editing || IndexOf(key) is not (>= 0 and var index)) return [];
         var w = _shown[index].Tile.Widget;
         var size = new MenuItem { Header = "Dimensione" };
+        // La spunta segue la larghezza che si vede: un bordo trascinato fino a metà pagina è «Grande (metà)», non una misura libera.
         foreach (var (label, id) in Sizes)
-            size.Items.Add(MenuGrammar.Check(label, w.Columns == 0 && w.Size == id, _ => Resize(key, tile =>
+            size.Items.Add(MenuGrammar.Check(label, w.Span == MyWidget.SpanOf(id), _ => Resize(key, tile =>
             {
+                if (tile.Size == id && tile.Columns == 0) return false;
                 tile.Size = id;
                 tile.Columns = 0;
                 return true;
             })));
-        if (w.Columns != 0) size.Items.Add(MenuGrammar.Check($"Libera ({w.Columns} colonne su 12)", true, _ => { }));
+        if (!Sizes.Any(s => MyWidget.SpanOf(s.Size) == w.Span)) size.Items.Add(MenuGrammar.Check($"Libera ({w.Span} colonne su 12)", true, _ => { }));
         var auto = MenuGrammar.Plain("Altezza automatica", () => Resize(key, tile =>
         {
             tile.Height = 0;
