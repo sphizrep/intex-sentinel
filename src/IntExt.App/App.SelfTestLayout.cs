@@ -305,7 +305,7 @@ public partial class App
                               $"  conosciuti, altezza 440: {second}\n  tornando alla rete attuale senza cambiare scheda: {back}\n" +
                               $"  rete attuale riaperta: {window.SelfTestSaved("NavLan")}");
 
-            // Cambio di vista mentre si personalizza: barre e maniglie passano ai riquadri che si vedono.
+            // Cambio di vista mentre si personalizza: cornici e bordi passano ai riquadri che si vedono.
             var editing = window.SelfTestEnterEdit();
             known.IsChecked = true;
             await Task.Delay(800);

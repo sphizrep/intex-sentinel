@@ -6,14 +6,16 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using IntExt.Core;
 
 namespace IntExt.App;
 
 /// <summary>
 /// «Personalizza» (il pulsante in fondo alla riga delle schede, Ctrl+E) su ogni pagina: è l'unico posto in cui si sistemano
-/// i riquadri. Si spostano trascinandoli tra le righe, si ridimensionano dai bordi, si nascondono con la × e si rimettono
-/// dal cassetto in basso; in alto lo spazio tra le righe delle tabelle. Si lavora su una copia della disposizione della
-/// pagina (<see cref="PageEdit"/>, la stessa per ogni tipo di pagina): Fine la salva, Annulla lascia quella di prima.
+/// i riquadri. Si spostano trascinandoli (una linea mostra dove cadranno), si ridimensionano dai bordi, si nascondono con la
+/// × e si rimettono dall'elenco «Riquadri nascosti» in basso; in alto lo spazio tra le righe delle tabelle. Si lavora su una
+/// copia della disposizione della pagina (<see cref="PageEdit"/>, la stessa per ogni tipo di pagina): Fine la salva, Annulla
+/// lascia quella di prima.
 /// Fuori da lì la pagina sta ferma, e la disposizione salvata si applica a ogni apertura della pagina e ogni volta che
 /// la pagina cambia i riquadri che mostra (<see cref="CheckPageView"/>).
 /// </summary>
@@ -28,8 +30,8 @@ public partial class MainWindow
     private readonly List<(Adorner Adorner, AdornerLayer Layer)> _editAdorners = new();
     private readonly HashSet<FrameworkElement> _editedPages = new();
     private List<PageRegion> _editRegions = new();
-    private Border? _editBanner, _editDrawer;
-    private WrapPanel? _editDrawerItems;
+    private Border? _editBanner, _hiddenStrip;
+    private WrapPanel? _hiddenStripItems;
 
     /// <summary>La mia pagina in «Personalizza»: ha riquadri suoi (MyPageView), non quelli generici delle altre pagine.</summary>
     private MyPageView? _myPageEdit;
@@ -56,7 +58,7 @@ public partial class MainWindow
     /// importa che cosa l'ha provocato (un clic, dei dati arrivati), e la pagina non si vede mai nella forma sbagliata.
     /// Il controllo è leggero (i riquadri di una pagina sono poche decine) e non fa niente sulle pagine senza una
     /// disposizione scelta. Mentre si personalizza il cambio si fa un attimo dopo, perché servono le misure aggiornate
-    /// della pagina: cornici e maniglie passano ai riquadri che si vedono, e la copia di lavoro resta quella.
+    /// della pagina: cornici e bordi passano ai riquadri che si vedono, e la copia di lavoro resta quella.
     /// </remarks>
     private void CheckPageView(object? sender, EventArgs e)
     {
@@ -219,7 +221,7 @@ public partial class MainWindow
         PageEditor.AdoptLegacyHeights(page, _editWorking);
         PageEditor.Apply(page, _editWorking);
         // Un riquadro segnato come nascosto che invece è a schermo (la disposizione li nascondeva tutti, e una pagina non
-        // resta vuota) non è nascosto nemmeno nella copia di lavoro: il cassetto e la × devono dire quello che si vede.
+        // resta vuota) non è nascosto nemmeno nella copia di lavoro: l'elenco dei nascosti e la × devono dire quello che si vede.
         var shown = PageEditor.Regions(page).Where(r => r.Element.IsVisible).Select(r => r.Key).ToHashSet();
         _editWorking.Hidden.RemoveAll(shown.Contains);
         EnterRowsEdit();
@@ -250,16 +252,16 @@ public partial class MainWindow
         _editNav = null;
     }
 
-    // ---------------- Barra in alto e cassetto in basso ----------------
+    // ---------------- Barra in alto e riquadri nascosti in basso ----------------
 
     private void ShowEditChrome(bool show)
     {
         if (show && _editBanner is null) BuildEditChrome();
-        if (_editBanner is null || _editDrawer is null) return;
-        _editBanner.Visibility = _editDrawer.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        // La mia pagina: niente "Ripristina" né cassetto (i riquadri tolti si rimettono con Annulla o «+ Aggiungi»).
+        if (_editBanner is null || _hiddenStrip is null) return;
+        _editBanner.Visibility = _hiddenStrip.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        // La mia pagina: niente "Ripristina" né riquadri nascosti (quelli tolti si rimettono con Annulla o «+ Aggiungi»).
         var generic = _myPageEdit is null ? Visibility.Visible : Visibility.Collapsed;
-        if (show) _editDrawer.Visibility = generic;
+        if (show) _hiddenStrip.Visibility = generic;
         if (_editResetButton is not null) _editResetButton.Visibility = generic;
         // Lo spazio tra le righe si sceglie solo dove ci sono tabelle.
         if (_editDensityButton is not null)
@@ -312,24 +314,24 @@ public partial class MainWindow
         _editBanner.SetResourceReference(Border.BackgroundProperty, "AppActiveFillBrush");
         header.Children.Add(_editBanner);
 
-        _editDrawerItems = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
-        var drawerDock = new DockPanel();
-        var label = UiParts.Caption("Cassetto · elementi nascosti");
+        _hiddenStripItems = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+        var stripDock = new DockPanel();
+        var label = UiParts.Caption("Riquadri nascosti");
         label.Margin = new Thickness(0, 0, 14, 0);
         label.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(label, Dock.Left);
-        drawerDock.Children.Add(label);
-        drawerDock.Children.Add(_editDrawerItems);
-        _editDrawer = new Border
+        stripDock.Children.Add(label);
+        stripDock.Children.Add(_hiddenStripItems);
+        _hiddenStrip = new Border
         {
-            Child = drawerDock, Margin = new Thickness(20, 6, 20, 10), Padding = new Thickness(14, 6, 14, 6),
+            Child = stripDock, Margin = new Thickness(20, 6, 20, 10), Padding = new Thickness(14, 6, 14, 6),
             CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Visibility = Visibility.Collapsed,
         };
-        _editDrawer.SetResourceReference(Border.BorderBrushProperty, "AppSectionLineBrush");
-        _editDrawer.SetResourceReference(Border.BackgroundProperty, "AppPageBrush");
-        Grid.SetRow(_editDrawer, 2);
-        Panel.SetZIndex(_editDrawer, 50);
-        ((Grid)Content).Children.Add(_editDrawer);
+        _hiddenStrip.SetResourceReference(Border.BorderBrushProperty, "AppSectionLineBrush");
+        _hiddenStrip.SetResourceReference(Border.BackgroundProperty, "AppPageBrush");
+        Grid.SetRow(_hiddenStrip, 2);
+        Panel.SetZIndex(_hiddenStrip, 50);
+        ((Grid)Content).Children.Add(_hiddenStrip);
     }
 
     private void UpdateEditBanner()
@@ -342,7 +344,7 @@ public partial class MainWindow
             _editBannerTitle.Inlines.Add(new Run(_myPageEdit is not null
                 ? "   trascina un riquadro sopra un altro per spostarlo, bordi e angolo per la dimensione, ✕ per toglierlo"
                 : _rowsTargets.Count > 0
-                ? "   trascina un riquadro sul bordo di un altro per metterlo accanto, sopra o sotto (al centro: scambio) · colonne nella barra di ogni riga · tasto destro per altro"
+                ? "   trascina un riquadro per spostarlo · i bordi per ridimensionare · × per nascondere"
                 : _editRegions.Any(r => r.Element.IsVisible) ? "   in questa pagina i riquadri non si spostano: puoi nasconderli con la ×"
                 : "   in questa pagina non ci sono riquadri da spostare") { FontSize = 12 });
         }
@@ -352,12 +354,12 @@ public partial class MainWindow
             _editDensityButton.ToolTip = $"Spazio tra le righe delle tabelle di questa pagina. Adesso: {char.ToLowerInvariant(name[0])}{name[1..]}.";
         }
 
-        if (_editDrawerItems is null) return;
-        _editDrawerItems.Children.Clear();
-        var hidden = _editRegions.Where(r => _editWorking.Hidden.Contains(r.Key)).ToList();
+        if (_hiddenStripItems is null) return;
+        _hiddenStripItems.Children.Clear();
+        var hidden = HiddenHere();
         if (hidden.Count == 0)
         {
-            _editDrawerItems.Children.Add(UiParts.Caption("nessuno: con la × su un riquadro lo metti qui"));
+            _hiddenStripItems.Children.Add(UiParts.Caption("nessuno. Quelli che nascondi con la × finiscono qui, e da qui li rimetti."));
             return;
         }
         foreach (var region in hidden)
@@ -365,9 +367,20 @@ public partial class MainWindow
             var r = region;
             var add = UiParts.Button("+ " + r.Title, () => ShowRegion(r, true));
             add.Margin = new Thickness(0, 2, 8, 2);
-            add.ToolTip = "Rimetti il riquadro nella pagina";
-            _editDrawerItems.Children.Add(add);
+            add.ToolTip = "Rimetti il riquadro nella pagina, dov'era";
+            _hiddenStripItems.Children.Add(add);
         }
+    }
+
+    /// <summary>
+    /// I riquadri nascosti con la × nella vista aperta adesso. Quelli di un'altra vista della stessa scheda (l'altro
+    /// strumento di Strumenti, l'altro elenco di Dispositivi) si rimettono da là, dove si vede che cosa torna.
+    /// </summary>
+    private List<PageRegion> HiddenHere()
+    {
+        if (_editPage is not { } page) return [];
+        var view = PageEditor.RowRegions(page).Select(r => r.Key).ToHashSet();
+        return _editRegions.Where(r => _editWorking.Hidden.Contains(r.Key) && (r.InBoard || view.Contains(r.Key))).ToList();
     }
 
     /// <summary>Spazio tra le righe delle tabelle della pagina: quello di Impostazioni › Accessibilità o uno suo.</summary>
@@ -413,6 +426,9 @@ public partial class MainWindow
         if (!visible && !CanHide(region)) return;
         _editWorking.Hidden.Remove(region.Key);
         if (!visible) _editWorking.Hidden.Add(region.Key);
+        // Un riquadro che torna resta dov'era; solo se nella sua riga se ne vedono già quattro va in una riga sua, subito sotto.
+        else if (TargetOf(region) is { } t)
+            RowsChange(t, rows => RowLayout.Restore(rows, region.Key, k => k != region.Key && t.Panel.IsShown(k)), refresh: false);
         if (region.Board is { } board) board.Apply(_editWorking);
         else PageEditor.Show(region, visible);
         RefreshEditOverlay();
@@ -431,7 +447,7 @@ public partial class MainWindow
         _editAdorners.Clear();
     }
 
-    /// <summary>Ricostruisce i riquadri tratteggiati dopo ogni cambio (a disposizione finita).</summary>
+    /// <summary>Ricostruisce le cornici tratteggiate dei riquadri dopo ogni cambio (a disposizione finita).</summary>
     private void RefreshEditOverlay()
     {
         ClearEditOverlay();
@@ -451,57 +467,18 @@ public partial class MainWindow
         });
     }
 
-    private RegionAdorner? _dragFrom, _dragOver;
-    private DropZone _dragZone;
-    private bool _dragNewRow;
-
-    private void BeginRegionDrag(RegionAdorner from)
-    {
-        _dragFrom = from;
-        from.SetState(dragging: true);
-    }
-
-    private void MoveRegionDrag(Point screen)
-    {
-        if (_dragFrom is null || TargetOf(_dragFrom.Region) is not { } rows) return;
-        var over = _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>()
-            .FirstOrDefault(a => a != _dragFrom && a.Contains(screen) && ReferenceEquals(TargetOf(a.Region), rows));
-        var zone = over is null ? DropZone.None : ZoneAt((FrameworkElement)over.AdornedElement, screen);
-        var newRow = over is null && rows.Panel.ZoneContains(screen);
-        if (newRow != _dragNewRow)
-            foreach (var frame in PageEditor.Descendants(rows.Panel).OfType<Grid>().Where(g => ReferenceEquals(g.Tag, rows)).SelectMany(g => g.Children.OfType<Rectangle>()))
-                frame.StrokeThickness = newRow ? 3.5 : 1.5;
-        _dragNewRow = newRow;
-        if (over == _dragOver && zone == _dragZone) return;
-        _dragOver?.SetState(target: false);
-        _dragOver = over;
-        _dragZone = zone;
-        _dragOver?.SetState(target: true, zone: zone);
-    }
-
-    private void EndRegionDrag()
-    {
-        var from = _dragFrom;
-        var over = _dragOver;
-        var zone = _dragZone;
-        var newRow = _dragNewRow;
-        _dragFrom = _dragOver = null;
-        _dragZone = DropZone.None;
-        _dragNewRow = false;
-        from?.SetState(dragging: false);
-        over?.SetState(target: false);
-        if (from is null || TargetOf(from.Region) is not { } rows) return;
-        if (newRow || over is not null) DropOnRows(rows, from.Region, over?.Region, zone, newRow);
-        else RefreshEditOverlay(); // ripristina l'evidenziazione della zona
-    }
-
-    /// <summary>Riquadro tratteggiato sopra un riquadro della pagina: titolo con maniglia ⠿ e × per nasconderlo.</summary>
+    /// <summary>
+    /// Cornice tratteggiata sopra un riquadro della pagina in «Personalizza»: il riquadro si prende da qualunque punto per
+    /// trascinarlo, in basso c'è il suo titolo e in alto la × che lo nasconde.
+    /// </summary>
     private sealed class RegionAdorner : Adorner
     {
         private readonly VisualCollection _visuals;
         private readonly Grid _root = new();
         private readonly Rectangle _frame;
+        private readonly Rectangle _veil;
         private readonly MainWindow _owner;
+        private bool _releasing;
         public PageRegion Region { get; }
 
         public RegionAdorner(PageRegion region, MainWindow owner) : base(region.Element)
@@ -509,6 +486,11 @@ public partial class MainWindow
             Region = region;
             _owner = owner;
             _visuals = new VisualCollection(this) { _root };
+
+            // Mentre lo si trascina il riquadro resta dov'è, sbiadito: un velo del colore della pagina sopra di lui.
+            _veil = new Rectangle { RadiusX = 8, RadiusY = 8, Opacity = 0.6, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+            _veil.SetResourceReference(Shape.FillProperty, "AppPageBrush");
+            _root.Children.Add(_veil);
 
             _frame = new Rectangle
             {
@@ -523,22 +505,42 @@ public partial class MainWindow
             {
                 _frame.Fill = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0xA0, 0xFF));
                 _frame.Cursor = Cursors.SizeAll;
+                // Il riquadro parte solo dopo qualche pixel di movimento: un clic da solo non sposta niente.
+                Point? pressed = null;
                 _frame.MouseLeftButtonDown += (_, e) =>
                 {
+                    pressed = e.GetPosition(_frame);
                     _frame.CaptureMouse();
-                    _owner.BeginRegionDrag(this);
                     e.Handled = true;
                 };
                 _frame.MouseMove += (_, e) =>
                 {
-                    if (_frame.IsMouseCaptured) _owner.MoveRegionDrag(_frame.PointToScreen(e.GetPosition(_frame)));
+                    if (!_frame.IsMouseCaptured || pressed is not { } start) return;
+                    var now = e.GetPosition(_frame);
+                    if (!_owner.IsRegionDragging(this))
+                    {
+                        if (Math.Abs(now.X - start.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                            Math.Abs(now.Y - start.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+                        _owner.BeginRegionDrag(this);
+                    }
+                    _owner.MoveRegionDrag(_frame.PointToScreen(now));
                 };
                 _frame.MouseLeftButtonUp += (_, e) =>
                 {
                     if (!_frame.IsMouseCaptured) return;
+                    var drop = _owner.IsRegionDragging(this);
+                    pressed = null;
+                    _releasing = true;
                     _frame.ReleaseMouseCapture();
-                    _owner.EndRegionDrag();
+                    _releasing = false;
+                    if (drop) _owner.EndRegionDrag(commit: true);
                     e.Handled = true;
+                };
+                // Il mouse portato via da qualcos'altro (un'altra finestra in primo piano): il riquadro resta dov'era.
+                _frame.LostMouseCapture += (_, _) =>
+                {
+                    pressed = null;
+                    if (!_releasing && _owner.IsRegionDragging(this)) _owner.EndRegionDrag(commit: false);
                 };
             }
             _root.Children.Add(_frame);
@@ -572,7 +574,7 @@ public partial class MainWindow
             {
                 Content = "×", Width = 26, Height = 26, Padding = new Thickness(0), FontSize = 14,
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 8, 0),
-                ToolTip = $"Nascondi «{region.Title}» (lo ritrovi nel cassetto in basso)",
+                ToolTip = $"Nascondi «{region.Title}» (lo ritrovi in basso, fra i riquadri nascosti)",
             };
             System.Windows.Automation.AutomationProperties.SetName(close, $"Nascondi {region.Title}");
             if (!owner.CanHide(region))
@@ -583,105 +585,10 @@ public partial class MainWindow
             }
             close.Click += (_, _) => _owner.ShowRegion(Region, false);
             _root.Children.Add(close);
-
-            // Bordi da trascinare, solo con le righe: in basso l'altezza della riga, a destra la larghezza della colonna.
-            // Doppio clic = di nuovo automatica.
-            if (rows)
-            {
-                double height = 0;
-                var bottom = Grip(vertical: false, $"Trascina per cambiare l'altezza della riga di «{region.Title}» (doppio clic: automatica)");
-                bottom.DragStarted += (_, _) => height = _owner.RowsCurrentHeight(Region);
-                bottom.DragDelta += (_, e) =>
-                {
-                    height = Math.Max(RowsPanel.MinFixedRow, height + e.VerticalChange);
-                    _owner.RowsSetHeight(Region, height, final: false);
-                };
-                bottom.DragCompleted += (_, _) => _owner.RowsSetHeight(Region, height, final: true);
-                bottom.MouseDoubleClick += (_, e) =>
-                {
-                    _owner.RowsSetHeight(Region, null, final: true);
-                    e.Handled = true;
-                };
-                _root.Children.Add(bottom);
-            }
-            if (rows && owner.RowsResizeWidth(region))
-            {
-                double width = 0;
-                var right = Grip(vertical: true, $"Trascina per cambiare la larghezza della colonna di «{region.Title}» (doppio clic: colonne uguali)");
-                right.DragStarted += (_, _) => width = _owner.RowsCurrentWidth(Region);
-                right.DragDelta += (_, e) =>
-                {
-                    width = Math.Max(RowsMinColumn, width + e.HorizontalChange);
-                    _owner.RowsSetWidth(Region, width, final: false);
-                };
-                right.DragCompleted += (_, _) => _owner.RowsSetWidth(Region, width, final: true);
-                right.MouseDoubleClick += (_, e) =>
-                {
-                    _owner.RowsSetWidth(Region, null, final: true);
-                    e.Handled = true;
-                };
-                _root.Children.Add(right);
-            }
         }
 
-        /// <summary>Maniglia sul bordo: una barretta del colore d'accento, larga da prendere col mouse.</summary>
-        private static Thumb Grip(bool vertical, string tip)
-        {
-            var bar = new FrameworkElementFactory(typeof(Border));
-            bar.SetValue(Border.BackgroundProperty, Brushes.Transparent);
-            var line = new FrameworkElementFactory(typeof(Border));
-            line.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
-            line.SetResourceReference(Border.BackgroundProperty, "AppAccentBrush");
-            line.SetValue(FrameworkElement.WidthProperty, vertical ? 4.0 : 48.0);
-            line.SetValue(FrameworkElement.HeightProperty, vertical ? 48.0 : 4.0);
-            line.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            line.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            bar.AppendChild(line);
-            var thumb = new Thumb
-            {
-                Template = new ControlTemplate(typeof(Thumb)) { VisualTree = bar },
-                Cursor = vertical ? Cursors.SizeWE : Cursors.SizeNS,
-                ToolTip = tip,
-                HorizontalAlignment = vertical ? HorizontalAlignment.Right : HorizontalAlignment.Stretch,
-                VerticalAlignment = vertical ? VerticalAlignment.Stretch : VerticalAlignment.Bottom,
-                Width = vertical ? 12 : double.NaN,
-                Height = vertical ? double.NaN : 12,
-                Margin = vertical ? new Thickness(0, 40, -2, 16) : new Thickness(16, 0, 16, -2),
-            };
-            System.Windows.Automation.AutomationProperties.SetName(thumb, tip);
-            return thumb;
-        }
-
-        public bool Contains(Point screen)
-        {
-            if (!AdornedElement.IsVisible) return false;
-            var p = AdornedElement.PointFromScreen(screen);
-            return p.X >= 0 && p.Y >= 0 && p.X <= AdornedElement.RenderSize.Width && p.Y <= AdornedElement.RenderSize.Height;
-        }
-
-        private Border? _dropMark;
-
-        public void SetState(bool? dragging = null, bool? target = null, DropZone zone = DropZone.None)
-        {
-            if (dragging is { } d) _root.Opacity = d ? 0.6 : 1;
-            if (target is not { } t) return;
-            _frame.StrokeThickness = t && zone is DropZone.Swap or DropZone.None ? 3.5 : 1.5;
-            // Dove cadrà: una barra sul bordo (accanto, sopra, sotto); al centro (scambio) il contorno spesso.
-            if (_dropMark is null)
-            {
-                _dropMark = new Border { CornerRadius = new CornerRadius(3), IsHitTestVisible = false };
-                _dropMark.SetResourceReference(Border.BackgroundProperty, "AppAccentBrush");
-                _root.Children.Add(_dropMark);
-            }
-            var edge = t ? zone : DropZone.None;
-            _dropMark.Visibility = edge is DropZone.Before or DropZone.After or DropZone.Above or DropZone.Below ? Visibility.Visible : Visibility.Collapsed;
-            var vertical = edge is DropZone.Before or DropZone.After;
-            _dropMark.Width = vertical ? 6 : double.NaN;
-            _dropMark.Height = vertical ? double.NaN : 6;
-            _dropMark.HorizontalAlignment = edge switch { DropZone.Before => HorizontalAlignment.Left, DropZone.After => HorizontalAlignment.Right, _ => HorizontalAlignment.Stretch };
-            _dropMark.VerticalAlignment = edge switch { DropZone.Above => VerticalAlignment.Top, DropZone.Below => VerticalAlignment.Bottom, _ => VerticalAlignment.Stretch };
-            _dropMark.ToolTip = null;
-        }
+        /// <summary>Il riquadro che si sta trascinando resta al suo posto, sbiadito, finché non lo si lascia.</summary>
+        public void SetDragging(bool dragging) => _veil.Visibility = dragging ? Visibility.Visible : Visibility.Collapsed;
 
         protected override int VisualChildrenCount => _visuals.Count;
         protected override Visual GetVisualChild(int index) => _visuals[index];

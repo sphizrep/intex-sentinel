@@ -18,7 +18,8 @@ namespace IntExt.Core.Preferences;
 /// salvano più a parte, e spariscono posti scambiati, misure libere, layout pronti e proporzioni dei divisori.
 /// </para>
 /// <para>
-/// Schema 4: i riquadri si riconoscono dal nome fisso che la pagina dà loro, non più dal titolo (<see cref="PageCardNames"/>).
+/// Schema 4: i riquadri si riconoscono dal nome fisso che la pagina dà loro, non più dal titolo (<see cref="PageCardNames"/>),
+/// e una riga non ha più un numero di colonne: i riquadri a schermo la riempiono (<see cref="PageRowsMigration"/>).
 /// </para>
 /// </remarks>
 public static class SettingsMigration
@@ -44,7 +45,11 @@ public static class SettingsMigration
         var version = VersionOf(settings);
         if (version < 2) ToSchema2(settings);
         if (version < 3) PageLayoutMigration.Apply(settings);
-        if (version < 4) PageCardNames.Apply(settings);
+        if (version < 4)
+        {
+            PageCardNames.Apply(settings);
+            PageRowsMigration.Apply(settings);
+        }
         settings[VersionProperty] = Current;
     }
 

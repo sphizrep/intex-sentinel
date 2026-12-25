@@ -7,20 +7,27 @@ using IntExt.Core;
 namespace IntExt.App;
 
 /// <summary>
+/// Una riga come sta a schermo: riga della pagina, riga "a capo" dentro di lei (una finestra stretta manda a capo), dove
+/// comincia e quanto è alta, e i suoi riquadri da sinistra a destra. <paramref name="Wrapped"/>: la riga della pagina è
+/// andata a capo, e allora i riquadri hanno larghezze uguali.
+/// </summary>
+internal readonly record struct RowLine(int Row, int Line, double Top, double Height, IReadOnlyList<string> Cards, bool Wrapped);
+
+/// <summary>
 /// Pagina a righe, l'unico modo in cui l'app dispone i riquadri che si possono spostare (pagine di grafici, e le altre da
-/// quando le si cambia in «Personalizza»): ogni riga ha le sue colonne (1–4) e i suoi riquadri, che vanno a capo quando la
-/// riga è piena. Altezze: una riga con un'altezza scelta a mano la tiene; una riga con una tabella (o, nelle pagine di
-/// grafici, ogni riga) si divide lo spazio che resta, mai sotto il suo minimo; le altre sono alte quanto il loro contenuto.
-/// Quando i minimi non stanno nella finestra la pagina (<see cref="LowWindowScroll"/>) scorre: vedi <see cref="NeededHeight"/>.
-/// In «Personalizza» sopra ogni riga c'è la sua barra (colonne, sposta, togli) e in fondo la zona «+ Nuova riga».
+/// quando le si cambia in «Personalizza»): una pagina è un elenco di righe, e i riquadri a schermo di una riga se la
+/// dividono tutta, al massimo quattro affiancati; in una finestra stretta vanno a capo. Altezze: una riga con un'altezza
+/// scelta a mano la tiene; una riga con una tabella (o, nelle pagine di grafici, ogni riga) si divide lo spazio che resta,
+/// mai sotto il suo minimo; le altre sono alte quanto il loro contenuto. Quando i minimi non stanno nella finestra la
+/// pagina (<see cref="LowWindowScroll"/>) scorre: vedi <see cref="NeededHeight"/>.
 /// </summary>
 internal sealed class RowsPanel : Panel
 {
     public const double Gap = 12;
-    public const double HeaderHeight = 34;
-    public const double ZoneHeight = 46;
-    /// <summary>Larghezza sotto cui una colonna non scende: in una finestra stretta le righe perdono colonne da sole.</summary>
+    /// <summary>Larghezza media sotto cui i riquadri di una riga non scendono: in una finestra stretta vanno a capo.</summary>
     public const double MinColumnWidth = 280;
+    /// <summary>Larghezza sotto cui un riquadro non scende per le proporzioni scelte, finché nella riga c'è posto.</summary>
+    public const double MinCardWidth = 160;
     /// <summary>Altezza minima di una riga di grafici (pagine che si riempiono).</summary>
     public const double MinFillRow = 150;
     /// <summary>Altezza massima di una riga con tabella quando la pagina scorre: oltre, la tabella scorre al suo interno.</summary>
@@ -31,18 +38,13 @@ internal sealed class RowsPanel : Panel
     private const double Probe = 3000;
 
     private readonly Dictionary<string, UIElement> _items = new();
-    private readonly List<FrameworkElement> _headers = new();
-    private FrameworkElement? _zone;
-    private Func<int, FrameworkElement>? _headerFactory;
     private List<LayoutRow> _rows = new();
-    private IReadOnlyDictionary<string, int>? _spans;
+    private bool _editing;
 
     // Disposizione calcolata nell'ultima misura.
     private readonly Dictionary<string, Rect> _cardRects = new();
-    private readonly Dictionary<string, (int Row, int Column, int Span, int Columns)> _cardPlaces = new();
-    private readonly List<Rect> _headerRects = new();
-    private readonly Dictionary<int, double[]> _columnWidths = new();
-    private Rect _zoneRect = Rect.Empty;
+    private readonly Dictionary<string, RowPlace> _cardPlaces = new();
+    private List<RowLine> _lines = new();
     private double _width;
 
     /// <summary>Le righe si dividono tutta l'altezza (pagine di grafici); altrimenti solo quelle con tabelle.</summary>
@@ -54,10 +56,26 @@ internal sealed class RowsPanel : Panel
     /// <summary>Scatta quando cambia <see cref="NeededHeight"/> (la pagina che contiene il pannello può dover scorrere).</summary>
     public event Action? NeededChanged;
 
+    /// <summary>Scatta ogni volta che i riquadri sono stati messi al loro posto (i bordi di «Personalizza» li seguono).</summary>
+    public event Action? Arranged;
+
     public IReadOnlyList<LayoutRow> Rows => _rows;
-    public IReadOnlyDictionary<string, int>? Spans => _spans;
     public IReadOnlyCollection<string> Keys => _items.Keys;
-    public bool Editing => _headerFactory is not null;
+
+    /// <summary>
+    /// In «Personalizza» sotto l'ultima riga resta lo spazio di un bordo: lì si prende per cambiarne l'altezza, come
+    /// fra due righe per le altre.
+    /// </summary>
+    public bool Editing
+    {
+        get => _editing;
+        set
+        {
+            if (_editing == value) return;
+            _editing = value;
+            InvalidateMeasure();
+        }
+    }
 
     public RowsPanel()
     {
@@ -104,92 +122,41 @@ internal sealed class RowsPanel : Panel
     /// <summary>Toglie tutti i riquadri dal pannello (prima di rimetterli al loro posto originale).</summary>
     public void Clear()
     {
-        SetEditing(null, null);
+        Editing = false;
         Children.Clear();
         _items.Clear();
     }
 
-    public void SetRows(IEnumerable<LayoutRow> rows, IReadOnlyDictionary<string, int>? spans)
+    public void SetRows(IEnumerable<LayoutRow> rows)
     {
-        // Le righe restano quelle date (stessi indici delle barre di «Personalizza»): un riquadro che qui non c'è
-        // (nascosto in una pagina di grafici) si salta; uno che non è in nessuna riga va in fondo, da solo.
-        _rows = rows.Select(r => new LayoutRow
-        {
-            Columns = Math.Clamp(r.Columns, 1, RowLayout.MaxColumns), Cards = r.Cards.ToList(),
-            Weights = r.Weights is { } w && w.Length == Math.Clamp(r.Columns, 1, RowLayout.MaxColumns) ? w.ToArray() : null,
-            Height = r.Height,
-        }).ToList();
+        // Le righe restano quelle date, con gli stessi indici: un riquadro che qui non c'è (nascosto in una pagina di
+        // grafici) si salta; uno che non è in nessuna riga va in fondo, da solo.
+        _rows = RowLayout.Clone(rows);
         foreach (var key in _items.Keys.Where(k => !_rows.Any(r => r.Cards.Contains(k))).ToList())
-            _rows.Add(new LayoutRow { Columns = 1, Cards = [key] });
-        _spans = spans;
-        RebuildHeaders();
+            _rows.Add(new LayoutRow { Cards = [key] });
         InvalidateMeasure();
-    }
-
-    /// <summary>Barre delle righe e zona «+ Nuova riga» di «Personalizza»; null = fuori da lì.</summary>
-    public void SetEditing(Func<int, FrameworkElement>? header, FrameworkElement? zone)
-    {
-        _headerFactory = header;
-        if (!ReferenceEquals(_zone, zone))
-        {
-            if (_zone is not null) Children.Remove(_zone);
-            _zone = zone;
-            if (zone is not null)
-            {
-                Detach(zone);
-                Children.Add(zone);
-            }
-        }
-        RebuildHeaders();
-        InvalidateMeasure();
-    }
-
-    private void RebuildHeaders()
-    {
-        foreach (var h in _headers) Children.Remove(h);
-        _headers.Clear();
-        if (_headerFactory is null) return;
-        for (var r = 0; r < _rows.Count; r++)
-        {
-            var header = _headerFactory(r);
-            _headers.Add(header);
-            Children.Add(header);
-        }
     }
 
     // ---------------- Domande di «Personalizza» ----------------
 
-    /// <summary>Come stanno davvero i riquadri (per il collaudo): larghezza misurata e posto di ognuno.</summary>
+    /// <summary>Come stanno davvero i riquadri (per il collaudo): riga, posto nella riga e misure di ognuno.</summary>
     internal string DebugReport() =>
-        $"largo {_width:0}/{ActualWidth:0}: " + string.Join(", ", _cardPlaces.Select(p => $"{p.Key}=r{p.Value.Row}c{p.Value.Column}/{p.Value.Columns}@{_cardRects[p.Key].Width:0}x{_cardRects[p.Key].Height:0}"));
+        $"largo {_width:0}/{ActualWidth:0}: " + string.Join(", ", _cardPlaces.Select(p =>
+            $"{p.Key}=r{p.Value.Row}{(p.Value.Line > 0 ? "." + p.Value.Line : "")} {p.Value.Index + 1}/{p.Value.Count}@{_cardRects[p.Key].Width:0}x{_cardRects[p.Key].Height:0}"));
 
-    /// <summary>Riga, colonna, colonne occupate e colonne della riga di un riquadro (come disposto adesso).</summary>
-    public (int Row, int Column, int Span, int Columns)? PlaceOf(string key) =>
-        _cardPlaces.TryGetValue(key, out var p) ? p : null;
+    /// <summary>Le righe come stanno a schermo, dall'alto in basso.</summary>
+    public IReadOnlyList<RowLine> Lines => _lines;
 
-    /// <summary>Larghezze attuali delle colonne di una riga, in DIP.</summary>
-    public double[]? ColumnWidths(int row) => _columnWidths.TryGetValue(row, out var w) ? w : null;
+    /// <summary>Posto di un riquadro a schermo; null se non è a schermo.</summary>
+    public RowPlace? PlaceOf(string key) => _cardPlaces.TryGetValue(key, out var p) ? p : null;
 
-    /// <summary>Altezza attuale della riga a capo di un riquadro.</summary>
-    public double HeightOf(string key) => _cardRects.TryGetValue(key, out var r) ? r.Height : 0;
+    /// <summary>Rettangolo di un riquadro a schermo, nelle coordinate del pannello; null se non è a schermo.</summary>
+    public Rect? RectOf(string key) => _cardRects.TryGetValue(key, out var r) ? r : null;
 
-    /// <summary>True se il punto (in coordinate dello schermo) cade sulla zona «+ Nuova riga».</summary>
-    public bool ZoneContains(Point screen)
-    {
-        if (_zone is not { IsVisible: true } z) return false;
-        var p = z.PointFromScreen(screen);
-        return p.X >= 0 && p.Y >= 0 && p.X <= z.ActualWidth && p.Y <= z.ActualHeight;
-    }
+    /// <summary>True se il riquadro è nel pannello e si vede (non nascosto con la ×, né dalla sua pagina).</summary>
+    public bool IsShown(string key) => _items.TryGetValue(key, out var e) && e.Visibility != Visibility.Collapsed;
 
     // ---------------- Disposizione ----------------
-
-    private bool Shown(string key) => _items.TryGetValue(key, out var e) && e.Visibility != Visibility.Collapsed;
-
-    private int Effective(LayoutRow row, double width)
-    {
-        var fit = Math.Max(1, (int)Math.Floor((width + Gap) / (MinColumnWidth + Gap)));
-        return Math.Clamp(Math.Min(row.Columns, fit), 1, RowLayout.MaxColumns);
-    }
 
     protected override Size MeasureOverride(Size available)
     {
@@ -197,30 +164,17 @@ internal sealed class RowsPanel : Panel
         _width = width;
         _cardRects.Clear();
         _cardPlaces.Clear();
-        _headerRects.Clear();
-        _columnWidths.Clear();
 
-        // Le righe come si vedono a questa larghezza (meno colonne se la finestra è stretta).
-        var shownRows = _rows.Select(r =>
-        {
-            var columns = Effective(r, width);
-            return new LayoutRow { Columns = columns, Cards = r.Cards, Weights = columns == r.Columns ? r.Weights : null, Height = r.Height };
-        }).ToList();
-        var places = RowLayout.Arrange(shownRows, _spans, Shown);
-
-        // Righe a capo: (riga, riga a capo) → riquadri.
-        var lines = places.GroupBy(p => (p.Row, p.Line)).OrderBy(g => g.Key.Row).ThenBy(g => g.Key.Line)
-            .Select(g => new Line(g.Key.Row, g.ToList())).ToList();
-
-        for (var r = 0; r < shownRows.Count; r++)
-            _columnWidths[r] = Widths(shownRows[r], width);
+        // Quanti riquadri stanno affiancati a questa larghezza: in una finestra stretta le righe vanno a capo.
+        var perLine = Math.Clamp((int)Math.Floor((width + Gap) / (MinColumnWidth + Gap)), 1, RowLayout.MaxPerRow);
+        var lines = RowLayout.Arrange(_rows, IsShown, perLine)
+            .GroupBy(p => (p.Row, p.Line)).OrderBy(g => g.Key.Row).ThenBy(g => g.Key.Line)
+            .Select(g => new Line(g.Key.Row, g.OrderBy(p => p.Index).ToList(), width)).ToList();
 
         // 1) Righe fisse e "secondo il contenuto"; per le altre il minimo.
         foreach (var line in lines)
         {
-            var row = shownRows[line.Row];
-            var widths = _columnWidths[line.Row];
-            if (row.Height is { } fixedHeight)
+            if (_rows[line.Row].Height is { } fixedHeight)
             {
                 line.Kind = LineKind.Fixed;
                 line.Height = Math.Max(MinFixedRow, fixedHeight);
@@ -228,10 +182,10 @@ internal sealed class RowsPanel : Panel
             }
             var flex = Fill || line.Places.Any(p => IsTable(_items[p.Key]));
             double natural = 0, floor = Fill ? MinFillRow : 0, probe = 0;
-            foreach (var p in line.Places)
+            for (var i = 0; i < line.Places.Count; i++)
             {
-                var e = _items[p.Key];
-                var w = SpanWidth(widths, p.Column, p.Span);
+                var e = _items[line.Places[i].Key];
+                var w = line.Widths[i];
                 if (flex && (Fill || IsTable(e)))
                 {
                     // Tabella: misura con un'altezza finita (crea solo le righe che si vedono), poi il suo minimo.
@@ -259,11 +213,10 @@ internal sealed class RowsPanel : Panel
             }
         }
 
-        // 2) Spazio fisso: righe non flessibili, barre delle righe, spazi fra le righe, zona «+ Nuova riga».
-        var headers = Editing ? _rows.Count * (HeaderHeight + 4) : 0;
-        var zone = Editing && _zone is not null ? ZoneHeight + Gap : 0;
+        // 2) Spazio fisso: righe non flessibili, spazi fra le righe e, in «Personalizza», il bordo sotto l'ultima.
+        var edge = Editing && lines.Count > 0 ? Gap : 0;
         var gaps = Math.Max(0, lines.Count - 1) * Gap;
-        var used = lines.Where(l => l.Kind != LineKind.Flex).Sum(l => l.Height) + headers + zone + gaps;
+        var used = lines.Where(l => l.Kind != LineKind.Flex).Sum(l => l.Height) + gaps + edge;
         var flexLines = lines.Where(l => l.Kind == LineKind.Flex).ToList();
         NeededHeightSet(used + flexLines.Sum(l => l.Floor));
         if (flexLines.Count > 0)
@@ -296,44 +249,28 @@ internal sealed class RowsPanel : Panel
 
         // 3) Posti: misura finale di ogni riquadro alla sua cella.
         double y = 0;
-        var lineIndex = 0;
-        for (var r = 0; r < shownRows.Count; r++)
+        var placed = new List<RowLine>(lines.Count);
+        for (var l = 0; l < lines.Count; l++)
         {
-            var rowLines = lines.Where(l => l.Row == r).ToList();
-            if (!Editing && rowLines.Count == 0) continue;
-            if (Editing)
+            var line = lines[l];
+            var height = Math.Max(0, line.Height);
+            double x = 0;
+            for (var i = 0; i < line.Places.Count; i++)
             {
-                _headerRects.Add(new Rect(0, y, width, HeaderHeight));
-                y += HeaderHeight + 4;
+                var place = line.Places[i];
+                var rect = new Rect(x, y, line.Widths[i], height);
+                _cardRects[place.Key] = rect;
+                _cardPlaces[place.Key] = place;
+                _items[place.Key].Measure(rect.Size);
+                x += line.Widths[i] + Gap;
             }
-            foreach (var line in rowLines)
-            {
-                var widths = _columnWidths[r];
-                foreach (var p in line.Places)
-                {
-                    var x = widths.Take(p.Column).Sum() + p.Column * Gap;
-                    var w = SpanWidth(widths, p.Column, p.Span);
-                    var rect = new Rect(x, y, w, Math.Max(0, line.Height));
-                    _cardRects[p.Key] = rect;
-                    _cardPlaces[p.Key] = (r, p.Column, p.Span, shownRows[r].Columns);
-                    _items[p.Key].Measure(rect.Size);
-                }
-                y += line.Height;
-                lineIndex++;
-                if (lineIndex < lines.Count) y += Gap;
-            }
-            if (Editing && rowLines.Count == 0) y += 8; // riga con tutti i riquadri nascosti: resta la sua barra
+            placed.Add(new RowLine(line.Row, line.Places[0].Line, y, height, line.Places.Select(p => p.Key).ToList(),
+                lines.Count(o => o.Row == line.Row) > 1));
+            y += height;
+            if (l < lines.Count - 1) y += Gap;
         }
-        if (zone > 0)
-        {
-            y += Gap;
-            _zoneRect = new Rect(0, y, width, ZoneHeight);
-            _zone!.Measure(_zoneRect.Size);
-            y += ZoneHeight;
-        }
-        else _zoneRect = Rect.Empty;
-        for (var i = 0; i < _headers.Count && i < _headerRects.Count; i++) _headers[i].Measure(_headerRects[i].Size);
-        return new Size(width, y);
+        _lines = placed;
+        return new Size(width, y + edge);
     }
 
     private void NeededHeightSet(double value)
@@ -347,23 +284,9 @@ internal sealed class RowsPanel : Panel
     {
         foreach (var (key, element) in _items)
             element.Arrange(_cardRects.TryGetValue(key, out var rect) ? rect : new Rect(0, 0, 0, 0));
-        for (var i = 0; i < _headers.Count; i++)
-            _headers[i].Arrange(i < _headerRects.Count ? _headerRects[i] : new Rect(0, 0, 0, 0));
-        _zone?.Arrange(_zoneRect.IsEmpty ? new Rect(0, 0, 0, 0) : _zoneRect);
+        Arranged?.Invoke();
         return new Size(Math.Max(final.Width, _width), final.Height);
     }
-
-    private static double[] Widths(LayoutRow row, double width)
-    {
-        var columns = Math.Max(1, row.Columns);
-        var inner = Math.Max(0, width - (columns - 1) * Gap);
-        var weights = row.Weights is { } w && w.Length == columns ? w : Enumerable.Repeat(1.0, columns).ToArray();
-        var sum = weights.Sum();
-        return weights.Select(v => inner * v / sum).ToArray();
-    }
-
-    private static double SpanWidth(double[] widths, int column, int span) =>
-        widths.Skip(column).Take(span).Sum() + (Math.Max(1, span) - 1) * Gap;
 
     /// <summary>True se il riquadro contiene una tabella o un elenco che scorre: non va misurato ad altezza infinita.</summary>
     private static bool IsTable(UIElement element)
@@ -387,10 +310,13 @@ internal sealed class RowsPanel : Panel
 
     private enum LineKind { Natural, Fixed, Flex }
 
-    private sealed class Line(int row, List<RowPlace> places)
+    private sealed class Line(int row, List<RowPlace> places, double width)
     {
         public int Row { get; } = row;
         public List<RowPlace> Places { get; } = places;
+
+        /// <summary>Larghezze dei riquadri, da sinistra a destra.</summary>
+        public double[] Widths { get; } = RowLayout.Widths(places.Select(p => p.Share).ToArray(), width, Gap, MinCardWidth);
         public LineKind Kind { get; set; }
         public double Height { get; set; }
         public double Floor { get; set; }

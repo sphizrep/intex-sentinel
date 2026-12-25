@@ -23,8 +23,8 @@ public class CardBoardTests
         {
             Rows =
             [
-                new LayoutRow { Columns = 1, Cards = ["b"] },
-                new LayoutRow { Columns = 2, Cards = ["c", "a"] },
+                new LayoutRow { Cards = ["b"] },
+                new LayoutRow { Cards = ["c", "a"] },
             ],
         };
         var (host, cards) = Cards("a", "b", "c");
@@ -48,9 +48,84 @@ public class CardBoardTests
         var board = new CardBoard(new UiSettings(), Page, host, 2, cards);
 
         Assert.Equal(["a,b", "c,d", "e"], Shape(board));
-        Assert.All(board.CurrentRows().Rows, row => Assert.Equal(2, row.Columns));
+        Assert.All(board.CurrentRows(), row => Assert.Null(row.Weights)); // larghezze uguali; «e», da solo, riempie la sua riga
         foreach (var (key, _, card) in cards)
             Assert.True(IsInside(card, host), $"il riquadro «{key}» non è nella pagina");
+    });
+
+    [Fact]
+    public void The_last_card_of_an_incomplete_initial_row_reaches_the_edge() => Sta.Run(() =>
+    {
+        var (host, cards) = Cards("a", "b", "c", "d", "e");
+
+        var board = new CardBoard(new UiSettings(), Page, host, 3, cards);
+
+        Assert.Equal(["a,b,c", "d,e"], Shape(board));
+        Assert.Equal([1.0, 2.0], board.CurrentRows()[1].Weights!);
+        // A schermo: il bordo fra «d» ed «e» è allineato con quello fra «a» e «b», ed «e» finisce dove finisce «c».
+        Lay(host, 1000, 600);
+        Close(Left(cards[1].Card, host), Left(cards[4].Card, host));
+        Close(Right(cards[0].Card, host), Right(cards[3].Card, host));
+        Close(Right(cards[2].Card, host), Right(cards[4].Card, host));
+    });
+
+    [Fact]
+    public void The_cards_on_screen_share_the_whole_row_and_a_hidden_one_leaves_them_its_room() => Sta.Run(() =>
+    {
+        var (host, cards) = Cards("a", "b", "c");
+        var board = new CardBoard(new UiSettings(), Page, host, 3, cards);
+
+        Lay(host, 1000, 600);
+        var width = PanelWidth(cards[0].Card);
+        Assert.InRange(width, 900, 1000);
+        foreach (var (_, _, card) in cards) Close((width - 2 * Gap) / 3, card.ActualWidth);
+        Close(width, Right(cards[2].Card, host) - Left(cards[0].Card, host));
+
+        board.Apply(new PageEdit { Hidden = ["b"] });
+        Lay(host, 1000, 600);
+        Close((width - Gap) / 2, cards[0].Card.ActualWidth);
+        Close((width - Gap) / 2, cards[2].Card.ActualWidth);
+        Close(width, Right(cards[2].Card, host) - Left(cards[0].Card, host));
+        Close(Gap, Left(cards[2].Card, host) - Right(cards[0].Card, host));
+    });
+
+    [Fact]
+    public void Chosen_widths_and_heights_of_a_row_are_what_the_page_shows() => Sta.Run(() =>
+    {
+        var settings = new UiSettings();
+        settings.PageEdits[Page] = new PageEdit
+        {
+            Rows = [new LayoutRow { Cards = ["a", "b"], Weights = [1, 3], Height = 220 }, new LayoutRow { Cards = ["c"] }],
+        };
+        var (host, cards) = Cards("a", "b", "c");
+        var board = new CardBoard(settings, Page, host, 1, cards);
+
+        Lay(host, 1000, 600);
+        var width = PanelWidth(cards[0].Card);
+        Assert.Equal(["a,b", "c"], Shape(board));
+        Close((width + Gap) / 4 - Gap, cards[0].Card.ActualWidth);
+        Close(3 * (width + Gap) / 4 - Gap, cards[1].Card.ActualWidth);
+        Close(220, cards[0].Card.ActualHeight);
+        Close(220, cards[1].Card.ActualHeight);
+        Close(width, cards[2].Card.ActualWidth);
+        Close(220 + Gap, Top(cards[2].Card, host) - Top(cards[0].Card, host));
+    });
+
+    [Fact]
+    public void In_a_narrow_page_the_cards_of_a_row_go_one_under_the_other() => Sta.Run(() =>
+    {
+        var (host, cards) = Cards("a", "b", "c");
+        var board = new CardBoard(new UiSettings(), Page, host, 3, cards);
+
+        Lay(host, 500, 900);
+        var width = PanelWidth(cards[0].Card);
+        Assert.Equal(["a,b,c"], Shape(board)); // le righe scelte restano quelle: è la finestra a essere stretta
+        foreach (var (_, _, card) in cards)
+        {
+            Close(width, card.ActualWidth);
+            Close(Left(cards[0].Card, host), Left(card, host));
+        }
+        Assert.True(Top(cards[0].Card, host) < Top(cards[1].Card, host) && Top(cards[1].Card, host) < Top(cards[2].Card, host));
     });
 
     [Fact]
@@ -87,8 +162,7 @@ public class CardBoardTests
         var settings = new UiSettings();
         settings.PageEdits[Page] = new PageEdit
         {
-            Rows = [new LayoutRow { Columns = 2, Cards = ["b", "tolto in una versione nuova", "a"] }],
-            Spans = new() { ["tolto in una versione nuova"] = 2 },
+            Rows = [new LayoutRow { Cards = ["b", "tolto in una versione nuova", "a"], Weights = [1, 5, 2] }],
         };
         var (host, cards) = Cards("a", "b", "nuovo");
 
@@ -97,7 +171,7 @@ public class CardBoardTests
         var shape = Shape(board);
         Assert.Equal("b,a", shape[0]);
         Assert.Equal("nuovo", shape[^1]);
-        Assert.Empty(board.CurrentRows().Spans);
+        Assert.Equal([1.0, 2.0], board.CurrentRows()[0].Weights!); // con il riquadro se ne va anche la sua proporzione
         Assert.True(IsInside(cards[2].Card, host));
     });
 
@@ -107,7 +181,7 @@ public class CardBoardTests
         var (host, cards) = Cards("a", "b", "c");
         var board = new CardBoard(new UiSettings(), Page, host, 3, cards);
 
-        board.Apply(new PageEdit { Hidden = ["c"], Rows = [new LayoutRow { Columns = 1, Cards = ["c"] }, new LayoutRow { Columns = 2, Cards = ["b", "a"] }] });
+        board.Apply(new PageEdit { Hidden = ["c"], Rows = [new LayoutRow { Cards = ["c"] }, new LayoutRow { Cards = ["b", "a"] }] });
         Assert.Equal(["c", "b,a"], Shape(board));
         Assert.False(IsInside(cards[2].Card, host));
 
@@ -136,7 +210,27 @@ public class CardBoardTests
         (new Grid(), keys.Select(k => (k, k, (FrameworkElement)new Border())).ToArray());
 
     /// <summary>Le righe mostrate, ognuna come elenco dei suoi riquadri.</summary>
-    private static string[] Shape(CardBoard board) => board.CurrentRows().Rows.Select(r => string.Join(",", r.Cards)).ToArray();
+    private static string[] Shape(CardBoard board) => board.CurrentRows().Select(r => string.Join(",", r.Cards)).ToArray();
+
+    /// <summary>Spazio fra due riquadri e fra due righe (RowsPanel.Gap, che da qui non si vede).</summary>
+    private const double Gap = 12;
+
+    /// <summary>Dispone la pagina come farebbe una finestra con quello spazio.</summary>
+    private static void Lay(FrameworkElement host, double width, double height)
+    {
+        host.Measure(new Size(width, height));
+        host.Arrange(new Rect(0, 0, width, height));
+        host.UpdateLayout();
+    }
+
+    /// <summary>Larghezza del pannello delle righe in cui sta il riquadro (tolta un'eventuale barra di scorrimento).</summary>
+    private static double PanelWidth(FrameworkElement card) => ((FrameworkElement)VisualTreeHelper.GetParent(card)).ActualWidth;
+
+    private static double Left(FrameworkElement card, UIElement host) => card.TranslatePoint(new Point(0, 0), host).X;
+    private static double Top(FrameworkElement card, UIElement host) => card.TranslatePoint(new Point(0, 0), host).Y;
+    private static double Right(FrameworkElement card, UIElement host) => Left(card, host) + card.ActualWidth;
+
+    private static void Close(double expected, double actual) => Assert.InRange(actual, expected - 1, expected + 1);
 
     private static bool IsInside(DependencyObject element, DependencyObject ancestor)
     {

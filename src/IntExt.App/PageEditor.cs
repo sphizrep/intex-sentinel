@@ -23,11 +23,8 @@ public sealed class PageEdit
     /// <summary>Spazio tra le righe delle tabelle di questa pagina: null (come in Impostazioni › Accessibilità), "comfy", "normal", "tight".</summary>
     public string? Density { get; set; }
 
-    /// <summary>Righe e colonne scelte; null = la disposizione iniziale della pagina.</summary>
+    /// <summary>Righe scelte; null = la disposizione iniziale della pagina.</summary>
     public List<LayoutRow>? Rows { get; set; }
-
-    /// <summary>Colonne occupate da un riquadro nella sua riga (solo con <see cref="Rows"/>); senza voce = 1.</summary>
-    public Dictionary<string, int> Spans { get; set; } = new();
 
     /// <summary>
     /// Altezze scelte fino alla 1.2.8 su una pagina senza righe (vedi <see cref="PageLayoutMigration.LegacyHeightsProperty"/>):
@@ -41,7 +38,6 @@ public sealed class PageEdit
         Hidden = Hidden.ToList(),
         Density = Density,
         Rows = Rows is null ? null : RowLayout.Clone(Rows),
-        Spans = new Dictionary<string, int>(Spans),
         LegacyHeights = LegacyHeights is null ? null : new Dictionary<string, double>(LegacyHeights),
     };
 
@@ -231,7 +227,7 @@ public static partial class PageEditor
             // riquadri è nella pagina, e la pagina resta com'è finché la vista non cambia (ViewChanged).
             var rowRegions = RowRegions(page);
             if (edit.Rows is { Count: > 0 } rows && rowRegions.Any(r => rows.Any(row => row.Cards.Contains(r.Key))))
-                ShowRows(page, rowRegions, rows, edit.Spans);
+                ShowRows(page, rowRegions, rows);
             AppliedTo.AddOrUpdate(page, rowRegions.Select(r => r.Key).ToHashSet());
         }
         else AppliedTo.Remove(page);

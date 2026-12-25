@@ -5,10 +5,10 @@ using IntExt.Core;
 namespace IntExt.App;
 
 /// <summary>
-/// Pagina di riquadri (grafici): li dispone a righe, ognuna con le sue colonne, con lo stesso pannello delle altre pagine
-/// (<see cref="RowsPanel"/>). La disposizione è quella della pagina (<see cref="PageEdit"/>: riquadri nascosti e righe) e si
-/// cambia solo in «Personalizza»; finché lì non si sceglie altro vale quella iniziale, con i riquadri nell'ordine dato su
-/// un certo numero di colonne. Qui non si salva niente: la pagina mostra la disposizione che le viene data.
+/// Pagina di riquadri (grafici): li dispone a righe con lo stesso pannello delle altre pagine (<see cref="RowsPanel"/>).
+/// La disposizione è quella della pagina (<see cref="PageEdit"/>: riquadri nascosti e righe) e si cambia solo in
+/// «Personalizza»; finché lì non si sceglie altro vale quella iniziale, con i riquadri nell'ordine dato su un certo
+/// numero di colonne. Qui non si salva niente: la pagina mostra la disposizione che le viene data.
 /// </summary>
 public sealed class CardBoard
 {
@@ -23,7 +23,6 @@ public sealed class CardBoard
     private readonly UiSettings _settings;
     private HashSet<string> _hidden = new();
     private List<LayoutRow> _rows = new();
-    private Dictionary<string, int> _spans = new();
     private bool _fit;
 
     /// <summary>Pannello che ospita i riquadri (per «Personalizza»: a quale pagina appartiene).</summary>
@@ -32,7 +31,7 @@ public sealed class CardBoard
     /// <summary>Scheda della pagina (es. "NavSystem"): è la chiave della sua disposizione in UiSettings.PageEdits.</summary>
     public string Page { get; }
 
-    /// <summary>Pannello delle righe, per le barre e le maniglie di «Personalizza».</summary>
+    /// <summary>Pannello delle righe, per i bordi e la linea di inserimento di «Personalizza».</summary>
     internal RowsPanel RowsPanel => _panel;
 
     /// <summary>Tutte le pagine di riquadri ancora aperte.</summary>
@@ -91,16 +90,14 @@ public sealed class CardBoard
         Apply(settings.PageEdits.GetValueOrDefault(page));
     }
 
-    /// <summary>Disposizione iniziale: i riquadri nell'ordine dato, una riga piena alla volta.</summary>
-    public (List<LayoutRow> Rows, Dictionary<string, int> Spans) InitialRows()
-    {
-        var (rows, spans) = RowLayout.FromColumns(_order, _columns);
-        return (RowLayout.Normalize(rows, _order), spans);
-    }
+    /// <summary>
+    /// Disposizione iniziale: i riquadri nell'ordine dato, una riga piena alla volta; l'ultimo di una riga incompleta
+    /// arriva fino al bordo.
+    /// </summary>
+    public List<LayoutRow> InitialRows() => RowLayout.Normalize(RowLayout.FromColumns(_order, _columns), _order);
 
-    /// <summary>Righe mostrate adesso (quelle scelte o quelle iniziali) e colonne occupate dai riquadri.</summary>
-    public (List<LayoutRow> Rows, Dictionary<string, int> Spans) CurrentRows() =>
-        (RowLayout.Clone(_rows), new Dictionary<string, int>(_spans));
+    /// <summary>Righe mostrate adesso: quelle scelte o quelle iniziali.</summary>
+    public List<LayoutRow> CurrentRows() => RowLayout.Clone(_rows);
 
     /// <summary>
     /// Mostra la disposizione data: riquadri nascosti e righe; senza righe scelte (o senza disposizione) quella iniziale.
@@ -112,12 +109,7 @@ public sealed class CardBoard
         var hidden = (edit?.Hidden ?? []).Where(_cards.ContainsKey).ToHashSet();
         if (hidden.Count >= _order.Length) hidden.Clear();
         _hidden = hidden;
-        if (edit?.Rows is { Count: > 0 } rows)
-        {
-            _rows = RowLayout.Normalize(rows, _order);
-            _spans = edit.Spans.Where(s => s.Value > 1 && _cards.ContainsKey(s.Key)).ToDictionary(s => s.Key, s => s.Value);
-        }
-        else (_rows, _spans) = InitialRows();
+        _rows = edit?.Rows is { Count: > 0 } rows ? RowLayout.Normalize(rows, _order) : InitialRows();
         Show();
     }
 
@@ -141,7 +133,7 @@ public sealed class CardBoard
         if (_fit) _grid.Height = double.NaN;
         // Un riquadro nascosto esce dal pannello ma resta nelle righe: rimesso, torna dov'era.
         _panel.SetItems(_order.Where(k => !_hidden.Contains(k)).Select(k => (k, (UIElement)_cards[k].Card)));
-        _panel.SetRows(_rows, _spans);
+        _panel.SetRows(_rows);
         FitHeight();
     }
 

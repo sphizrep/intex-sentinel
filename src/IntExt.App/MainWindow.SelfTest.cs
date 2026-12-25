@@ -42,8 +42,11 @@ public partial class MainWindow
         string.Join("; ", _rowsTargets.Select(t => (t.Board is null ? "pagina" : "grafici") + " " + RowsText(t.Rows) +
                                                    (t.Kept.Count > 0 ? $" (da parte: {RowsText(t.Kept)})" : "")));
 
-    private static string RowsText(IEnumerable<LayoutRow> rows) =>
-        string.Join(" | ", rows.Select(r => $"{r.Columns} col{(r.Height is { } h ? $" h{h:0}" : "")}: {string.Join(", ", r.Cards)}"));
+    /// <summary>Le righe come si leggono: i riquadri di ognuna, le proporzioni se non sono uguali e l'altezza se è scelta a mano.</summary>
+    private static string RowsText(IEnumerable<LayoutRow> rows) => string.Join(" | ", rows.Select(r =>
+        string.Join(", ", r.Cards) +
+        (r.Weights is { } w ? $" ({string.Join(":", w.Select(v => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)))})" : "") +
+        (r.Height is { } h ? $" h{h:0}" : "")));
 
     /// <summary>La disposizione salvata della scheda e come stanno davvero i riquadri adesso, fuori da «Personalizza».</summary>
     internal string SelfTestSaved(string nav)
@@ -52,7 +55,6 @@ public partial class MainWindow
         var saved = edit is null
             ? "nessuna voce"
             : "righe " + (edit.Rows is { Count: > 0 } rows ? RowsText(rows) : "-") +
-              (edit.Spans.Count > 0 ? ", colonne occupate " + string.Join(", ", edit.Spans.Select(s => $"{s.Key}={s.Value}")) : "") +
               (edit.Hidden.Count > 0 ? ", nascosti " + string.Join(", ", edit.Hidden) : "") +
               (edit.Density is { } density ? $", tabelle {density}" : "") +
               (edit.LegacyHeights is { Count: > 0 } ? ", ALTEZZE DI PRIMA NON ANCORA NELLE RIGHE" : "");
@@ -137,7 +139,7 @@ public partial class MainWindow
             FinishEdit(save: false);
             return "nessuna riga (" + (PageEditor.LastRowsFailure ?? "-") + ")";
         }
-        RowsChange(t, rows => rows[0].Height = height);
+        RowsSetHeight(t, 0, height, refresh: true);
         FinishEdit(save: true);
         return CurrentNav() is { } nav ? SelfTestSaved(nav) : "nessuna scheda";
     }
@@ -179,18 +181,21 @@ public partial class MainWindow
                $"riquadri {cards} (altri stili {otherCards}), riquadri logici {logical}, regioni {PageEditor.Regions(page).Count}";
     }
 
-    /// <summary>Mette l'ultimo riquadro in una riga nuova in cima e dà alla riga seguente una colonna in più.</summary>
+    /// <summary>
+    /// Mette l'ultimo riquadro a schermo in una riga nuova in cima e gli affianca il primo: le due mosse di chi trascina
+    /// (fra due righe, accanto a un riquadro). Dice che cosa è cambiato e come stanno i riquadri dopo.
+    /// </summary>
     internal string SelfTestChangeRows()
     {
         if (_rowsTargets.FirstOrDefault() is not { } t || t.Rows.Count == 0) return "niente";
-        var last = t.Rows[^1].Cards[^1];
-        RowsChange(t, r =>
-        {
-            RowLayout.MoveToNewRow(r, last, 0);
-            if (r.Count > 1) RowLayout.SetColumns(r, 1, Math.Min(RowLayout.MaxColumns, r[1].Cards.Count + 1));
-        });
+        var shown = t.Rows.SelectMany(r => r.Cards).Where(t.Panel.IsShown).ToList();
+        if (shown.Count == 0) return "niente a schermo";
+        var last = shown[^1];
+        var top = RowsChange(t, rows => RowLayout.MoveToNewRow(rows, last, 0, t.Panel.IsShown));
+        var beside = shown.Count > 1 && RowsChange(t, rows => RowLayout.PlaceBeside(rows, shown[0], last, after: true, t.Panel.IsShown));
         t.Panel.UpdateLayout();
-        return string.Join(" | ", t.Rows.Select(r => $"{r.Columns} col: {string.Join(", ", r.Cards)}")) + " · " + t.Panel.DebugReport();
+        return $"«{last}» {(top ? "in una riga nuova in cima" : "era già da solo in cima")}" + (beside ? $", «{shown[0]}» accanto" : "") +
+               $": {RowsText(t.Rows)} · {t.Panel.DebugReport()}";
     }
 
     internal void SelfTestFinish(bool save) => FinishEdit(save);

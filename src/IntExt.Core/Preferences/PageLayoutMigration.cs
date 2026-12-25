@@ -120,17 +120,30 @@ public static class PageLayoutMigration
         else if (Int(old["Columns"]) is { } columns and >= BoardFlow.MinColumns and <= BoardFlow.MaxColumns &&
                  Strings(old["Order"]).Where(k => !hidden.Contains(k)).Distinct().ToList() is { Count: > 0 } shown)
         {
-            var (layout, layoutSpans) = RowLayout.FromColumns(shown, columns, Strings(old["Wide"]).ToHashSet());
+            // Le righe dello schema 3, a colonne: un riquadro «largo» sta da solo in una riga a una colonna, e l'ultimo di
+            // una riga incompleta occupa le colonne che restano. (Lo schema 4 le porta poi alla forma senza colonne.)
+            var wide = Strings(old["Wide"]).ToHashSet();
             var sizes = (old["ColumnSizes"] as JsonArray)?.Select(Number).ToArray();
             var weights = sizes is { } s && s.Length == columns && s.All(v => v is > 0) ? s.Select(v => v!.Value).ToArray() : null;
             var heights = old["Heights"] as JsonObject;
-            foreach (var row in layout)
+            var layout = new JsonArray();
+            var layoutSpans = new JsonObject();
+            foreach (var group in BoardFlow.Arrange(shown, columns, wide).GroupBy(p => p.Row).OrderBy(g => g.Key))
             {
-                if (row.Columns == columns) row.Weights = weights;
-                row.Height = row.Cards.Select(k => Number(heights?[k])).Where(h => h is > 0).Max();
+                var places = group.ToList();
+                var alone = places.Count == 1 && wide.Contains(places[0].Key);
+                layout.Add(new JsonObject
+                {
+                    ["Columns"] = alone ? 1 : columns,
+                    ["Cards"] = new JsonArray(places.Select(p => (JsonNode?)p.Key).ToArray()),
+                    ["Weights"] = !alone && weights is not null ? new JsonArray(weights.Select(w => (JsonNode?)w).ToArray()) : null,
+                    ["Height"] = places.Select(p => Number(heights?[p.Key])).Where(h => h is > 0).Max(),
+                });
+                if (alone) continue;
+                foreach (var place in places.Where(p => p.Span > 1)) layoutSpans[place.Key] = place.Span;
             }
-            rows = new JsonArray(layout.Select(RowNode).ToArray());
-            spans = new JsonObject(layoutSpans.Select(p => KeyValuePair.Create(p.Key, (JsonNode?)p.Value)));
+            rows = layout;
+            spans = layoutSpans;
         }
         if (rows is null && hidden.Count == 0) return; // niente di suo: la pagina resta con la disposizione iniziale
 
@@ -142,14 +155,6 @@ public static class PageLayoutMigration
         edit["Spans"] = spans ?? new JsonObject();
         edit.Remove(LegacyHeightsProperty);
     }
-
-    private static JsonNode? RowNode(LayoutRow row) => new JsonObject
-    {
-        ["Columns"] = row.Columns,
-        ["Cards"] = new JsonArray(row.Cards.Select(k => (JsonNode?)k).ToArray()),
-        ["Weights"] = row.Weights is { } weights ? new JsonArray(weights.Select(w => (JsonNode?)w).ToArray()) : null,
-        ["Height"] = row.Height,
-    };
 
     private static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 

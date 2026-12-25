@@ -7,8 +7,8 @@ using IntExt.Core;
 namespace IntExt.App;
 
 /// <summary>
-/// Righe e colonne scelte in «Personalizza» sulle pagine che non sono pagine di grafici: i riquadri della pagina lasciano i
-/// loro contenitori e vanno in un <see cref="RowsPanel"/> messo dove stavano; tutto il resto della pagina (intestazioni,
+/// Righe scelte in «Personalizza» sulle pagine che non sono pagine di grafici: i riquadri della pagina lasciano i loro
+/// contenitori e vanno in un <see cref="RowsPanel"/> messo dove stavano; tutto il resto della pagina (intestazioni,
 /// barre degli strumenti) resta com'è. Senza righe salvate ogni riquadro sta esattamente al suo posto.
 /// </summary>
 public static partial class PageEditor
@@ -101,7 +101,7 @@ public static partial class PageEditor
             }
             catch (InvalidOperationException) { } // non è (più) dentro la pagina
         }
-        var rows = RowLayout.FromBounds(bounds);
+        var rows = RowLayout.FromBounds(bounds, RowsPanel.Gap);
         foreach (var row in rows)
             if (row.Cards.Where(fixedHeights.ContainsKey).Select(k => fixedHeights[k]).DefaultIfEmpty(0).Max() is > 0 and var height)
                 row.Height = Math.Round(Math.Max(RowsPanel.MinFixedRow, height));
@@ -140,7 +140,6 @@ public static partial class PageEditor
             }
         if (!adopted) return true; // le altezze erano di riquadri che la pagina non ha più
         edit.Rows = rows;
-        edit.Spans = new Dictionary<string, int>();
         return true;
     }
 
@@ -151,7 +150,7 @@ public static partial class PageEditor
     /// Mette i riquadri della pagina nelle righe date (o aggiorna le righe se la pagina è già a righe). False se la pagina
     /// non si presta (riquadri dentro elenchi o cornici speciali): resta com'era.
     /// </summary>
-    internal static bool ShowRows(FrameworkElement page, IReadOnlyList<PageRegion> regions, List<LayoutRow> rows, IReadOnlyDictionary<string, int>? spans)
+    internal static bool ShowRows(FrameworkElement page, IReadOnlyList<PageRegion> regions, List<LayoutRow> rows)
     {
         LastRowsFailure = null;
         if (!Hosts.TryGetValue(page, out var host))
@@ -167,8 +166,8 @@ public static partial class PageEditor
         var all = rows.ToList();
         foreach (var m in host.Moved)
             if (KeyOfElement(m.Element, regions) is { } key && known.Add(key))
-                all.Add(new LayoutRow { Columns = 1, Cards = [key], Height = FixedHeightOf(m.Element) is { } h ? Math.Round(Math.Max(RowsPanel.MinFixedRow, h)) : null });
-        host.Panel.SetRows(all, spans);
+                all.Add(new LayoutRow { Cards = [key], Height = FixedHeightOf(m.Element) is { } h ? Math.Round(Math.Max(RowsPanel.MinFixedRow, h)) : null });
+        host.Panel.SetRows(all);
         return true;
     }
 

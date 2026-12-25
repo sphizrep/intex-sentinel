@@ -161,7 +161,7 @@ public class SettingsMigrationTests
         // Dopo un ritorno alla 1.2.8 il file perde il numero e riprende le predefinite: allora sì che si riconverte.
         var current = Json($$$"""
             {"SettingsVersion":{{{SettingsMigration.Current}}},"StartPage":"NavCpu","Toggles":{"lan.onlyOnline":true},"ColumnFilters":{"lan":[]},
-             "PageEdits":{"NavLan":{"Rows":[{"Columns":2,"Cards":["a","b"]}]}},"Layout":{"chartHeight.x":[120]}}
+             "PageEdits":{"NavLan":{"Rows":[{"Cards":["a","b"],"Weights":[1,2]}]}},"Layout":{"chartHeight.x":[120]}}
             """);
         var before = current.ToJsonString();
         SettingsMigration.Apply(current);
@@ -216,6 +216,9 @@ public class SettingsMigrationTests
         var system = settings["PageEdits"]!["NavSystem"]!;
         Assert.Equal(["memory", "gpu", "cpu"], system["Rows"]![0]!["Cards"]!.AsArray().Select(c => (string?)c));
         Assert.Equal(["disk"], system["Hidden"]!.AsArray().Select(c => (string?)c));
+        // Le righe arrivano già senza colonne: i riquadri a schermo le riempiono.
+        Assert.Equal("Hidden,Rows", string.Join(",", system.AsObject().Select(p => p.Key)));
+        Assert.Equal("Cards,Weights,Height", string.Join(",", system["Rows"]![0]!.AsObject().Select(p => p.Key)));
         var connections = settings["PageEdits"]!["NavConnections"]!.AsObject();
         Assert.Equal("tight", (string?)connections["Density"]);
         Assert.False(connections.ContainsKey("Places"));
@@ -244,23 +247,26 @@ public class SettingsMigrationTests
         Assert.Equal(["total,programs", "top"], rows.Select(r => string.Join(",", r!["Cards"]!.AsArray().Select(c => (string?)c))));
     }
 
-    // ---------------- Schema 4: nomi fissi dei riquadri ----------------
+    // ---------------- Schema 4: nomi fissi dei riquadri, righe senza colonne ----------------
 
     [Fact]
-    public void A_file_of_schema_3_only_gets_the_card_names_converted()
+    public void A_file_of_schema_3_gets_the_card_names_and_the_rows_converted()
     {
         // Lo schema 3 non ha più la disposizione a parte dei grafici: una proprietà con quel nome, lì, non si tocca.
         var settings = Json("""
             {"SettingsVersion":3,"Boards":{"traffic":{"Columns":2,"Order":["total","programs","top"]}},
              "PageEdits":{"NavStartup":{"Hidden":["t:Servizi di Windows"],"Rows":[{"Columns":1,"Cards":["t:Programmi all'avvio"],"Height":360}]},
-                          "NavTraffic":{"Hidden":["blocked"]}}}
+                          "NavTraffic":{"Hidden":["blocked"],"Rows":[{"Columns":3,"Cards":["total","programs","blocked","top"],"Weights":[2,1,1]}],"Spans":{"top":2}}}}
             """);
         Assert.True(SettingsMigration.Needed(settings));
         SettingsMigration.Apply(settings);
 
         Assert.Equal(4, (int)settings[SettingsMigration.VersionProperty]!);
         Assert.True(settings.ContainsKey("Boards"));
-        Assert.Equal("""{"NavStartup":{"Hidden":["services"],"Rows":[{"Columns":1,"Cards":["startup"],"Height":360}]},"NavTraffic":{"Hidden":["blocked"]}}""",
+        // I nomi prima, poi le righe: «top» occupava due colonne e andava a capo; il nascosto resta accanto a «programs».
+        Assert.Equal(
+            """{"NavStartup":{"Hidden":["services"],"Rows":[{"Cards":["startup"],"Weights":null,"Height":360}]},"NavTraffic":""" +
+            """{"Hidden":["blocked"],"Rows":[{"Cards":["total","programs","blocked"],"Weights":[2,1,1.5],"Height":null},{"Cards":["top"],"Weights":null,"Height":null}]}}""",
             settings["PageEdits"]!.ToJsonString());
     }
 
