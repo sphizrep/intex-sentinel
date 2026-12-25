@@ -166,14 +166,17 @@ public partial class MainWindow : Window
         // Sensori si stringe da sola e non chiede un minimo; la cornice serve quando in «Personalizza» le si danno righe
         // che nella finestra non stanno: allora scorre, come le altre pagine (prima il fondo restava tagliato).
         Show(SensorsPage, NavSensors, () => new LowWindowScroll(new SensorsView(_settings, app?.Sensors), 0));
-        Show(AppsPage, NavApps, () => new LowWindowScroll(new AppUsageView(app?.AppUsage, _settings), 760));
-        Show(SysHistoryPage, NavSysHistory, () => new LowWindowScroll(new ResourceHistoryView(_model, _settings), 760));
+        // Le pagine di grafici non hanno una cornice attorno: i loro riquadri hanno già un'altezza minima e scorrono da sé
+        // (CardBoard), con i comandi della pagina fermi in alto. La cornice, che fino alla 1.2.8 dava a queste pagine
+        // un'altezza minima, adesso in una finestra bassa farebbe comparire due barre di scorrimento, una accanto all'altra.
+        Show(AppsPage, NavApps, () => new AppUsageView(app?.AppUsage, _settings));
+        Show(SysHistoryPage, NavSysHistory, () => new ResourceHistoryView(_model, _settings));
         Show(ProcessesPage, NavProcesses, () => new LowWindowScroll(new ProcessesView(_model, app?.AppUsage, ShowProcessConnections), 0, measureFloor: true));
         Show(StartupPage, NavStartup, () => new LowWindowScroll(new StartupView(_model), 0, measureFloor: true));
         if (app?.Disks is { } disks)
             Show(DisksPage, NavDisks, () => new DisksView(disks, _settings));
-        Show(CpuPage, NavCpu, () => new LowWindowScroll(new CpuView(_settings, app?.Sensors), 700));
-        Show(GpuPage, NavGpu, () => new LowWindowScroll(new GpuView(_settings, app?.Sensors), 700));
+        Show(CpuPage, NavCpu, () => new CpuView(_settings, app?.Sensors));
+        Show(GpuPage, NavGpu, () => new GpuView(_settings, app?.Sensors));
 
         if (NavBlacklist.IsChecked == true) OnBlacklistPageShown();
         if (TrafficPage.IsVisible || NavTraffic.IsChecked == true) UpdateTraffic();
