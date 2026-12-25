@@ -142,7 +142,7 @@ public partial class MainWindow : Window
         // «Personalizza questa pagina» nel menu di un riquadro personale vale solo finché La mia pagina è aperta qui: da una
         // finestra a parte metterebbe in «Personalizza» la pagina che questa finestra mostra in quel momento.
         Show(MyPagePage, NavMyPage, () => new MyPageView(OpenNav, () => CurrentNav() == nameof(NavMyPage) ? CustomizeItem() : null));
-        Show(AlertsPage, NavAlerts, () => new LowWindowScroll(new AlertsPageView(new AlertsView(_model, OpenAlertSource, address => _ = DecideAsync(IpcRequestKind.Allow, address),
+        Show(AlertsPage, NavAlerts, () => new LowWindowScroll(_alertsPageView = new AlertsPageView(new AlertsView(_model, OpenAlertSource, address => _ = DecideAsync(IpcRequestKind.Allow, address),
             address => BlockDestinationAsync(address)), new ActionLogView(_model)), 0, measureFloor: true));
         Show(SettingsPage, NavSettings, () => new SettingsView(this, _model, _settings));
         // Rete › Panoramica (0.23.0): la Mappa come panoramica, con i numeri che contano e gli ultimi avvisi.
@@ -258,6 +258,15 @@ public partial class MainWindow : Window
 
     /// <summary>Apre Rete › Protezione › Programmi e quote (clic su un avviso di quota).</summary>
     internal void ShowNetControlPage() => NavNetControl.IsChecked = true;
+
+    private AlertsPageView? _alertsPageView;
+
+    /// <summary>Apre Avvisi › Registro azioni.</summary>
+    internal void ShowActionLog()
+    {
+        NavAlerts.IsChecked = true;
+        _alertsPageView?.ShowActions();
+    }
 
     /// <summary>Apre Rete di casa (clic su un avviso di dispositivo nuovo, della Sentinella o del router).</summary>
     internal void ShowLanPage(bool sentinel = false, bool router = false)
@@ -415,6 +424,7 @@ public partial class MainWindow : Window
             case IntExt.Core.Alerts.AlertCategory.Quota or IntExt.Core.Alerts.AlertCategory.NewProgram: NavNetControl.IsChecked = true; break;
             case IntExt.Core.Alerts.AlertCategory.Sensor: NavSensors.IsChecked = true; break;
             case IntExt.Core.Alerts.AlertCategory.Disk: ShowDisksPage(); break;
+            case IntExt.Core.Alerts.AlertCategory.Confirmation: ShowActionLog(); break;
             case IntExt.Core.Alerts.AlertCategory.Wifi: NavOpsWifi.IsChecked = true; break;
             case IntExt.Core.Alerts.AlertCategory.HomeNetwork:
                 if (e.Key?.StartsWith("router-", StringComparison.Ordinal) == true) ShowRouterPage();

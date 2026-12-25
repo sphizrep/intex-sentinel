@@ -52,7 +52,7 @@ public static class Glossary
         new("Perdita di pacchetti", "La percentuale di pacchetti che non tornano indietro. Qualche perdita occasionale è normale; molte perdite indicano una linea disturbata.", "Strumenti › Ping e percorso"),
         new("PID", "Il numero che Windows dà a ogni programma in esecuzione. Cambia a ogni avvio del programma.", "Rete › Connessioni, Sistema › Processi"),
         new("Percorso AS (AS-path)", "La catena di reti (ASN) da attraversare per arrivare a un indirizzo, per esempio AS1267 › AS1299 › AS3333: l'ultima è l'origine, cioè chi possiede gli indirizzi.", "Strumenti › RiR, BGP e DNS"),
-        new("PIN", "Codice facoltativo chiesto per aprire la dashboard. Le notifiche e i pulsanti Blocca e Consenti funzionano anche senza. È diverso dal PIN di Windows, che conferma le azioni delicate: consentire un indirizzo segnalato, fermare un servizio, «Esci».", "Impostazioni › PIN"),
+        new("PIN", "Codice facoltativo chiesto per aprire la dashboard. Le notifiche e i pulsanti Blocca e Consenti funzionano anche senza. È diverso dal PIN di Windows, che conferma le azioni delicate: consentire un indirizzo, spegnere o indebolire una lista, fermare un servizio, «Esci».", "Impostazioni › PIN"),
         new("Ping", "Una prova che manda piccoli pacchetti a un indirizzo e misura se e quanto velocemente rispondono.", "Strumenti › Ping e percorso"),
         new("Porta", "Il numero che, insieme all'indirizzo IP, indica quale servizio si contatta (443 = siti sicuri, 53 = DNS, 3389 = desktop remoto).", "Rete › Connessioni, Strumenti › Porte"),
         new("Prefisso (di rete)", "Un blocco di indirizzi IP consecutivi, scritto per esempio 203.0.113.0/24. Le blacklist e gli ASN ragionano per prefissi.", "Strumenti › RiR, BGP e DNS"),

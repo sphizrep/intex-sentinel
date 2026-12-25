@@ -30,6 +30,7 @@ public sealed class SnapshotBuilder(
     public Func<IReadOnlyList<IntExt.Core.NetControl.QuotaEventDto>> QuotaEvents { get; set; } = () => [];
     public Func<IReadOnlyList<IntExt.Core.Programs.ProgramAlertDto>> ProgramAlerts { get; set; } = () => [];
     public Func<bool?> ProgramWatchEnabled { get; set; } = () => null;
+    public Func<DateTimeOffset?> ConfirmationKeyChangedAt { get; set; } = () => null;
     public Func<string, ListPolicy> Policy { get; set; } = ShieldSettings.Default;
     public Func<string, (int Rules, string? Problem)> PreventiveStatus { get; set; } = _ => (0, null);
     public Func<string, (bool Updating, string? Error)> UpdateState { get; set; } = _ => (false, null);
@@ -100,6 +101,7 @@ public sealed class SnapshotBuilder(
             QuotaEvents = QuotaEvents(),
             ProgramAlerts = ProgramAlerts(),
             ProgramWatchEnabled = ProgramWatchEnabled(),
+            ConfirmationKeyChangedAt = ConfirmationKeyChangedAt(),
             ShieldWarning = ShieldWarning(),
             BlockingIneffective = BlockingIneffective(),
             FirewallNote = FirewallNote(),

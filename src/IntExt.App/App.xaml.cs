@@ -109,6 +109,13 @@ public partial class App : Application
                     break;
             }
         });
+        // PIN di Windows delle conferme sostituito: lo dice il servizio, che lo tiene anche ad app chiusa.
+        _model.Updated += snapshot => _notifier.ShowConfirmationKey(snapshot.ConfirmationKeyChangedAt);
+        _notifier.OnOpenActions = () => Dispatcher.BeginInvoke(() =>
+        {
+            ShowDashboard();
+            _dashboard?.ShowActionLog();
+        });
         _model.Updated += NetworkHistory.Add;
         // Sensori: storico per i grafici e avvisi sulle soglie, anche a dashboard chiusa.
         Sensors = new SensorMonitor(_model, _settings);

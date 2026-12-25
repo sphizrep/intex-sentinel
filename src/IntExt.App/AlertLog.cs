@@ -57,6 +57,7 @@ public static class AlertLog
         AlertCategory.HomeNetwork => "Rete di casa",
         AlertCategory.Wifi => "Wi-Fi",
         AlertCategory.NewProgram => "Programmi nuovi",
+        AlertCategory.Confirmation => "Conferme",
         _ => category.ToString(),
     };
 
@@ -73,6 +74,7 @@ public static class AlertLog
             : "Rete di casa › Dispositivi",
         AlertCategory.Wifi => "Rete di casa › Collegamento",
         AlertCategory.NewProgram => "Rete › Protezione › Programmi e quote",
+        AlertCategory.Confirmation => "Avvisi › Registro azioni",
         _ => "",
     };
 }

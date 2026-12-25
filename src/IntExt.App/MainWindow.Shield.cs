@@ -152,7 +152,7 @@ public partial class MainWindow
             return;
         }
         card.Sending = true;
-        var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.SetListPolicy, null, card.Key)
+        var response = await _model.SendConfirmedAsync(new IpcRequest(IpcRequestKind.SetListPolicy, null, card.Key)
         {
             Mode = mode,
             Enabled = preventive && mode != ListMode.Off,

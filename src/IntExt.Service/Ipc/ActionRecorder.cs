@@ -43,6 +43,10 @@ public sealed class ActionRecorder(DataPaths paths, IReadOnlyList<BlacklistSourc
     public void RecordConfirmation(string action, string? error) =>
         _log.Add(new ActionEntry(DateTimeOffset.Now, ActionOrigin.User, action, "Conferma delle azioni delicate", error));
 
+    /// <summary>Quando un fatto della conferma è riuscito l'ultima volta; null se non è nel registro.</summary>
+    public DateTimeOffset? LastConfirmation(string action) =>
+        _log.Read(DateTimeOffset.Now, ActionLog.MaxEntries).FirstOrDefault(e => e.Action == action && e.Error is null)?.Time;
+
     /// <summary>Una decisione presa dal servizio, senza un comando dell'utente.</summary>
     public void RecordAutomatic(ActionOrigin origin, string action, string target) =>
         _log.Add(new ActionEntry(DateTimeOffset.Now, origin, action, ActionDescriber.Clean(target)));

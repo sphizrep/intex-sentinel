@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using IntExt.Core.Blacklists;
 using IntExt.Core.Ipc;
 using IntExt.Core.SystemServices;
 
@@ -12,11 +13,13 @@ public sealed record ConfirmationChallenge(string? Nonce, bool HasKey);
 /// <summary>Le azioni che chiedono la conferma dell'utente con il PIN di Windows (1.2.8).</summary>
 public static class SensitiveActions
 {
-    /// <param name="isFlagged">La destinazione è segnalata da una lista o è stata bloccata dallo scudo.</param>
-    public static bool NeedConfirmation(IpcRequest r, Func<string, bool> isFlagged) => r.Kind switch
+    /// <param name="policyOf">Comportamento attuale di una lista: si conferma solo una scelta che protegge meno.</param>
+    public static bool NeedConfirmation(IpcRequest r, Func<string, ListPolicy> policyOf) => r.Kind switch
     {
         IpcRequestKind.Shutdown => true,
-        IpcRequestKind.Allow => r.Address is { } address && isFlagged(address),
+        // Anche un indirizzo che nessuna lista segnala ancora: una volta consentito non darebbe più avvisi né blocchi automatici.
+        IpcRequestKind.Allow => r.Address is not null,
+        IpcRequestKind.SetListPolicy => r.Text is { } list && r.Mode is { } mode && policyOf(list).IsLoweredBy(mode, r.Enabled),
         IpcRequestKind.ControlService => r.ServiceAction is not ServiceAction.Start,
         IpcRequestKind.SetServiceStartMode => r.StartMode is ServiceStartMode.Disabled,
         _ => false,

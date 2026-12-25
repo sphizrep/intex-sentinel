@@ -113,6 +113,37 @@ public sealed class AlertNotifier : IDisposable
         }
     }
 
+    /// <summary>Un cambio del PIN delle conferme si notifica anche se è successo ad app chiusa, ma non dopo giorni.</summary>
+    private static readonly TimeSpan KeyNoticeWindow = TimeSpan.FromDays(7);
+    private long _shownKeyChange;
+
+    /// <summary>
+    /// La chiave del PIN di Windows che conferma le azioni delicate è stata sostituita. È normale dopo un PIN reimpostato;
+    /// altrimenti va guardato, perché da quel momento vale la chiave nuova. Una notifica sola per ogni cambio.
+    /// </summary>
+    public void ShowConfirmationKey(DateTimeOffset? changedAt)
+    {
+        if (changedAt is not { } time || DateTimeOffset.Now - time > KeyNoticeWindow) return;
+        var id = time.ToUnixTimeSeconds();
+        if (_shownKeyChange == id) return;
+        _shownKeyChange = id;
+        var key = $"confirm-key-{id}";
+        if (AlertLog.Shared.Entries.Any(e => e.Key == key)) return; // già notificato prima di un riavvio dell'app
+        const string title = "PIN delle conferme cambiato";
+        const string text = "Il PIN di Windows che conferma le azioni delicate è stato registrato di nuovo. Se non hai reimpostato il PIN, controlla il Registro azioni.";
+        AlertLog.Add(IntExt.Core.Alerts.AlertCategory.Confirmation, title, text, key: key, time: time);
+        new ToastContentBuilder()
+            .AddArgument(ActionKey, "actions")
+            .AddText(title)
+            .AddText(text)
+            .AddAttributionText("Conferma delle azioni delicate")
+            .AddButton(new ToastButton().SetContent("Vedi").AddArgument(ActionKey, "actions"))
+            .Show(t => t.Tag = "confirm-key");
+    }
+
+    /// <summary>Clic sull'avviso del PIN delle conferme.</summary>
+    public Action? OnOpenActions { get; set; }
+
     private readonly HashSet<long> _shownPrograms = new();
     private readonly HashSet<(long, IntExt.Core.Programs.ProgramDecision)> _journaledPrograms = new();
 
@@ -346,6 +377,9 @@ public sealed class AlertNotifier : IDisposable
             case "wifiquiet" or "wifiok" or "wifidisc" or "wifimute" when OnWifiAction is not null:
                 OnWifiAction(action, args.TryGetValue(EventKey, out var wid) &&
                                      long.TryParse(wid, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var wifiId) ? wifiId : 0);
+                break;
+            case "actions" when OnOpenActions is not null:
+                OnOpenActions();
                 break;
             case "disks" when OnOpenDisks is not null:
                 OnOpenDisks();

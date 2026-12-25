@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using IntExt.Core.Blacklists;
 using IntExt.Core.Ipc;
 using IntExt.Core.Security;
 using IntExt.Core.SystemServices;
@@ -11,6 +12,9 @@ public sealed class ConfirmationGateTests : IDisposable
     private static readonly IpcRequest Exit = new(IpcRequestKind.Shutdown);
     private static readonly IpcRequest AllowBad = new(IpcRequestKind.Allow, "45.80.1.1");
 
+    /// <summary>Una lista con il blocco automatico e preventivo, una con il solo avviso (la scelta iniziale di tutte).</summary>
+    private static readonly ShieldSettings Lists = new([new ListPolicy("forte", ListMode.AutoBlock, true)]);
+
     private readonly RSA _pin = RSA.Create(2048);
     private readonly HashSet<string> _approved = [];
     private byte[]? _key;
@@ -18,7 +22,7 @@ public sealed class ConfirmationGateTests : IDisposable
     public ConfirmationGateTests() => _key = _pin.ExportSubjectPublicKeyInfo();
     public void Dispose() => _pin.Dispose();
 
-    private ConfirmationGate Gate() => new(r => SensitiveActions.NeedConfirmation(r, a => a == "45.80.1.1"), () => _key, _approved.Remove);
+    private ConfirmationGate Gate() => new(r => SensitiveActions.NeedConfirmation(r, Lists.For), () => _key, _approved.Remove);
 
     private byte[] Sign(string nonce, RSA? with = null) =>
         (with ?? _pin).SignData(ConfirmationGate.Payload(nonce), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -26,7 +30,7 @@ public sealed class ConfirmationGateTests : IDisposable
     [Fact]
     public void Only_the_chosen_actions_need_the_pin()
     {
-        static bool Needs(IpcRequest r) => SensitiveActions.NeedConfirmation(r, a => a == "45.80.1.1");
+        static bool Needs(IpcRequest r) => SensitiveActions.NeedConfirmation(r, Lists.For);
         IpcRequest Service(ServiceAction a) => new(IpcRequestKind.ControlService, Text: "Spooler") { ServiceAction = a };
         IpcRequest Mode(ServiceStartMode m) => new(IpcRequestKind.SetServiceStartMode, Text: "Spooler") { StartMode = m };
 
@@ -36,12 +40,28 @@ public sealed class ConfirmationGateTests : IDisposable
         Assert.True(Needs(Service(ServiceAction.Restart)));
         Assert.True(Needs(Mode(ServiceStartMode.Disabled)));
 
-        Assert.False(Needs(new IpcRequest(IpcRequestKind.Allow, "45.80.1.2")));
+        Assert.True(Needs(new IpcRequest(IpcRequestKind.Allow, "45.80.1.2"))); // anche se nessuna lista lo segnala
         Assert.False(Needs(new IpcRequest(IpcRequestKind.Block, "45.80.1.1")));
         Assert.False(Needs(Service(ServiceAction.Start)));
         Assert.False(Needs(Mode(ServiceStartMode.Manual)));
         Assert.All(Enum.GetValues<IpcRequestKind>().Where(PipeClientPolicy.IsReadOnly), k => Assert.False(Needs(new IpcRequest(k))));
     }
+
+    [Theory]
+    [InlineData("forte", ListMode.Off, false, true)]
+    [InlineData("forte", ListMode.Off, true, true)] // una lista spenta non ha il blocco preventivo, anche se il comando lo dice
+    [InlineData("forte", ListMode.Alert, true, true)]
+    [InlineData("forte", ListMode.AutoBlock, false, true)]
+    [InlineData("forte", ListMode.AutoBlock, true, false)] // niente di nuovo
+    [InlineData("altra", ListMode.Off, false, true)]
+    [InlineData("altra", ListMode.Note, false, true)]
+    [InlineData("altra", ListMode.Note, true, true)]
+    [InlineData("altra", ListMode.Alert, false, false)]
+    [InlineData("altra", ListMode.Alert, true, false)]
+    [InlineData("altra", ListMode.AutoBlock, false, false)]
+    public void Only_a_weaker_choice_for_a_list_needs_the_pin(string list, ListMode mode, bool preventive, bool needed) =>
+        Assert.Equal(needed, SensitiveActions.NeedConfirmation(
+            new IpcRequest(IpcRequestKind.SetListPolicy, Text: list) { Mode = mode, Enabled = preventive }, Lists.For));
 
     [Fact]
     public void Signed_command_passes_once()

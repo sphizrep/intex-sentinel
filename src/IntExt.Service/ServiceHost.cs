@@ -100,6 +100,7 @@ public static class ServiceHost
                 QuotaEvents = () => sp.GetRequiredService<IntExt.Service.NetControl.NetControlHost>().Engine.RecentEvents,
                 ProgramAlerts = () => sp.GetRequiredService<IntExt.Service.Programs.ProgramWatchService>().Book.Alerts.Take(50).ToList(),
                 ProgramWatchEnabled = () => sp.GetRequiredService<IntExt.Service.Programs.ProgramWatchService>().Book.Enabled,
+                ConfirmationKeyChangedAt = () => sp.GetRequiredService<ConfirmationService>().KeyChangedAt,
                 ShieldWarning = () => sp.GetRequiredService<ShieldService>().Warning,
                 BlockingIneffective = () => sp.GetRequiredService<ShieldService>().BlockingIneffective,
                 FirewallNote = () => sp.GetRequiredService<ShieldService>().FirewallNote,

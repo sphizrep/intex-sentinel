@@ -103,7 +103,7 @@ public sealed class ConfirmationFlowTests : IDisposable
         private readonly HashSet<string> _approved = [];
         private RSA? _key;
 
-        public Pc() => Gate = new ConfirmationGate(r => SensitiveActions.NeedConfirmation(r, _ => false), () => Registered, _approved.Remove);
+        public Pc() => Gate = new ConfirmationGate(r => SensitiveActions.NeedConfirmation(r, IntExt.Core.Blacklists.ShieldSettings.Default), () => Registered, _approved.Remove);
 
         public ConfirmationGate Gate { get; }
         public byte[]? Registered { get; private set; }

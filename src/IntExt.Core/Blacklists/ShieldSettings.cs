@@ -17,7 +17,11 @@ public enum ListMode
 }
 
 /// <summary>Comportamento scelto per una lista. Preventive = indirizzi bloccati in anticipo, prima di qualsiasi connessione.</summary>
-public sealed record ListPolicy(string ListId, ListMode Mode, bool Preventive);
+public sealed record ListPolicy(string ListId, ListMode Mode, bool Preventive)
+{
+    /// <summary>La nuova scelta protegge meno di questa: un comportamento più debole, o il blocco preventivo che si spegne.</summary>
+    public bool IsLoweredBy(ListMode mode, bool preventive) => mode < Mode || Preventive && !(preventive && mode != ListMode.Off);
+}
 
 /// <summary>
 /// Comportamento di ogni lista dello scudo. Le opzioni di blocco automatico e preventivo sono spente di default:

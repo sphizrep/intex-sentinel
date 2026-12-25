@@ -1,9 +1,6 @@
-using System.Net;
-using IntExt.Core.Alerts;
-using IntExt.Core.Blacklists;
 using IntExt.Core.Ipc;
 using IntExt.Core.Security;
-using IntExt.Service.Alerts;
+using IntExt.Service.Blacklists;
 using Microsoft.Extensions.Logging;
 
 namespace IntExt.Service.Ipc;
@@ -104,18 +101,28 @@ public static class ConfirmationFiles
 }
 
 /// <summary>Collega la conferma (<see cref="ConfirmationGate"/>) ai dati del servizio.</summary>
-public sealed class ConfirmationService(DataPaths paths, AlertStore alerts, BlacklistMatcher matcher, ActionRecorder actions, ILogger<ConfirmationService> logger)
+public sealed class ConfirmationService(DataPaths paths, ShieldStore shield, ActionRecorder actions, ILogger<ConfirmationService> logger)
 {
     public const string Missing = "Serve la conferma con il PIN di Windows.";
 
+    public const string KeyRegistered = "PIN di Windows registrato per le conferme";
+    public const string KeyChanged = "PIN di Windows per le conferme cambiato";
+
     private ConfirmationGate? _gate;
     private ConfirmationGate Gate => LazyInitializer.EnsureInitialized(ref _gate, () => new ConfirmationGate(
-        r => SensitiveActions.NeedConfirmation(r, IsFlagged),
+        r => SensitiveActions.NeedConfirmation(r, shield.Settings.For),
         () => ConfirmationFiles.ReadKey(paths),
         TakeApproval));
 
+    /// <summary>Ultima sostituzione della chiave, che l'app notifica: anche se è successa ad app chiusa o prima di un riavvio.</summary>
+    public DateTimeOffset? KeyChangedAt { get; private set; }
+
     /// <summary>All'avvio del servizio: le approvazioni rimaste da prima non servono più.</summary>
-    public void Start() => ConfirmationFiles.ClearApprovals(paths);
+    public void Start()
+    {
+        ConfirmationFiles.ClearApprovals(paths);
+        KeyChangedAt = actions.LastConfirmation(KeyChanged);
+    }
 
     /// <summary>Consenso di amministratore per una richiesta in corso; con lui può arrivare la chiave del PIN di questo PC.</summary>
     private bool TakeApproval(string nonce)
@@ -125,7 +132,8 @@ public sealed class ConfirmationService(DataPaths paths, AlertStore alerts, Blac
         if (key is null || before is not null && before.AsSpan().SequenceEqual(key)) return true;
         // Se la chiave non si può scrivere l'approvazione vale lo stesso: alla prossima conferma si riprova.
         var error = ConfirmationFiles.TryWriteKey(paths, key) ? null : "chiave non registrata";
-        actions.RecordConfirmation(before is null ? "PIN di Windows registrato per le conferme" : "PIN di Windows per le conferme cambiato", error);
+        actions.RecordConfirmation(before is null ? KeyRegistered : KeyChanged, error);
+        if (before is not null && error is null) KeyChangedAt = actions.LastConfirmation(KeyChanged);
         return true;
     }
 
@@ -140,14 +148,4 @@ public sealed class ConfirmationService(DataPaths paths, AlertStore alerts, Blac
     }
 
     public bool TryUse(IpcRequest request) => Gate.TryUse(request, DateTimeOffset.Now);
-
-    /// <summary>Segnalata da una lista adesso, quando è stata decisa o in un avviso ancora aperto.</summary>
-    private bool IsFlagged(string text)
-    {
-        if (!IPAddress.TryParse(text, out var ip)) return false;
-        var address = AlertBook.NormalizeAddress(text);
-        return matcher.Hits(ip).Count > 0
-               || alerts.Book.Vetted.Any(v => v.Address == address && v.Blacklists.Count > 0)
-               || alerts.Book.Alerts.Any(a => a.Status == VettedStatus.Pending && a.RemoteAddress == address);
-    }
 }

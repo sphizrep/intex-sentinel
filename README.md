@@ -150,14 +150,15 @@ il vero servizio.
 
 ### Conferma con il PIN di Windows
 
-Tre azioni chiedono ogni volta il PIN di Windows, l'impronta o il volto:
+Queste azioni chiedono ogni volta il PIN di Windows, l'impronta o il volto:
 
-- consentire o sbloccare un indirizzo segnalato da una lista;
+- consentire o sbloccare un indirizzo, anche se nessuna lista lo segnala ancora;
+- spegnere una lista, sceglierne un comportamento più debole o toglierle il blocco preventivo;
 - fermare, riavviare o disabilitare un servizio di Windows;
 - **Esci**, che chiude l'app e spegne il monitoraggio.
 
 Il PIN lo vede solo Windows: il servizio controlla una firma legata a quell'azione. La prima volta, e dopo un PIN
-reimpostato, serve anche il consenso di amministratore. Senza Windows Hello basta quel consenso, ogni volta.
+reimpostato, serve anche il consenso di amministratore; se il PIN registrato cambia, arriva una notifica. Senza Windows Hello basta quel consenso, ogni volta.
 
 Un altro PIN, facoltativo e dell'app, protegge l'apertura della dashboard (*Impostazioni › PIN*).
 
