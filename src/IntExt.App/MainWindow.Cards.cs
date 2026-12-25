@@ -217,6 +217,7 @@ public partial class MainWindow
         }
         var fresh = AlertLog.Shared.CountSince(_settings.AlertsSeenAt);
         AlertsButtonText.Text = pending > 0 ? $"Avvisi · {pending} da vagliare" : fresh > 0 ? $"Avvisi · {(fresh > 99 ? "99+" : fresh)} nuovi" : "Avvisi";
+        System.Windows.Automation.AutomationProperties.SetName(AlertsButton, AlertsButtonText.Text); // anche quando resta solo l'icona
         if (pending > 0)
         {
             AlertsButton.Background = Frozen(Color.FromArgb(0x33, 0xE8, 0x11, 0x23));

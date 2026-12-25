@@ -85,6 +85,7 @@ public partial class MainWindow : Window
         MyPage.Initialize(_settings, _model);
         SetupTabs();
         SetupSections();
+        SetupHeader();
         SetupMenuGrammar();
         SetupShortcuts();
         SetupEditMode();
@@ -441,7 +442,7 @@ public partial class MainWindow : Window
         var (color, text) = ProtectionStatus.Of(_model.ServiceConnected, s);
         ServiceDot.Fill = Frozen(color);
         ServiceChipText.Text = text;
-        ServiceChip.ToolTip = string.Join("\n\n", new[] { s.ShieldWarning ?? s.FirewallNote, BlockedSummary(s), "Clic: Rete › Protezione." }
+        ServiceChip.ToolTip = string.Join("\n\n", new[] { ServiceChipText.IsVisible ? null : text, s.ShieldWarning ?? s.FirewallNote, BlockedSummary(s), "Clic: Rete › Protezione." }
             .Where(t => !string.IsNullOrEmpty(t)));
         UpdateFirewallBanner(s);
         UpdateStatusBar(s);

@@ -16,7 +16,7 @@
         <!-- Sfondo con aloni e trama di punti, dietro a tutto -->
         <local:Backdrop Grid.RowSpan="3" />
 
-        <!-- Intestazione: nome, navigazione, stato, impostazioni -->
+        <!-- Intestazione: nome, navigazione, stato, impostazioni. In una finestra stretta si accorcia: vedi MainWindow.Header.cs -->
         <StackPanel Grid.Row="0">
         <!-- Sfondo trasparente: il tasto destro nello spazio vuoto della barra apre la gestione delle sezioni -->
         <DockPanel x:Name="HeaderBar" Margin="20,14,20,8" LastChildFill="False" Background="Transparent">
@@ -30,7 +30,7 @@
                     </Ellipse>
                     <Image Source="pack://application:,,,/Assets/logo.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality" />
                 </Grid>
-                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                <StackPanel x:Name="BrandText" Margin="10,0,0,0" VerticalAlignment="Center">
                     <!-- Nome come nel logo: "Inte" pieno, la X con il gradiente viola-ambra, "SENTINEL" sottile e spaziato -->
                     <TextBlock x:Name="BrandTitle" FontSize="18" AutomationProperties.Name="InteX Sentinel">
                         <Run Text="Inte" FontWeight="SemiBold" /><Run Text="X" FontWeight="Bold"><Run.Foreground>
@@ -49,14 +49,14 @@
             <StackPanel x:Name="SectionBar" DockPanel.Dock="Left" Orientation="Horizontal" Margin="36,0,0,0" VerticalAlignment="Center">
                 <!-- La mia pagina: elementi scelti da pagine diverse, senza schede sotto -->
                 <RadioButton x:Name="SectionMine" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             Checked="Section_Checked" ToolTip="La mia pagina: le cose che guardi davvero, da pagine diverse, in un posto solo">
+                             AutomationProperties.Name="La mia pagina" Checked="Section_Checked" ToolTip="La mia pagina: le cose che guardi davvero, da pagine diverse, in un posto solo">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                         <TextBlock Text="La mia pagina" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="SectionNet" GroupName="section" Style="{StaticResource NavItem}" IsChecked="True" FontSize="15"
-                             Checked="Section_Checked" ToolTip="Dove vanno le connessioni, traffico, protezione e storico">
+                             AutomationProperties.Name="Rete" Checked="Section_Checked" ToolTip="Dove vanno le connessioni, traffico, protezione e storico">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                         <TextBlock Text="Rete" Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -68,14 +68,14 @@
                     </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="SectionHome" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             Checked="Section_Checked" ToolTip="Dispositivi della rete di casa, Sentinella, router e Wi-Fi">
+                             AutomationProperties.Name="Rete di casa" Checked="Section_Checked" ToolTip="Dispositivi della rete di casa, Sentinella, router e Wi-Fi">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                         <TextBlock Text="Rete di casa" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="SectionSys" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             Checked="Section_Checked" ToolTip="Risorse del PC, processi, dischi, avvio, sensori e storico">
+                             AutomationProperties.Name="Sistema" Checked="Section_Checked" ToolTip="Risorse del PC, processi, dischi, avvio, sensori e storico">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                         <TextBlock Text="Sistema" Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -88,7 +88,7 @@
                 </RadioButton>
                 <!-- Strumenti (ex Net-Ops Center): prove di rete da lanciare a mano -->
                 <RadioButton x:Name="SectionOps" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             Checked="Section_Checked" ToolTip="Strumenti: ping, traceroute, DNS, porte e RiR Query, solo quando li lanci tu">
+                             AutomationProperties.Name="Strumenti" Checked="Section_Checked" ToolTip="Strumenti: ping, traceroute, DNS, porte e RiR Query, solo quando li lanci tu">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                         <TextBlock Text="Strumenti" Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -108,10 +108,11 @@
                 <TextBlock Text="?" FontWeight="SemiBold" VerticalAlignment="Center" />
             </Button>
             <Button x:Name="SettingsButton" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="10,6"
-                    VerticalAlignment="Center" Click="Settings_Click" ToolTip="Impostazioni: generale, aspetto, avvisi e soglie, liste e database, PIN, aggiornamenti">
+                    VerticalAlignment="Center" Click="Settings_Click" ToolTip="Impostazioni: generale, aspetto, avvisi e soglie, liste e database, PIN, aggiornamenti"
+                    AutomationProperties.Name="Impostazioni">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                    <TextBlock Text="Impostazioni" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="SettingsButtonText" Text="Impostazioni" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
             <!-- Centro avvisi: tutti gli avvisi in un elenco solo; diventa rosso quando una destinazione aspetta una decisione -->
