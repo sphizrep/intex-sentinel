@@ -88,6 +88,9 @@ public partial class MainWindow
             icon.Visibility = If(level != 6); // prima via le icone; se non basta, le icone al posto dei nomi
             label.Visibility = If(level < 7);
         }
+        // Una scritta che sparisce avvisa solo chi la contiene: senza un giro di disposizione la misura che segue sarebbe
+        // ancora quella di prima, e l'intestazione si accorcerebbe e allungherebbe all'infinito.
+        HeaderBar.UpdateLayout();
     }
 
     /// <summary>Larghezza che serve all'intestazione com'è adesso.</summary>
