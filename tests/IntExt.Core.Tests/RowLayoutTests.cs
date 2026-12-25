@@ -142,4 +142,41 @@ public class RowLayoutTests
         ]);
         Assert.Equal("2:peer,rx | 2:chart,history | 1:table", Show(rows));
     }
+
+    [Fact]
+    public void From_columns_fills_one_row_at_a_time_and_the_last_card_reaches_the_edge()
+    {
+        var (rows, spans) = RowLayout.FromColumns(["a", "b", "c", "d", "e"], 3);
+        Assert.Equal("3:a,b,c | 3:d,e", Show(rows));
+        Assert.Equal(new Dictionary<string, int> { ["e"] = 2 }, spans);
+        // Come si vede: «e» occupa le due colonne che restano.
+        Assert.Equal(new RowPlace("e", 1, 0, 1, 2), RowLayout.Arrange(rows, spans)[4]);
+    }
+
+    [Fact]
+    public void From_columns_gives_a_wide_card_a_row_of_its_own()
+    {
+        var (rows, spans) = RowLayout.FromColumns(["a", "b", "c", "d"], 2, new HashSet<string> { "b" });
+        Assert.Equal("2:a | 1:b | 2:c,d", Show(rows));
+        // «a» resta sola nella sua riga e arriva fino al bordo; «b» è già a tutta larghezza.
+        Assert.Equal(new Dictionary<string, int> { ["a"] = 2 }, spans);
+    }
+
+    [Theory]
+    [InlineData(0, "1:a | 1:b | 1:c")]
+    [InlineData(1, "1:a | 1:b | 1:c")]
+    [InlineData(9, "4:a,b,c")]
+    public void From_columns_clamps_the_columns(int columns, string expected)
+    {
+        var (rows, _) = RowLayout.FromColumns(["a", "b", "c"], columns);
+        Assert.Equal(expected, Show(rows));
+    }
+
+    [Fact]
+    public void From_columns_without_cards_gives_no_rows()
+    {
+        var (rows, spans) = RowLayout.FromColumns([], 2);
+        Assert.Empty(rows);
+        Assert.Empty(spans);
+    }
 }

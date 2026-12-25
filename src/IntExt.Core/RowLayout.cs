@@ -182,6 +182,29 @@ public static class RowLayout
     }
 
     /// <summary>
+    /// Righe di una pagina di grafici disposta su un certo numero di colonne: i riquadri riempiono una riga alla volta,
+    /// nell'ordine dato, uno «largo» sta da solo a tutta larghezza e l'ultimo di una riga incompleta arriva fino al bordo.
+    /// È la disposizione iniziale delle pagine di grafici, ed è anche come si leggono quelle salvate fino alla 1.2.8, che
+    /// ricordavano colonne, ordine e riquadri larghi invece delle righe.
+    /// </summary>
+    public static (List<LayoutRow> Rows, Dictionary<string, int> Spans) FromColumns(IEnumerable<string> cards, int columns,
+        IReadOnlySet<string>? wide = null)
+    {
+        columns = Math.Clamp(columns, 1, MaxColumns);
+        var rows = new List<LayoutRow>();
+        var spans = new Dictionary<string, int>();
+        foreach (var group in BoardFlow.Arrange(cards, columns, wide).GroupBy(p => p.Row).OrderBy(g => g.Key))
+        {
+            var places = group.ToList();
+            var alone = places.Count == 1 && wide?.Contains(places[0].Key) == true;
+            rows.Add(new LayoutRow { Columns = alone ? 1 : columns, Cards = places.Select(p => p.Key).ToList() });
+            if (alone) continue;
+            foreach (var place in places.Where(p => p.Span > 1)) spans[place.Key] = place.Span;
+        }
+        return (rows, spans);
+    }
+
+    /// <summary>
     /// Righe ricavate da dove stanno oggi i riquadri sullo schermo (rettangoli in ordine qualunque): riquadri che si
     /// sovrappongono in verticale stanno nella stessa riga, da sinistra a destra; le colonne sono quanti ne stanno affiancati.
     /// </summary>
