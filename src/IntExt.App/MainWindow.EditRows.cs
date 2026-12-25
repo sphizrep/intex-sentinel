@@ -195,7 +195,7 @@ public partial class MainWindow
     /// <summary>Parte della larghezza di un riquadro, a sinistra e a destra, che vuol dire «mettilo accanto».</summary>
     private const double BesideZone = 0.28;
 
-    private const double DropMarkThickness = 4;
+    private const double DropMarkThickness = EditChrome.MarkThickness;
 
     private bool IsRegionDragging(RegionAdorner from) => ReferenceEquals(_dragFrom, from);
 
@@ -357,7 +357,7 @@ public partial class MainWindow
                 Mouse.Capture(null);
                 return true;
             }
-            if (Mouse.Captured is Thumb { IsDragging: true } grip && VisualTreeHelper.GetParent(grip) is RowsChrome)
+            if (Mouse.Captured is Thumb { IsDragging: true } grip && EditChrome.IsGrip(grip))
             {
                 grip.CancelDrag();
                 return true;
@@ -534,8 +534,7 @@ public partial class MainWindow
             _owner = owner;
             _target = target;
             _visuals = new VisualCollection(this);
-            _mark = new Border { CornerRadius = new CornerRadius(DropMarkThickness / 2), IsHitTestVisible = false, Visibility = Visibility.Collapsed };
-            _mark.SetResourceReference(Border.BackgroundProperty, "AppAccentBrush");
+            _mark = EditChrome.Mark();
             _visuals.Add(_mark);
             panel.Arranged += Follow;
             Follow();
@@ -615,7 +614,7 @@ public partial class MainWindow
         /// </summary>
         private Thumb HeightGrip(int row, int wrap)
         {
-            var grip = Grip(vertical: false, "Trascina per cambiare l'altezza della riga (doppio clic: automatica)");
+            var grip = EditChrome.Grip(vertical: false, "Trascina per cambiare l'altezza della riga (doppio clic: automatica)");
             double top = 0, grab = 0;
             double? before = null;
             var moved = false;
@@ -657,7 +656,7 @@ public partial class MainWindow
         /// </summary>
         private Thumb WidthGrip(string card)
         {
-            var grip = Grip(vertical: true, "Trascina per cambiare la larghezza dei due riquadri (doppio clic: tutti uguali nella riga)");
+            var grip = EditChrome.Grip(vertical: true, "Trascina per cambiare la larghezza dei due riquadri (doppio clic: tutti uguali nella riga)");
             var row = -1;
             var index = -1;
             double left = 0, grab = 0;
@@ -700,30 +699,6 @@ public partial class MainWindow
                 e.Handled = true;
             };
             return grip;
-        }
-
-        /// <summary>Bordo da trascinare: una barretta del colore d'accento in mezzo a uno spazio largo da prendere col mouse.</summary>
-        private static Thumb Grip(bool vertical, string tip)
-        {
-            var bar = new FrameworkElementFactory(typeof(Border));
-            bar.SetValue(Border.BackgroundProperty, Brushes.Transparent);
-            var line = new FrameworkElementFactory(typeof(Border));
-            line.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
-            line.SetResourceReference(Border.BackgroundProperty, "AppAccentBrush");
-            line.SetValue(WidthProperty, vertical ? 4.0 : 48.0);
-            line.SetValue(HeightProperty, vertical ? 48.0 : 4.0);
-            line.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            line.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
-            bar.AppendChild(line);
-            var thumb = new Thumb
-            {
-                Template = new ControlTemplate(typeof(Thumb)) { VisualTree = bar },
-                Cursor = vertical ? Cursors.SizeWE : Cursors.SizeNS,
-                ToolTip = tip,
-                Focusable = false,
-            };
-            AutomationProperties.SetName(thumb, tip);
-            return thumb;
         }
 
         protected override int VisualChildrenCount => _visuals.Count;
