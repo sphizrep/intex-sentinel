@@ -39,7 +39,7 @@ public partial class MainWindow
 
     private void SetupEditMode()
     {
-        OnShortcut("edit", ToggleEditMode);
+        OnShortcut("edit", () => ToggleEditMode(byKeyboard: true));
         UpdateCustomizeButton();
         LayoutUpdated += CheckPageView;
         Closed += (_, _) => LayoutUpdated -= CheckPageView;
@@ -112,7 +112,7 @@ public partial class MainWindow
         finally { _viewCheckBusy = false; }
     }
 
-    private void Customize_Click(object sender, RoutedEventArgs e) => ToggleEditMode();
+    private void Customize_Click(object sender, RoutedEventArgs e) => ToggleEditMode(byKeyboard: false);
 
     /// <summary>C'è una pagina da sistemare: una delle pagine dell'app, aperta qui e non in una finestra a parte.</summary>
     private bool CanCustomize() => CurrentNav() is { } nav && !_detached.ContainsKey(nav);
@@ -191,11 +191,21 @@ public partial class MainWindow
 
     // ---------------- Entrare e uscire ----------------
 
-    private void ToggleEditMode()
+    /// <param name="byKeyboard">Aperta con la scorciatoia: la tastiera va subito sul primo riquadro, pronta a spostarlo.</param>
+    private void ToggleEditMode(bool byKeyboard)
     {
         if (_editing) FinishEdit(save: true);
-        else StartEdit();
+        else
+        {
+            _focusFirstCard = byKeyboard;
+            StartEdit();
+            if (!_editing || _myPageEdit is not null) _focusFirstCard = false;
+        }
     }
+
+    /// <summary>Riquadro a cui ridare la tastiera quando le cornici sono state rifatte (quello che l'aveva, o il vicino di uno appena nascosto).</summary>
+    private string? _focusAfterRefresh;
+    private bool _focusFirstCard;
 
     private void StartEdit()
     {
@@ -233,6 +243,12 @@ public partial class MainWindow
     {
         if (!_editing) return;
         _editing = false;
+        _focusFirstCard = false;
+        _focusAfterRefresh = null;
+        // La tastiera stava su una cornice o su un pulsante della barra, che adesso spariscono: riparte da «Personalizza».
+        var hadKeyboard = Keyboard.FocusedElement is RegionAdorner ||
+            Keyboard.FocusedElement is DependencyObject focused &&
+            (_editBanner is { } banner && IsOrInside(focused, banner) || _hiddenStrip is { } strip && IsOrInside(focused, strip));
         if (_myPageEdit is { } my)
         {
             _myPageEdit = null;
@@ -240,16 +256,19 @@ public partial class MainWindow
             my.EndEdit(save);
             _editPage = null;
             _editNav = null;
-            return;
         }
-        ClearEditOverlay();
-        LeaveRowsEdit();
-        ShowEditChrome(false);
-        if (save && _editNav is { } nav) StorePageEdit(nav, _editWorking);
-        // La pagina mostra la disposizione salvata: quella appena scelta o, con Annulla, quella di prima.
-        if (_editPage is { } page) ApplySaved(page, _editNav);
-        _editPage = null;
-        _editNav = null;
+        else
+        {
+            ClearEditOverlay();
+            LeaveRowsEdit();
+            ShowEditChrome(false);
+            if (save && _editNav is { } nav) StorePageEdit(nav, _editWorking);
+            // La pagina mostra la disposizione salvata: quella appena scelta o, con Annulla, quella di prima.
+            if (_editPage is { } page) ApplySaved(page, _editNav);
+            _editPage = null;
+            _editNav = null;
+        }
+        if (hadKeyboard && CustomizeButton.IsVisible) CustomizeButton.Focus();
     }
 
     // ---------------- Barra in alto e riquadri nascosti in basso ----------------
@@ -303,7 +322,16 @@ public partial class MainWindow
         dock.Children.Add(cancel);
         dock.Children.Add(reset);
         dock.Children.Add(density);
-        _editBannerTitle = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        // Con Tab: prima i riquadri (UpdateCardOrder), poi i riquadri nascosti, poi questi pulsanti da sinistra a destra.
+        KeyboardNavigation.SetTabIndex(density, EditTabBanner);
+        KeyboardNavigation.SetTabIndex(reset, EditTabBanner + 1);
+        KeyboardNavigation.SetTabIndex(cancel, EditTabBanner + 2);
+        KeyboardNavigation.SetTabIndex(done, EditTabBanner + 3);
+        _editBannerTitle = new TextBlock
+        {
+            VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+            ToolTip = "Con la tastiera: Tab porta su un riquadro, Alt più una freccia lo sposta, Canc lo nasconde.",
+        };
         dock.Children.Add(_editBannerTitle);
         _editBanner = new Border
         {
@@ -333,6 +361,8 @@ public partial class MainWindow
         Panel.SetZIndex(_hiddenStrip, 50);
         ((Grid)Content).Children.Add(_hiddenStrip);
     }
+
+    private const int EditTabHidden = 500, EditTabBanner = 600;
 
     private void UpdateEditBanner()
     {
@@ -368,6 +398,8 @@ public partial class MainWindow
             var add = UiParts.Button("+ " + r.Title, () => ShowRegion(r, true));
             add.Margin = new Thickness(0, 2, 8, 2);
             add.ToolTip = "Rimetti il riquadro nella pagina, dov'era";
+            System.Windows.Automation.AutomationProperties.SetName(add, $"Rimetti {r.Title} nella pagina");
+            KeyboardNavigation.SetTabIndex(add, EditTabHidden);
             _hiddenStripItems.Children.Add(add);
         }
     }
@@ -426,9 +458,14 @@ public partial class MainWindow
         if (!visible && !CanHide(region)) return;
         _editWorking.Hidden.Remove(region.Key);
         if (!visible) _editWorking.Hidden.Add(region.Key);
-        // Un riquadro che torna resta dov'era; solo se nella sua riga se ne vedono già quattro va in una riga sua, subito sotto.
-        else if (TargetOf(region) is { } t)
-            RowsChange(t, rows => RowLayout.Restore(rows, region.Key, k => k != region.Key && t.Panel.IsShown(k)), refresh: false);
+        else
+        {
+            // Un riquadro che torna resta dov'era; solo se nella sua riga se ne vedono già quattro va in una riga sua, subito sotto.
+            if (TargetOf(region) is { } t)
+                RowsChange(t, rows => RowLayout.Restore(rows, region.Key, k => k != region.Key && t.Panel.IsShown(k)), refresh: false);
+            // Diventa il riquadro scelto: la pagina scorre fino a lui, così si vede dov'è tornato, ed è pronto da spostare.
+            _focusAfterRefresh = region.Key;
+        }
         if (region.Board is { } board) board.Apply(_editWorking);
         else PageEditor.Show(region, visible);
         RefreshEditOverlay();
@@ -443,17 +480,24 @@ public partial class MainWindow
 
     private void ClearEditOverlay()
     {
-        foreach (var (adorner, layer) in _editAdorners) layer.Remove(adorner);
+        foreach (var (adorner, layer) in _editAdorners)
+        {
+            layer.Remove(adorner);
+            (adorner as RegionAdorner)?.Release();
+        }
         _editAdorners.Clear();
     }
 
     /// <summary>Ricostruisce le cornici tratteggiate dei riquadri dopo ogni cambio (a disposizione finita).</summary>
     private void RefreshEditOverlay()
     {
+        // Le cornici si rifanno: il riquadro che aveva la tastiera la ritrova sulla cornice nuova.
+        _focusAfterRefresh ??= (Keyboard.FocusedElement as RegionAdorner)?.Region.Key;
         ClearEditOverlay();
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
             if (!_editing || _editPage is null) return;
+            _focusAfterRefresh ??= (Keyboard.FocusedElement as RegionAdorner)?.Region.Key; // due richieste di fila: la seconda rifà le cornici della prima
             ClearEditOverlay();
             _editRegions = PageEditor.Regions(_editPage);
             foreach (var region in _editRegions.Where(r => r.Element.IsVisible))
@@ -464,6 +508,12 @@ public partial class MainWindow
                 _editAdorners.Add((adorner, layer));
             }
             UpdateEditBanner();
+            UpdateCardOrder();
+            var cards = CardOrder();
+            var focus = cards.FirstOrDefault(c => c.Region.Key == _focusAfterRefresh) ?? (_focusFirstCard ? cards.FirstOrDefault() : null);
+            _focusAfterRefresh = null;
+            _focusFirstCard = false;
+            focus?.Focus();
         });
     }
 
@@ -478,7 +528,7 @@ public partial class MainWindow
         private readonly Rectangle _frame;
         private readonly Rectangle _veil;
         private readonly MainWindow _owner;
-        private bool _releasing;
+        private bool _releasing, _clicking, _covered;
         public PageRegion Region { get; }
 
         public RegionAdorner(PageRegion region, MainWindow owner) : base(region.Element)
@@ -486,6 +536,35 @@ public partial class MainWindow
             Region = region;
             _owner = owner;
             _visuals = new VisualCollection(this) { _root };
+            var rows = owner.TargetOf(region) is not null;
+
+            // Il riquadro si sceglie con Tab o con un clic: la cornice diventa piena, e i tasti (Alt+frecce, Canc) valgono per
+            // lui. Resta scelto anche mentre è aperto il suo menu, che si prende la tastiera: così si vede di chi è il menu.
+            Focusable = true;
+            FocusVisualStyle = null;
+            GotFocus += (_, _) => SetChosen(IsFocused);
+            LostFocus += (_, _) => SetChosen(IsFocused);
+            // Con Tab la pagina scorre fino al riquadro scelto; con un clic no: il riquadro è già sotto il mouse, e se la
+            // pagina gli scorresse via da sotto sembrerebbe un trascinamento.
+            RequestBringIntoView += (_, e) => e.Handled |= _clicking;
+            System.Windows.Automation.AutomationProperties.SetName(this, region.Title);
+            System.Windows.Automation.AutomationProperties.SetHelpText(this, rows
+                ? "Alt più una freccia per spostarlo, Canc per nasconderlo"
+                : "Canc per nasconderlo");
+            // Quello che sta sotto una cornice che si trascina non si usa finché si personalizza: con il mouse lo copre la
+            // cornice, e Tab lo salta (va da un riquadro all'altro). All'uscita torna com'era (Release).
+            if (rows && region.Element.ReadLocalValue(KeyboardNavigation.TabNavigationProperty) == DependencyProperty.UnsetValue)
+            {
+                KeyboardNavigation.SetTabNavigation(region.Element, KeyboardNavigationMode.None);
+                _covered = true;
+            }
+            ContextMenu = new ContextMenu();
+            ContextMenuOpening += (_, _) =>
+            {
+                Choose();
+                ContextMenu.Items.Clear();
+                foreach (var item in _owner.RegionMenu(this)) ContextMenu.Items.Add(item);
+            };
 
             // Mentre lo si trascina il riquadro resta dov'è, sbiadito: un velo del colore della pagina sopra di lui.
             _veil = new Rectangle { RadiusX = 8, RadiusY = 8, Opacity = 0.6, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
@@ -499,31 +578,32 @@ public partial class MainWindow
             _frame.SetResourceReference(Shape.StrokeProperty, "AppAccentBrush");
             // I riquadri si spostano con le righe. Dove la pagina non ne ha (le Panoramiche, o una pagina che non si presta)
             // il riquadro non si trascina e resta cliccabile sotto: lo si può solo nascondere.
-            var rows = owner.TargetOf(region) is not null;
             if (!rows) _frame.IsHitTestVisible = false;
             else
             {
                 _frame.Fill = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0xA0, 0xFF));
                 _frame.Cursor = Cursors.SizeAll;
-                // Il riquadro parte solo dopo qualche pixel di movimento: un clic da solo non sposta niente.
+                // Il riquadro parte solo dopo qualche pixel di movimento del mouse: un clic da solo non sposta niente. Si
+                // guarda il punto sullo schermo, così non conta se intanto la pagina è scorsa sotto il mouse.
                 Point? pressed = null;
                 _frame.MouseLeftButtonDown += (_, e) =>
                 {
-                    pressed = e.GetPosition(_frame);
+                    Choose();
+                    pressed = _frame.PointToScreen(e.GetPosition(_frame));
                     _frame.CaptureMouse();
                     e.Handled = true;
                 };
                 _frame.MouseMove += (_, e) =>
                 {
                     if (!_frame.IsMouseCaptured || pressed is not { } start) return;
-                    var now = e.GetPosition(_frame);
+                    var now = _frame.PointToScreen(e.GetPosition(_frame));
                     if (!_owner.IsRegionDragging(this))
                     {
                         if (Math.Abs(now.X - start.X) < SystemParameters.MinimumHorizontalDragDistance &&
                             Math.Abs(now.Y - start.Y) < SystemParameters.MinimumVerticalDragDistance) return;
                         _owner.BeginRegionDrag(this);
                     }
-                    _owner.MoveRegionDrag(_frame.PointToScreen(now));
+                    _owner.MoveRegionDrag(now);
                 };
                 _frame.MouseLeftButtonUp += (_, e) =>
                 {
@@ -545,20 +625,6 @@ public partial class MainWindow
             }
             _root.Children.Add(_frame);
 
-            if (rows)
-            {
-                _frame.ContextMenu = new ContextMenu();
-                _frame.ContextMenuOpening += (_, e) =>
-                {
-                    _frame.ContextMenu.Items.Clear();
-                    if (_owner.RowsMenu(Region) is not { } menu) { e.Handled = true; return; }
-                    foreach (var item in menu.Items.Cast<object>().ToList())
-                    {
-                        menu.Items.Remove(item);
-                        _frame.ContextMenu.Items.Add(item);
-                    }
-                };
-            }
             var title = new TextBlock { Text = (rows ? "⠿  " : "") + region.Title, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
             var chip = new Border
             {
@@ -575,6 +641,7 @@ public partial class MainWindow
                 Content = "×", Width = 26, Height = 26, Padding = new Thickness(0), FontSize = 14,
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 8, 0),
                 ToolTip = $"Nascondi «{region.Title}» (lo ritrovi in basso, fra i riquadri nascosti)",
+                IsTabStop = false, // con la tastiera c'è Canc sul riquadro: Tab passa da un riquadro all'altro senza fermarsi qui
             };
             System.Windows.Automation.AutomationProperties.SetName(close, $"Nascondi {region.Title}");
             if (!owner.CanHide(region))
@@ -589,6 +656,40 @@ public partial class MainWindow
 
         /// <summary>Il riquadro che si sta trascinando resta al suo posto, sbiadito, finché non lo si lascia.</summary>
         public void SetDragging(bool dragging) => _veil.Visibility = dragging ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>Tolta la cornice, Tab torna a entrare nel riquadro.</summary>
+        public void Release()
+        {
+            if (!_covered) return;
+            _covered = false;
+            Region.Element.ClearValue(KeyboardNavigation.TabNavigationProperty);
+        }
+
+        /// <summary>Sceglie il riquadro con il mouse: prende la tastiera senza far scorrere la pagina.</summary>
+        private void Choose()
+        {
+            _clicking = true;
+            try { Focus(); }
+            finally { _clicking = false; }
+        }
+
+        /// <summary>Il riquadro scelto: cornice piena e più spessa al posto di quella tratteggiata.</summary>
+        private void SetChosen(bool chosen)
+        {
+            _frame.StrokeThickness = chosen ? 3 : 1.5;
+            _frame.StrokeDashArray = chosen ? null : [4, 3];
+        }
+
+        protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+        /// <summary>Per i lettori di schermo la cornice è «un riquadro», con il titolo del riquadro come nome.</summary>
+        private sealed class Peer(RegionAdorner owner) : System.Windows.Automation.Peers.FrameworkElementAutomationPeer(owner)
+        {
+            protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() =>
+                System.Windows.Automation.Peers.AutomationControlType.Group;
+            protected override string GetLocalizedControlTypeCore() => "riquadro";
+            protected override string GetClassNameCore() => "Riquadro";
+        }
 
         protected override int VisualChildrenCount => _visuals.Count;
         protected override Visual GetVisualChild(int index) => _visuals[index];

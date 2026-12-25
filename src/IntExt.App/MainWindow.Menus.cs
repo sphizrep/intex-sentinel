@@ -44,7 +44,7 @@ public partial class MainWindow
 
     /// <summary>«Personalizza questa pagina» (o «Fine», a personalizzazione aperta); null dove non c'è una pagina da sistemare.</summary>
     private MenuItem? CustomizeItem() =>
-        CanCustomize() ? MenuGrammar.Item(_editing ? CustomizeDone : CustomizeHeader, ToggleEditMode, MenuBand.Customize, Shortcuts.MenuText("edit")) : null;
+        CanCustomize() ? MenuGrammar.Item(_editing ? CustomizeDone : CustomizeHeader, () => ToggleEditMode(byKeyboard: false), MenuBand.Customize, Shortcuts.MenuText("edit")) : null;
 
     /// <summary>
     /// Menu di una scheda: apri, pagina iniziale, rinomina, sposta, nascondi, finestra a parte e l'elenco delle schede

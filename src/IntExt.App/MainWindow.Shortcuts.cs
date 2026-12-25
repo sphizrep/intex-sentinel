@@ -44,6 +44,7 @@ public partial class MainWindow
     private void OnShortcutKey(object sender, KeyEventArgs e)
     {
         if (ShortcutCapture is { } capture && capture(e)) return;
+        if (!e.Handled && EditKey(e)) return;
         if (e.Handled || Shortcuts.FromEvent(e) is not { } gesture) return;
         if (Shortcuts.Find(_settings, gesture) is not { } action || !_shortcutHandlers.TryGetValue(action.Id, out var run)) return;
         // Dentro una casella di testo i tasti senza Ctrl/Alt servono a scrivere.

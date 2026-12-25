@@ -12,8 +12,9 @@ namespace IntExt.App;
 /// <summary>
 /// I riquadri in «Personalizza»: si trascinano, e una linea mostra dove cadranno. Accanto a un altro riquadro entrano nella
 /// sua riga (al massimo quattro affiancati), fra due righe ne aprono una nuova. Fra due riquadri affiancati c'è il bordo
-/// che ne cambia le larghezze, sotto ogni riga quello che ne cambia l'altezza. Le pagine di grafici sono sempre a righe;
-/// le altre ci vanno entrando qui, e se alla fine non si è toccato niente tornano esattamente com'erano.
+/// che ne cambia le larghezze, sotto ogni riga quello che ne cambia l'altezza. Con la tastiera: Tab porta su un riquadro,
+/// Alt più una freccia lo sposta, Canc lo nasconde; il menu del tasto destro ha le stesse mosse. Le pagine di grafici sono
+/// sempre a righe; le altre ci vanno entrando qui, e se alla fine non si è toccato niente tornano esattamente com'erano.
 /// </summary>
 public partial class MainWindow
 {
@@ -289,19 +290,224 @@ public partial class MainWindow
         return changes ? drop : null;
     }
 
-    // ---------------- Menu del riquadro in «Personalizza» ----------------
+    // ---------------- Tastiera e menu del riquadro ----------------
 
-    private ContextMenu? RowsMenu(PageRegion region)
+    /// <summary>
+    /// La mossa di una freccia: a sinistra o a destra il riquadro si scambia con il vicino nella sua riga; in su o in giù
+    /// esce in una riga sua, e da lì entra nella riga accanto. Insistendo attraversa tutta la pagina.
+    /// </summary>
+    private static bool ArrowMove(List<LayoutRow> rows, string key, Key arrow, Func<string, bool> visible) => arrow switch
     {
-        if (TargetOf(region) is not { } t) return null;
-        var row = RowLayout.RowOf(t.Rows, region.Key);
-        if (row < 0) return null;
-        var menu = new ContextMenu();
-        menu.Items.Add(MenuGrammar.Plain("Larghezze uguali nella riga", () => RowsSetWeights(t, row, null, refresh: true), t.Rows[row].Weights is not null));
-        menu.Items.Add(MenuGrammar.Plain("Altezza automatica per la riga", () => RowsSetHeight(t, row, null, refresh: true), t.Rows[row].Height is not null));
-        menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain($"Nascondi «{region.Title}»", () => ShowRegion(region, false), CanHide(region)));
-        return menu;
+        Key.Left => RowLayout.Shift(rows, key, -1, visible),
+        Key.Right => RowLayout.Shift(rows, key, +1, visible),
+        Key.Up => RowLayout.ShiftRow(rows, key, -1, visible),
+        Key.Down => RowLayout.ShiftRow(rows, key, +1, visible),
+        _ => false,
+    };
+
+    /// <summary>Sposta un riquadro con una freccia (Alt+freccia, o la voce del menu). False se da quella parte non c'è posto.</summary>
+    private bool MoveRegionByArrow(PageRegion region, Key arrow)
+    {
+        if (TargetOf(region) is not { } t) return false;
+        var card = _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>().FirstOrDefault(a => ReferenceEquals(a.Region.Element, region.Element));
+        // Le cornici restano quelle (i riquadri sono gli stessi): così la tastiera non perde il riquadro che sta spostando.
+        if (!RowsChange(t, rows => ArrowMove(rows, region.Key, arrow, t.Panel.IsShown), refresh: false))
+        {
+            Announce(card, "Da questa parte non si sposta oltre");
+            return false;
+        }
+        _editPage?.UpdateLayout();
+        UpdateCardOrder();
+        region.Element.BringIntoView();
+        if (card is not null) Announce(card, AutomationProperties.GetItemStatus(card));
+        return true;
+    }
+
+    /// <summary>Fa dire a un lettore di schermo che cosa è successo al riquadro: spostandolo la tastiera resta dov'è, e da solo non direbbe niente.</summary>
+    private static void Announce(RegionAdorner? card, string text)
+    {
+        if (card is null || text.Length == 0) return;
+        // Il «peer» esiste solo se un lettore di schermo sta ascoltando: altrimenti non c'è niente da fare.
+        System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(card)?.RaiseNotificationEvent(
+            System.Windows.Automation.AutomationNotificationKind.ActionCompleted,
+            System.Windows.Automation.AutomationNotificationProcessing.MostRecent, text, "RiquadroSpostato");
+    }
+
+    /// <summary>
+    /// I tasti di «Personalizza». Con un riquadro scelto (ci si arriva con Tab, o con un clic) Alt più una freccia lo sposta
+    /// e Canc lo nasconde; le frecce da sole passano al riquadro vicino. Esc lascia a metà un trascinamento, e tutto resta
+    /// com'era. Passano prima delle scorciatoie dell'app: su un riquadro Alt+freccia vuol dire «sposta», qualunque cosa
+    /// gli sia stata assegnata in Impostazioni.
+    /// </summary>
+    private bool EditKey(KeyEventArgs e)
+    {
+        if (!EditKey(e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers, Keyboard.FocusedElement as RegionAdorner)) return false;
+        return e.Handled = true;
+    }
+
+    /// <summary>Lo stesso, dati il tasto, i tasti tenuti premuti e il riquadro che ha la tastiera. True se il tasto era per «Personalizza».</summary>
+    private bool EditKey(Key key, ModifierKeys modifiers, RegionAdorner? card)
+    {
+        if (!_editing || _myPageEdit is not null) return false;
+        if (key == Key.Escape && modifiers == ModifierKeys.None)
+        {
+            if (_dragFrom is not null)
+            {
+                CancelRegionDrag();
+                Mouse.Capture(null);
+                return true;
+            }
+            if (Mouse.Captured is Thumb { IsDragging: true } grip && VisualTreeHelper.GetParent(grip) is RowsChrome)
+            {
+                grip.CancelDrag();
+                return true;
+            }
+            return false;
+        }
+        if (card is null || !_editAdorners.Any(a => ReferenceEquals(a.Adorner, card))) return false;
+        var arrow = key is Key.Left or Key.Right or Key.Up or Key.Down;
+        if (modifiers == ModifierKeys.Alt && arrow)
+        {
+            MoveRegionByArrow(card.Region, key);
+            return true; // anche se da quella parte non c'è posto: qui il tasto non deve fare altro
+        }
+        if (modifiers == ModifierKeys.None && key == Key.Delete)
+        {
+            HideRegionByKey(card);
+            return true;
+        }
+        if (modifiers == ModifierKeys.None && arrow)
+        {
+            // Senza questo la freccia porterebbe la tastiera sul controllo più vicino, anche dentro un riquadro coperto dalla cornice.
+            NeighbourOf(card, key)?.Focus();
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Il riquadro vicino in una direzione: a sinistra e a destra il precedente e il seguente nell'ordine di lettura, in su
+    /// e in giù quello della riga accanto che sta più sopra (o sotto) il centro di questo.
+    /// </summary>
+    private RegionAdorner? NeighbourOf(RegionAdorner card, Key arrow)
+    {
+        if (_editPage is not { } page) return null;
+        var cards = CardOrder().Select(c => (Card: c, Box: new Rect(c.Region.Element.TranslatePoint(new Point(), page), c.Region.Element.RenderSize))).ToList();
+        var at = cards.FindIndex(c => ReferenceEquals(c.Card, card));
+        if (at < 0) return null;
+        if (arrow is Key.Left or Key.Right)
+            return arrow == Key.Left ? (at > 0 ? cards[at - 1].Card : null) : at + 1 < cards.Count ? cards[at + 1].Card : null;
+        var me = cards[at].Box;
+        var centre = me.Left + me.Width / 2;
+        var others = arrow == Key.Up
+            ? cards.Where(c => c.Box.Top < me.Top - 1).ToList()
+            : cards.Where(c => c.Box.Top > me.Top + 1).ToList();
+        if (others.Count == 0) return null;
+        var line = arrow == Key.Up ? others.Max(c => c.Box.Top) : others.Min(c => c.Box.Top);
+        return others.Where(c => Math.Abs(c.Box.Top - line) < 1)
+            .OrderBy(c => centre < c.Box.Left ? c.Box.Left - centre : centre > c.Box.Right ? centre - c.Box.Right : 0).First().Card;
+    }
+
+    /// <summary>Canc su un riquadro (o «Nascondi» dal suo menu): lo nasconde, e la tastiera passa al riquadro dopo (a quello prima, se era l'ultimo).</summary>
+    private void HideRegionByKey(RegionAdorner card)
+    {
+        if (!CanHide(card.Region)) return;
+        var order = CardOrder();
+        var at = order.IndexOf(card);
+        _focusAfterRefresh = (at >= 0 && at + 1 < order.Count ? order[at + 1] : at > 0 ? order[at - 1] : null)?.Region.Key;
+        ShowRegion(card.Region, false);
+    }
+
+    /// <summary>Le cornici dei riquadri a schermo, nell'ordine in cui si leggono: dall'alto in basso, da sinistra a destra.</summary>
+    private List<RegionAdorner> CardOrder()
+    {
+        if (_editPage is not { } page) return [];
+        return _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>().Where(a => a.Region.Element.IsVisible)
+            .Select(a => (Card: a, At: a.Region.Element.TranslatePoint(new Point(), page)))
+            .OrderBy(c => Math.Round(c.At.Y)).ThenBy(c => c.At.X).Select(c => c.Card).ToList();
+    }
+
+    /// <summary>
+    /// Ordine dei riquadri per la tastiera, come si leggono a schermo: Tab li passa così, prima del resto della finestra.
+    /// Chi usa un lettore di schermo sente anche dove sta il riquadro («riga 2 di 3, posto 1 di 2»).
+    /// </summary>
+    private void UpdateCardOrder()
+    {
+        _cardOrderQueued = false;
+        var order = CardOrder();
+        for (var i = 0; i < order.Count; i++)
+        {
+            var card = order[i];
+            KeyboardNavigation.SetTabIndex(card, 1 + i);
+            var place = "";
+            if (TargetOf(card.Region) is { } t && t.Panel.PlaceOf(card.Region.Key) is { } p)
+            {
+                var lines = t.Panel.Lines;
+                var line = 1 + lines.Select((l, n) => (l, n)).Where(x => x.l.Row == p.Row && x.l.Line == p.Line).Select(x => x.n).FirstOrDefault();
+                place = $"riga {line} di {lines.Count}, posto {p.Index + 1} di {p.Count}";
+            }
+            AutomationProperties.SetItemStatus(card, place);
+        }
+    }
+
+    private bool _cardOrderQueued;
+
+    /// <summary>
+    /// La disposizione è cambiata senza che si rifacessero le cornici (un bordo trascinato, la finestra stretta che manda
+    /// a capo una riga): l'ordine dei riquadri si rifà appena la pagina è a posto, una volta sola per quante siano le richieste.
+    /// </summary>
+    private void QueueCardOrder()
+    {
+        if (_cardOrderQueued || !_editing) return;
+        _cardOrderQueued = true;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            if (!_cardOrderQueued) return;
+            _cardOrderQueued = false;
+            if (_editing && _myPageEdit is null) UpdateCardOrder();
+        });
+    }
+
+    /// <summary>
+    /// Menu di un riquadro in «Personalizza»: le stesse mosse della tastiera, con i loro tasti scritti accanto; poi le due
+    /// misure della riga che si possono rimettere com'erano all'inizio, e in fondo «Nascondi». Dove i riquadri non si
+    /// spostano resta solo «Nascondi».
+    /// </summary>
+    private List<object> RegionMenu(RegionAdorner card)
+    {
+        var region = card.Region;
+        var items = new List<object>();
+        if (TargetOf(region) is { } t && RowLayout.RowOf(t.Rows, region.Key) is >= 0 and var row)
+        {
+            MenuItem Move(string header, string gesture, Key arrow)
+            {
+                var item = MenuGrammar.Plain(header, () =>
+                {
+                    MoveRegionByArrow(region, arrow);
+                    card.Focus(); // chiuso il menu si può andare avanti con Alt e le frecce
+                }, ArrowMove(RowLayout.Clone(t.Rows), region.Key, arrow, t.Panel.IsShown));
+                item.InputGestureText = gesture;
+                return item;
+            }
+            // Le cornici si rifanno: il riquadro del menu resta quello scelto.
+            void Measure(Action change)
+            {
+                _focusAfterRefresh = region.Key;
+                change();
+            }
+            items.Add(Move("Sposta a sinistra", "Alt+←", Key.Left));
+            items.Add(Move("Sposta a destra", "Alt+→", Key.Right));
+            items.Add(Move("Sposta in su", "Alt+↑", Key.Up));
+            items.Add(Move("Sposta in giù", "Alt+↓", Key.Down));
+            items.Add(new Separator());
+            items.Add(MenuGrammar.Plain("Larghezze uguali nella riga", () => Measure(() => RowsSetWeights(t, row, null, refresh: true)), t.Rows[row].Weights is not null));
+            items.Add(MenuGrammar.Plain("Altezza automatica per la riga", () => Measure(() => RowsSetHeight(t, row, null, refresh: true)), t.Rows[row].Height is not null));
+            items.Add(new Separator());
+        }
+        var hide = MenuGrammar.Plain($"Nascondi «{region.Title}»", () => HideRegionByKey(card), CanHide(region));
+        hide.InputGestureText = "Canc";
+        items.Add(hide);
+        return items;
     }
 
     // ---------------- Bordi e linea di inserimento ----------------
@@ -388,6 +594,7 @@ public partial class MainWindow
                 _places[key] = rect;
             }
             InvalidateMeasure();
+            _owner.QueueCardOrder();
         }
 
         /// <summary>
