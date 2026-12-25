@@ -240,7 +240,8 @@ public static partial class PageEditor
         {
             case Grid grid:
             {
-                // Il pannello prende le righe della griglia occupate dai rami, a tutta larghezza; lì non deve restare altro.
+                // Il pannello prende il posto delle righe della griglia occupate dai rami, a tutta larghezza; lì non deve
+                // restare altro. Sta nella prima, che si prende tutto lo spazio; le altre restano vuote e si chiudono.
                 var top = branches.Min(Grid.GetRow);
                 var bottom = branches.Max(b => Grid.GetRow(b) + Grid.GetRowSpan(b));
                 var crowded = grid.Children.OfType<UIElement>().Any(c => c.Visibility != Visibility.Collapsed &&
@@ -259,8 +260,11 @@ public static partial class PageEditor
                     def.MinHeight = 0;
                     def.MaxHeight = double.PositiveInfinity;
                 }
+                // In una riga sola, non a cavallo di tutte: il minimo della pagina (FloorStack.FloorOf) si conta riga per
+                // riga, e un pannello a cavallo non conterebbe. La pagina non saprebbe quanto serve alle righe e non
+                // scorrerebbe: quelle in fondo resterebbero tagliate.
                 Grid.SetRow(panel, top);
-                Grid.SetRowSpan(panel, Math.Max(1, bottom - top));
+                Grid.SetRowSpan(panel, 1);
                 Grid.SetColumn(panel, 0);
                 Grid.SetColumnSpan(panel, Math.Max(1, grid.ColumnDefinitions.Count));
                 grid.Children.Add(panel);

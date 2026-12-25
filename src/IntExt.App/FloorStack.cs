@@ -93,7 +93,10 @@ internal sealed class FloorStack : Panel
         {
             FloorStack s => s.NeededHeight,
             RowsPanel r => r.NeededHeight,
-            StackPanel { Orientation: Orientation.Vertical } sp when sp.Children.OfType<RowsPanel>().Any() => sp.DesiredSize.Height,
+            // Una colonna con dentro le righe di «Personalizza»: i figli stanno alla loro altezza, qualunque sia lo spazio.
+            // Si sommano loro, e non si legge l'altezza chiesta dalla colonna, che non supera mai lo spazio che ha avuto.
+            StackPanel { Orientation: Orientation.Vertical } sp when sp.Children.OfType<RowsPanel>().Any() =>
+                sp.Children.OfType<UIElement>().Sum(c => c.Visibility == Visibility.Collapsed ? 0 : c.DesiredSize.Height),
             DataGrid => TableFloor,
             Border b => FloorOf(b.Child) + b.Padding.Top + b.Padding.Bottom + b.BorderThickness.Top + b.BorderThickness.Bottom,
             Decorator d => FloorOf(d.Child),
@@ -138,7 +141,9 @@ internal sealed class FloorStack : Panel
         foreach (var c in visible)
         {
             if (c == fill) continue;
-            if (DockPanel.GetDock(c) is Dock.Top or Dock.Bottom) sum += c.DesiredSize.Height;
+            if (DockPanel.GetDock(c) is not (Dock.Top or Dock.Bottom)) continue;
+            // Le righe di «Personalizza» agganciate in alto chiedono al più lo spazio che hanno avuto: conta quello che serve loro.
+            sum += c is RowsPanel ? Math.Max(c.DesiredSize.Height, FloorOf(c)) : c.DesiredSize.Height;
         }
         return sum + FloorOf(fill);
     }
