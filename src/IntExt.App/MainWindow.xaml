@@ -560,9 +560,8 @@
 
                 <!-- Intervallo di tempo dei grafici, come nel pannello Sistema -->
                 <DockPanel Grid.Row="0" Margin="2,0,0,12">
-                    <ContentControl x:Name="TrafficLayoutSlot" DockPanel.Dock="Right" Focusable="False" VerticalAlignment="Center" />
                     <Border DockPanel.Dock="Right" Background="{DynamicResource AppInsetBrush}" CornerRadius="20" Padding="3"
-                            BorderBrush="{DynamicResource AppHairlineBrush}" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                            BorderBrush="{DynamicResource AppHairlineBrush}" BorderThickness="1" VerticalAlignment="Center">
                         <StackPanel x:Name="TrafficRangeBar" Orientation="Horizontal" VerticalAlignment="Center" />
                     </Border>
                     <TextBlock DockPanel.Dock="Left" Text="Grafici di rete" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -598,7 +597,7 @@
                     </Border>
                 </UniformGrid>
 
-                <!-- Riquadri dei grafici: disposti da CardBoard (colonne, ordine e riquadri mostrati a scelta) -->
+                <!-- Riquadri dei grafici: li dispone CardBoard, a righe; si spostano e si nascondono in «Personalizza» -->
                 <Grid x:Name="TrafficBoardHost" Grid.Row="2">
                     <Border Style="{StaticResource Card}">
                         <DockPanel>

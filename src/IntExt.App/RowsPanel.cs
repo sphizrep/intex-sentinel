@@ -7,11 +7,12 @@ using IntExt.Core;
 namespace IntExt.App;
 
 /// <summary>
-/// Pagina a righe (Modalità modifica, 1.1.2): ogni riga ha le sue colonne (1–4) e i suoi riquadri, che vanno a capo quando la
+/// Pagina a righe, l'unico modo in cui l'app dispone i riquadri che si possono spostare (pagine di grafici, e le altre da
+/// quando le si cambia in «Personalizza»): ogni riga ha le sue colonne (1–4) e i suoi riquadri, che vanno a capo quando la
 /// riga è piena. Altezze: una riga con un'altezza scelta a mano la tiene; una riga con una tabella (o, nelle pagine di
 /// grafici, ogni riga) si divide lo spazio che resta, mai sotto il suo minimo; le altre sono alte quanto il loro contenuto.
 /// Quando i minimi non stanno nella finestra la pagina (<see cref="LowWindowScroll"/>) scorre: vedi <see cref="NeededHeight"/>.
-/// In Modalità modifica sopra ogni riga c'è la sua barra (colonne, sposta, togli) e in fondo la zona «+ Nuova riga».
+/// In «Personalizza» sopra ogni riga c'è la sua barra (colonne, sposta, togli) e in fondo la zona «+ Nuova riga».
 /// </summary>
 internal sealed class RowsPanel : Panel
 {
@@ -24,6 +25,8 @@ internal sealed class RowsPanel : Panel
     public const double MinFillRow = 150;
     /// <summary>Altezza massima di una riga con tabella quando la pagina scorre: oltre, la tabella scorre al suo interno.</summary>
     public const double MaxAutoHeight = 620;
+    /// <summary>Altezza sotto cui una riga con l'altezza scelta a mano non scende.</summary>
+    public const double MinFixedRow = 60;
     private const double TableFloor = 200;
     private const double Probe = 3000;
 
@@ -44,19 +47,6 @@ internal sealed class RowsPanel : Panel
 
     /// <summary>Le righe si dividono tutta l'altezza (pagine di grafici); altrimenti solo quelle con tabelle.</summary>
     public bool Fill { get; set; }
-
-    /// <summary>Colonne al massimo per riga (layout pronto Compatto = 1); null = quelle di ogni riga.</summary>
-    public int? MaxColumns
-    {
-        get => _maxColumns;
-        set
-        {
-            if (_maxColumns == value) return;
-            _maxColumns = value;
-            InvalidateMeasure();
-        }
-    }
-    private int? _maxColumns;
 
     /// <summary>Altezza che serve perché ogni riga abbia almeno il suo minimo.</summary>
     public double NeededHeight { get; private set; }
@@ -121,7 +111,7 @@ internal sealed class RowsPanel : Panel
 
     public void SetRows(IEnumerable<LayoutRow> rows, IReadOnlyDictionary<string, int>? spans)
     {
-        // Le righe restano quelle date (stessi indici delle barre della Modalità modifica): un riquadro che qui non c'è
+        // Le righe restano quelle date (stessi indici delle barre di «Personalizza»): un riquadro che qui non c'è
         // (nascosto in una pagina di grafici) si salta; uno che non è in nessuna riga va in fondo, da solo.
         _rows = rows.Select(r => new LayoutRow
         {
@@ -136,7 +126,7 @@ internal sealed class RowsPanel : Panel
         InvalidateMeasure();
     }
 
-    /// <summary>Barre delle righe e zona «+ Nuova riga» della Modalità modifica; null = fuori dalla modalità.</summary>
+    /// <summary>Barre delle righe e zona «+ Nuova riga» di «Personalizza»; null = fuori da lì.</summary>
     public void SetEditing(Func<int, FrameworkElement>? header, FrameworkElement? zone)
     {
         _headerFactory = header;
@@ -167,13 +157,13 @@ internal sealed class RowsPanel : Panel
         }
     }
 
-    // ---------------- Domande della Modalità modifica ----------------
+    // ---------------- Domande di «Personalizza» ----------------
 
-    /// <summary>Riga, colonna, colonne occupate e colonne della riga di un riquadro (come disposto adesso).</summary>
     /// <summary>Come stanno davvero i riquadri (per il collaudo): larghezza misurata e posto di ognuno.</summary>
     internal string DebugReport() =>
         $"largo {_width:0}/{ActualWidth:0}: " + string.Join(", ", _cardPlaces.Select(p => $"{p.Key}=r{p.Value.Row}c{p.Value.Column}/{p.Value.Columns}@{_cardRects[p.Key].Width:0}x{_cardRects[p.Key].Height:0}"));
 
+    /// <summary>Riga, colonna, colonne occupate e colonne della riga di un riquadro (come disposto adesso).</summary>
     public (int Row, int Column, int Span, int Columns)? PlaceOf(string key) =>
         _cardPlaces.TryGetValue(key, out var p) ? p : null;
 
@@ -198,7 +188,7 @@ internal sealed class RowsPanel : Panel
     private int Effective(LayoutRow row, double width)
     {
         var fit = Math.Max(1, (int)Math.Floor((width + Gap) / (MinColumnWidth + Gap)));
-        return Math.Clamp(Math.Min(Math.Min(row.Columns, fit), _maxColumns ?? RowLayout.MaxColumns), 1, RowLayout.MaxColumns);
+        return Math.Clamp(Math.Min(row.Columns, fit), 1, RowLayout.MaxColumns);
     }
 
     protected override Size MeasureOverride(Size available)
@@ -233,7 +223,7 @@ internal sealed class RowsPanel : Panel
             if (row.Height is { } fixedHeight)
             {
                 line.Kind = LineKind.Fixed;
-                line.Height = Math.Max(60, fixedHeight);
+                line.Height = Math.Max(MinFixedRow, fixedHeight);
                 continue;
             }
             var flex = Fill || line.Places.Any(p => IsTable(_items[p.Key]));

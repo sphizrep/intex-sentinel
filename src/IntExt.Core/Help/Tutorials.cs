@@ -166,7 +166,7 @@ public static class Tutorials
                 "I riquadri dei grafici si spostano, si allargano e si nascondono con «Personalizza» (Ctrl+E); fuori da lì la pagina sta ferma. Lo trovi nel tutorial «Personalizzare una pagina»."),
         }),
 
-        new("modificare", "Personalizzare una pagina", GroupCommon, "Il pulsante «Personalizza», righe e colonne, layout pronti, schede su misura.", "NavSysOverview", new TutorialStep[]
+        new("modificare", "Personalizzare una pagina", GroupCommon, "Il pulsante «Personalizza», righe e colonne, righe delle tabelle, schede su misura.", "NavSysOverview", new TutorialStep[]
         {
             new("name:CustomizeButton", "Il pulsante «Personalizza»",
                 "Ogni pagina si risistema da qui, con Ctrl+E o dal tasto destro, «Personalizza questa pagina». In alto compaiono Fine, Annulla e «Ripristina la pagina». Fuori da lì i riquadri stanno fermi. Te lo descrivo senza attivarlo."),
@@ -176,8 +176,8 @@ public static class Tutorials
                 "Scegli quante colonne ha ogni riga, sposta un riquadro in un'altra riga o creane una nuova. Con Fine la disposizione resta anche dopo il riavvio."),
             new("page", "Nascondere e ripristinare",
                 "Un riquadro che non ti serve si nasconde e si rimette quando vuoi. «Ripristina la pagina» riporta tutto com'era all'inizio."),
-            new("page", "Layout pronti e righe delle tabelle",
-                "Nella barra di «Personalizza», «Layout» sistema la pagina in un colpo: Essenziale, Analista, Parete, Compatto. Nelle pagine con tabelle, «Righe delle tabelle» sceglie lo spazio tra le righe."),
+            new("page", "Righe delle tabelle",
+                "Nelle pagine con tabelle, «Righe delle tabelle» nella barra di «Personalizza» sceglie lo spazio tra le righe: ampie, normali o compatte. Vale solo per quella pagina; per tutte le altre resta quello scelto in Impostazioni › Accessibilità."),
             new("name:SysTabs", "Schede su misura",
                 "Tasto destro su una scheda per rinominarla, spostarla, nasconderla o farne la pagina iniziale. Vale anche nello spazio vuoto della barra: l'elenco con le spunte mostra tutte le schede, anche quelle nascoste, e «Rimetti le schede di … come all'inizio» annulla le modifiche di quella riga."),
             new("name:NavSysOverview", "Una pagina in un'altra finestra",

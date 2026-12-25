@@ -9,7 +9,7 @@ namespace IntExt.App;
 
 /// <summary>
 /// Componenti · Processore: uso nel tempo, ogni processore logico, frequenza, temperature, NPU (acceleratore di IA)
-/// e i dati del processore. Riquadri spostabili come in Risorse (trascina, Layout, tasto destro).
+/// e i dati del processore. I riquadri si sistemano in «Personalizza», come in Risorse.
 /// </summary>
 public sealed class CpuView : UserControl
 {
@@ -59,10 +59,7 @@ public sealed class CpuView : UserControl
         var infoCard = Card(Stack(new ScrollViewer { Content = _info, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Header("Dati del processore")));
 
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal };
-        var layoutSlot = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-        DockPanel.SetDock(layoutSlot, Dock.Right);
-        bar.Children.Add(layoutSlot);
         var ranges = Inset(rangeBar);
         ranges.HorizontalAlignment = HorizontalAlignment.Left;
         bar.Children.Add(ranges);
@@ -88,8 +85,7 @@ public sealed class CpuView : UserControl
                 _settings.Save();
                 Refresh();
             });
-            _board = new CardBoard(settings, "components.cpu", host, 2, cards);
-            layoutSlot.Content = _board.CreateButton();
+            _board = new CardBoard(settings, "NavCpu", host, 2, cards);
         };
 
         SystemPanel.Shared.Updated += () => { if (IsVisible) Refresh(); };

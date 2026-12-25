@@ -13,6 +13,7 @@ public class SettingsMigrationTests
     [InlineData("""{"SettingsVersion":"2"}""", 1)]
     [InlineData("""{"SettingsVersion":0}""", 1)]
     [InlineData("""{"SettingsVersion":2}""", 2)]
+    [InlineData("""{"SettingsVersion":3}""", 3)]
     [InlineData("""{"SettingsVersion":7}""", 7)]
     public void A_file_without_a_valid_number_is_schema_1(string json, int version)
     {
@@ -28,16 +29,15 @@ public class SettingsMigrationTests
         // Fino alla 1.2.8 al prossimo avvio l'intervallo sarebbe tornato a 300 e la disposizione a quella originale.
         var settings = Json("""
             {"TrafficRangeSeconds":3600,"ChartHoverAll":false,"SensorCollapsed":["a","b"],
-             "Boards":{"traffic":{"Columns":4},"system":{"Columns":1}},
-             "Defaults":{"traffic":{"TrafficRangeSeconds":300},"general":{"ChartHoverAll":true},"sensors":{}}}
+             "TableSorts":{"connections":"Traffico↓"},
+             "Defaults":{"traffic":{"TrafficRangeSeconds":300},"general":{"ChartHoverAll":true},"sensors":{},"connections":{"TableSorts":{}}}}
             """);
         SettingsMigration.Apply(settings);
 
         Assert.Equal(3600, (int)settings["TrafficRangeSeconds"]!);
         Assert.False((bool)settings["ChartHoverAll"]!);
         Assert.Equal(2, settings["SensorCollapsed"]!.AsArray().Count);
-        Assert.Equal(4, (int)settings["Boards"]!["traffic"]!["Columns"]!);
-        Assert.Equal(1, (int)settings["Boards"]!["system"]!["Columns"]!);
+        Assert.Equal("Traffico↓", (string?)settings["TableSorts"]!["connections"]);
         Assert.False(settings.ContainsKey("Defaults"));
         Assert.Equal(SettingsMigration.Current, (int)settings[SettingsMigration.VersionProperty]!);
     }
@@ -134,10 +134,10 @@ public class SettingsMigrationTests
     [Fact]
     public void The_automatic_layout_switch_goes_away()
     {
-        var settings = Json("""{"AutoLayout":true,"PageEdits":{"NavLan":{"Preset":"compact"}}}""");
+        var settings = Json("""{"AutoLayout":true,"PageEdits":{"NavLan":{"Hidden":["t:Dispositivi"]}}}""");
         SettingsMigration.Apply(settings);
         Assert.False(settings.ContainsKey("AutoLayout"));
-        Assert.Equal("compact", (string?)settings["PageEdits"]!["NavLan"]!["Preset"]);
+        Assert.Equal("t:Dispositivi", (string?)settings["PageEdits"]!["NavLan"]!["Hidden"]![0]);
     }
 
     [Fact]
@@ -158,7 +158,10 @@ public class SettingsMigrationTests
     public void A_file_of_this_schema_is_left_as_it_is()
     {
         // Dopo un ritorno alla 1.2.8 il file perde il numero e riprende le predefinite: allora sì che si riconverte.
-        var current = Json("""{"SettingsVersion":2,"StartPage":"NavCpu","Toggles":{"lan.onlyOnline":true},"ColumnFilters":{"lan":[]}}""");
+        var current = Json($$$"""
+            {"SettingsVersion":{{{SettingsMigration.Current}}},"StartPage":"NavCpu","Toggles":{"lan.onlyOnline":true},"ColumnFilters":{"lan":[]},
+             "PageEdits":{"NavLan":{"Rows":[{"Columns":2,"Cards":["a","b"]}]}},"Layout":{"chartHeight.x":[120]}}
+            """);
         var before = current.ToJsonString();
         SettingsMigration.Apply(current);
         Assert.Equal(before, current.ToJsonString());
@@ -167,11 +170,15 @@ public class SettingsMigrationTests
     [Fact]
     public void A_file_of_a_newer_app_is_recognised_and_takes_this_schema_number()
     {
-        var newer = Json("""{"SettingsVersion":3,"StartPage":"NavCpu","Defaults":{"general":{"StartPage":"NavLan"}}}""");
+        var newer = Json($$$"""
+            {"SettingsVersion":{{{SettingsMigration.Current + 1}}},"Defaults":{"general":{"StartPage":"NavLan"}},
+             "Boards":{"system":{"Columns":4,"Order":["cpu","memory"]}},"StartPage":"NavCpu"}
+            """);
         Assert.True(SettingsMigration.IsNewer(newer));
         SettingsMigration.Apply(newer);
         // Nessun passo vecchio viene rieseguito; il numero torna quello di questa app, che riscriverà il file a modo suo.
         Assert.Equal("NavCpu", (string?)newer["StartPage"]);
+        Assert.True(newer.ContainsKey("Boards"));
         Assert.Equal(SettingsMigration.Current, (int)newer[SettingsMigration.VersionProperty]!);
     }
 
@@ -182,8 +189,73 @@ public class SettingsMigrationTests
         // prossimo avvio sembrano dello schema 1, e li riconvertirebbe (con una copia di sicurezza) ogni volta.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "IntExt.App", "UiSettings.cs"));
         Assert.Matches($@"public\s+int\s+{SettingsMigration.VersionProperty}\s*\{{\s*get;\s*set;\s*\}}\s*=\s*SettingsMigration\.Current;", source);
-        // Predefinite e layout automatico: se tornassero tra le proprietà, i file convertiti li perderebbero a ogni avvio.
-        Assert.DoesNotMatch(@"\s(Defaults|AutoLayout)\s*\{\s*get;", source);
+        // Predefinite, layout automatico e disposizione a parte delle pagine di grafici: se tornassero tra le proprietà, i
+        // file convertiti li perderebbero a ogni avvio.
+        Assert.DoesNotMatch(@"\s(Defaults|AutoLayout|Boards)\s*\{\s*get;", source);
+    }
+
+    // ---------------- Schema 3: una disposizione per pagina ----------------
+
+    [Fact]
+    public void A_file_of_the_1_2_8_takes_both_steps_in_one_go()
+    {
+        var settings = Json("""
+            {"StartPage":"NavCpu","Defaults":{"general":{"StartPage":"NavLan"}},
+             "Boards":{"system":{"Columns":3,"Order":["memory","gpu","cpu","disk"],"Hidden":["disk"]}},
+             "PageEdits":{"NavConnections":{"Preset":"analyst","Places":{"t:Connessioni attive":[1,0,1,2]}}},
+             "Layout":{"connections.rows":[2,1],"chartHeight.sensors":[240]}}
+            """);
+        SettingsMigration.Apply(settings);
+
+        Assert.Equal(3, (int)settings[SettingsMigration.VersionProperty]!);
+        Assert.Equal("NavLan", (string?)settings["StartPage"]);
+        Assert.False(settings.ContainsKey("Defaults"));
+        Assert.False(settings.ContainsKey("Boards"));
+        var system = settings["PageEdits"]!["NavSystem"]!;
+        Assert.Equal(["memory", "gpu", "cpu"], system["Rows"]![0]!["Cards"]!.AsArray().Select(c => (string?)c));
+        Assert.Equal(["disk"], system["Hidden"]!.AsArray().Select(c => (string?)c));
+        var connections = settings["PageEdits"]!["NavConnections"]!.AsObject();
+        Assert.Equal("tight", (string?)connections["Density"]);
+        Assert.False(connections.ContainsKey("Places"));
+        Assert.False(connections.ContainsKey("Preset"));
+        Assert.Equal(["chartHeight.sensors"], settings["Layout"]!.AsObject().Select(p => p.Key));
+    }
+
+    [Fact]
+    public void A_file_of_schema_2_only_gets_the_page_arrangements_converted()
+    {
+        // Lo schema 2 non ha più le predefinite: una proprietà con quel nome, lì, non è roba da convertire.
+        var settings = Json("""
+            {"SettingsVersion":2,"StartPage":"NavCpu","Defaults":{"general":{"StartPage":"NavLan"}},
+             "Boards":{"traffic":{"Columns":2,"Order":["total","programs","top"]}}}
+            """);
+        Assert.True(SettingsMigration.Needed(settings));
+        SettingsMigration.Apply(settings);
+
+        Assert.Equal(3, (int)settings[SettingsMigration.VersionProperty]!);
+        Assert.Equal("NavCpu", (string?)settings["StartPage"]);
+        Assert.True(settings.ContainsKey("Defaults"));
+        Assert.False(settings.ContainsKey("Boards"));
+        var rows = settings["PageEdits"]!["NavTraffic"]!["Rows"]!.AsArray();
+        Assert.Equal(["total,programs", "top"], rows.Select(r => string.Join(",", r!["Cards"]!.AsArray().Select(c => (string?)c))));
+    }
+
+    [Fact]
+    public void What_the_whole_conversion_writes_is_already_in_the_shape_of_today()
+    {
+        // Il file convertito e riscritto dall'app non deve più sembrare da convertire, nemmeno togliendogli il numero
+        // (succede quando lo riscrive la 1.2.8): un secondo giro non cambia le disposizioni.
+        var settings = Json("""
+            {"Boards":{"system":{"Columns":2,"Order":["cpu","memory","disk"],"Wide":["disk"]},"home.router":{"Rows":[{"Columns":1,"Cards":["router"]}]}},
+             "PageEdits":{"NavOpsSpeed":{"Heights":{"t:Con chi":300},"Widths":{"t:Con chi":400}},"NavLan":{"Hidden":["t:Dispositivi conosciuti"]}}}
+            """);
+        SettingsMigration.Apply(settings);
+        var once = settings["PageEdits"]!.ToJsonString();
+
+        settings.Remove(SettingsMigration.VersionProperty);
+        SettingsMigration.Apply(settings);
+
+        Assert.Equal(once, settings["PageEdits"]!.ToJsonString());
     }
 
     private static string RepoRoot()

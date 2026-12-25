@@ -5,8 +5,8 @@ using static IntExt.App.UiParts;
 namespace IntExt.App;
 
 /// <summary>
-/// Rete di casa › Sentinella e router (1.0.1, prima due schede): in una pagina, a riquadri spostabili (CardBoard
-/// "home.router"), la Sentinella (router, DNS, DHCP e indirizzi contesi sorvegliati di continuo, con gli eventi da vagliare),
+/// Rete di casa › Sentinella e router (1.0.1, prima due schede): in una pagina, a riquadri che si sistemano in
+/// «Personalizza» (CardBoard), la Sentinella (router, DNS, DHCP e indirizzi contesi sorvegliati di continuo, con gli eventi da vagliare),
 /// il Router (linea, IP pubblico solo col pulsante, porte UPnP, traffico di casa; ridotto se UPnP è spento) e il DHCP.
 /// La ricerca DNS sta solo negli Strumenti (RiR, BGP e DNS; tolta da qui nella 1.1.0). Sentinella e sorveglianza del
 /// router girano anche a scheda chiusa.
@@ -19,6 +19,9 @@ public sealed class HomeRouterPage : UserControl
     private readonly Grid _dhcpGrid = new();
     private readonly TextBlock _dhcpCaption = Caption("");
     private CardBoard? _board;
+
+    /// <summary>Riquadro a cui porta un avviso arrivato prima che la pagina fosse costruita: si rimette appena c'è.</summary>
+    private string? _reveal;
 
     public HomeRouterPage(LanMonitor lan, RouterMonitor? router)
     {
@@ -41,24 +44,19 @@ public sealed class HomeRouterPage : UserControl
         cards.Add(("dhcp", "DHCP", dhcpCard));
 
         var host = new Grid();
-        var layoutSlot = new ContentControl { Focusable = false, VerticalAlignment = VerticalAlignment.Top };
         var intro = Caption("La Sentinella controlla di continuo router, server DNS e DHCP e indirizzi contesi della rete di casa e avvisa quando qualcosa cambia " +
                             "(«È normale» su un evento: non avvisa più per quella situazione). Sotto, router e DHCP: l'IP pubblico si legge solo quando premi " +
-                            "il pulsante. Per cercare un nome o un indirizzo usa Strumenti › RiR, BGP e DNS. Per spostare i riquadri usa «Personalizza» in alto a destra; " +
-                            "la freccia ▾ accanto al titolo li ritira, Layout sceglie colonne e riquadri nascosti.", wrap: true);
+                            "il pulsante. Per cercare un nome o un indirizzo usa Strumenti › RiR, BGP e DNS. Per spostare, ridimensionare o nascondere i riquadri " +
+                            "usa «Personalizza», in alto a destra.", wrap: true);
         intro.Margin = new Thickness(0, 0, 12, 8);
-        var top = new DockPanel();
-        DockPanel.SetDock(layoutSlot, Dock.Right);
-        top.Children.Add(layoutSlot);
-        top.Children.Add(intro);
-        Content = new ScrollViewer { Content = Stack(host, top), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Content = new ScrollViewer { Content = Stack(host, intro), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 
         Loaded += (_, _) =>
         {
             if (_board is not null || UiSettings.Current is not { } settings) return;
-            _board = new CardBoard(settings, "home.router", host, 1, cards.ToArray());
-            _board.FitContent = true;
-            layoutSlot.Content = _board.CreateButton();
+            _board = new CardBoard(settings, "NavHomeRouter", host, 1, cards.ToArray()) { FitContent = true };
+            if (_reveal is { } key) Reveal(key);
+            _reveal = null;
         };
         lan.Updated += () => { if (IsVisible) Reload(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) Reload(); };
@@ -75,9 +73,15 @@ public sealed class HomeRouterPage : UserControl
 
     private void Focus(string key, FrameworkElement card)
     {
-        _board?.SetHidden(key, false);
-        _board?.SetCollapsed(key, false);
+        // Nascosto in «Personalizza»: un avviso che porta a quel riquadro lo rimette nella pagina.
+        if (_board is null) _reveal = key;
+        else Reveal(key);
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(card.BringIntoView));
+    }
+
+    private void Reveal(string key)
+    {
+        if (_board?.Reveal(key) == true) UiSettings.Current?.Save();
     }
 
     public void Reload()

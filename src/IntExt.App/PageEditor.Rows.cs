@@ -7,9 +7,9 @@ using IntExt.Core;
 namespace IntExt.App;
 
 /// <summary>
-/// Righe e colonne scelte in Modalità modifica (1.1.2) sulle pagine che non sono pagine di grafici: i riquadri della pagina
-/// lasciano i loro contenitori e vanno in un <see cref="RowsPanel"/> messo dove stavano; tutto il resto della pagina
-/// (intestazioni, barre degli strumenti) resta com'è. Senza righe salvate ogni riquadro torna esattamente al suo posto.
+/// Righe e colonne scelte in «Personalizza» sulle pagine che non sono pagine di grafici: i riquadri della pagina lasciano i
+/// loro contenitori e vanno in un <see cref="RowsPanel"/> messo dove stavano; tutto il resto della pagina (intestazioni,
+/// barre degli strumenti) resta com'è. Senza righe salvate ogni riquadro sta esattamente al suo posto.
 /// </summary>
 public static partial class PageEditor
 {
@@ -40,14 +40,27 @@ public static partial class PageEditor
     internal static RowsPanel? RowsOf(FrameworkElement page) => Hosts.TryGetValue(page, out var host) ? host.Panel : null;
 
     /// <summary>
-    /// Riquadri che entrano nelle righe: quelli della pagina mostrata adesso (non quelli di uno strumento nascosto della stessa
-    /// pagina), fuori dalle pagine di grafici, compresi quelli nascosti con la ×.
+    /// Riquadri che entrano nelle righe: quelli della pagina mostrata adesso, fuori dalle pagine di grafici, compresi quelli
+    /// nascosti con la ×. Non quelli che la pagina stessa tiene nascosti adesso: un altro strumento della stessa pagina, o
+    /// la tabella che si dà il cambio con quella mostrata (i due elenchi di Dispositivi). Quando la pagina li mostra la
+    /// disposizione si applica di nuovo (<see cref="ViewChanged"/>) e sono loro a entrare nelle righe, con quelle scelte per loro.
     /// </summary>
     internal static List<PageRegion> RowRegions(FrameworkElement page) =>
         Regions(page).Where(r => !r.InBoard && (r.Element.IsVisible || HiddenByEditor(r.Element) &&
                                                 (VisualTreeHelper.GetParent(r.Element) as UIElement)?.IsVisible == true)).ToList();
 
-    /// <summary>Nascosto con la × (o da un layout pronto), non dalla pagina stessa (es. lo strumento non scelto di Strumenti).</summary>
+    /// <summary>Riquadri (chiavi di <see cref="RowRegions"/>) a cui è stata applicata l'ultima disposizione di una pagina senza grafici.</summary>
+    private static readonly ConditionalWeakTable<FrameworkElement, HashSet<string>> AppliedTo = new();
+
+    /// <summary>
+    /// True se i riquadri a schermo non sono più quelli a cui è stata applicata l'ultima disposizione: la pagina ha cambiato
+    /// vista da sola (Traceroute al posto di Ping, l'altro elenco di Dispositivi, «Mostra tutto» in Connessioni). Le righe
+    /// valgono per i riquadri che si vedono, quindi la disposizione va applicata di nuovo.
+    /// </summary>
+    internal static bool ViewChanged(FrameworkElement page) =>
+        AppliedTo.TryGetValue(page, out var applied) && !applied.SetEquals(RowRegions(page).Select(r => r.Key));
+
+    /// <summary>Nascosto con la ×, non dalla pagina stessa (es. lo strumento non scelto di Strumenti).</summary>
     private static bool HiddenByEditor(FrameworkElement e) =>
         e.Visibility == Visibility.Collapsed && Originals.TryGetValue(e, out var o) && o.VisibilityBeforeHide is not null;
 
@@ -68,12 +81,37 @@ public static partial class PageEditor
     }
 
     /// <summary>
-    /// Mette i riquadri della pagina nelle righe date (o aggiorna le righe se la pagina è già a righe). False se la pagina
-    /// non si presta (riquadri dentro elenchi o cornici speciali): resta com'era.
+    /// Altezze scelte fino alla 1.2.8 su una pagina senza righe (trascinando il bordo basso di un riquadro): la pagina passa
+    /// alle righe in cui i riquadri stanno adesso, e ogni riga prende l'altezza più grande scelta per i suoi riquadri.
+    /// Si fa una volta sola, alla prima apertura della pagina, perché solo a pagina aperta si sa chi sta accanto a chi.
     /// </summary>
+    /// <returns>True se la disposizione è cambiata e va salvata.</returns>
+    internal static bool AdoptLegacyHeights(FrameworkElement page, PageEdit edit)
+    {
+        if (edit.LegacyHeights is not { } heights) return false;
+        edit.LegacyHeights = null;
+        if (heights.Count == 0 || edit.Rows is { Count: > 0 } || Regions(page).Any(r => r.InBoard)) return true;
+        HideRows(page);
+        page.UpdateLayout();
+        var regions = RowRegions(page);
+        if (regions.Count == 0) return true;
+        var rows = DeriveRows(page, regions);
+        foreach (var row in rows)
+            if (row.Cards.Where(heights.ContainsKey).Select(k => heights[k]).Where(h => double.IsFinite(h) && h > 0).DefaultIfEmpty(0).Max() is > 0 and var chosen)
+                row.Height = Math.Round(Math.Max(RowsPanel.MinFixedRow, chosen));
+        if (rows.All(r => r.Height is null)) return true; // le altezze erano di riquadri che la pagina non ha più
+        edit.Rows = rows;
+        edit.Spans = new Dictionary<string, int>();
+        return true;
+    }
+
     /// <summary>Perché l'ultima pagina non è andata a righe (per il collaudo); null se è andata.</summary>
     internal static string? LastRowsFailure { get; private set; }
 
+    /// <summary>
+    /// Mette i riquadri della pagina nelle righe date (o aggiorna le righe se la pagina è già a righe). False se la pagina
+    /// non si presta (riquadri dentro elenchi o cornici speciali): resta com'era.
+    /// </summary>
     internal static bool ShowRows(FrameworkElement page, IReadOnlyList<PageRegion> regions, List<LayoutRow> rows, IReadOnlyDictionary<string, int>? spans)
     {
         LastRowsFailure = null;
@@ -82,7 +120,7 @@ public static partial class PageEditor
             existing.Panel.SetRows(rows, spans);
             return true;
         }
-        if (regions.Count < 2) { LastRowsFailure = $"{regions.Count} riquadri"; return false; }
+        if (regions.Count == 0) { LastRowsFailure = "nessun riquadro"; return false; }
         var host = Build(regions);
         if (host is null) return false;
         Hosts.Add(page, host);
@@ -128,6 +166,12 @@ public static partial class PageEditor
         // Rami del contenitore che portano a un riquadro, in ordine.
         var branches = regions.Select((r, i) => chains[i].IndexOf(container) is var at && at > 0 ? chains[i][at - 1] : r.Element)
             .Distinct().OrderBy(b => container.Children.IndexOf(b)).ToList();
+
+        // Dove andrà il pannello: si guarda adesso, perché i riquadri figli diretti del contenitore tra poco non ci sono più.
+        // Prima del primo ramo non si toglie niente, quindi il suo posto resta giusto anche dopo.
+        var first = Math.Max(0, container.Children.IndexOf(branches[0]));
+        var fills = container is DockPanel { LastChildFill: true, Children.Count: > 0 } filled &&
+                    filled.Children[^1] is FrameworkElement last && branches.Contains(last);
 
         var host = new RowsHost { Panel = new RowsPanel(), Container = container };
         foreach (var r in regions)
@@ -181,18 +225,17 @@ public static partial class PageEditor
             }
             case DockPanel dock:
             {
-                var last = dock.Children.Count > 0 ? dock.Children[^1] as FrameworkElement : null;
-                if (dock.LastChildFill && last is not null && branches.Contains(last))
+                if (fills)
                     dock.Children.Add(panel); // prende il posto di chi riempiva
                 else
                 {
                     DockPanel.SetDock(panel, Dock.Top);
-                    dock.Children.Insert(Math.Max(0, dock.Children.IndexOf(branches[0])), panel);
+                    dock.Children.Insert(Math.Min(first, dock.Children.Count), panel);
                 }
                 break;
             }
             default:
-                container.Children.Insert(Math.Max(0, container.Children.IndexOf(branches[0])), panel);
+                container.Children.Insert(Math.Min(first, container.Children.Count), panel);
                 break;
         }
 

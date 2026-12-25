@@ -108,7 +108,7 @@ public partial class SystemView : UserControl
         if (sensors is not null) sensors.Updated += () => { if (IsVisible) RefreshSensors(); };
         if (Ranges.Contains(settings.SystemRangeSeconds)) _range = settings.SystemRangeSeconds;
         BuildRangeBar();
-        // Riquadri personalizzabili: colonne, ordine, quali mostrare (pulsante Layout).
+        // Riquadri della pagina: all'inizio su due colonne, poi come li si sistema in «Personalizza».
         var cards = new List<(string Key, string Title, FrameworkElement Card)>
         {
             ("cpu", "CPU", CpuCard), ("memory", "Memoria", MemoryCard), ("disk", "Disco", DiskCard), ("gpu", "GPU", GpuCard), ("net", "Rete", NetCard),
@@ -123,8 +123,7 @@ public partial class SystemView : UserControl
             BatteryWatch.Start();
         }
         else BoardHost.Children.Remove(BatteryCard);
-        _cards = new CardBoard(settings, "system", BoardHost, 2, cards.ToArray());
-        LayoutSlot.Content = _cards.CreateButton();
+        _cards = new CardBoard(settings, "NavSystem", BoardHost, 2, cards.ToArray());
         Refresh();
     }
 

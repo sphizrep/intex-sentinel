@@ -38,6 +38,22 @@ public sealed class SettingsFileTests : IDisposable
     }
 
     [Fact]
+    public void A_file_of_schema_2_gets_its_own_copy_and_one_arrangement_per_page()
+    {
+        const string schema2 = """{"SettingsVersion":2,"Boards":{"system":{"Columns":2,"Order":["cpu","memory","disk"]}},"PageEdits":{}}""";
+        File.WriteAllText(SettingsPath, schema2);
+
+        var result = SettingsFile.Read(SettingsPath, Now)!;
+
+        Assert.True(result.Converted);
+        Assert.Equal(Path.Combine(_folder, "settings.backup-v2.json"), result.Backup);
+        Assert.Equal(schema2, File.ReadAllText(result.Backup!));
+        Assert.False(result.Settings.ContainsKey("Boards"));
+        Assert.Equal(2, result.Settings["PageEdits"]!["NavSystem"]!["Rows"]!.AsArray().Count);
+        Assert.Equal(SettingsMigration.Current, (int)result.Settings[SettingsMigration.VersionProperty]!);
+    }
+
+    [Fact]
     public void A_copy_already_there_is_never_overwritten()
     {
         // Andata e ritorno tra la 1.2.8 e una versione successiva: ogni conversione lascia la sua copia.
@@ -54,7 +70,7 @@ public sealed class SettingsFileTests : IDisposable
     [Fact]
     public void A_file_of_this_schema_is_read_without_a_copy()
     {
-        File.WriteAllText(SettingsPath, """{"SettingsVersion":2,"StartPage":"NavCpu"}""");
+        File.WriteAllText(SettingsPath, $$"""{"SettingsVersion":{{SettingsMigration.Current}},"StartPage":"NavCpu"}""");
 
         var result = SettingsFile.Read(SettingsPath, Now)!;
 
@@ -67,13 +83,14 @@ public sealed class SettingsFileTests : IDisposable
     [Fact]
     public void A_file_of_a_newer_app_is_copied_too_before_this_app_rewrites_it()
     {
-        const string newer = """{"SettingsVersion":3,"StartPage":"NavCpu","QualcosaDiNuovo":{"a":1}}""";
+        const int next = SettingsMigration.Current + 1;
+        var newer = $$$"""{"SettingsVersion":{{{next}}},"StartPage":"NavCpu","QualcosaDiNuovo":{"a":1}}""";
         File.WriteAllText(SettingsPath, newer);
 
         var result = SettingsFile.Read(SettingsPath, Now)!;
 
         Assert.True(result.Converted);
-        Assert.Equal(Path.Combine(_folder, "settings.backup-v3.json"), result.Backup);
+        Assert.Equal(Path.Combine(_folder, $"settings.backup-v{next}.json"), result.Backup);
         Assert.Equal(newer, File.ReadAllText(result.Backup!));
         Assert.Equal(SettingsMigration.Current, (int)result.Settings[SettingsMigration.VersionProperty]!);
     }

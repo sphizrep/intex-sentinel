@@ -88,10 +88,7 @@ public sealed class GpuView : UserControl
             Caption("Uso della GPU di ogni programma: il motore più occupato della scheda che usa di più (come Gestione attività).", wrap: true)));
 
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal };
-        var layoutSlot = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-        DockPanel.SetDock(layoutSlot, Dock.Right);
-        bar.Children.Add(layoutSlot);
         var left = new StackPanel { Orientation = Orientation.Horizontal };
         left.Children.Add(Inset(_adapterBar));
         var ranges = Inset(rangeBar);
@@ -119,8 +116,7 @@ public sealed class GpuView : UserControl
                 _settings.Save();
                 Refresh();
             });
-            _board = new CardBoard(settings, "components.gpu", host, 2, cards);
-            layoutSlot.Content = _board.CreateButton();
+            _board = new CardBoard(settings, "NavGpu", host, 2, cards);
         };
 
         GpuPanel.Shared.Updated += () => { if (IsVisible) Refresh(); };

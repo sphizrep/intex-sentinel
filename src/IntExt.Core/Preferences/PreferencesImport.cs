@@ -31,7 +31,7 @@ public static class PreferencesImport
         ["Theme"] = "Tema e colori", ["MetricColors"] = "Tema e colori", ["ChartColors"] = "Tema e colori", ["SensorColors"] = "Tema e colori",
         ["Charts"] = "Aspetto dei grafici", ["ChartLineWidth"] = "Aspetto dei grafici", ["SensorChart"] = "Aspetto dei grafici", ["SensorChartStyle"] = "Aspetto dei grafici", ["HistoryChartStyle"] = "Aspetto dei grafici",
         ["HiddenTabs"] = "Sezioni e schede nascoste", ["HiddenSections"] = "Sezioni e schede nascoste",
-        ["Boards"] = "Disposizione delle pagine", ["Layout"] = "Disposizione delle pagine", ["PageEdits"] = "Disposizione delle pagine",
+        ["Layout"] = "Disposizione delle pagine", ["PageEdits"] = "Disposizione delle pagine",
         ["TabOrder"] = "Disposizione delle pagine", ["TabNames"] = "Disposizione delle pagine", ["TabNameOrigins"] = "Disposizione delle pagine",
         ["MyPages"] = "La mia pagina", ["MyPageActive"] = "La mia pagina", ["Pins"] = "La mia pagina", ["TrayPanelItems"] = "Pannello dell'icona",
         ["StartPage"] = "Scheda all'apertura", ["Shortcuts"] = "Scorciatoie da tastiera", ["Accessibility"] = "Accessibilità",

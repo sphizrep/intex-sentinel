@@ -265,6 +265,7 @@ public partial class MainWindow : Window
     /// <summary>Rete di casa › Sentinella e router, sul riquadro della Sentinella.</summary>
     internal void ShowSentinelPage()
     {
+        if (_editing) FinishEdit(save: true); // anche se si stava personalizzando proprio quella pagina
         NavHomeRouter.IsChecked = true;
         (HomeRouterPage.Content as HomeRouterPage)?.FocusSentinel();
     }
@@ -272,6 +273,7 @@ public partial class MainWindow : Window
     /// <summary>Rete di casa › Router (linea, IP pubblico, porte UPnP, DNS e DHCP).</summary>
     internal void ShowRouterPage()
     {
+        if (_editing) FinishEdit(save: true);
         NavHomeRouter.IsChecked = true;
         (HomeRouterPage.Content as HomeRouterPage)?.FocusRouter();
     }

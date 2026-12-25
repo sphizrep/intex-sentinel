@@ -42,8 +42,8 @@ public static class SettingsFile
     }
 
     /// <summary>
-    /// Dove va la copia: settings.backup-v1.json per un file dello schema 1 (fino alla 1.2.8). Una copia già presente non
-    /// viene sovrascritta: la nuova prende data e ora nel nome.
+    /// Dove va la copia: settings.backup-v1.json per un file dello schema 1 (fino alla 1.2.8), -v2 per uno dello schema 2, e
+    /// così via. Una copia già presente non viene sovrascritta: la nuova prende data e ora nel nome.
     /// </summary>
     public static string BackupPath(string path, int schema, DateTime now)
     {

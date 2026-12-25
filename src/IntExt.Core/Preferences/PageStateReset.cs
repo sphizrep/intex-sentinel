@@ -19,7 +19,7 @@ public static class PageStateReset
     public static readonly IReadOnlyList<string> Properties =
     [
         // Disposizione
-        "Layout", "Boards", "PageEdits",
+        "Layout", "PageEdits",
         // Tabelle
         "TableColumns", "TableSorts", "ColumnFilters", "HiddenStates",
         // Grafici

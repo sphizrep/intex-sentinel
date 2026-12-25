@@ -11,26 +11,27 @@ namespace IntExt.App;
 
 /// <summary>
 /// «Personalizza» (il pulsante in fondo alla riga delle schede, Ctrl+E) su ogni pagina: è l'unico posto in cui si sistemano
-/// i riquadri. Si spostano trascinandoli, si nascondono con la × e si rimettono dal cassetto in basso; in alto lo spazio
-/// tra le righe delle tabelle e, per ora, i layout pronti. Fine salva, Annulla torna com'era. Fuori da lì la pagina sta
-/// ferma, e le modifiche salvate si applicano a ogni apertura della pagina.
+/// i riquadri. Si spostano trascinandoli tra le righe, si ridimensionano dai bordi, si nascondono con la × e si rimettono
+/// dal cassetto in basso; in alto lo spazio tra le righe delle tabelle. Si lavora su una copia della disposizione della
+/// pagina (<see cref="PageEdit"/>, la stessa per ogni tipo di pagina): Fine la salva, Annulla lascia quella di prima.
+/// Fuori da lì la pagina sta ferma, e la disposizione salvata si applica a ogni apertura della pagina e ogni volta che
+/// la pagina cambia vista da sola (<see cref="WatchPageViews"/>).
 /// </summary>
 public partial class MainWindow
 {
     private bool _editing;
     private FrameworkElement? _editPage;
     private string? _editNav;
+
+    /// <summary>La copia della disposizione su cui si lavora: ogni modifica entra qui e si vede subito nella pagina.</summary>
     private PageEdit _editWorking = new();
-    private PageEdit? _editBefore;
-    private readonly Dictionary<CardBoard, BoardLayout> _boardsBefore = new();
     private readonly List<(Adorner Adorner, AdornerLayer Layer)> _editAdorners = new();
     private readonly HashSet<FrameworkElement> _editedPages = new();
     private List<PageRegion> _editRegions = new();
     private Border? _editBanner, _editDrawer;
-    private TextBlock? _editBannerPreset;
     private WrapPanel? _editDrawerItems;
 
-    /// <summary>La mia pagina in Modalità modifica: ha riquadri suoi (MyPageView), non quelli generici delle altre pagine.</summary>
+    /// <summary>La mia pagina in «Personalizza»: ha riquadri suoi (MyPageView), non quelli generici delle altre pagine.</summary>
     private MyPageView? _myPageEdit;
     private Button? _editResetButton, _editDensityButton;
 
@@ -38,6 +39,45 @@ public partial class MainWindow
     {
         OnShortcut("edit", ToggleEditMode);
         UpdateCustomizeButton();
+        WatchPageViews();
+    }
+
+    private bool _viewCheckQueued;
+
+    /// <summary>
+    /// Una scheda può cambiare vista con un clic dentro la pagina: Traceroute al posto di Ping, l'altro elenco di
+    /// Dispositivi, «Mostra tutto» in Connessioni. Le righe valgono per i riquadri che si vedono: se dopo un clic non sono
+    /// più quelli a cui la disposizione era stata applicata, la si applica di nuovo, così ogni vista ha subito le sue righe
+    /// senza aspettare che la scheda venga riaperta. Mentre si personalizza, barre e maniglie passano alla vista nuova.
+    /// </summary>
+    private void WatchPageViews()
+    {
+        void Check(object sender, RoutedEventArgs e)
+        {
+            if (_viewCheckQueued) return;
+            _viewCheckQueued = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+            {
+                _viewCheckQueued = false;
+                if (_editing)
+                {
+                    // La copia di lavoro resta quella: le righe già scelte per la vista di prima si tengono da parte.
+                    if (_myPageEdit is not null || _editPage is not { } edited || !PageEditor.ViewChanged(edited)) return;
+                    LeaveRowsEdit();
+                    PageEditor.Apply(edited, _editWorking);
+                    EnterRowsEdit();
+                    RefreshEditOverlay();
+                    return;
+                }
+                if (CurrentPage() is not { } page || CurrentNav() is not { } nav) return;
+                if (_settings.PageEdits.GetValueOrDefault(nav) is not { Rows.Count: > 0 } edit || !PageEditor.ViewChanged(page)) return;
+                try { PageEditor.Apply(page, edit); }
+                catch (Exception ex) { CrashLog.Write($"Personalizza: disposizione di {nav} non riapplicata al cambio di vista", ex); }
+            });
+        }
+        PagesHost.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(Check), handledEventsToo: true);
+        PagesHost.AddHandler(ToggleButton.CheckedEvent, new RoutedEventHandler(Check), handledEventsToo: true);
+        PagesHost.AddHandler(ToggleButton.UncheckedEvent, new RoutedEventHandler(Check), handledEventsToo: true);
     }
 
     private void Customize_Click(object sender, RoutedEventArgs e) => ToggleEditMode();
@@ -65,7 +105,7 @@ public partial class MainWindow
 
     private static string PageLabel(string? nav) => Preferences.Pages.FirstOrDefault(p => p.Name == nav).Label ?? "questa pagina";
 
-    /// <summary>Dopo ogni cambio di scheda: rimette nascosti, spostamenti e layout salvati della pagina aperta.</summary>
+    /// <summary>Dopo ogni cambio di scheda: applica alla pagina aperta la sua disposizione salvata.</summary>
     private void ApplyPageEdits()
     {
         if (_editing && _editNav != CurrentNav()) FinishEdit(save: true);
@@ -78,19 +118,23 @@ public partial class MainWindow
             _editedPages.Add(page);
             try
             {
+                // Altezze scelte fino alla 1.2.8 senza righe: entrano nelle righe adesso, a pagina aperta, una volta sola.
+                if (edit is not null && PageEditor.AdoptLegacyHeights(page, edit)) StorePageEdit(nav, edit);
                 PageEditor.Apply(page, edit);
             }
             catch (Exception ex)
             {
-                // Una modifica salvata che non va più d'accordo con la pagina (cambiata da una versione nuova) non deve
-                // chiudere l'app: si scarta per questa scheda e si annota nel registro.
+                // Una disposizione salvata che non va più d'accordo con la pagina (cambiata da una versione nuova) non deve
+                // chiudere l'app: si scarta per questa scheda, si annota nel registro e la pagina torna a quella iniziale.
                 CrashLog.Write($"Personalizza: disposizione salvata di {nav} scartata", ex);
-                if (_settings.PageEdits.Remove(nav)) StorePageEdit(nav, new PageEdit());
+                StorePageEdit(nav, new PageEdit());
+                try { PageEditor.Apply(page, null); }
+                catch (Exception again) { CrashLog.Write($"Personalizza: disposizione iniziale di {nav} non applicata", again); }
             }
         });
     }
 
-    /// <summary>Salva le modifiche di una pagina: restano finché non le si cambia o non si ripristina la pagina.</summary>
+    /// <summary>Salva la disposizione di una pagina: resta finché non la si cambia o non si ripristina la pagina.</summary>
     private void StorePageEdit(string nav, PageEdit edit)
     {
         if (edit.IsEmpty) _settings.PageEdits.Remove(nav);
@@ -125,14 +169,14 @@ public partial class MainWindow
         _editing = true;
         _editPage = page;
         _editNav = nav;
-        _editBefore = _settings.PageEdits.GetValueOrDefault(nav)?.Clone();
-        _editWorking = _editBefore?.Clone() ?? new PageEdit();
+        _editWorking = _settings.PageEdits.GetValueOrDefault(nav)?.Clone() ?? new PageEdit();
         _editedPages.Add(page);
+        PageEditor.AdoptLegacyHeights(page, _editWorking);
         PageEditor.Apply(page, _editWorking);
-        _boardsBefore.Clear();
-        foreach (var board in PageEditor.Regions(page).Select(r => r.Board).OfType<CardBoard>().Distinct())
-            _boardsBefore[board] = board.Snapshot();
-        _boardsReset.Clear();
+        // Un riquadro segnato come nascosto che invece è a schermo (la disposizione li nascondeva tutti, e una pagina non
+        // resta vuota) non è nascosto nemmeno nella copia di lavoro: il cassetto e la × devono dire quello che si vede.
+        var shown = PageEditor.Regions(page).Where(r => r.Element.IsVisible).Select(r => r.Key).ToHashSet();
+        _editWorking.Hidden.RemoveAll(shown.Contains);
         EnterRowsEdit();
         ShowEditChrome(true);
         RefreshEditOverlay();
@@ -152,17 +196,11 @@ public partial class MainWindow
             return;
         }
         ClearEditOverlay();
-        LeaveRowsEdit(save);
+        LeaveRowsEdit();
         ShowEditChrome(false);
-        if (_editNav is { } nav)
-        {
-            // Le pagine di grafici salvano da sole la loro disposizione a ogni spostamento: con Annulla si rimette quella di prima.
-            if (save) StorePageEdit(nav, _editWorking);
-            else
-                foreach (var (board, layout) in _boardsBefore) board.Restore(layout);
-        }
+        if (save && _editNav is { } nav) StorePageEdit(nav, _editWorking);
+        // La pagina mostra la disposizione salvata: quella appena scelta o, con Annulla, quella di prima.
         if (_editPage is { } page) PageEditor.Apply(page, _editNav is { } n ? _settings.PageEdits.GetValueOrDefault(n) : null);
-        _boardsBefore.Clear();
         _editPage = null;
         _editNav = null;
     }
@@ -174,10 +212,9 @@ public partial class MainWindow
         if (show && _editBanner is null) BuildEditChrome();
         if (_editBanner is null || _editDrawer is null) return;
         _editBanner.Visibility = _editDrawer.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        // La mia pagina: niente layout pronti, "Ripristina" né cassetto (i riquadri tolti si rimettono con Annulla o «+ Aggiungi»).
+        // La mia pagina: niente "Ripristina" né cassetto (i riquadri tolti si rimettono con Annulla o «+ Aggiungi»).
         var generic = _myPageEdit is null ? Visibility.Visible : Visibility.Collapsed;
         if (show) _editDrawer.Visibility = generic;
-        if (_editBannerPreset?.Parent is Button presetButton) presetButton.Visibility = generic;
         if (_editResetButton is not null) _editResetButton.Visibility = generic;
         // Lo spazio tra le righe si sceglie solo dove ci sono tabelle.
         if (_editDensityButton is not null)
@@ -201,19 +238,8 @@ public partial class MainWindow
         DockPanel.SetDock(cancel, Dock.Right);
         var reset = _editResetButton = UiParts.Button("Ripristina la pagina", ResetEditedPage);
         reset.Margin = new Thickness(8, 0, 0, 0);
-        reset.ToolTip = "Rimette tutti i riquadri al loro posto, visibili, senza layout pronto";
+        reset.ToolTip = "Rimette la pagina com'era all'inizio: tutti i riquadri visibili, al loro posto e con le loro misure";
         DockPanel.SetDock(reset, Dock.Right);
-        var presets = new Button { Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(8, 0, 0, 0) };
-        _editBannerPreset = new TextBlock();
-        presets.Content = _editBannerPreset;
-        presets.Click += (_, _) =>
-        {
-            var menu = PresetMenu(_editWorking.Preset, id => SetEditPreset(id));
-            menu.PlacementTarget = presets;
-            menu.Placement = PlacementMode.Bottom;
-            menu.IsOpen = true;
-        };
-        DockPanel.SetDock(presets, Dock.Right);
         var density = _editDensityButton = new Button
         {
             Content = "Righe delle tabelle ▾", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(8, 0, 0, 0),
@@ -229,7 +255,6 @@ public partial class MainWindow
         dock.Children.Add(done);
         dock.Children.Add(cancel);
         dock.Children.Add(reset);
-        dock.Children.Add(presets);
         dock.Children.Add(density);
         _editBannerTitle = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         dock.Children.Add(_editBannerTitle);
@@ -273,9 +298,9 @@ public partial class MainWindow
                 ? "   trascina un riquadro sopra un altro per spostarlo, bordi e angolo per la dimensione, ✕ per toglierlo"
                 : _rowsTargets.Count > 0
                 ? "   trascina un riquadro sul bordo di un altro per metterlo accanto, sopra o sotto (al centro: scambio) · colonne nella barra di ogni riga · tasto destro per altro"
-                : "   trascina un riquadro sopra un altro per scambiarli, × per nasconderlo") { FontSize = 12 });
+                : _editRegions.Any(r => r.Element.IsVisible) ? "   in questa pagina i riquadri non si spostano: puoi nasconderli con la ×"
+                : "   in questa pagina non ci sono riquadri da spostare") { FontSize = 12 });
         }
-        if (_editBannerPreset is not null) _editBannerPreset.Text = $"Layout: {PageEditor.PresetName(_editWorking.Preset)} ▾";
         if (_editDensityButton is not null)
         {
             var name = PageEditor.DensityName(_editWorking.Density);
@@ -284,9 +309,7 @@ public partial class MainWindow
 
         if (_editDrawerItems is null) return;
         _editDrawerItems.Children.Clear();
-        var hidden = _editRegions.Where(r => r.InBoard
-            ? r.Board!.Cards.Any(c => c.Key == r.BoardKey && c.Hidden)
-            : _editWorking.Hidden.Contains(r.Key)).ToList();
+        var hidden = _editRegions.Where(r => _editWorking.Hidden.Contains(r.Key)).ToList();
         if (hidden.Count == 0)
         {
             _editDrawerItems.Children.Add(UiParts.Caption("nessuno: con la × su un riquadro lo metti qui"));
@@ -323,45 +346,17 @@ public partial class MainWindow
     {
         if (_myPageEdit is not null || _editPage is not { } page) return;
         _editWorking.Density = density;
-        PageEditor.ApplyDensity(page, _editWorking);
+        PageEditor.ApplyDensity(page, density);
         UpdateEditBanner();
     }
 
-    /// <summary>Menu dei layout pronti, dalla barra di «Personalizza».</summary>
-    private static ContextMenu PresetMenu(string? current, Action<string?> pick)
-    {
-        var menu = new ContextMenu();
-        var own = MenuGrammar.Check("Come l'hai fatta tu", current is null, _ => pick(null));
-        own.ToolTip = "Nessun layout pronto: valgono solo i riquadri che hai spostato o nascosto";
-        menu.Items.Add(own);
-        menu.Items.Add(new Separator());
-        foreach (var (id, name, description) in PageEditor.Presets)
-        {
-            var p = id;
-            var item = MenuGrammar.Check(name, current == id, _ => pick(p));
-            item.ToolTip = description;
-            item.InputGestureText = description;
-            menu.Items.Add(item);
-        }
-        return menu;
-    }
-
-    private void SetEditPreset(string? id)
-    {
-        if (_myPageEdit is not null) return; // La mia pagina non ha layout pronti: dimensioni libere per riquadro
-        _editWorking.Preset = id;
-        if (_editPage is { } page) PageEditor.Apply(page, _editWorking);
-        EnterRowsEdit();
-        RefreshEditOverlay();
-    }
-
+    /// <summary>«Ripristina la pagina»: la copia di lavoro torna vuota, cioè la disposizione iniziale. Si salva con Fine.</summary>
     private void ResetEditedPage()
     {
-        if (_myPageEdit is not null) return;
+        if (_myPageEdit is not null || _editPage is not { } page) return;
+        LeaveRowsEdit();
         _editWorking = new PageEdit();
-        ResetRows();
-        foreach (var region in _editRegions.Where(r => r.InBoard)) PageEditor.Show(region, true);
-        if (_editPage is { } page) PageEditor.Apply(page, _editWorking);
+        PageEditor.Apply(page, _editWorking);
         EnterRowsEdit();
         RefreshEditOverlay();
     }
@@ -370,73 +365,20 @@ public partial class MainWindow
 
     private void ShowRegion(PageRegion region, bool visible)
     {
-        PageEditor.Show(region, visible);
-        if (!region.InBoard)
-        {
-            _editWorking.Hidden.Remove(region.Key);
-            if (!visible) _editWorking.Hidden.Add(region.Key);
-        }
+        if (!visible && !CanHide(region)) return;
+        _editWorking.Hidden.Remove(region.Key);
+        if (!visible) _editWorking.Hidden.Add(region.Key);
+        if (region.Board is { } board) board.Apply(_editWorking);
+        else PageEditor.Show(region, visible);
         RefreshEditOverlay();
     }
 
-    private void SwapRegions(PageRegion a, PageRegion b)
-    {
-        if (!PageEditor.CanSwap(a, b)) return;
-        PageEditor.Swap(a, b);
-        var parent = a.Element.Parent;
-        foreach (var r in _editRegions.Where(r => !r.InBoard && ReferenceEquals(r.Element.Parent, parent)))
-            _editWorking.Places[r.Key] = PageEditor.PlaceOf(r.Element);
-        RefreshEditOverlay();
-    }
-
-    /// <summary>Altezza di un riquadro trascinandone il bordo basso (1.1.1); null = di nuovo automatica (doppio clic).</summary>
-    private void ResizeRegionHeight(PageRegion region, double? height, bool final = false)
-    {
-        if (TargetOf(region) is not null)
-        {
-            RowsSetHeight(region, height, final);
-            return;
-        }
-        if (height is { } h)
-        {
-            h = Math.Round(Math.Max(PageEditor.MinHeightOf(region), h));
-            // I riquadri affiancati nella stessa riga la seguono: stessa altezza salvata per tutti.
-            foreach (var r in SameRow(region)) _editWorking.Heights[r.Key] = h;
-            PageEditor.SetHeight(region.Element, h);
-        }
-        else
-        {
-            foreach (var r in SameRow(region)) _editWorking.Heights.Remove(r.Key);
-            PageEditor.SetHeight(region.Element, null);
-        }
-    }
-
-    private IEnumerable<PageRegion> SameRow(PageRegion region) =>
-        region.Element.Parent is Grid g && g.RowDefinitions.Count > 1
-            ? _editRegions.Where(r => !r.InBoard && ReferenceEquals(r.Element.Parent, g) && Grid.GetRow(r.Element) == Grid.GetRow(region.Element)
-                                      && Grid.GetRowSpan(r.Element) == 1)
-            : [region];
-
-    /// <summary>Larghezza di un riquadro affiancato trascinandone il bordo destro (1.1.1); null = automatica.</summary>
-    private void ResizeRegionWidth(PageRegion region, double? width, bool final = false)
-    {
-        if (TargetOf(region) is not null)
-        {
-            RowsSetWidth(region, width, final);
-            return;
-        }
-        if (width is { } w)
-        {
-            w = Math.Round(Math.Max(PageEditor.MinWidth, w));
-            _editWorking.Widths[region.Key] = w;
-            PageEditor.SetWidth(region.Element, w);
-        }
-        else
-        {
-            _editWorking.Widths.Remove(region.Key);
-            PageEditor.SetWidth(region.Element, null);
-        }
-    }
+    /// <summary>
+    /// L'ultimo riquadro a schermo non si nasconde: una pagina vuota non serve, e non si saprebbe come riaverla. Dei
+    /// grafici di una pagina di grafici ne resta sempre almeno uno.
+    /// </summary>
+    private bool CanHide(PageRegion region) =>
+        _editRegions.Count(r => r.Element.IsVisible && (region.Board is null || ReferenceEquals(r.Board, region.Board))) > 1;
 
     private void ClearEditOverlay()
     {
@@ -476,15 +418,13 @@ public partial class MainWindow
 
     private void MoveRegionDrag(Point screen)
     {
-        if (_dragFrom is null) return;
-        var rows = TargetOf(_dragFrom.Region);
+        if (_dragFrom is null || TargetOf(_dragFrom.Region) is not { } rows) return;
         var over = _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>()
-            .FirstOrDefault(a => a != _dragFrom && a.Contains(screen) &&
-                                 (rows is not null ? ReferenceEquals(TargetOf(a.Region), rows) : PageEditor.CanSwap(_dragFrom.Region, a.Region)));
-        var zone = over is null ? DropZone.None : rows is null ? DropZone.Swap : ZoneAt((FrameworkElement)over.AdornedElement, screen);
-        var newRow = over is null && rows is not null && rows.Panel.ZoneContains(screen);
-        if (newRow != _dragNewRow && rows?.Panel is { } panel)
-            foreach (var frame in PageEditor.Descendants(panel).OfType<Grid>().Where(g => ReferenceEquals(g.Tag, rows)).SelectMany(g => g.Children.OfType<Rectangle>()))
+            .FirstOrDefault(a => a != _dragFrom && a.Contains(screen) && ReferenceEquals(TargetOf(a.Region), rows));
+        var zone = over is null ? DropZone.None : ZoneAt((FrameworkElement)over.AdornedElement, screen);
+        var newRow = over is null && rows.Panel.ZoneContains(screen);
+        if (newRow != _dragNewRow)
+            foreach (var frame in PageEditor.Descendants(rows.Panel).OfType<Grid>().Where(g => ReferenceEquals(g.Tag, rows)).SelectMany(g => g.Children.OfType<Rectangle>()))
                 frame.StrokeThickness = newRow ? 3.5 : 1.5;
         _dragNewRow = newRow;
         if (over == _dragOver && zone == _dragZone) return;
@@ -505,14 +445,9 @@ public partial class MainWindow
         _dragNewRow = false;
         from?.SetState(dragging: false);
         over?.SetState(target: false);
-        if (from is null) return;
-        if (TargetOf(from.Region) is { } rows)
-        {
-            if (newRow || over is not null) DropOnRows(rows, from.Region, over?.Region, zone, newRow);
-            else RefreshEditOverlay(); // ripristina l'evidenziazione della zona
-            return;
-        }
-        if (over is not null) SwapRegions(from.Region, over.Region);
+        if (from is null || TargetOf(from.Region) is not { } rows) return;
+        if (newRow || over is not null) DropOnRows(rows, from.Region, over?.Region, zone, newRow);
+        else RefreshEditOverlay(); // ripristina l'evidenziazione della zona
     }
 
     /// <summary>Riquadro tratteggiato sopra un riquadro della pagina: titolo con maniglia ⠿ e × per nasconderlo.</summary>
@@ -535,10 +470,10 @@ public partial class MainWindow
                 StrokeThickness = 1.5, StrokeDashArray = [4, 3], RadiusX = 8, RadiusY = 8, Margin = new Thickness(2),
             };
             _frame.SetResourceReference(Shape.StrokeProperty, "AppAccentBrush");
-            // I riquadri si spostano con le righe, anche nelle pagine di grafici. Un riquadro di una pagina di grafici rimasto
-            // senza righe (non dovrebbe succedere) non si trascina e resta cliccabile sotto.
+            // I riquadri si spostano con le righe. Dove la pagina non ne ha (le Panoramiche, o una pagina che non si presta)
+            // il riquadro non si trascina e resta cliccabile sotto: lo si può solo nascondere.
             var rows = owner.TargetOf(region) is not null;
-            if (region.InBoard && !rows) _frame.IsHitTestVisible = false;
+            if (!rows) _frame.IsHitTestVisible = false;
             else
             {
                 _frame.Fill = new SolidColorBrush(Color.FromArgb(0x14, 0x80, 0xA0, 0xFF));
@@ -577,7 +512,7 @@ public partial class MainWindow
                     }
                 };
             }
-            var title = new TextBlock { Text = (region.InBoard && !rows ? "" : "⠿  ") + region.Title, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+            var title = new TextBlock { Text = (rows ? "⠿  " : "") + region.Title, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
             var chip = new Border
             {
                 Child = title, Padding = new Thickness(8, 2, 8, 2), CornerRadius = new CornerRadius(6),
@@ -595,59 +530,49 @@ public partial class MainWindow
                 ToolTip = $"Nascondi «{region.Title}» (lo ritrovi nel cassetto in basso)",
             };
             System.Windows.Automation.AutomationProperties.SetName(close, $"Nascondi {region.Title}");
+            if (!owner.CanHide(region))
+            {
+                close.IsEnabled = false;
+                close.ToolTip = "È l'ultimo riquadro a schermo: almeno uno resta";
+                ToolTipService.SetShowOnDisabled(close, true);
+            }
             close.Click += (_, _) => _owner.ShowRegion(Region, false);
             _root.Children.Add(close);
 
-            // Bordi da trascinare (1.1.1): in basso l'altezza, a destra la larghezza dei riquadri affiancati. Doppio clic = automatica.
-            // La mia pagina ha le sue misure S/M/L/XL.
-            var canHeight = rows ? owner.RowsResizeHeight(region) : PageEditor.CanResizeHeight(region);
-            var canWidth = rows ? owner.RowsResizeWidth(region) : PageEditor.CanResizeWidth(region);
-            if (owner._myPageEdit is null && canHeight)
+            // Bordi da trascinare, solo con le righe: in basso l'altezza della riga, a destra la larghezza della colonna.
+            // Doppio clic = di nuovo automatica.
+            if (rows)
             {
                 double height = 0;
-                var bottom = Grip(vertical: false, rows
-                    ? $"Trascina per cambiare l'altezza della riga di «{region.Title}» (doppio clic: automatica)"
-                    : $"Trascina per cambiare l'altezza di «{region.Title}» (doppio clic: automatica)");
-                bottom.DragStarted += (_, _) => height = rows ? _owner.RowsCurrentHeight(Region) : PageEditor.CurrentHeight(Region);
+                var bottom = Grip(vertical: false, $"Trascina per cambiare l'altezza della riga di «{region.Title}» (doppio clic: automatica)");
+                bottom.DragStarted += (_, _) => height = _owner.RowsCurrentHeight(Region);
                 bottom.DragDelta += (_, e) =>
                 {
-                    height = Math.Max(rows ? 60 : PageEditor.MinHeightOf(Region), height + e.VerticalChange);
-                    _owner.ResizeRegionHeight(Region, height);
+                    height = Math.Max(RowsPanel.MinFixedRow, height + e.VerticalChange);
+                    _owner.RowsSetHeight(Region, height, final: false);
                 };
-                bottom.DragCompleted += (_, _) =>
-                {
-                    if (rows) _owner.ResizeRegionHeight(Region, height, final: true);
-                    else _owner.RefreshEditOverlay();
-                };
+                bottom.DragCompleted += (_, _) => _owner.RowsSetHeight(Region, height, final: true);
                 bottom.MouseDoubleClick += (_, e) =>
                 {
-                    _owner.ResizeRegionHeight(Region, null, final: true);
-                    _owner.RefreshEditOverlay();
+                    _owner.RowsSetHeight(Region, null, final: true);
                     e.Handled = true;
                 };
                 _root.Children.Add(bottom);
             }
-            if (owner._myPageEdit is null && canWidth)
+            if (rows && owner.RowsResizeWidth(region))
             {
                 double width = 0;
-                var right = Grip(vertical: true, rows
-                    ? $"Trascina per cambiare la larghezza della colonna di «{region.Title}» (doppio clic: colonne uguali)"
-                    : $"Trascina per cambiare la larghezza di «{region.Title}» (doppio clic: automatica)");
-                right.DragStarted += (_, _) => width = rows ? _owner.RowsCurrentWidth(Region) : PageEditor.CurrentWidth(Region);
+                var right = Grip(vertical: true, $"Trascina per cambiare la larghezza della colonna di «{region.Title}» (doppio clic: colonne uguali)");
+                right.DragStarted += (_, _) => width = _owner.RowsCurrentWidth(Region);
                 right.DragDelta += (_, e) =>
                 {
-                    width = Math.Max(rows ? 160 : PageEditor.MinWidth, width + e.HorizontalChange);
-                    _owner.ResizeRegionWidth(Region, width);
+                    width = Math.Max(RowsMinColumn, width + e.HorizontalChange);
+                    _owner.RowsSetWidth(Region, width, final: false);
                 };
-                right.DragCompleted += (_, _) =>
-                {
-                    if (rows) _owner.ResizeRegionWidth(Region, width, final: true);
-                    else _owner.RefreshEditOverlay();
-                };
+                right.DragCompleted += (_, _) => _owner.RowsSetWidth(Region, width, final: true);
                 right.MouseDoubleClick += (_, e) =>
                 {
-                    _owner.ResizeRegionWidth(Region, null, final: true);
-                    _owner.RefreshEditOverlay();
+                    _owner.RowsSetWidth(Region, null, final: true);
                     e.Handled = true;
                 };
                 _root.Children.Add(right);

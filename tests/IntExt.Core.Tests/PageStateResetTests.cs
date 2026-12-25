@@ -9,7 +9,7 @@ public class PageStateResetTests
     private static JsonObject Json(string text) => (JsonObject)JsonNode.Parse(text)!;
 
     private static JsonObject Factory() => Json("""
-        {"Layout":{},"Boards":{},"PageEdits":{},"TableColumns":{},"TableSorts":{},"ColumnFilters":{},"HiddenStates":[],
+        {"Layout":{},"PageEdits":{},"TableColumns":{},"TableSorts":{},"ColumnFilters":{},"HiddenStates":[],
          "Charts":{},"HistoryChartStyle":null,"SensorChart":[],"SensorChartStyle":null,"SensorCollapsed":[],"SensorsByKind":false,
          "AppChartsTopN":5,"OverviewDynamic":true,"OverviewAnimationPaused":false,
          "SystemRangeSeconds":60,"ComponentsRangeSeconds":60,"TrafficRangeSeconds":300,"SensorRangeSeconds":300,"AppChartsRangeSeconds":300,
@@ -20,7 +20,8 @@ public class PageStateResetTests
     public void Layout_tables_charts_and_ranges_go_back_to_the_original_values()
     {
         var settings = Json("""
-            {"Layout":{"connections.rows":[1,2]},"Boards":{"traffic":{"Columns":4}},"PageEdits":{"NavLan":{"Hidden":["a"]}},
+            {"Layout":{"chartHeight.cpu":[180]},
+             "PageEdits":{"NavLan":{"Hidden":["a"]},"NavSystem":{"Rows":[{"Columns":3,"Cards":["memory","gpu","cpu"]}],"Density":"tight"}},
              "TableColumns":{"lan":{"Hidden":["Mac"]}},"TableSorts":{"lan":"Name|asc"},"ColumnFilters":{"lan":[{"Column":"Name","Include":"tv"}]},
              "HiddenStates":["TIME_WAIT"],"Charts":{"system.cpu":{"Style":"Area"}},"HistoryChartStyle":"Line","SensorChart":["s1"],
              "SensorChartStyle":"Bars","SensorCollapsed":["Scheda madre"],"SensorsByKind":true,"AppChartsTopN":8,
@@ -79,9 +80,9 @@ public class PageStateResetTests
     [Fact]
     public void A_property_the_app_no_longer_has_is_removed_and_missing_dictionaries_do_no_harm()
     {
-        var settings = Json("""{"Boards":{"traffic":{"Columns":4}},"SystemRangeSeconds":3600}""");
+        var settings = Json("""{"SensorCollapsed":["Scheda madre"],"SystemRangeSeconds":3600}""");
         PageStateReset.Apply(settings, Json("""{"SystemRangeSeconds":60}"""));
-        Assert.False(settings.ContainsKey("Boards"));
+        Assert.False(settings.ContainsKey("SensorCollapsed"));
         Assert.Equal(60, (int)settings["SystemRangeSeconds"]!);
     }
 
@@ -91,8 +92,8 @@ public class PageStateResetTests
         var factory = Factory();
         var settings = new JsonObject();
         PageStateReset.Apply(settings, factory);
-        settings["Boards"]!.AsObject()["traffic"] = new JsonObject();
-        Assert.Empty(factory["Boards"]!.AsObject());
+        settings["PageEdits"]!.AsObject()["NavTraffic"] = new JsonObject();
+        Assert.Empty(factory["PageEdits"]!.AsObject());
     }
 
     [Fact]
@@ -119,7 +120,8 @@ public class PageStateResetTests
         // L'app applica l'elenco alle proprietà di UiSettings: un nome sbagliato o rinominato lascerebbe quella voce com'è.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "IntExt.App", "UiSettings.cs"));
         var properties = Regex.Matches(source, @"public\s+[\w<>\[\]?,.\s]+?\s+(\w+)\s*\{\s*get;\s*set;\s*\}").Select(m => m.Groups[1].Value).ToHashSet();
-        Assert.Contains("Boards", properties);
+        Assert.Contains("PageEdits", properties);
+        Assert.DoesNotContain("Boards", properties); // dalla disposizione unica le pagine di grafici non salvano più a parte
         foreach (var name in PageStateReset.Properties.Concat(PageStateReset.PartialProperties))
             Assert.Contains(name, properties);
     }

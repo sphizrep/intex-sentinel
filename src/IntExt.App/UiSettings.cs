@@ -68,9 +68,6 @@ public sealed class UiSettings
     /// <summary>Intervallo dei grafici della pagina Traffico, in secondi.</summary>
     public int TrafficRangeSeconds { get; set; } = 300;
 
-    /// <summary>Layout delle pagine con riquadri (colonne, ordine, riquadri nascosti o larghi, proporzioni), per pagina.</summary>
-    public Dictionary<string, BoardLayout> Boards { get; set; } = new();
-
     /// <summary>Soglie degli avvisi sul traffico (pagina Gestione rete); all'inizio quelle consigliate.</summary>
     public List<ThresholdRule> TrafficThresholds { get; set; } = ThresholdRule.Suggested();
 
@@ -141,7 +138,11 @@ public sealed class UiSettings
     /// <summary>Scelte di accessibilità (Impostazioni › Accessibilità o pulsante Aa): valgono subito.</summary>
     public AccessibilitySettings Accessibility { get; set; } = new();
 
-    /// <summary>Modalità modifica: riquadri nascosti, spostati e layout pronto, per scheda (es. "NavConnections").</summary>
+    /// <summary>
+    /// La disposizione di ogni pagina scelta in «Personalizza», per scheda (es. "NavConnections"): riquadri nascosti, righe e
+    /// spazio tra le righe delle tabelle. Una sola voce per pagina, anche per le pagine di grafici, che fino alla 1.2.8 ne
+    /// avevano una a parte (Boards): la porta qui la conversione delle impostazioni (PageLayoutMigration).
+    /// </summary>
     public Dictionary<string, PageEdit> PageEdits { get; set; } = new();
 
     /// <summary>Schede di navigazione rinominate (nome del pulsante → testo).</summary>

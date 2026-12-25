@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using IntExt.Core.Preferences;
 
 namespace IntExt.Core.Tests;
@@ -244,6 +245,28 @@ public class PageLayoutMigrationTests
         Assert.Equal("4:cpu,memory [1:1:2:2] h300", Rows(settings["PageEdits"]!["NavSystem"]));
         Assert.Equal("1:programs | 1:total", Rows(settings["PageEdits"]!["NavTraffic"]));
         Assert.Equal("tight", (string?)settings["PageEdits"]!["NavHistory"]!["Density"]);
+    }
+
+    [Fact]
+    public void Every_chart_page_of_the_app_is_in_the_table_under_its_tab()
+    {
+        // Le pagine di grafici dell'app leggono la loro disposizione con il nome della scheda, e la conversione porta lì
+        // quello che avevano salvato a parte. Una pagina di grafici nuova, o una scheda rinominata, va cambiata in tutti e
+        // due i posti: altrimenti la disposizione convertita resterebbe sotto un nome che nessuna pagina legge.
+        var app = Path.Combine(RepoRoot(), "src", "IntExt.App");
+        var sources = Directory.EnumerateFiles(app, "*.cs", SearchOption.TopDirectoryOnly).Select(File.ReadAllText).ToList();
+        var pages = sources.SelectMany(s => Regex.Matches(s, @"new CardBoard\(\w+,\s*""(\w+)""").Select(m => m.Groups[1].Value)).Order().ToList();
+
+        Assert.Equal(PageLayoutMigration.BoardPages.Select(p => p.Page).Order(), pages);
+        var tabs = File.ReadAllText(Path.Combine(app, "Preferences.cs"));
+        foreach (var page in pages) Assert.Contains($"(\"{page}\", \"", tabs);
+    }
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "src", "IntExt.App"))) dir = dir.Parent;
+        return dir?.FullName ?? throw new DirectoryNotFoundException("radice del repository non trovata");
     }
 
     [Fact]

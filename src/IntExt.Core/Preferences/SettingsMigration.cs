@@ -13,13 +13,17 @@ namespace IntExt.Core.Preferences;
 /// (proprietà Defaults) che a ogni avvio sostituivano lo stato lasciato dalla sessione precedente. Ora vale lo stato
 /// dell'ultima sessione, cioè l'app com'era alla chiusura; le predefinite, l'interruttore «Filtri per colonna» di ogni
 /// scheda e il layout automatico (che si accendevano solo dalla finestra Preferenze) non esistono più.
+/// <para>
+/// Schema 3: una sola disposizione per pagina, a righe (<see cref="PageLayoutMigration"/>). Le pagine di grafici non
+/// salvano più a parte, e spariscono posti scambiati, misure libere, layout pronti e proporzioni dei divisori.
+/// </para>
 /// </remarks>
 public static class SettingsMigration
 {
     public const string VersionProperty = "SettingsVersion";
 
     /// <summary>Schema scritto da questa versione dell'app.</summary>
-    public const int Current = 2;
+    public const int Current = 3;
 
     /// <summary>Schema del file: 1 se il numero manca o non è un numero valido.</summary>
     public static int VersionOf(JsonObject settings) =>
@@ -34,7 +38,9 @@ public static class SettingsMigration
     /// <summary>Porta le impostazioni allo schema di adesso. Su un file già aggiornato non cambia nulla.</summary>
     public static void Apply(JsonObject settings)
     {
-        if (VersionOf(settings) < 2) ToSchema2(settings);
+        var version = VersionOf(settings);
+        if (version < 2) ToSchema2(settings);
+        if (version < 3) PageLayoutMigration.Apply(settings);
         settings[VersionProperty] = Current;
     }
 
