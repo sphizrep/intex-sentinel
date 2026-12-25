@@ -67,8 +67,44 @@ public partial class MainWindow
     {
         if (CurrentPage() is not { } page) return "nessuna pagina";
         page.UpdateLayout();
-        if (CardBoard.Live().FirstOrDefault(b => IsInsidePage(b.Host, page)) is { } board) return "grafici, " + board.RowsPanel.DebugReport();
-        return PageEditor.RowsOf(page) is { } panel ? "righe, " + panel.DebugReport() : "posti originali";
+        if (CardBoard.Live().FirstOrDefault(b => IsInsidePage(b.Host, page)) is { } board)
+            return "grafici, " + board.RowsPanel.DebugReport() + SelfTestRowsCut(board.RowsPanel);
+        return PageEditor.RowsOf(page) is { } panel ? "righe, " + panel.DebugReport() + SelfTestRowsCut(panel) : "posti originali";
+    }
+
+    /// <summary>
+    /// Le righe si vedono tutte, fino in fondo? Dal pannello in su, fino a chi fa scorrere la pagina, nessuno deve essere
+    /// più alto del posto che gli dà chi lo contiene: quello che sporge viene tagliato, e senza una barra di scorrimento
+    /// le righe in fondo non si raggiungono più. E la pagina deve scorrere in un posto solo: due barre di scorrimento
+    /// affiancate non si capiscono. Niente se è tutto a posto.
+    /// </summary>
+    private string SelfTestRowsCut(RowsPanel panel)
+    {
+        if (CutBy(panel) is null && Scrolling(panel) < 2) return "";
+        SelfTestSettle(); // la pagina può stare ancora rifacendo i conti dopo l'ultima mossa
+        return (CutBy(panel) is { } cut ? " · RIGHE TAGLIATE: " + cut : "") +
+               (Scrolling(panel) is > 1 and var bars ? $" · {bars} BARRE DI SCORRIMENTO UNA DENTRO L'ALTRA" : "");
+
+        // Quante delle cornici che contengono le righe stanno scorrendo in altezza: più di una vuol dire due barre affiancate.
+        static int Scrolling(RowsPanel panel)
+        {
+            var count = 0;
+            for (var e = VisualTreeHelper.GetParent(panel); e is not null; e = VisualTreeHelper.GetParent(e))
+                if (e is ScrollViewer { ScrollableHeight: > 0.5, ComputedVerticalScrollBarVisibility: Visibility.Visible }) count++;
+            return count;
+        }
+
+        static string? CutBy(RowsPanel panel)
+        {
+            for (DependencyObject? e = panel; e is not null; e = VisualTreeHelper.GetParent(e))
+            {
+                if (e is ScrollViewer or ScrollContentPresenter) break; // da qui in su la pagina scorre
+                if (e is not FrameworkElement f) continue;
+                var room = LayoutInformation.GetLayoutSlot(f).Height - f.Margin.Top - f.Margin.Bottom;
+                if (f.RenderSize.Height > room + 1.5) return $"{f.GetType().Name} alto {f.RenderSize.Height:0} in un posto di {room:0}";
+            }
+            return null;
+        }
     }
 
     /// <summary>
@@ -276,7 +312,7 @@ public partial class MainWindow
     /// La pagina è alta quanto serve alle sue righe? Dove una cornice la fa scorrere (<see cref="LowWindowScroll"/>):
     /// l'altezza che ha adesso e quella che ha dopo averle fatto rifare i conti. Devono essere uguali: dopo un bordo
     /// trascinato o un riquadro spostato la pagina deve essersene già accorta, senza aspettare che cambi la finestra.
-    /// Niente dove la pagina scorre per conto suo.
+    /// In ogni pagina, poi, le righe non devono restare tagliate (<see cref="SelfTestRowsCut"/>).
     /// </summary>
     private string SelfTestPageHeight(RowsTarget t)
     {
@@ -287,11 +323,11 @@ public partial class MainWindow
                 scroll.FloorChanged(t.Panel);
                 SelfTestSettle();
                 var due = scroll.ExtentHeight;
-                return Math.Abs(now - due) <= 1.5
+                return (Math.Abs(now - due) <= 1.5
                     ? $" · pagina alta {now:0} in una finestra di {scroll.ViewportHeight:0}{(now > scroll.ViewportHeight + 1.5 ? " (scorre)" : "")}"
-                    : $" · PAGINA ALTA {now:0}, MA RIFATTI I CONTI {due:0} (finestra di {scroll.ViewportHeight:0})";
+                    : $" · PAGINA ALTA {now:0}, MA RIFATTI I CONTI {due:0} (finestra di {scroll.ViewportHeight:0})") + SelfTestRowsCut(t.Panel);
             }
-        return "";
+        return SelfTestRowsCut(t.Panel);
     }
 
     /// <summary>
