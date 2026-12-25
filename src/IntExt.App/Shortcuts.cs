@@ -51,6 +51,16 @@ public static class Shortcuts
     public static bool Same(string a, string b) =>
         Parse(a) is { } x && Parse(b) is { } y && x.Modifiers == y.Modifiers && x.Key == y.Key;
 
+    /// <summary>
+    /// Combinazioni di Windows (chiudi la finestra, menu della finestra, passa a un'altra app, menu Start): non si assegnano,
+    /// altrimenti nell'app smetterebbero di fare il loro mestiere.
+    /// </summary>
+    public static bool IsReserved(string gesture) =>
+        Parse(gesture) is { } g &&
+        (g.Modifiers.HasFlag(ModifierKeys.Windows) ||
+         g is { Modifiers: ModifierKeys.Alt, Key: Key.F4 or Key.Space or Key.Tab or Key.Escape } ||
+         g is { Modifiers: ModifierKeys.Control, Key: Key.Escape });
+
     /// <summary>Tasti premuti in un evento della tastiera, nella forma salvata; null per i soli tasti modificatori.</summary>
     public static string? FromEvent(KeyEventArgs e)
     {

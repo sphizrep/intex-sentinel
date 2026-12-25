@@ -396,6 +396,36 @@ public partial class App : Application
         Shutdown();
     }
 
+    /// <summary>
+    /// Cambia le impostazioni a dashboard chiusa e poi riavvia l'app (caricamento delle impostazioni da un file): nessuna
+    /// pagina aperta può riscrivere sopra il suo stato di prima, e pagine, grafici e avvisi ripartono dalle impostazioni nuove.
+    /// </summary>
+    internal void RestartAfter(Action change)
+    {
+        // Dopo il gestore del clic che ha chiesto il cambio: quel pulsante sta nella finestra che si chiude.
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_dashboard is { } window)
+            {
+                window.AllowClose = true;
+                window.Close();
+            }
+            try
+            {
+                change();
+            }
+            catch (Exception ex)
+            {
+                CrashLog.Write("Impostazioni non cambiate", ex);
+                MessageBox.Show("Non sono riuscito a cambiare le impostazioni: sono rimaste quelle di prima.\n" + ex.Message,
+                    "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ShowDashboard();
+                return;
+            }
+            Restart();
+        });
+    }
+
     private bool _exiting;
 
     private async Task ExitApplicationAsync()

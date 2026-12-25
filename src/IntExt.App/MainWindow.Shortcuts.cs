@@ -35,8 +35,15 @@ public partial class MainWindow
     /// <summary>Registra l'azione di una scorciatoia (per le funzioni aggiunte da altri file della finestra).</summary>
     internal void OnShortcut(string id, Action action) => _shortcutHandlers[id] = action;
 
+    /// <summary>
+    /// Impostazioni › Scorciatoie sta registrando una combinazione: ogni tasto passa prima di qui, e se la funzione risponde
+    /// true la finestra non ne fa altro (altrimenti premere Ctrl+E per assegnarlo farebbe partire la Modalità modifica).
+    /// </summary>
+    internal Func<KeyEventArgs, bool>? ShortcutCapture { get; set; }
+
     private void OnShortcutKey(object sender, KeyEventArgs e)
     {
+        if (ShortcutCapture is { } capture && capture(e)) return;
         if (e.Handled || Shortcuts.FromEvent(e) is not { } gesture) return;
         if (Shortcuts.Find(_settings, gesture) is not { } action || !_shortcutHandlers.TryGetValue(action.Id, out var run)) return;
         // Dentro una casella di testo i tasti senza Ctrl/Alt servono a scrivere.
