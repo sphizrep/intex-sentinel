@@ -150,7 +150,7 @@ public sealed partial class NetOpsView
         historyTop.Children.Add(Header("Storico dei test verso questo indirizzo", null));
         _tpSpan.Margin = new Thickness(0, 4, 0, 6);
         historyTop.Children.Add(_tpSpan);
-        // Il grafico riempie il riquadro (1.1.1): allungando il riquadro in Modalità modifica, il grafico cresce.
+        // Il grafico riempie il riquadro (1.1.1): allungando il riquadro in «Personalizza», il grafico cresce.
         var historyBody = new DockPanel();
         DockPanel.SetDock(historyTop, Dock.Top);
         DockPanel.SetDock(_tpHistoryCaption, Dock.Bottom);

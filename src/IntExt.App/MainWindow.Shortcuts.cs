@@ -37,7 +37,7 @@ public partial class MainWindow
 
     /// <summary>
     /// Impostazioni › Scorciatoie sta registrando una combinazione: ogni tasto passa prima di qui, e se la funzione risponde
-    /// true la finestra non ne fa altro (altrimenti premere Ctrl+E per assegnarlo farebbe partire la Modalità modifica).
+    /// true la finestra non ne fa altro (altrimenti premere Ctrl+E per assegnarlo farebbe partire «Personalizza»).
     /// </summary>
     internal Func<KeyEventArgs, bool>? ShortcutCapture { get; set; }
 
@@ -56,7 +56,7 @@ public partial class MainWindow
 
     /// <summary>Pagina mostrata adesso (fra i figli del contenitore delle pagine).</summary>
     private FrameworkElement? CurrentPage() =>
-        // Il logo in filigrana (Panoramiche e Strumenti) non è una pagina: prima della 1.1.2 la Modalità modifica lo prendeva per la pagina.
+        // Il logo in filigrana (Panoramiche e Strumenti) non è una pagina: prima della 1.1.2 la Modalità modifica di allora lo prendeva per la pagina.
         PagesHost.Children.OfType<FrameworkElement>().FirstOrDefault(c => c.Visibility == Visibility.Visible && c != BrandWatermarkHost);
 
     private Panel? CurrentTabs() =>

@@ -104,7 +104,7 @@ public static class PageLayoutMigration
         Text(edit["Density"]) is null && edit["Hidden"] is not JsonArray { Count: > 0 };
 
     /// <summary>
-    /// Disposizione di una pagina di grafici → voce della pagina. Le righe scelte in Modalità modifica restano quelle; una
+    /// Disposizione di una pagina di grafici → voce della pagina. Le righe scelte nella vecchia Modalità modifica restano quelle; una
     /// pagina che non ne aveva viene letta com'era a schermo (colonne, ordine, riquadri larghi, proporzioni delle colonne e
     /// altezze scelte) e scritta a righe. I riquadri ritirati tornano aperti e le righe si dividono l'altezza in parti uguali.
     /// </summary>

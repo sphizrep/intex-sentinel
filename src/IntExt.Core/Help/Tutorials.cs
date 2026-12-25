@@ -19,7 +19,7 @@ public enum TutorialAnchorKind
     /// <summary>Un elemento della finestra con quel nome nel codice (scheda, pulsante, tabella): «name:NavVetted».</summary>
     Name,
 
-    /// <summary>Un riquadro della pagina aperta, dal titolo (gli stessi riquadri della Modalità modifica): «card:Vagliate».</summary>
+    /// <summary>Un riquadro della pagina aperta, dal titolo (gli stessi riquadri di «Personalizza»): «card:Vagliate».</summary>
     Card,
 
     /// <summary>Un pulsante, una scheda o una sezione della pagina aperta, dal testo che mostra: «text:Aggiorna tutto».</summary>

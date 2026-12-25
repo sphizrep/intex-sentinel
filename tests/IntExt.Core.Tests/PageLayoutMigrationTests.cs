@@ -28,7 +28,7 @@ public class PageLayoutMigrationTests
     [Fact]
     public void Rows_chosen_in_edit_mode_stay_and_the_page_takes_the_place_of_the_board()
     {
-        // Com'era salvata una pagina di grafici con le righe scelte in Modalità modifica (qui Sentinella e router).
+        // Com'era salvata una pagina di grafici con le righe scelte nella Modalità modifica di allora (qui Sentinella e router).
         var settings = Convert("""
             {"Boards":{"home.router":{"Columns":1,"Order":["sentinel","router","dhcp"],"Hidden":[],"Wide":[],"ColumnSizes":null,"RowSizes":null,
                "Collapsed":[],"Heights":{"sentinel":361},

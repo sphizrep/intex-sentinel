@@ -8,7 +8,7 @@ namespace IntExt.App;
 /// Rete › Connessioni › Tabella in due livelli (1.2.5, «Mostra tutto», tavole 3 e 3b approvate): l'essenziale (una riga per
 /// programma, <see cref="ConnectionsEssentialView"/>) e la pagina completa di sempre, identica. La scelta è ricordata
 /// (Toggles "connections.essential"); di base completa per chi aveva già l'app, essenziale per le installazioni nuove (scelta
-/// dell'utente, 2026-12-20). Tutorial, Modalità modifica e i collegamenti da altre pagine aprono la completa senza cambiare la scelta.
+/// dell'utente, 2026-12-20). Tutorial, «Personalizza» e i collegamenti da altre pagine aprono la completa senza cambiare la scelta.
 /// </summary>
 public partial class MainWindow
 {
@@ -59,7 +59,7 @@ public partial class MainWindow
         UpdateEssential(_model.Last);
     }
 
-    /// <summary>Apre la pagina completa senza cambiare la scelta salvata (tutorial, Modalità modifica, collegamenti da altre pagine).</summary>
+    /// <summary>Apre la pagina completa senza cambiare la scelta salvata (tutorial, «Personalizza», collegamenti da altre pagine).</summary>
     private void ShowConnectionsFull()
     {
         if (_connectionsEssential) ShowConnectionsLevel(essential: false, remember: false);

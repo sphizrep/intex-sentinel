@@ -86,7 +86,7 @@ internal sealed class FloorStack : Panel
     {
         if (e is not FrameworkElement f || f.Visibility == Visibility.Collapsed) return 0;
         var margin = f.Margin.Top + f.Margin.Bottom;
-        // Altezza fissa (anche quella scelta in Modalità modifica, 1.1.1): è esattamente quello che serve.
+        // Altezza fissa (anche quella scelta in «Personalizza», dalla 1.1.1): è esattamente quello che serve.
         if (!double.IsNaN(f.Height)) return f.Height + margin;
         var own = double.IsNaN(f.MinHeight) ? 0 : f.MinHeight;
         double inner = e switch
