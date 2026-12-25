@@ -423,6 +423,7 @@ public partial class App
                 if (window.SelfTestCardFrame() is { } card)
                     await ShootMenuAsync(window, card, dir, $"86-menu-del-riquadro-{nav}", $"un riquadro in «Personalizza» ({nav})");
                 else Console.WriteLine($"Menu di un riquadro in «Personalizza» ({nav}): nessuna cornice a schermo");
+                Console.WriteLine($"Voci del menu del riquadro, premute ({nav}):\n  " + string.Join("\n  ", window.SelfTestCardMenu()));
                 window.SelfTestFinish(save: false);
                 await Task.Delay(300);
             }
@@ -717,8 +718,25 @@ public partial class App
         using (var dc = background.RenderOpen())
             dc.DrawRectangle(window.Background ?? Brushes.Black, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
         bitmap.Render(background);
-        bitmap.Render(root);
+        bitmap.Render(WithAdorners(root));
         return bitmap;
+    }
+
+    /// <summary>
+    /// Il contenuto insieme a quello che la finestra gli disegna sopra: le cornici di «Personalizza» delle pagine che non
+    /// scorrono stanno nello strato della finestra, fuori dal contenuto, e nella foto del solo contenuto non c'erano.
+    /// </summary>
+    private static Visual WithAdorners(FrameworkElement root)
+    {
+        for (var e = VisualTreeHelper.GetParent(root); e is not null; e = VisualTreeHelper.GetParent(e))
+            if (e is System.Windows.Documents.AdornerDecorator layer)
+            {
+                var offset = root.TranslatePoint(new Point(0, 0), layer);
+                var same = Math.Abs(offset.X) < 0.5 && Math.Abs(offset.Y) < 0.5 && VisualTreeHelper.GetOffset(layer) is { X: 0, Y: 0 } &&
+                           Math.Abs(layer.ActualWidth - root.ActualWidth) < 1 && Math.Abs(layer.ActualHeight - root.ActualHeight) < 1;
+                return same ? layer : root;
+            }
+        return root;
     }
 
     /// <summary>

@@ -266,10 +266,32 @@ public partial class MainWindow
                 ? new Point(rect.Right - Math.Min(20, rect.Width * 0.1), rect.Top + rect.Height / 2)
                 : null) + ")";
         if (_rowsTargets.FirstOrDefault() is not { } after) return text + ": RIGHE SPARITE";
-        after.Panel.UpdateLayout();
+        SelfTestSettle();
         var same = RowsText(after.Rows) == before;
-        return $"{text}: {RowsText(after.Rows)} · {after.Panel.DebugReport()}" +
+        return $"{text}: {RowsText(after.Rows)} · {after.Panel.DebugReport()}{SelfTestPageHeight(after)}" +
                (!same ? "" : shown.Count == 1 ? " · un riquadro solo: non c'è dove spostarlo" : " · NIENTE DI CAMBIATO");
+    }
+
+    /// <summary>
+    /// La pagina è alta quanto serve alle sue righe? Dove una cornice la fa scorrere (<see cref="LowWindowScroll"/>):
+    /// l'altezza che ha adesso e quella che ha dopo averle fatto rifare i conti. Devono essere uguali: dopo un bordo
+    /// trascinato o un riquadro spostato la pagina deve essersene già accorta, senza aspettare che cambi la finestra.
+    /// Niente dove la pagina scorre per conto suo.
+    /// </summary>
+    private string SelfTestPageHeight(RowsTarget t)
+    {
+        for (var e = VisualTreeHelper.GetParent(t.Panel); e is not null; e = VisualTreeHelper.GetParent(e))
+            if (e is LowWindowScroll scroll)
+            {
+                var now = scroll.ExtentHeight;
+                scroll.FloorChanged(t.Panel);
+                SelfTestSettle();
+                var due = scroll.ExtentHeight;
+                return Math.Abs(now - due) <= 1.5
+                    ? $" · pagina alta {now:0} in una finestra di {scroll.ViewportHeight:0}{(now > scroll.ViewportHeight + 1.5 ? " (scorre)" : "")}"
+                    : $" · PAGINA ALTA {now:0}, MA RIFATTI I CONTI {due:0} (finestra di {scroll.ViewportHeight:0})";
+            }
+        return "";
     }
 
     /// <summary>
@@ -291,11 +313,19 @@ public partial class MainWindow
             if (t.Panel.RectOf(shown[0]) is not { } rect) return $"«{shown[0]}» senza posto";
             at = new Point(rect.Left + Math.Min(20, rect.Width * 0.1), rect.Top + rect.Height / 2);
         }
-        else at = new Point(t.Panel.ActualWidth / 2, lines[0].Top + lines[0].Height + RowsPanel.Gap / 2);
+        else
+        {
+            // Nello spazio sotto la prima riga, all'altezza del centro del suo primo riquadro: a metà pagina, con due
+            // riquadri per riga, si è fra due riquadri, e lì la linea è verticale (gli va accanto).
+            var x = t.Panel.RectOf(lines[0].Cards[0]) is { } first ? first.Left + first.Width / 2 : t.Panel.ActualWidth / 4;
+            at = new Point(x, lines[0].Top + lines[0].Height + RowsPanel.Gap / 2);
+        }
         BeginRegionDrag(card);
         MoveRegionDrag(t.Panel.PointToScreen(at));
         UpdateLayout();
-        return $"«{shown[^1]}» portato {(beside ? $"sul lato sinistro di «{shown[0]}»" : "sotto la prima riga")}: {MarkText(t.Chrome?.Mark)}";
+        var mark = MarkText(t.Chrome?.Mark);
+        if (!beside && mark.StartsWith("linea verticale", StringComparison.Ordinal)) mark += " (ATTESA ORIZZONTALE)";
+        return $"«{shown[^1]}» portato {(beside ? $"sul lato sinistro di «{shown[0]}»" : "sotto la prima riga")}: {mark}";
     }
 
     /// <summary>Lascia il riquadro che si stava trascinando, oppure lo riporta indietro con Esc. Dice come stanno le righe dopo.</summary>
@@ -386,7 +416,7 @@ public partial class MainWindow
         var first = lines[0];
         var high = SelfTestDragGrip(t, $"h:{first.Row}:{first.Line}", new Vector(0, 40), cancel: false);
         var now = t.Panel.Lines.FirstOrDefault(l => l.Row == first.Row && l.Line == first.Line).Height;
-        text += $" · bordo sotto la prima riga 40 px più giù: altezza da {first.Height:0} a {now:0}{(Math.Abs(now - first.Height - 40) > 1.5 ? " NON TORNA" : "")} ({high})";
+        text += $" · bordo sotto la prima riga 40 px più giù: altezza da {first.Height:0} a {now:0}{(Math.Abs(now - first.Height - 40) > 1.5 ? " NON TORNA" : "")} ({high}){SelfTestPageHeight(t)}";
 
         var pair = t.Panel.Lines.FirstOrDefault(l => !l.Wrapped && l.Cards.Count > 1);
         if (pair.Cards is null) return text + " · nessuna riga con due riquadri affiancati";
@@ -426,6 +456,47 @@ public partial class MainWindow
         finally { chrome.PointerForTest = null; }
         SelfTestSettle();
         return cancel ? "lasciato con Esc" : "lasciato";
+    }
+
+    /// <summary>
+    /// Le voci del menu di un riquadro che cambiano la pagina, premute davvero. Prima i due bordi danno alla prima riga
+    /// di due riquadri misure scelte a mano; poi «Larghezze uguali nella riga» e «Altezza automatica per la riga» le
+    /// tolgono, e «Sposta a destra» scambia il riquadro con il vicino. Dopo ogni voce dice come stanno le righe e dov'è
+    /// la tastiera (deve restare sul riquadro del menu).
+    /// </summary>
+    internal List<string> SelfTestCardMenu()
+    {
+        SelfTestSettle();
+        if (_rowsTargets.FirstOrDefault() is not { } t) return ["nessuna riga"];
+        var pair = t.Panel.Lines.FirstOrDefault(l => !l.Wrapped && l.Cards.Count > 1);
+        if (pair.Cards is null) return ["nessuna riga con due riquadri affiancati"];
+        var key = pair.Cards[0];
+        SelfTestDragGrip(t, "w:" + key, new Vector(60, 0), cancel: false);
+        if (_rowsTargets.FirstOrDefault() is { } again) SelfTestDragGrip(again, $"h:{pair.Row}:{pair.Line}", new Vector(0, 40), cancel: false);
+
+        LayoutRow? Row() => _rowsTargets.FirstOrDefault() is { } now && RowLayout.RowOf(now.Rows, key) is >= 0 and var at ? now.Rows[at] : null;
+        var chosen = Row();
+        var said = new List<string>
+        {
+            $"«{key}», con le misure scelte a mano: {(_rowsTargets.FirstOrDefault() is { } first ? RowsText(first.Rows) : "RIGHE SPARITE")}" +
+            (chosen is { Weights: not null, Height: not null } ? "" : " (LE MISURE NON SONO ENTRATE)"),
+        };
+        void Press(string header, Func<LayoutRow, bool> done, string failed)
+        {
+            if (SelfTestCard(key) is not { } card) { said.Add($"«{header}»: «{key}» SENZA CORNICE"); return; }
+            var item = RegionMenu(card).OfType<MenuItem>().FirstOrDefault(i => i.Header as string == header);
+            if (item is null) { said.Add($"VOCE «{header}» NON TROVATA"); return; }
+            if (!item.IsEnabled) { said.Add($"«{header}»: SPENTA"); return; }
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            SelfTestSettle();
+            var row = Row();
+            said.Add($"«{header}»: {(_rowsTargets.FirstOrDefault() is { } now ? RowsText(now.Rows) : "RIGHE SPARITE")}" +
+                     (row is not null && done(row) ? "" : " " + failed) + $" · tastiera su {SelfTestName(Keyboard.FocusedElement)}");
+        }
+        Press("Larghezze uguali nella riga", r => r.Weights is null, "(LE LARGHEZZE SONO RIMASTE)");
+        Press("Altezza automatica per la riga", r => r.Height is null, "(L'ALTEZZA È RIMASTA)");
+        Press("Sposta a destra", r => r.Cards.IndexOf(key) > 0, "(NON SI È SPOSTATO)");
+        return said;
     }
 
     /// <summary>Quanti bordi da trascinare ci sono adesso, per le prove che cambiano la larghezza della finestra.</summary>
