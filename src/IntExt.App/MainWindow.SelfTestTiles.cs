@@ -497,7 +497,9 @@ public partial class MainWindow
             }
             var second = SelfTestTileState();
             said.Add($"passato all'altra pagina personale ({MyPage.Active?.Name}), cornici sui suoi riquadri: {SelfTestTiles()}");
-            said.Add($"  lì spostato «{(there.Count > 0 ? there[0].Title : "-")}»: {(second == first ? "NIENTE DI CAMBIATO" : SelfTestTileTitles(my))}");
+            said.Add($"  lì spostato «{(there.Count > 0 ? there[0].Title : "-")}»: {(second == first ? "NIENTE DI CAMBIATO" : SelfTestTileTitles(my))}" +
+                     // Il grafico delle temperature, qui dove i sensori non si leggono, non ha titolo: nella lista e nei menu un nome serve lo stesso.
+                     (my.EditTiles().Any(t => string.IsNullOrWhiteSpace(t.Title)) ? " (UN RIQUADRO SENZA NOME)" : " · ogni riquadro ha un nome"));
 
             FinishEdit(save: false);
             SelfTestSettle();

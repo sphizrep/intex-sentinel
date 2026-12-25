@@ -160,7 +160,7 @@ public sealed partial class MyPageView
 
     /// <summary>I riquadri a schermo, nell'ordine in cui si leggono: ognuno con il suo nome di questa sessione, la cornice e il titolo.</summary>
     internal List<PageRegion> EditRegions() =>
-        _shown.Select(s => new PageRegion(KeyOf(s.Tile.Widget), s.Frame, null, s.Tile.Title)).ToList();
+        _shown.Select(s => new PageRegion(KeyOf(s.Tile.Widget), s.Frame, null, s.Tile.Name)).ToList();
 
     /// <summary>Posto di un riquadro fra quelli a schermo (da 1) e quanti sono; null se non c'è.</summary>
     internal (int Place, int Count)? PlaceOf(string key) => IndexOf(key) is >= 0 and var index ? (index + 1, _shown.Count) : null;
@@ -176,7 +176,7 @@ public sealed partial class MyPageView
         var shown = _shown[at];
         var index = page.Widgets.IndexOf(shown.Tile.Widget);
         if (index < 0) return false;
-        _removed.Add(new RemovedTile(key, page, shown.Tile.Widget, index, shown.Tile.Title));
+        _removed.Add(new RemovedTile(key, page, shown.Tile.Widget, index, shown.Tile.Name));
         page.Widgets.RemoveAt(index);
         MyPage.Save(); // la pagina si ricostruisce e avvisa (TilesChanged)
         return true;
@@ -349,7 +349,7 @@ public sealed partial class MyPageView
     internal FrameworkElement EditGrid => _grid;
 
     /// <summary>I riquadri a schermo nell'ordine dell'elenco: il nome di questa sessione e il titolo.</summary>
-    internal List<(string Key, string Title)> EditTiles() => _shown.Select(s => (KeyOf(s.Tile.Widget), s.Tile.Title)).ToList();
+    internal List<(string Key, string Title)> EditTiles() => _shown.Select(s => (KeyOf(s.Tile.Widget), s.Tile.Name)).ToList();
 
     internal int EditTileCount => _shown.Count;
 
@@ -370,7 +370,7 @@ public sealed partial class MyPageView
 
     /// <summary>Colonne e altezza scelte di ogni riquadro a schermo, nell'ordine dell'elenco (per il collaudo).</summary>
     internal string EditReport() => string.Join(", ", _shown.Select(s =>
-        $"{s.Tile.Title}={s.Tile.Widget.Span}c" + (s.Tile.Widget.Height > 0 ? $" h{s.Tile.Widget.Height:0}" : "") +
+        $"{s.Tile.Name}={s.Tile.Widget.Span}c" + (s.Tile.Widget.Height > 0 ? $" h{s.Tile.Widget.Height:0}" : "") +
         $" r{Grid.GetRow(s.Cell)}@{s.Frame.ActualWidth:0}x{s.Frame.ActualHeight:0}"));
 
     // ---------------- Bordi e linea di inserimento ----------------

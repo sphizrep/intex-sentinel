@@ -287,7 +287,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
             // In «Personalizza» il suo angolo è della × della cornice; il posto resta, così il titolo non si sposta.
             Visibility = Editing ? Visibility.Hidden : Visibility.Visible,
         };
-        System.Windows.Automation.AutomationProperties.SetName(more, $"Opzioni di {tile.Title}");
+        System.Windows.Automation.AutomationProperties.SetName(more, $"Opzioni di {tile.Name}");
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6), Background = System.Windows.Media.Brushes.Transparent };
         DockPanel.SetDock(more, Dock.Right);
         head.Children.Add(more);
@@ -308,7 +308,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         ApplyHeight(frame, tile.Widget);
         frame.SetResourceReference(Border.BorderBrushProperty, "AppSectionLineBrush");
         frame.SetResourceReference(Border.BackgroundProperty, "AppInsetBrush");
-        System.Windows.Automation.AutomationProperties.SetName(frame, $"{tile.Title}, {tile.From}");
+        System.Windows.Automation.AutomationProperties.SetName(frame, $"{tile.Name}, {tile.From}");
 
         if (tile.Nav is { } nav)
         {
@@ -371,7 +371,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
                 copy.Items.Add(MenuGrammar.Item(p.Name, () => { p.Widgets.Add(w.Clone()); MyPage.Save(); }));
             menu.Items.Add(copy);
         }
-        menu.Items.Add(MenuGrammar.Item($"Togli «{tile.Title}» da {MyPage.Active?.Name ?? "La mia pagina"}", () => MyPage.Remove(w), MenuBand.Page));
+        menu.Items.Add(MenuGrammar.Item($"Togli «{tile.Name}» da {MyPage.Active?.Name ?? "La mia pagina"}", () => MyPage.Remove(w), MenuBand.Page));
         if (_customize?.Invoke() is { } customize) menu.Items.Add(customize);
     }
 
