@@ -304,60 +304,27 @@ public static partial class PageEditor
     }
 
     /// <summary>
-    /// In una griglia, una riga o colonna senza più niente di visibile si chiude (e i divisori accanto spariscono),
-    /// così un riquadro nascosto non lascia un buco.
+    /// In una griglia, una riga o colonna senza più niente di visibile si chiude, così un riquadro nascosto non lascia un buco.
     /// </summary>
     private static void FitDefinitions(Grid grid)
     {
-        var content = grid.Children.OfType<FrameworkElement>().Where(c => c is not GridSplitter).ToList();
+        var content = grid.Children.OfType<FrameworkElement>().ToList();
         bool RowUsed(int r) => content.Any(c => c.Visibility == Visibility.Visible && Grid.GetRow(c) <= r && r < Grid.GetRow(c) + Grid.GetRowSpan(c));
         bool ColumnUsed(int col) => content.Any(c => c.Visibility == Visibility.Visible && Grid.GetColumn(c) <= col && col < Grid.GetColumn(c) + Grid.GetColumnSpan(c));
         bool HasContent(int r) => content.Any(c => Grid.GetRow(c) <= r && r < Grid.GetRow(c) + Grid.GetRowSpan(c));
         bool HasColumnContent(int col) => content.Any(c => Grid.GetColumn(c) <= col && col < Grid.GetColumn(c) + Grid.GetColumnSpan(c));
 
-        var closedRows = new HashSet<int>();
         for (var r = 0; r < grid.RowDefinitions.Count; r++)
         {
             var def = grid.RowDefinitions[r];
-            var close = HasContent(r) && !RowUsed(r);
-            if (close) closedRows.Add(r);
-            Collapse(def, close, () => (def.Height, def.MinHeight), v => { def.Height = v.Item1; def.MinHeight = v.Item2; },
+            Collapse(def, HasContent(r) && !RowUsed(r), () => (def.Height, def.MinHeight), v => { def.Height = v.Item1; def.MinHeight = v.Item2; },
                 () => { def.Height = new GridLength(0); def.MinHeight = 0; });
         }
-        var closedColumns = new HashSet<int>();
         for (var c = 0; c < grid.ColumnDefinitions.Count; c++)
         {
             var def = grid.ColumnDefinitions[c];
-            var close = HasColumnContent(c) && !ColumnUsed(c);
-            if (close) closedColumns.Add(c);
-            Collapse(def, close, () => (def.Width, def.MinWidth), v => { def.Width = v.Item1; def.MinWidth = v.Item2; },
+            Collapse(def, HasColumnContent(c) && !ColumnUsed(c), () => (def.Width, def.MinWidth), v => { def.Width = v.Item1; def.MinWidth = v.Item2; },
                 () => { def.Width = new GridLength(0); def.MinWidth = 0; });
-        }
-        foreach (var splitter in grid.Children.OfType<GridSplitter>())
-        {
-            var r = Grid.GetRow(splitter);
-            var c = Grid.GetColumn(splitter);
-            var horizontal = splitter.ResizeDirection == GridResizeDirection.Rows ||
-                             splitter.ResizeDirection == GridResizeDirection.Auto && splitter.HorizontalAlignment == HorizontalAlignment.Stretch &&
-                             splitter.VerticalAlignment != VerticalAlignment.Stretch;
-            var nextToClosed = horizontal
-                ? closedRows.Contains(r - 1) || closedRows.Contains(r + 1)
-                : closedColumns.Contains(c - 1) || closedColumns.Contains(c + 1);
-            if (!Originals.TryGetValue(splitter, out var o))
-            {
-                o = new Original();
-                Originals.Add(splitter, o);
-            }
-            if (nextToClosed && o.VisibilityBeforeHide is null)
-            {
-                o.VisibilityBeforeHide = splitter.Visibility;
-                splitter.Visibility = Visibility.Collapsed;
-            }
-            else if (!nextToClosed && o.VisibilityBeforeHide is { } before)
-            {
-                o.VisibilityBeforeHide = null;
-                splitter.Visibility = before;
-            }
         }
     }
 
@@ -400,21 +367,17 @@ public static partial class PageEditor
 
     /// <summary>
     /// Il bordo destro si trascina solo se il riquadro sta in una colonna proporzionale di una griglia con altre colonne
-    /// proporzionali e senza già un divisore suo (le colonne con divisore si allargano già col divisore).
+    /// proporzionali.
     /// </summary>
     public static bool CanResizeWidth(PageRegion region)
     {
         if (region.InBoard || ColumnOf(region.Element) is not { } col || region.Element.Parent is not Grid g) return false;
         if (!col.Width.IsStar && !SizedDefinitions.TryGetValue(col, out _)) return false;
         // Almeno un'altra colonna resta proporzionale e prende lo spazio che avanza.
-        if (!g.ColumnDefinitions.Any(c => c != col && c.Width.IsStar)) return false;
-        var index = Grid.GetColumn(region.Element);
-        return !g.Children.OfType<GridSplitter>().Any(sp => sp.Visibility == Visibility.Visible && (sp.ResizeDirection == GridResizeDirection.Columns
-                                                                || sp.ResizeDirection == GridResizeDirection.Auto && sp.ActualHeight >= sp.ActualWidth)
-                                                            && Math.Abs(Grid.GetColumn(sp) - index) == 1);
+        return g.ColumnDefinitions.Any(c => c != col && c.Width.IsStar);
     }
 
-    /// <summary>Le pagine di grafici hanno già i loro divisori: lì il bordo non si trascina.</summary>
+    /// <summary>Nelle pagine di grafici il bordo si trascina solo con le righe.</summary>
     public static bool CanResizeHeight(PageRegion region) => !region.InBoard;
 
     /// <summary>Altezza attuale da cui parte il trascinamento (quella della riga, se il riquadro ne ha una).</summary>

@@ -47,7 +47,7 @@ public sealed class SensorsView : UserControl
     private List<string> _selected;
     private int _range;
 
-    public SensorsView(UiSettings settings, LayoutStore layout, SensorMonitor? monitor)
+    public SensorsView(UiSettings settings, SensorMonitor? monitor)
     {
         _settings = settings;
         _monitor = monitor;
@@ -187,21 +187,19 @@ public sealed class SensorsView : UserControl
         var rulesScroll = new ScrollViewer { Content = rulesBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var rulesCard = Card(Stack(Dock.Top, rulesScroll, rulesHeader, rulesCaption));
 
-        // ---- Disposizione: lista a sinistra, grafico e soglie a destra, con divisori trascinabili ----
+        // ---- Disposizione: lista a sinistra, grafico e soglie a destra (le misure si cambiano in «Personalizza») ----
         var right = new Grid();
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.2, GridUnitType.Star), MinHeight = 150 });
-        right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(RowsPanel.Gap) });
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 130 });
         Place(right, chartCard, 0, 0);
-        Place(right, Splitter("HSplitter"), 1, 0);
         Place(right, rulesCard, 2, 0);
 
         var main = new Grid();
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star), MinWidth = 320 });
-        main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(RowsPanel.Gap) });
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 320 });
         Place(main, listCard, 0, 0);
-        Place(main, Splitter("VSplitter"), 0, 1);
         Place(main, right, 0, 2);
 
         Content = Stack(Dock.Top, main, kpis, _banner);
@@ -217,8 +215,6 @@ public sealed class SensorsView : UserControl
                 _settings.Save();
                 UpdateChart();
             });
-            layout.Track(main, "sensors.columns", columns: true);
-            layout.Track(right, "sensors.rows", columns: false);
         };
 
         BuildRules();
@@ -604,13 +600,6 @@ public sealed class SensorsView : UserControl
         Grid.SetRow(element, row);
         Grid.SetColumn(element, column);
         grid.Children.Add(element);
-    }
-
-    private static GridSplitter Splitter(string style)
-    {
-        var s = new GridSplitter();
-        s.SetResourceReference(StyleProperty, style);
-        return s;
     }
 
     /// <summary>DockPanel con gli elementi "docked" in alto e l'ultimo (fill) che riempie il resto.</summary>

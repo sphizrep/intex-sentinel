@@ -143,10 +143,9 @@ public static partial class PageEditor
         }
         foreach (var m in host.Moved) m.Parent.Children.Remove(m.Element);
 
-        // Rami rimasti senza niente da mostrare (solo divisori o pannelli vuoti) si chiudono; i divisori del contenitore pure.
+        // Rami rimasti senza niente da mostrare (pannelli vuoti) si chiudono.
         foreach (var b in branches.Where(b => b.Parent == container && IsEmpty(b)))
             HideElement(host, b);
-        foreach (var splitter in container.Children.OfType<GridSplitter>().ToList()) HideElement(host, splitter);
         var left = branches.Where(b => b.Parent == container && b.Visibility != Visibility.Collapsed).ToList();
 
         var panel = host.Panel;
@@ -157,7 +156,7 @@ public static partial class PageEditor
                 // Il pannello prende le righe della griglia occupate dai rami, a tutta larghezza; lì non deve restare altro.
                 var top = branches.Min(Grid.GetRow);
                 var bottom = branches.Max(b => Grid.GetRow(b) + Grid.GetRowSpan(b));
-                var crowded = grid.Children.OfType<UIElement>().Any(c => c.Visibility != Visibility.Collapsed && c is not GridSplitter &&
+                var crowded = grid.Children.OfType<UIElement>().Any(c => c.Visibility != Visibility.Collapsed &&
                                                                          Grid.GetRow(c) < bottom && Grid.GetRow(c) + Grid.GetRowSpan(c) > top);
                 if (crowded || left.Count > 0)
                 {
@@ -218,11 +217,10 @@ public static partial class PageEditor
         _ => false,
     };
 
-    /// <summary>True se dentro non resta niente da vedere (solo divisori, pannelli vuoti o cose già nascoste).</summary>
+    /// <summary>True se dentro non resta niente da vedere (pannelli vuoti o cose già nascoste).</summary>
     private static bool IsEmpty(UIElement e) => e switch
     {
         { Visibility: Visibility.Collapsed } => true,
-        GridSplitter => true,
         Panel p => p.Children.OfType<UIElement>().All(IsEmpty),
         _ => false,
     };

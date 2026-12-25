@@ -72,7 +72,7 @@ public sealed class DnsLookupCard
         };
         _verdict.Margin = new Thickness(0, 6, 0, 0);
 
-        // Risultati che riempiono il riquadro: allungandolo (divisore sotto la riga) la tabella si allunga con lui.
+        // Risultati che riempiono il riquadro: allungandolo (bordo basso, in «Personalizza») la tabella si allunga con lui.
         var results = new DockPanel();
         var close = Button("Chiudi i risultati", Collapse);
         close.HorizontalAlignment = HorizontalAlignment.Left;

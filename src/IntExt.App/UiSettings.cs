@@ -23,7 +23,10 @@ public sealed class UiSettings
 
     public PinHash? Pin { get; set; }
 
-    /// <summary>Proporzioni dei riquadri ridimensionabili, per nome del divisore.</summary>
+    /// <summary>
+    /// Altezze dei grafici che si allungano trascinandone il bordo (chiave "chartHeight.…"). Fino alla 1.2.8 qui stavano
+    /// anche le proporzioni dei divisori tra i riquadri, che non ci sono più: le misure si scelgono in «Personalizza».
+    /// </summary>
     public Dictionary<string, double[]> Layout { get; set; } = new();
 
     /// <summary>Stati delle connessioni da non mostrare (es. TIME_WAIT; "UDP" per le connessioni UDP).</summary>

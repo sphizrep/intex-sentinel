@@ -24,7 +24,9 @@ public partial class MainWindow : Window
 
     /// <summary>Per le finestre aperte dalla dashboard che parlano col servizio (es. la ricerca degli aggiornamenti).</summary>
     internal DashboardModel Model => _model;
-    private readonly LayoutStore _layout;
+
+    /// <summary>La finestra ha finito di prepararsi: prima di allora un cambio di scheda non apre niente.</summary>
+    private readonly bool _ready;
     private readonly List<(TableSetup Table, TextBlock? Count)> _tables = new();
 
     /// <summary>Rosso leggibile sia su tema chiaro sia scuro: righe in blacklist e destinazioni bloccate.</summary>
@@ -62,11 +64,7 @@ public partial class MainWindow : Window
         TableSetup.StyleRows(AlertsGrid, nameof(AlertRow.ProgramPath));
         TableSetup.StyleRows(VettedGrid, nameof(VettedRow.Details), nameof(VettedRow.IsBlocked), AlertText);
 
-        // Riquadri ridimensionabili: le proporzioni scelte vengono ricordate.
-        _layout = new LayoutStore(settings);
-        _layout.Track(ConnectionsPage, "connections.rows", columns: false);
-        _layout.Track(ConnTopGrid, "connections.top", columns: true);
-        _layout.Track(ConnBottomGrid, "connections.bottom", columns: true);
+        _ready = true;
 
         TotalChart.Capacity = ProgramsChart.Capacity = model.Rates.Capacity;
         model.StatusChanged += text => StatusBar.ToolTip = text;
@@ -136,7 +134,7 @@ public partial class MainWindow : Window
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (ConnectionsPage is null || _layout is null) return; // durante la costruzione della finestra
+        if (ConnectionsPage is null || !_ready) return; // durante la costruzione della finestra
         ShowSection(sender as RadioButton);
 
         var app = Application.Current as App;
@@ -165,7 +163,7 @@ public partial class MainWindow : Window
 
         Show(SysOverviewPage, NavSysOverview, () => new SysOverviewView(app?.Sensors, _settings, OpenFromSysOverview, _model));
         SystemPage.Visibility = NavSystem.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        Show(SensorsPage, NavSensors, () => new SensorsView(_settings, _layout, app?.Sensors));
+        Show(SensorsPage, NavSensors, () => new SensorsView(_settings, app?.Sensors));
         Show(AppsPage, NavApps, () => new LowWindowScroll(new AppUsageView(app?.AppUsage, _settings), 760));
         Show(SysHistoryPage, NavSysHistory, () => new LowWindowScroll(new ResourceHistoryView(_model, _settings), 760));
         Show(ProcessesPage, NavProcesses, () => new LowWindowScroll(new ProcessesView(_model, app?.AppUsage, ShowProcessConnections), 0, measureFloor: true));

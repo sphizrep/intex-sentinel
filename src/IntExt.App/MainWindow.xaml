@@ -294,7 +294,7 @@
                 <Grid x:Name="ConnTopGrid" Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2.4*" MinWidth="260" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" MinWidth="200" />
                     </Grid.ColumnDefinitions>
 
@@ -395,8 +395,6 @@
                         </DockPanel>
                     </Border>
 
-                    <GridSplitter Grid.Column="1" Style="{StaticResource VSplitter}" />
-
                     <Border Grid.Column="2" Style="{StaticResource Card}">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
@@ -440,7 +438,7 @@
                 <Grid x:Name="ConnBottomGrid">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2.4*" MinWidth="260" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" MinWidth="200" />
                     </Grid.ColumnDefinitions>
 
@@ -516,8 +514,6 @@
                             </DataGrid>
                         </DockPanel>
                     </Border>
-
-                    <GridSplitter Grid.Column="1" Style="{StaticResource VSplitter}" />
 
                     <Border Grid.Column="2" Style="{StaticResource Card}">
                         <DockPanel>
@@ -735,7 +731,7 @@
                 <Grid x:Name="BlacklistGrid" Grid.Row="1">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.4*" MinWidth="300" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" MinWidth="300" />
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Style="{StaticResource Card}">
@@ -756,7 +752,6 @@
                             </DataGrid>
                         </DockPanel>
                     </Border>
-                    <GridSplitter Grid.Column="1" Style="{StaticResource VSplitter}" />
                     <Border Grid.Column="2" Style="{StaticResource Card}">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">

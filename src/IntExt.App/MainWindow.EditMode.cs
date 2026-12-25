@@ -599,7 +599,7 @@ public partial class MainWindow
             _root.Children.Add(close);
 
             // Bordi da trascinare (1.1.1): in basso l'altezza, a destra la larghezza dei riquadri affiancati. Doppio clic = automatica.
-            // Le pagine di grafici e Sentinella e router hanno già i loro divisori; La mia pagina ha le sue misure S/M/L/XL.
+            // La mia pagina ha le sue misure S/M/L/XL.
             var canHeight = rows ? owner.RowsResizeHeight(region) : PageEditor.CanResizeHeight(region);
             var canWidth = rows ? owner.RowsResizeWidth(region) : PageEditor.CanResizeWidth(region);
             if (owner._myPageEdit is null && canHeight)
