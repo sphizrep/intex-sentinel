@@ -163,7 +163,9 @@ public partial class MainWindow : Window
 
         Show(SysOverviewPage, NavSysOverview, () => new SysOverviewView(app?.Sensors, _settings, OpenFromSysOverview, _model));
         SystemPage.Visibility = NavSystem.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        Show(SensorsPage, NavSensors, () => new SensorsView(_settings, app?.Sensors));
+        // Sensori si stringe da sola e non chiede un minimo; la cornice serve quando in «Personalizza» le si danno righe
+        // che nella finestra non stanno: allora scorre, come le altre pagine (prima il fondo restava tagliato).
+        Show(SensorsPage, NavSensors, () => new LowWindowScroll(new SensorsView(_settings, app?.Sensors), 0));
         Show(AppsPage, NavApps, () => new LowWindowScroll(new AppUsageView(app?.AppUsage, _settings), 760));
         Show(SysHistoryPage, NavSysHistory, () => new LowWindowScroll(new ResourceHistoryView(_model, _settings), 760));
         Show(ProcessesPage, NavProcesses, () => new LowWindowScroll(new ProcessesView(_model, app?.AppUsage, ShowProcessConnections), 0, measureFloor: true));

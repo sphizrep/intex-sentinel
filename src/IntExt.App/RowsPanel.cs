@@ -77,9 +77,16 @@ internal sealed class RowsPanel : Panel
         }
     }
 
-    public RowsPanel()
+    /// <summary>La cornice della pagina (se ne ha una): scorre quando alle righe serve più della finestra.</summary>
+    private LowWindowScroll? _scroll;
+
+    protected override void OnVisualParentChanged(DependencyObject oldParent)
     {
-        Loaded += (_, _) => LowWindowScroll.MeasureFloorFor(this);
+        base.OnVisualParentChanged(oldParent);
+        // Tolto dalla pagina, o messo in un'altra: la cornice di prima non conta più queste righe; quella nuova si
+        // trova alla prossima misura.
+        _scroll?.RowsLeft(oldParent);
+        _scroll = null;
     }
 
     /// <summary>Riquadri del pannello (chiave → elemento). Quelli che non ci sono più escono, i nuovi entrano.</summary>
@@ -160,6 +167,7 @@ internal sealed class RowsPanel : Panel
 
     protected override Size MeasureOverride(Size available)
     {
+        _scroll ??= LowWindowScroll.RowsEntered(this);
         var width = double.IsInfinity(available.Width) ? 1200 : Math.Max(0, available.Width);
         _width = width;
         _cardRects.Clear();
@@ -277,6 +285,7 @@ internal sealed class RowsPanel : Panel
     {
         if (Math.Abs(value - NeededHeight) < 0.5) return;
         NeededHeight = value;
+        _scroll?.FloorChanged(this);
         Dispatcher.BeginInvoke(() => NeededChanged?.Invoke());
     }
 
