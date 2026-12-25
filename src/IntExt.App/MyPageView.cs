@@ -13,7 +13,7 @@ namespace IntExt.App;
 /// Fuori da «Personalizza» la pagina sta ferma: i riquadri si spostano, si ridimensionano e si tolgono lì, con gli stessi
 /// gesti delle altre pagine (MyPageView.Edit.cs).
 /// </summary>
-public sealed partial class MyPageView : UserControl
+public sealed partial class MyPageView : UserControl, ICustomizeHost
 {
     internal const int Columns = TileFlow.Columns;
 
@@ -24,6 +24,13 @@ public sealed partial class MyPageView : UserControl
     private readonly List<Shown> _shown = new();
     private readonly Action<string> _open;
     private readonly Func<MenuItem?>? _customize;
+
+    /// <summary>Il posto del pulsante «Personalizza»: in fondo ai comandi della pagina, dopo «+ Aggiungi riquadro».</summary>
+    private readonly Border _customizeSlot = new()
+    {
+        VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Visibility = Visibility.Collapsed,
+    };
+    Decorator ICustomizeHost.CustomizeSlot => _customizeSlot;
 
     private const double MinTileHeight = 100;
     private const double Gap = 14;
@@ -67,7 +74,9 @@ public sealed partial class MyPageView : UserControl
             if (Window.GetWindow(this) is { } owner) new MyPageTemplatesWindow(owner).ShowDialog();
         });
         templates.ToolTip = "Parti da un modello: Solo il PC, Sicurezza o Tutto (in una pagina nuova o al posto di questa)";
-        var header = UiParts.Header("La mia pagina", caption, UiParts.Inline(templates, add));
+        var commands = UiParts.Inline(templates, add);
+        commands.Children.Add(_customizeSlot);
+        var header = UiParts.Header("La mia pagina", caption, commands);
         header.Margin = new Thickness(0, 0, 0, 8);
 
         var pagesRow = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };

@@ -11,8 +11,15 @@ namespace IntExt.App;
 /// La pagina «Avvisi» con le sue due viste (1.2.8): il centro avvisi e il registro delle azioni. A ogni apertura si parte
 /// dagli avvisi.
 /// </summary>
-public sealed class AlertsPageView : UserControl
+public sealed class AlertsPageView : UserControl, ICustomizeHost
 {
+    /// <summary>Il posto del pulsante «Personalizza»: in fondo alla riga delle due viste.</summary>
+    private readonly Border _customizeSlot = new()
+    {
+        VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Visibility = Visibility.Collapsed,
+    };
+    Decorator ICustomizeHost.CustomizeSlot => _customizeSlot;
+
     public AlertsPageView(AlertsView alerts, ActionLogView actions)
     {
         actions.Visibility = Visibility.Collapsed;
@@ -21,13 +28,17 @@ public sealed class AlertsPageView : UserControl
         showActions.ToolTip = "Che cosa è stato bloccato, sbloccato, fermato o cambiato, quando e da chi";
         showAlerts.Checked += (_, _) => Show(alerts, actions);
         showActions.Checked += (_, _) => Show(actions, alerts);
-        var views = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var views = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
         views.Children.Add(showAlerts);
         views.Children.Add(showActions);
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        DockPanel.SetDock(_customizeSlot, Dock.Right);
+        row.Children.Add(_customizeSlot);
+        row.Children.Add(views);
         var body = new Grid();
         body.Children.Add(alerts);
         body.Children.Add(actions);
-        Content = Stack(body, views);
+        Content = Stack(body, row);
         IsVisibleChanged += (_, _) => { if (!IsVisible) showAlerts.IsChecked = true; };
     }
 

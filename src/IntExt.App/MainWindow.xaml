@@ -189,7 +189,9 @@
             </Grid>
             <!-- «Personalizza»: l'unico posto in cui si sistemano i riquadri della pagina aperta. Sta in fondo alla riga delle
                  schede su ogni pagina che si può sistemare (dopo le schede anche nell'ordine del tasto Tab); mentre si
-                 personalizza lascia il posto alla barra con Fine e Annulla. Alto quanto le schede: la riga non cambia altezza. -->
+                 personalizza lascia il posto alla barra con Fine e Annulla. Alto quanto le schede: la riga non cambia altezza.
+                 Dove le schede non ci sono (La mia pagina, Avvisi) la finestra lo sposta nella prima riga della pagina,
+                 sempre a destra: vedi PlaceCustomizeButton. -->
             <Button x:Name="CustomizeButton" Grid.Column="1" VerticalAlignment="Top" Margin="12,0,0,6" Padding="10,4"
                     Click="Customize_Click" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True"
                     AutomationProperties.Name="Personalizza questa pagina">

@@ -116,17 +116,53 @@ public partial class MainWindow
     private bool CanCustomize() => CurrentNav() is { } nav && !_detached.ContainsKey(nav);
 
     /// <summary>
-    /// Il pulsante «Personalizza» in fondo alla riga delle schede: c'è su ogni pagina che si può sistemare (non in
+    /// Il pulsante «Personalizza», a destra sopra la pagina: c'è su ogni pagina che si può sistemare (non in
     /// Impostazioni) e lascia il posto alla barra con Fine e Annulla mentre si personalizza.
     /// </summary>
     private void UpdateCustomizeButton()
     {
-        CustomizeButton.Visibility = CurrentNav() is not null && !_editing ? Visibility.Visible : Visibility.Collapsed;
+        PlaceCustomizeButton();
+        // Dentro una pagina, mentre si personalizza, tiene il suo posto: i comandi accanto a lui non si spostano.
+        CustomizeButton.Visibility = CurrentNav() is not null && !_editing ? Visibility.Visible
+            : CustomizeButton.Parent is Decorator ? Visibility.Hidden : Visibility.Collapsed;
         CustomizeButton.IsEnabled = CanCustomize();
         var keys = Shortcuts.MenuText("edit");
         CustomizeButton.ToolTip = CustomizeButton.IsEnabled
             ? "Sposta, ridimensiona e nascondi i riquadri di questa pagina" + (keys.Length > 0 ? $" ({keys})" : "")
             : "Questa pagina è aperta in una finestra a parte: riportala qui per personalizzarla";
+    }
+
+    /// <summary>
+    /// Dove sta il pulsante: in fondo alla riga delle schede, oppure nella prima riga della pagina aperta se la pagina gli
+    /// tiene un posto (<see cref="ICustomizeHost"/>: La mia pagina e Avvisi, che non hanno schede) e sta in questa finestra.
+    /// Il pulsante è sempre lo stesso: cambia solo chi lo contiene.
+    /// </summary>
+    private void PlaceCustomizeButton()
+    {
+        var slot = CanCustomize() && CurrentPage() is ContentControl page ? LowWindowScroll.ViewOf<ICustomizeHost>(page)?.CustomizeSlot : null;
+        DependencyObject wanted = slot is null ? TabBar : slot;
+        if (ReferenceEquals(CustomizeButton.Parent, wanted)) return;
+        switch (CustomizeButton.Parent)
+        {
+            case Decorator holder:
+                holder.Child = null;
+                holder.Visibility = Visibility.Collapsed;
+                break;
+            case Panel panel: panel.Children.Remove(CustomizeButton); break;
+        }
+        if (slot is null)
+        {
+            CustomizeButton.Margin = new Thickness(12, 0, 0, 6);
+            CustomizeButton.VerticalAlignment = VerticalAlignment.Top;
+            TabBar.Children.Add(CustomizeButton);
+        }
+        else
+        {
+            CustomizeButton.Margin = new Thickness(0);
+            CustomizeButton.VerticalAlignment = VerticalAlignment.Center;
+            slot.Child = CustomizeButton;
+            slot.Visibility = Visibility.Visible;
+        }
     }
 
     /// <summary>Nome della scheda aperta (es. "NavConnections").</summary>
@@ -233,6 +269,7 @@ public partial class MainWindow
         var shown = PageEditor.Regions(page).Where(r => r.Element.IsVisible).Select(r => r.Key).ToHashSet();
         _editWorking.Hidden.RemoveAll(shown.Contains);
         EnterRowsEdit();
+        _editRegions = PageEditor.Regions(page); // la barra e la lista in basso dicono subito il vero, prima delle cornici
         ShowEditChrome(true);
         RefreshEditOverlay();
     }
@@ -388,6 +425,9 @@ public partial class MainWindow
         var back = tiles is not null
             ? tiles.RemovedHere().Select(r => (r.Title, Restore: (Action)(() => RestoreTile(r.Key)))).ToList()
             : HiddenHere().Select(r => (r.Title, Restore: (Action)(() => ShowRegion(r, true)))).ToList();
+        // Una pagina senza riquadri (Avvisi, una pagina personale ancora vuota) non ha niente da nascondere né da rimettere.
+        if (_hiddenStrip is not null)
+            _hiddenStrip.Visibility = _editing && (back.Count > 0 || _editRegions.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
         if (back.Count == 0)
         {
             _hiddenStripItems.Children.Add(UiParts.Caption(tiles is null
