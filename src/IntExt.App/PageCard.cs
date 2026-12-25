@@ -33,6 +33,16 @@ public static class PageCard
 
     public static void SetTitle(DependencyObject element, string? value) => element.SetValue(TitleProperty, value);
 
+    /// <summary>
+    /// Quello che la pagina vuole per un riquadro che mostra e toglie da sola (l'altra vista di una scheda, un dato che su
+    /// questo PC non c'è): true a schermo, false no, null non l'ha mai detto. Si scrive con <see cref="ShowCard"/>.
+    /// </summary>
+    public static readonly DependencyProperty ShownProperty =
+        DependencyProperty.RegisterAttached("Shown", typeof(bool?), typeof(PageCard),
+            new PropertyMetadata(null, (d, _) => { if (d is FrameworkElement card) PageEditor.PageShows(card); }));
+
+    public static bool? GetShown(DependencyObject element) => (bool?)element.GetValue(ShownProperty);
+
     /// <summary>Dà al riquadro il suo nome fisso (e, se serve, il titolo per «Personalizza») e lo restituisce.</summary>
     public static T CardId<T>(this T element, string id, string? title = null) where T : FrameworkElement
     {
@@ -40,4 +50,11 @@ public static class PageCard
         if (title is not null) SetTitle(element, title);
         return element;
     }
+
+    /// <summary>
+    /// La pagina mostra o toglie un suo riquadro. Va usato al posto di <c>Visibility</c> per i riquadri con un nome: così
+    /// uno che l'utente ha nascosto con la × resta nascosto anche quando la pagina lo rimostrerebbe, e quando lui lo
+    /// rimette torna com'è giusto adesso per la pagina, non com'era nel momento in cui l'aveva tolto.
+    /// </summary>
+    public static void ShowCard(this FrameworkElement card, bool show) => card.SetValue(ShownProperty, show);
 }

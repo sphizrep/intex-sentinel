@@ -31,7 +31,8 @@ public sealed class DisksView : UserControl
     /// Pulizia in fondo alla pagina, richiudibile (0.23.1: niente più sotto-schede «Spazio e salute / Pulizia», scelta
     /// dell'utente). Chiusa all'apertura; il riquadro «Si può liberare» la apre e la porta in vista.
     /// </summary>
-    private readonly Expander _cleanupExpander = new() { Header = "Pulizia · file temporanei, cache e Cestino", IsExpanded = false, Margin = new Thickness(0, 10, 0, 0) };
+    private readonly Expander _cleanupExpander = new Expander { Header = "Pulizia · file temporanei, cache e Cestino", IsExpanded = false, Margin = new Thickness(0, 10, 0, 0) }
+        .CardId("cleanup", "Pulizia");
     private readonly FrameworkElement _spacePanel, _healthPanel, _cleanupPanel;
 
     private readonly TextBlock _kpiFree = Big(), _kpiFull = Big(), _kpiHealth = Big(), _kpiClean = Big();
@@ -264,7 +265,7 @@ public sealed class DisksView : UserControl
         lists.Margin = new Thickness(0, 10, 0, 0);
         _scanStatus.Margin = new Thickness(0, 6, 0, 0);
         _scanStatus.Text = "Scegli \"Analizza\" su un volume: il servizio conta cartelle e file, anche quelli di sistema. Non apre i file e non cancella nulla.";
-        _scanCard = Card(Stack(lists, header, _scanStatus)).CardId("space");
+        _scanCard = Card(Stack(lists, header, _scanStatus));
         _scanCard.Margin = new Thickness(0, 12, 0, 0);
 
         _volumes.Margin = new Thickness(0, 0, 0, 0);
@@ -272,7 +273,8 @@ public sealed class DisksView : UserControl
         var top = new StackPanel();
         top.Children.Add(_volumes);
         top.Children.Add(_spaceStatus);
-        return Stack(_scanCard, top);
+        // Volumi e analisi sono un riquadro solo per «Personalizza»: i volumi sono il modo di far partire l'analisi.
+        return Stack(_scanCard, top).CardId("space", "Analisi dello spazio");
     }
 
     /// <summary>
@@ -492,7 +494,9 @@ public sealed class DisksView : UserControl
         _ioToggle.Margin = new Thickness(16, 0, 0, 0);
         _ioToggle.VerticalAlignment = VerticalAlignment.Center;
         tools.Children.Add(_ioToggle);
-        var main = new StackPanel();
+        // I riquadri dei dischi nascono e spariscono a ogni lettura: per «Personalizza» il riquadro è questa colonna
+        // intera, con il suo stato e i suoi pulsanti, che resta sempre la stessa.
+        var main = new StackPanel().CardId("disks", "Dischi");
         main.Children.Add(_healthStatus);
         main.Children.Add(tools);
         main.Children.Add(_diskCards);

@@ -143,7 +143,7 @@ public sealed partial class NetOpsView : UserControl
             Launch = (tool, target) => Launch(tool, target, true),
             Completed = (target, summary, ok) => Record(NetTool.Dns, target, summary, ok),
         };
-        _dns.Card.Visibility = Visibility.Collapsed;
+        _dns.Card.ShowCard(false);
         if (lan is not null) lan.Updated += () => { if (IsVisible) UpdateKpis(); };
         _run = Button("Avvia", () => _ = RunOrStopAsync(), accent: true);
         _rxButton = Button("Ricevi test", ToggleReceiver);
@@ -323,13 +323,13 @@ public sealed partial class NetOpsView : UserControl
         _tool = tool;
         UpdatePair(tool);
         _pingPanel.Visibility = Vis(tool == NetTool.Ping);
-        _tracePanel.Visibility = Vis(tool == NetTool.Trace);
-        _portsPanel.Visibility = Vis(tool == NetTool.Ports);
+        _tracePanel.ShowCard(tool == NetTool.Trace);
+        _portsPanel.ShowCard(tool == NetTool.Ports);
         _logPanel.Visibility = Vis(tool is null);
         _rirPanel.Visibility = Vis(tool == NetTool.Rir);
         _throughputPanel.Visibility = Vis(tool == NetTool.Throughput);
         if (tool != NetTool.Throughput) _rxTimer.Stop();
-        _dns.Card.Visibility = Vis(tool == NetTool.Dns);
+        _dns.Card.ShowCard(tool == NetTool.Dns);
         // La ricerca DNS ha la sua casella e il suo pulsante dentro il riquadro; il Registro non prova nessun bersaglio
         // (la casella vuota e spenta sembrava un elenco che non si apriva, 1.1.1).
         _bar.Visibility = Vis(tool is not null && tool != NetTool.Dns);

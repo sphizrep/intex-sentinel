@@ -46,7 +46,8 @@ public sealed class WifiView : UserControl
     private readonly TextBlock _apCaption = Caption("");
     private readonly StackPanel _events = new();
     private readonly StackPanel _networks = new();
-    private readonly ContentControl _consentHost = new() { Focusable = false };
+    // Il riquadro del permesso si ricostruisce a ogni lettura: per «Personalizza» il riquadro è il suo posto, che resta.
+    private readonly ContentControl _consentHost = new ContentControl { Focusable = false }.CardId("consent", "Permesso «Posizione» di Windows");
     private readonly FrameworkElement _connectedPart;
     private readonly Border _emptyCard;
     private readonly TextBlock _emptyTitle = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
@@ -161,6 +162,7 @@ public sealed class WifiView : UserControl
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360) });
         var leftHost = new StackPanel();
         leftHost.Children.Add(_wired.Card);
+        _consentHost.ShowCard(false); // finché la prima lettura non dice che serve
         leftHost.Children.Add(_consentHost);
         leftHost.Children.Add(_emptyCard);
         leftHost.Children.Add(_connectedPart);
@@ -288,7 +290,7 @@ public sealed class WifiView : UserControl
     private void ShowEmptyState()
     {
         var connected = WifiMonitor.Enabled && _wifi.Last is { Connected: true };
-        _emptyCard.Visibility = connected || _wired.HasData ? Visibility.Collapsed : Visibility.Visible;
+        _emptyCard.ShowCard(!connected && !_wired.HasData);
     }
 
     private void ReloadConnected(WifiReading r)
@@ -535,6 +537,7 @@ public sealed class WifiView : UserControl
             _ => "Permesso Posizione: si saprà al primo collegamento Wi-Fi",
         };
         var needs = WifiMonitor.Enabled && r is { Connected: true, Detailed: false } && _wifi.Consent != LocationConsent.Granted;
+        _consentHost.ShowCard(needs);
         if (!needs)
         {
             _consentHost.Content = null;
@@ -573,7 +576,7 @@ public sealed class WifiView : UserControl
         body.Children.Add(buttons);
         body.Children.Add(Caption("«Chiedi a Windows» mostra la finestra di sistema. «Non ora»: la scheda funziona lo stesso con meno dettagli " +
                                   "(tacche e velocità) e non lo richiede più finché non premi il pulsante.", wrap: true));
-        var card = Card(body).CardId("consent");
+        var card = Card(body);
         card.Margin = new Thickness(0, 0, 0, 12);
         return card;
     }
@@ -605,7 +608,7 @@ public sealed class WifiView : UserControl
         body.Children.Add(buttons);
         body.Children.Add(Caption("Devono essere attivi «Servizi di localizzazione» e «Consenti alle app desktop di accedere alla posizione». " +
                                   "L'app se ne accorge da sola alla lettura successiva.", wrap: true));
-        var card = Card(body).CardId("consent");
+        var card = Card(body);
         card.Margin = new Thickness(0, 0, 0, 12);
         card.BorderBrush = WarnBrush;
         return card;

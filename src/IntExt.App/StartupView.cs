@@ -108,7 +108,7 @@ public sealed class StartupView : UserControl
         _serviceStatus.Text = "Tasto destro su un servizio per avviarlo, arrestarlo, riavviarlo o cambiarne il tipo di avvio.";
         _serviceGrid.Margin = new Thickness(0, 10, 0, 0);
         _serviceCard = Card(Stack(_serviceGrid, Header("Servizi di Windows", _serviceCount, serviceRight), _serviceStatus)).CardId("services");
-        _serviceCard.Visibility = Visibility.Collapsed;
+        _serviceCard.ShowCard(false);
 
         // ---- Riepilogo e selettore ----
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
@@ -167,8 +167,8 @@ public sealed class StartupView : UserControl
     {
         if (_startupCard is null) return; // durante la costruzione
         var services = _tabServices.IsChecked == true;
-        _startupCard.Visibility = services ? Visibility.Collapsed : Visibility.Visible;
-        _serviceCard.Visibility = services ? Visibility.Visible : Visibility.Collapsed;
+        _startupCard.ShowCard(!services);
+        _serviceCard.ShowCard(services);
         await (services ? LoadServicesAsync() : LoadStartupAsync());
     }
 

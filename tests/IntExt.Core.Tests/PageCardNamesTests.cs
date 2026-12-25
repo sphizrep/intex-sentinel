@@ -134,6 +134,28 @@ public class PageCardNamesTests
         }
     }
 
+    [Fact]
+    public void A_page_shows_and_hides_a_named_card_with_ShowCard_and_never_by_writing_its_visibility()
+    {
+        // «Personalizza» nasconde un riquadro scrivendone la visibilità. Una pagina che la scrive anche lei per i suoi
+        // motivi (l'altra vista della scheda, un dato che non c'è) farebbe ricomparire un riquadro tolto con la ×, oppure
+        // lo lascerebbe nascosto quando l'utente lo rimette. Con PageCard.ShowCard la pagina dice soltanto che cosa vuole.
+        var app = Path.Combine(RepoRoot(), "src", "IntExt.App");
+        var files = Directory.EnumerateFiles(app, "*.cs", SearchOption.TopDirectoryOnly).ToDictionary(f => Path.GetFileName(f)!, File.ReadAllText);
+        var named = files.ToDictionary(f => f.Key, f => Regex.Matches(f.Value, @"\b(\w+) = [^;]*?\.CardId\(").Select(m => m.Groups[1].Value).ToHashSet());
+        Assert.True(named.Sum(n => n.Value.Count) > 30, "la ricerca dei riquadri con un nome non trova più niente");
+        // Un riquadro tenuto in una proprietà si può toccare anche da un'altra classe (….Card.Visibility = …).
+        var shared = named.Values.SelectMany(n => n).Where(n => char.IsUpper(n[0])).ToHashSet();
+
+        foreach (var (file, text) in files)
+        {
+            foreach (var name in named[file])
+                Assert.False(Regex.IsMatch(text, $@"\b{Regex.Escape(name)}\.Visibility\s*=[^=]"), $"{file}: {name}.Visibility = … si scrive {name}.ShowCard(…)");
+            foreach (var name in shared)
+                Assert.False(Regex.IsMatch(text, $@"\.{Regex.Escape(name)}\.Visibility\s*=[^=]"), $"{file}: ….{name}.Visibility = … si scrive ….{name}.ShowCard(…)");
+        }
+    }
+
     private static string RepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

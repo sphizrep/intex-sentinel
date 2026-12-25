@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using IntExt.Core;
@@ -78,10 +79,16 @@ public sealed class PageRegion(string key, FrameworkElement element, CardBoard? 
 /// </summary>
 public static partial class PageEditor
 {
-    /// <summary>Com'era un riquadro prima di essere nascosto da «Personalizza».</summary>
+    /// <summary>Un riquadro nascosto con la ×, e com'era prima.</summary>
     private sealed class Original
     {
-        public Visibility? VisibilityBeforeHide;
+        public bool Hidden;
+
+        /// <summary>
+        /// Quello che il riquadro aveva di suo: un valore messo dalla pagina, un collegamento ai dati, oppure niente, e
+        /// allora a decidere è il suo stile (un elenco che si chiude da solo quando è vuoto).
+        /// </summary>
+        public object? LocalBefore;
     }
 
     private static readonly ConditionalWeakTable<FrameworkElement, Original> Originals = new();
@@ -213,7 +220,7 @@ public static partial class PageEditor
         foreach (var r in own) SetHidden(r.Element, edit.Hidden.Contains(r.Key));
         // Almeno un riquadro resta sempre visibile: una disposizione che li nasconde tutti li mostra tutti. (In una pagina
         // di grafici ci pensano i grafici; i riquadri di uno strumento non aperto adesso non contano.)
-        if (boards.Count == 0 && page.IsVisible && own.Any(r => HiddenByEditor(r.Element)) && !own.Any(r => r.Element.IsVisible))
+        if (boards.Count == 0 && page.IsVisible && own.Any(r => MarkedHidden(r.Element)) && !own.Any(r => r.Element.IsVisible))
             foreach (var r in own) SetHidden(r.Element, false);
         foreach (var grid in own.Select(r => r.Element.Parent).OfType<Grid>().Distinct())
             FitDefinitions(grid);
@@ -236,37 +243,65 @@ public static partial class PageEditor
         var o = Originals.GetValue(e, _ => new Original());
         if (hide)
         {
-            if (o.VisibilityBeforeHide is null) o.VisibilityBeforeHide = e.Visibility;
+            if (!o.Hidden)
+            {
+                o.Hidden = true;
+                o.LocalBefore = e.ReadLocalValue(UIElement.VisibilityProperty);
+            }
             e.Visibility = Visibility.Collapsed;
         }
-        else if (o.VisibilityBeforeHide is { } before)
+        else if (o.Hidden)
         {
-            o.VisibilityBeforeHide = null;
-            e.Visibility = before;
+            o.Hidden = false;
+            var before = o.LocalBefore;
+            o.LocalBefore = null;
+            // Torna come lo vuole la pagina adesso, se la pagina lo dice (PageCard.ShowCard); altrimenti com'era.
+            if (PageCard.GetShown(e) is not null) PageShows(e);
+            else switch (before)
+            {
+                case BindingExpressionBase binding: BindingOperations.SetBinding(e, UIElement.VisibilityProperty, binding.ParentBindingBase); break;
+                case Visibility visibility: e.Visibility = visibility; break;
+                default: e.ClearValue(UIElement.VisibilityProperty); break;
+            }
         }
     }
 
     /// <summary>
+    /// La pagina ha detto se vuole a schermo un suo riquadro (<see cref="PageCard.ShowCard"/>): vale, a meno che l'utente
+    /// l'abbia nascosto con la ×. Per un riquadro nascosto a schermo non cambia niente, ma cambia dove conta (l'elenco dei
+    /// nascosti e le righe valgono per la vista aperta), e allora si fa ripassare il controllo delle viste.
+    /// </summary>
+    internal static void PageShows(FrameworkElement card)
+    {
+        if (PageCard.GetShown(card) is not { } shown) return;
+        var hidden = MarkedHidden(card);
+        card.Visibility = shown && !hidden ? Visibility.Visible : Visibility.Collapsed;
+        if (hidden) (VisualTreeHelper.GetParent(card) as UIElement)?.InvalidateArrange();
+    }
+
+    /// <summary>
     /// In una griglia, una riga o colonna senza più niente di visibile si chiude, così un riquadro nascosto non lascia un buco.
+    /// Vale solo dove c'è un riquadro nascosto con la ×: una riga che la pagina svuota da sola (le schede delle liste finché
+    /// il servizio non le manda) resta sua, perché quando la pagina la riempie nessuno passerebbe a riaprirla.
     /// </summary>
     private static void FitDefinitions(Grid grid)
     {
         var content = grid.Children.OfType<FrameworkElement>().ToList();
-        bool RowUsed(int r) => content.Any(c => c.Visibility == Visibility.Visible && Grid.GetRow(c) <= r && r < Grid.GetRow(c) + Grid.GetRowSpan(c));
-        bool ColumnUsed(int col) => content.Any(c => c.Visibility == Visibility.Visible && Grid.GetColumn(c) <= col && col < Grid.GetColumn(c) + Grid.GetColumnSpan(c));
-        bool HasContent(int r) => content.Any(c => Grid.GetRow(c) <= r && r < Grid.GetRow(c) + Grid.GetRowSpan(c));
-        bool HasColumnContent(int col) => content.Any(c => Grid.GetColumn(c) <= col && col < Grid.GetColumn(c) + Grid.GetColumnSpan(c));
+        bool InRow(FrameworkElement c, int r) => Grid.GetRow(c) <= r && r < Grid.GetRow(c) + Grid.GetRowSpan(c);
+        bool InColumn(FrameworkElement c, int col) => Grid.GetColumn(c) <= col && col < Grid.GetColumn(c) + Grid.GetColumnSpan(c);
 
         for (var r = 0; r < grid.RowDefinitions.Count; r++)
         {
             var def = grid.RowDefinitions[r];
-            Collapse(def, HasContent(r) && !RowUsed(r), () => (def.Height, def.MinHeight), v => { def.Height = v.Item1; def.MinHeight = v.Item2; },
+            var close = content.Any(c => InRow(c, r) && MarkedHidden(c)) && !content.Any(c => InRow(c, r) && c.Visibility == Visibility.Visible);
+            Collapse(def, close, () => (def.Height, def.MinHeight), v => { def.Height = v.Item1; def.MinHeight = v.Item2; },
                 () => { def.Height = new GridLength(0); def.MinHeight = 0; });
         }
         for (var c = 0; c < grid.ColumnDefinitions.Count; c++)
         {
             var def = grid.ColumnDefinitions[c];
-            Collapse(def, HasColumnContent(c) && !ColumnUsed(c), () => (def.Width, def.MinWidth), v => { def.Width = v.Item1; def.MinWidth = v.Item2; },
+            var close = content.Any(e => InColumn(e, c) && MarkedHidden(e)) && !content.Any(e => InColumn(e, c) && e.Visibility == Visibility.Visible);
+            Collapse(def, close, () => (def.Width, def.MinWidth), v => { def.Width = v.Item1; def.MinWidth = v.Item2; },
                 () => { def.Width = new GridLength(0); def.MinWidth = 0; });
         }
     }

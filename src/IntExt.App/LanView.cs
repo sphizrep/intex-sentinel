@@ -167,7 +167,7 @@ public sealed class LanView : UserControl
                                 "Ctrl+clic, Maiusc+clic o Ctrl+A per sceglierne più di uno e agire su tutti con il tasto destro.", wrap: true);
         knownNote.Margin = new Thickness(0, 6, 0, 0);
         _knownCard = Card(Stack(_knownGrid, Header("Dispositivi conosciuti", _knownCount, knownRight), knownNote)).CardId("known");
-        _knownCard.Visibility = Visibility.Collapsed;
+        _knownCard.ShowCard(false);
         foreach (var tab in new[] { _tabNetwork, _tabKnown })
         {
             tab.SetResourceReference(StyleProperty, "Tab");
@@ -211,8 +211,8 @@ public sealed class LanView : UserControl
     {
         if (_networkCard is null) return; // durante la costruzione
         var known = _tabKnown.IsChecked == true;
-        _networkCard.Visibility = known ? Visibility.Collapsed : Visibility.Visible;
-        _knownCard.Visibility = known ? Visibility.Visible : Visibility.Collapsed;
+        _networkCard.ShowCard(!known);
+        _knownCard.ShowCard(known);
         Reload();
     }
 

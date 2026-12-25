@@ -654,22 +654,35 @@
 
             <!-- ===================== BLACKLIST ===================== -->
             <Grid x:Name="BlacklistPage" Visibility="Collapsed">
+                <!-- Tre righe: la barra dell'aggiornamento resta ferma in cima; le schede delle liste e le due tabelle sono i
+                     riquadri della pagina, che «Personalizza» sposta e nasconde -->
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0">
-                    <!-- Aggiornamento solo a mano (0.20.0): data dell'ultimo download, avviso oltre 7 giorni, pulsante (MainWindow.Shield.cs) -->
-                    <DockPanel Margin="0,0,0,10">
-                        <Button x:Name="BlacklistUpdateAll" DockPanel.Dock="Right" Content="Aggiorna tutte le liste" Click="BlacklistUpdateAll_Click"
-                                Style="{DynamicResource AccentButtonStyle}" Padding="14,5" VerticalAlignment="Center" Margin="12,0,0,0"
-                                ToolTip="Scarica adesso tutte le liste accese. Le liste non si aggiornano mai da sole: si scaricano solo quando premi qui o «Aggiorna» su una lista." />
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock x:Name="BlacklistUpdateSummary" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" />
-                            <TextBlock x:Name="BlacklistStaleBanner" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12.5" Margin="0,4,0,0" Foreground="#F59E0B" />
-                        </StackPanel>
-                    </DockPanel>
-                <ItemsControl x:Name="ListSummary" Margin="0,0,0,12">
+                <!-- Aggiornamento solo a mano (0.20.0): data dell'ultimo download, avviso oltre 7 giorni, pulsante (MainWindow.Shield.cs) -->
+                <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                    <Button x:Name="BlacklistUpdateAll" DockPanel.Dock="Right" Content="Aggiorna tutte le liste" Click="BlacklistUpdateAll_Click"
+                            Style="{DynamicResource AccentButtonStyle}" Padding="14,5" VerticalAlignment="Center" Margin="12,0,0,0"
+                            ToolTip="Scarica adesso tutte le liste accese. Le liste non si aggiornano mai da sole: si scaricano solo quando premi qui o «Aggiorna» su una lista." />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="BlacklistUpdateSummary" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" />
+                        <TextBlock x:Name="BlacklistStaleBanner" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12.5" Margin="0,4,0,0" Foreground="#F59E0B" />
+                    </StackPanel>
+                </DockPanel>
+                <!-- Le schede delle liste nascono dai dati del servizio: per «Personalizza» sono un riquadro solo, tutte insieme.
+                     Senza liste (servizio fermo) il riquadro non c'è -->
+                <ItemsControl x:Name="ListSummary" Grid.Row="1" Margin="0,0,0,12" local:PageCard.Id="lists" local:PageCard.Title="Liste">
+                    <ItemsControl.Style>
+                        <Style TargetType="ItemsControl">
+                            <Style.Triggers>
+                                <Trigger Property="HasItems" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ItemsControl.Style>
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <UniformGrid Rows="1" />
@@ -725,9 +738,8 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                </StackPanel>
 
-                <Grid x:Name="BlacklistGrid" Grid.Row="1">
+                <Grid x:Name="BlacklistGrid" Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.4*" MinWidth="300" />
                         <ColumnDefinition Width="12" />

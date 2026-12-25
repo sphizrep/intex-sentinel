@@ -20,6 +20,9 @@ public static partial class PageEditor
         public int Index, Row, Column, RowSpan, ColumnSpan;
         public Dock Dock;
         public Thickness Margin;
+
+        /// <summary>Altezza fissa che l'elemento aveva nella pagina: nelle righe decide l'altezza della riga, non lui.</summary>
+        public double Height;
         public HorizontalAlignment HAlign;
         public VerticalAlignment VAlign;
     }
@@ -46,7 +49,7 @@ public static partial class PageEditor
     /// disposizione si applica di nuovo (<see cref="ViewChanged"/>) e sono loro a entrare nelle righe, con quelle scelte per loro.
     /// </summary>
     internal static List<PageRegion> RowRegions(FrameworkElement page) =>
-        Regions(page).Where(r => !r.InBoard && (r.Element.IsVisible || HiddenByEditor(r.Element) &&
+        Regions(page).Where(r => !r.InBoard && (r.Element.IsVisible || MarkedHidden(r.Element) && PageCard.GetShown(r.Element) != false &&
                                                 (VisualTreeHelper.GetParent(r.Element) as UIElement)?.IsVisible == true)).ToList();
 
     /// <summary>Riquadri (chiavi di <see cref="RowRegions"/>) a cui è stata applicata l'ultima disposizione di una pagina senza grafici.</summary>
@@ -55,33 +58,62 @@ public static partial class PageEditor
     /// <summary>
     /// True se i riquadri a schermo non sono più quelli a cui è stata applicata l'ultima disposizione: la pagina ha cambiato
     /// vista da sola (Traceroute al posto di Ping, l'altro elenco di Dispositivi, i risultati di una ricerca arrivati
-    /// adesso). La disposizione vale per i riquadri che si vedono, quindi va applicata di nuovo.
+    /// adesso). La disposizione vale per i riquadri che si vedono, quindi va applicata di nuovo. Passando, tiene nascosti i
+    /// riquadri tolti con la ×: una pagina che ne rimette uno a schermo non decide al posto di chi l'ha tolto.
     /// </summary>
-    internal static bool ViewChanged(FrameworkElement page) =>
-        AppliedTo.TryGetValue(page, out var applied) && !applied.SetEquals(RowRegions(page).Select(r => r.Key));
+    internal static bool ViewChanged(FrameworkElement page)
+    {
+        if (!AppliedTo.TryGetValue(page, out var applied)) return false;
+        var regions = RowRegions(page);
+        // Rete di sicurezza: una pagina che rimette a schermo un riquadro scrivendone lei la visibilità (invece di
+        // PageCard.ShowCard) non lo fa ricomparire a chi l'ha nascosto con la ×. Ci si ricorda che la pagina lo vuole.
+        foreach (var r in regions)
+            if (r.Element.Visibility != Visibility.Collapsed && Originals.TryGetValue(r.Element, out var o) && o.Hidden)
+            {
+                o.LocalBefore = r.Element.ReadLocalValue(UIElement.VisibilityProperty);
+                r.Element.Visibility = Visibility.Collapsed;
+            }
+        return !applied.SetEquals(regions.Select(r => r.Key));
+    }
 
     /// <summary>Smette di seguire i cambi di vista della pagina, finché una disposizione non le viene applicata di nuovo.</summary>
     internal static void Forget(FrameworkElement page) => AppliedTo.Remove(page);
 
     /// <summary>Nascosto con la ×, non dalla pagina stessa (es. lo strumento non scelto di Strumenti).</summary>
-    private static bool HiddenByEditor(FrameworkElement e) =>
-        e.Visibility == Visibility.Collapsed && Originals.TryGetValue(e, out var o) && o.VisibilityBeforeHide is not null;
+    private static bool MarkedHidden(FrameworkElement e) => Originals.TryGetValue(e, out var o) && o.Hidden;
 
-    /// <summary>Righe ricavate da dove stanno oggi i riquadri visibili; quelli nascosti vanno in fondo, uno per riga.</summary>
+    /// <summary>
+    /// Righe ricavate da dove stanno oggi i riquadri visibili; quelli nascosti vanno in fondo, uno per riga. Un riquadro a
+    /// cui la pagina dà un'altezza fissa (l'analisi dello spazio in Dischi) la porta alla sua riga: così entrando in
+    /// «Personalizza» resta alto uguale, e dopo l'altezza si cambia dal bordo della riga come per tutti.
+    /// </summary>
     internal static List<LayoutRow> DeriveRows(FrameworkElement page, IReadOnlyList<PageRegion> regions)
     {
         var bounds = new List<(string, double, double, double, double)>();
+        var fixedHeights = new Dictionary<string, double>();
         foreach (var r in regions.Where(r => r.Element.IsVisible && r.Element.ActualWidth > 0))
         {
             try
             {
                 var p = r.Element.TransformToAncestor(page).Transform(new Point());
                 bounds.Add((r.Key, p.X, p.Y, r.Element.ActualWidth, r.Element.ActualHeight));
+                if (FixedHeightOf(r.Element) is { } height) fixedHeights[r.Key] = height;
             }
             catch (InvalidOperationException) { } // non è (più) dentro la pagina
         }
-        return RowLayout.Normalize(RowLayout.FromBounds(bounds), regions.Select(r => r.Key).ToList());
+        var rows = RowLayout.FromBounds(bounds);
+        foreach (var row in rows)
+            if (row.Cards.Where(fixedHeights.ContainsKey).Select(k => fixedHeights[k]).DefaultIfEmpty(0).Max() is > 0 and var height)
+                row.Height = Math.Round(Math.Max(RowsPanel.MinFixedRow, height));
+        return RowLayout.Normalize(rows, regions.Select(r => r.Key).ToList());
     }
+
+    /// <summary>Altezza fissa data dalla pagina a un riquadro; null se è alto quanto serve.</summary>
+    private static double? FixedHeightOf(FrameworkElement e) =>
+        e.Height is var h && double.IsFinite(h) && h > 0 ? h : MovedHeights.TryGetValue(e, out var moved) ? moved.Value : null;
+
+    /// <summary>Altezze fisse tolte ai riquadri che adesso stanno nelle righe (tornano loro quando le righe si tolgono).</summary>
+    private static readonly ConditionalWeakTable<FrameworkElement, Saved<double>> MovedHeights = new();
 
     /// <summary>
     /// Altezze scelte fino alla 1.2.8 su una pagina senza righe (trascinando il bordo basso di un riquadro): la pagina passa
@@ -99,10 +131,14 @@ public static partial class PageEditor
         var regions = RowRegions(page);
         if (regions.Count == 0) return true;
         var rows = DeriveRows(page, regions);
+        var adopted = false;
         foreach (var row in rows)
             if (row.Cards.Where(heights.ContainsKey).Select(k => heights[k]).Where(h => double.IsFinite(h) && h > 0).DefaultIfEmpty(0).Max() is > 0 and var chosen)
+            {
                 row.Height = Math.Round(Math.Max(RowsPanel.MinFixedRow, chosen));
-        if (rows.All(r => r.Height is null)) return true; // le altezze erano di riquadri che la pagina non ha più
+                adopted = true;
+            }
+        if (!adopted) return true; // le altezze erano di riquadri che la pagina non ha più
         edit.Rows = rows;
         edit.Spans = new Dictionary<string, int>();
         return true;
@@ -118,16 +154,21 @@ public static partial class PageEditor
     internal static bool ShowRows(FrameworkElement page, IReadOnlyList<PageRegion> regions, List<LayoutRow> rows, IReadOnlyDictionary<string, int>? spans)
     {
         LastRowsFailure = null;
-        if (Hosts.TryGetValue(page, out var existing))
+        if (!Hosts.TryGetValue(page, out var host))
         {
-            existing.Panel.SetRows(rows, spans);
-            return true;
+            if (regions.Count == 0) { LastRowsFailure = "nessun riquadro"; return false; }
+            host = Build(regions);
+            if (host is null) return false;
+            Hosts.Add(page, host);
         }
-        if (regions.Count == 0) { LastRowsFailure = "nessun riquadro"; return false; }
-        var host = Build(regions);
-        if (host is null) return false;
-        Hosts.Add(page, host);
-        host.Panel.SetRows(rows, spans);
+        // Un riquadro che le righe date non conoscono (la pagina l'ha avuto dopo) va in fondo, in una riga sua, con
+        // l'altezza fissa che aveva nella pagina, se ne aveva una.
+        var known = rows.SelectMany(r => r.Cards).ToHashSet();
+        var all = rows.ToList();
+        foreach (var m in host.Moved)
+            if (KeyOfElement(m.Element, regions) is { } key && known.Add(key))
+                all.Add(new LayoutRow { Columns = 1, Cards = [key], Height = FixedHeightOf(m.Element) is { } h ? Math.Round(Math.Max(RowsPanel.MinFixedRow, h)) : null });
+        host.Panel.SetRows(all, spans);
         return true;
     }
 
@@ -185,7 +226,7 @@ public static partial class PageEditor
             {
                 Element = e, Parent = parent, Index = parent.Children.IndexOf(e),
                 Row = Grid.GetRow(e), Column = Grid.GetColumn(e), RowSpan = Grid.GetRowSpan(e), ColumnSpan = Grid.GetColumnSpan(e),
-                Dock = DockPanel.GetDock(e), Margin = e.Margin, HAlign = e.HorizontalAlignment, VAlign = e.VerticalAlignment,
+                Dock = DockPanel.GetDock(e), Margin = e.Margin, HAlign = e.HorizontalAlignment, VAlign = e.VerticalAlignment, Height = e.Height,
             });
         }
         foreach (var m in host.Moved) m.Parent.Children.Remove(m.Element);
@@ -247,13 +288,17 @@ public static partial class PageEditor
             m.Element.Margin = new Thickness(0);
             m.Element.HorizontalAlignment = HorizontalAlignment.Stretch;
             m.Element.VerticalAlignment = VerticalAlignment.Stretch;
+            if (double.IsNaN(m.Height)) continue;
+            // Nelle righe l'altezza è quella della riga: con la sua, un riquadro uscirebbe dalla riga o ci starebbe in mezzo.
+            MovedHeights.AddOrUpdate(m.Element, new Saved<double>(m.Height));
+            m.Element.Height = double.NaN;
         }
-        panel.SetItems(host.Moved.Select(m => (KeyOfElement(m.Element, regions), (UIElement)m.Element)));
+        panel.SetItems(host.Moved.Select(m => (KeyOfElement(m.Element, regions)!, (UIElement)m.Element)));
         return host;
     }
 
-    private static string KeyOfElement(FrameworkElement e, IReadOnlyList<PageRegion> regions) =>
-        regions.First(r => ReferenceEquals(r.Element, e)).Key;
+    private static string? KeyOfElement(FrameworkElement e, IReadOnlyList<PageRegion> regions) =>
+        regions.FirstOrDefault(r => ReferenceEquals(r.Element, e))?.Key;
 
     private static bool Supported(Panel container) => container switch
     {
@@ -295,6 +340,7 @@ public static partial class PageEditor
                 m.Element.Margin = m.Margin;
                 m.Element.HorizontalAlignment = m.HAlign;
                 m.Element.VerticalAlignment = m.VAlign;
+                if (MovedHeights.Remove(m.Element)) m.Element.Height = m.Height;
             }
         foreach (var (e, before) in host.Hidden) e.Visibility = before;
         foreach (var (row, height, min, max) in host.Rows)
