@@ -1,0 +1,43 @@
+using System.Windows;
+
+namespace IntExt.App;
+
+/// <summary>
+/// Nome fisso di un riquadro dentro la sua pagina. È con questo che «Personalizza» ricorda dove sta un riquadro e se è
+/// nascosto: un titolo riscritto, o che cambia con i dati, non fa perdere la disposizione. Lo dà chi costruisce il
+/// riquadro: <c>Card(…).CardId("processes")</c> nel codice, <c>local:PageCard.Id="processes"</c> nel markup.
+/// </summary>
+/// <remarks>
+/// Il nome vale dentro una pagina (due pagine possono avere tutte e due un riquadro "alerts"), è in inglese minuscolo come
+/// quelli delle pagine di grafici, e una volta pubblicato non si cambia: chi lo cambia aggiunge la riga alla tabella di
+/// conversione (<see cref="IntExt.Core.Preferences.PageCardNames"/>). Anche un contenitore può avere un nome: allora è un
+/// riquadro solo con tutto quello che contiene, come l'elenco dei dischi, i cui riquadri nascono e spariscono con i dati.
+/// </remarks>
+public static class PageCard
+{
+    public static readonly DependencyProperty IdProperty =
+        DependencyProperty.RegisterAttached("Id", typeof(string), typeof(PageCard), new PropertyMetadata(null));
+
+    public static string? GetId(DependencyObject element) => (string?)element.GetValue(IdProperty);
+
+    public static void SetId(DependencyObject element, string? value) => element.SetValue(IdProperty, value);
+
+    /// <summary>
+    /// Titolo da mostrare in «Personalizza» (etichetta del riquadro, elenco dei nascosti) quando il riquadro non ne ha uno
+    /// suo in cima: senza, vale il titolo scritto nel riquadro.
+    /// </summary>
+    public static readonly DependencyProperty TitleProperty =
+        DependencyProperty.RegisterAttached("Title", typeof(string), typeof(PageCard), new PropertyMetadata(null));
+
+    public static string? GetTitle(DependencyObject element) => (string?)element.GetValue(TitleProperty);
+
+    public static void SetTitle(DependencyObject element, string? value) => element.SetValue(TitleProperty, value);
+
+    /// <summary>Dà al riquadro il suo nome fisso (e, se serve, il titolo per «Personalizza») e lo restituisce.</summary>
+    public static T CardId<T>(this T element, string id, string? title = null) where T : FrameworkElement
+    {
+        SetId(element, id);
+        if (title is not null) SetTitle(element, title);
+        return element;
+    }
+}

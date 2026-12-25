@@ -133,7 +133,7 @@ public sealed class LanView : UserControl
 
         _status.Margin = new Thickness(0, 6, 0, 0);
         _grid.Margin = new Thickness(0, 10, 0, 0);
-        _networkCard = Card(Stack(_grid, Header("Dispositivi della rete di casa", _count, right), options, _status));
+        _networkCard = Card(Stack(_grid, Header("Dispositivi della rete di casa", _count, right), options, _status)).CardId("devices");
 
         // ---- Dispositivi conosciuti ----
         _knownRows = new RowSync<LanDevice, LanRow>(LanRow.KeyOf, d => new LanRow(d, monitor.Book), (r, d) => r.Update(d));
@@ -166,7 +166,7 @@ public sealed class LanView : UserControl
                                 "\"Ultima connessione nota\" è l'ultima volta che l'app li ha visti in rete. Doppio clic per la scheda del dispositivo. " +
                                 "Ctrl+clic, Maiusc+clic o Ctrl+A per sceglierne più di uno e agire su tutti con il tasto destro.", wrap: true);
         knownNote.Margin = new Thickness(0, 6, 0, 0);
-        _knownCard = Card(Stack(_knownGrid, Header("Dispositivi conosciuti", _knownCount, knownRight), knownNote));
+        _knownCard = Card(Stack(_knownGrid, Header("Dispositivi conosciuti", _knownCount, knownRight), knownNote)).CardId("known");
         _knownCard.Visibility = Visibility.Collapsed;
         foreach (var tab in new[] { _tabNetwork, _tabKnown })
         {

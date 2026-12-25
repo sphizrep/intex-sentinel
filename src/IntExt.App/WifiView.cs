@@ -111,13 +111,13 @@ public sealed class WifiView : UserControl
         }
         _chart.NowLabel = "ora";
         _stats.Margin = new Thickness(0, 6, 0, 0);
-        var chartCard = Card(Stack(_chart, Header("Storico del segnale", _chartCaption, ranges), _stats));
+        var chartCard = Card(Stack(_chart, Header("Storico del segnale", _chartCaption, ranges), _stats)).CardId("signal");
         DockPanel.SetDock(_stats, Dock.Bottom);
         chartCard.Margin = new Thickness(0, 0, 0, 12);
 
         // ---- Access point della rete ----
         var apCard = Card(Stack(new ScrollViewer { Content = _apList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 220 },
-            Header("Access point visti su questa rete", _apCaption)));
+            Header("Access point visti su questa rete", _apCaption))).CardId("accessPoints");
 
         var left = new StackPanel();
         left.Children.Add(hero);
@@ -135,15 +135,15 @@ public sealed class WifiView : UserControl
         _emptyText.HorizontalAlignment = HorizontalAlignment.Center;
         _emptyText.Margin = new Thickness(0, 6, 0, 0);
         emptyStack.Children.Add(_emptyText);
-        _emptyCard = Card(emptyStack);
+        _emptyCard = Card(emptyStack).CardId("empty");
         _emptyCard.MinHeight = 240;
         _emptyCard.Margin = new Thickness(0, 0, 0, 12);
 
         // ---- Colonna destra: eventi, reti conosciute, privacy, opzioni ----
         var right = new StackPanel();
         right.Children.Add(Card(Stack(new ScrollViewer { Content = _events, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 330 },
-            Header("Eventi del Wi-Fi"))));
-        var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute", Caption("tasto destro: dimentica, avvisi"))));
+            Header("Eventi del Wi-Fi"))).CardId("events"));
+        var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute", Caption("tasto destro: dimentica, avvisi")))).CardId("networks");
         networksCard.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(networksCard);
         var privacy = Caption("Tutto viene letto dalla scheda Wi-Fi del PC tramite Windows. Nessuna informazione esce dal PC, " +
@@ -573,7 +573,7 @@ public sealed class WifiView : UserControl
         body.Children.Add(buttons);
         body.Children.Add(Caption("«Chiedi a Windows» mostra la finestra di sistema. «Non ora»: la scheda funziona lo stesso con meno dettagli " +
                                   "(tacche e velocità) e non lo richiede più finché non premi il pulsante.", wrap: true));
-        var card = Card(body);
+        var card = Card(body).CardId("consent");
         card.Margin = new Thickness(0, 0, 0, 12);
         return card;
     }
@@ -605,7 +605,7 @@ public sealed class WifiView : UserControl
         body.Children.Add(buttons);
         body.Children.Add(Caption("Devono essere attivi «Servizi di localizzazione» e «Consenti alle app desktop di accedere alla posizione». " +
                                   "L'app se ne accorge da sola alla lettura successiva.", wrap: true));
-        var card = Card(body);
+        var card = Card(body).CardId("consent");
         card.Margin = new Thickness(0, 0, 0, 12);
         card.BorderBrush = WarnBrush;
         return card;
@@ -666,7 +666,7 @@ public sealed class WifiView : UserControl
                            "gli interruttori spengono solo le notifiche (gli eventi restano registrati).", wrap: true);
         note.Margin = new Thickness(0, 6, 0, 0);
         body.Children.Add(note);
-        return Card(body);
+        return Card(body).CardId("options");
     }
 
     private static CheckBox Toggle(string key, bool fallback, string text, string tip, Action? after = null)

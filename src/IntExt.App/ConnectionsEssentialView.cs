@@ -46,6 +46,7 @@ public sealed class ConnectionsEssentialView : Border
         _allow = allow;
         _details = details;
         SetResourceReference(StyleProperty, "Card");
+        this.CardId("essential");
 
         _empty = UiParts.Caption("In questo momento nessun programma sta usando Internet.", wrap: true);
         _empty.Margin = new Thickness(0, 14, 0, 0);

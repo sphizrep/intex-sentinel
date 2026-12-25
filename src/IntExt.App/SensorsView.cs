@@ -56,10 +56,10 @@ public sealed class SensorsView : UserControl
 
         // ---- Riepilogo in alto ----
         var kpis = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 12) };
-        kpis.Children.Add(Kpi("CPU", _cpu));
-        kpis.Children.Add(Kpi("GPU", _gpu));
-        kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName));
-        kpis.Children.Add(Kpi("Ventole", _fans, last: true));
+        kpis.Children.Add(Kpi("CPU", _cpu).CardId("kpi.cpu"));
+        kpis.Children.Add(Kpi("GPU", _gpu).CardId("kpi.gpu"));
+        kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName).CardId("kpi.hottest"));
+        kpis.Children.Add(Kpi("Ventole", _fans, last: true).CardId("kpi.fans"));
         UiParts.Decorate((Border)kpis.Children[0], MotifKind.Grid, metric: Metric.Cpu);
         UiParts.Decorate((Border)kpis.Children[1], MotifKind.Hexagons, metric: Metric.Memory);
         UiParts.Decorate((Border)kpis.Children[2], MotifKind.Triangles, UiParts.WarnColor);
@@ -104,7 +104,7 @@ public sealed class SensorsView : UserControl
         AddHeader(columns, 4, "Massimo", HorizontalAlignment.Right);
 
         var scroll = new ScrollViewer { Content = _groups, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        var listCard = Card(Stack(Dock.Top, scroll, listHeader, listCaption, columns));
+        var listCard = Card(Stack(Dock.Top, scroll, listHeader, listCaption, columns)).CardId("list");
 
         // ---- Grafico ----
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -159,7 +159,7 @@ public sealed class SensorsView : UserControl
             FillColorMenu(menu, key);
             menu.IsOpen = true;
         };
-        var chartCard = Card(Stack(Dock.Top, _chart, chartHeader, chartTools));
+        var chartCard = Card(Stack(Dock.Top, _chart, chartHeader, chartTools)).CardId("chart");
 
         // ---- Soglie e avvisi ----
         var reset = new Button { Content = "Soglie consigliate", Padding = new Thickness(10, 3, 10, 3), VerticalAlignment = VerticalAlignment.Center };
@@ -185,7 +185,7 @@ public sealed class SensorsView : UserControl
         rulesBody.Children.Add(recentTitle);
         rulesBody.Children.Add(_recent);
         var rulesScroll = new ScrollViewer { Content = rulesBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        var rulesCard = Card(Stack(Dock.Top, rulesScroll, rulesHeader, rulesCaption));
+        var rulesCard = Card(Stack(Dock.Top, rulesScroll, rulesHeader, rulesCaption)).CardId("rules");
 
         // ---- Disposizione: lista a sinistra, grafico e soglie a destra (le misure si cambiano in «Personalizza») ----
         var right = new Grid();

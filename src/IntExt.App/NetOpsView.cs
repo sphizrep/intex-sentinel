@@ -678,9 +678,9 @@ public sealed partial class NetOpsView : UserControl
         _pingHistory.Format = v => NetTarget.Ms(v);
         _pingStats.Margin = new Thickness(0, 4, 0, 0);
 
-        var chartCard = Card(Stack(_pingChart, Header("Tempo di risposta", Caption("un punto per ping · a zero = pacchetto perso")), _pingStats));
-        var historyCard = Card(Stack(_pingHistory, Header("Storico delle prove", _pingHistoryCaption)));
-        var tableCard = Card(Stack(_pingGrid, Header("Risposte")));
+        var chartCard = Card(Stack(_pingChart, Header("Tempo di risposta", Caption("un punto per ping · a zero = pacchetto perso")), _pingStats)).CardId("ping.chart");
+        var historyCard = Card(Stack(_pingHistory, Header("Storico delle prove", _pingHistoryCaption))).CardId("ping.history");
+        var tableCard = Card(Stack(_pingGrid, Header("Risposte"))).CardId("ping.replies");
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -801,7 +801,7 @@ public sealed partial class NetOpsView : UserControl
         Unloaded += (_, _) => AsnStore.Changed -= OnAsnChanged;
         Loaded += (_, _) => { AsnStore.Changed -= OnAsnChanged; AsnStore.Changed += OnAsnChanged; ApplyAsnVisibility(); };
         ApplyAsnVisibility();
-        _tracePanel = Card(Stack(_hopGrid, Header("Percorso", Caption("una riga per router attraversato")), _asnPath, _traceVerdict));
+        _tracePanel = Card(Stack(_hopGrid, Header("Percorso", Caption("una riga per router attraversato")), _asnPath, _traceVerdict)).CardId("trace");
     }
 
     private async Task TraceAsync(NetTarget target, CancellationToken cancel)
@@ -911,7 +911,7 @@ public sealed partial class NetOpsView : UserControl
             menu.Items.Add(MenuGrammar.Plain("Copia indirizzo e porta", () => QuickActions.Copy($"{ip}:{row.Port}")).In(MenuBand.Copy));
         };
         _portVerdict.Margin = new Thickness(0, 6, 0, 0);
-        _portsPanel = Card(Stack(_portGrid, Header("Porte aperte", Caption("le chiuse o filtrate non si elencano")), _portVerdict));
+        _portsPanel = Card(Stack(_portGrid, Header("Porte aperte", Caption("le chiuse o filtrate non si elencano")), _portVerdict)).CardId("ports");
     }
 
     private IPAddress? _lastPortTarget;
@@ -1179,7 +1179,7 @@ public sealed partial class NetOpsView : UserControl
             menu.Items.Add(_logTable.SelectAllMenuItem());
         };
         var right = Inline(new ColumnFilterButton(_logTable, "netops-log") { Margin = new Thickness(0, 0, 8, 0) }, _logSearch, Button("Svuota il registro", ClearLog));
-        var logCard = Card(Stack(_logGrid, Header("Prove degli ultimi 90 giorni", _logCount, right)));
+        var logCard = Card(Stack(_logGrid, Header("Prove degli ultimi 90 giorni", _logCount, right))).CardId("log.tests");
 
         // ---- Latenza storica ----
         _latencyChart.HeightKey = "netopsLog.latency";
@@ -1209,7 +1209,7 @@ public sealed partial class NetOpsView : UserControl
         latencyBody.Children.Add(_lossChart);
         latencyBody.Children.Add(_latencyStats);
         latencyBody.Children.Add(_hopDetail);
-        var latencyCard = Card(latencyBody);
+        var latencyCard = Card(latencyBody).CardId("log.latency");
         Note(latencyCard, "Costruita dai ping e dai traceroute che hai già lanciato verso il bersaglio (nessuna prova in più): un punto per prova.\n" +
                           "Linea: tempo medio; fascia chiara: dal minimo al massimo. Per un traceroute conta la destinazione finale.\n" +
                           "Clic su una prova nell'elenco sotto: il suo bersaglio in questo grafico (e i passaggi di un traceroute).\n" +

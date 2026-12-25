@@ -264,7 +264,7 @@ public sealed class DisksView : UserControl
         lists.Margin = new Thickness(0, 10, 0, 0);
         _scanStatus.Margin = new Thickness(0, 6, 0, 0);
         _scanStatus.Text = "Scegli \"Analizza\" su un volume: il servizio conta cartelle e file, anche quelli di sistema. Non apre i file e non cancella nulla.";
-        _scanCard = Card(Stack(lists, header, _scanStatus));
+        _scanCard = Card(Stack(lists, header, _scanStatus)).CardId("space");
         _scanCard.Margin = new Thickness(0, 12, 0, 0);
 
         _volumes.Margin = new Thickness(0, 0, 0, 0);
@@ -469,12 +469,12 @@ public sealed class DisksView : UserControl
                                 "Il controllo si ripete ogni 30 minuti mentre l'app è aperta, anche con la dashboard chiusa. " +
                                 "Gli avvisi sulla temperatura in tempo reale restano nella pagina Sensori.";
         form.Children.Add(_thresholdStatus);
-        var formCard = Card(form);
+        var formCard = Card(form).CardId("thresholds");
 
         _alerts.ItemsSource = _monitor.Recent;
         _alerts.ItemTemplate = AlertTemplate();
         var alertsCard = Card(Stack(new ScrollViewer { Content = _alerts, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 320 },
-            Title("Avvisi recenti"), Caption("Da quando l'app è aperta.")));
+            Title("Avvisi recenti"), Caption("Da quando l'app è aperta."))).CardId("alerts");
         alertsCard.Margin = new Thickness(0, 12, 0, 0);
 
         var side = new DockPanel { Width = 330, Margin = new Thickness(12, 0, 0, 0) };

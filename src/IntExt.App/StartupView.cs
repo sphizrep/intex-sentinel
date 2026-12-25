@@ -75,7 +75,7 @@ public sealed class StartupView : UserControl
         _startupStatus.Margin = new Thickness(0, 6, 0, 0);
         _startupStatus.Text = "Tasto destro su una voce per attivarla o disattivarla all'avvio.";
         _startupGrid.Margin = new Thickness(0, 10, 0, 0);
-        _startupCard = Card(Stack(_startupGrid, Header("Programmi all'avvio", _startupCount, startupRight), _startupStatus));
+        _startupCard = Card(Stack(_startupGrid, Header("Programmi all'avvio", _startupCount, startupRight), _startupStatus)).CardId("startup");
 
         // ---- Servizi ----
         _serviceGrid.Columns.Add(TableCells.Named("Nome", nameof(ServiceRow.DisplayName), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
@@ -107,7 +107,7 @@ public sealed class StartupView : UserControl
         _serviceStatus.Margin = new Thickness(0, 6, 0, 0);
         _serviceStatus.Text = "Tasto destro su un servizio per avviarlo, arrestarlo, riavviarlo o cambiarne il tipo di avvio.";
         _serviceGrid.Margin = new Thickness(0, 10, 0, 0);
-        _serviceCard = Card(Stack(_serviceGrid, Header("Servizi di Windows", _serviceCount, serviceRight), _serviceStatus));
+        _serviceCard = Card(Stack(_serviceGrid, Header("Servizi di Windows", _serviceCount, serviceRight), _serviceStatus)).CardId("services");
         _serviceCard.Visibility = Visibility.Collapsed;
 
         // ---- Riepilogo e selettore ----

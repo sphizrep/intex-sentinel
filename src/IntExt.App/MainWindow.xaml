@@ -298,7 +298,7 @@
                         <ColumnDefinition Width="*" MinWidth="200" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                    <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="connections">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="ConnectionsSearch" DockPanel.Dock="Right" Width="220" />
@@ -395,7 +395,7 @@
                         </DockPanel>
                     </Border>
 
-                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="programs">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="ProgramsSearch" DockPanel.Dock="Right" Width="150" />
@@ -442,7 +442,7 @@
                         <ColumnDefinition Width="*" MinWidth="200" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                    <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="alerts">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="AlertsSearch" DockPanel.Dock="Right" Width="220" />
@@ -515,7 +515,7 @@
                         </DockPanel>
                     </Border>
 
-                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="vetted">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="VettedSearch" DockPanel.Dock="Right" Width="150" />
@@ -733,7 +733,7 @@
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" MinWidth="300" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                    <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="dangerous">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="BlacklistSearch" DockPanel.Dock="Right" Width="240" />
@@ -751,7 +751,7 @@
                             </DataGrid>
                         </DockPanel>
                     </Border>
-                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="manual">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <Button DockPanel.Dock="Right" Content="Esporta…" Padding="12,3" Margin="6,0,0,0" Click="ManualExport_Click"

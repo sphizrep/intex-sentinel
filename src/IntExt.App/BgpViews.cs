@@ -222,7 +222,7 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
         body.Children.Add(_more);
         body.Children.Add(_detailBox);
         body.Children.Add(_stats);
-        Content = Card(body);
+        Content = Card(body).CardId("rir.routes");
     }
 
     public void PickAsn(int asn) => Prefill?.Invoke($"AS{asn}");
@@ -451,9 +451,9 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         body.Children.Add(_headings);
         body.Children.Add(_canvas);
         body.Children.Add(_hint);
-        var graph = Card(body);
+        var graph = Card(body).CardId("rir.propagation");
 
-        _compareCard = Card(_compare);
+        _compareCard = Card(_compare).CardId("rir.compare", "Confronto");
         var all = new StackPanel();
         all.Children.Add(graph);
         all.Children.Add(_compareCard);

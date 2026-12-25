@@ -74,7 +74,7 @@ public sealed class WiredLinkPanel
         var note = Caption("Letto dalla scheda di rete tramite Windows ogni 3 secondi con questa pagina aperta: nulla esce dal PC.", wrap: true);
         note.Margin = new Thickness(0, 10, 0, 0);
         body.Children.Add(note);
-        Card = UiParts.Card(body);
+        Card = UiParts.Card(body).CardId("wired", "Collegamento via cavo");
         Card.Margin = new Thickness(0, 0, 0, 12);
         Card.Visibility = Visibility.Collapsed;
 
