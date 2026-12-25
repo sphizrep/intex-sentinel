@@ -559,6 +559,18 @@ public partial class MainWindow
         /// <summary>Quanti bordi da trascinare ci sono adesso: sotto le righe e fra i riquadri (per il collaudo).</summary>
         internal (int Heights, int Widths) GripCount => (_grips.Keys.Count(k => k[0] == 'h'), _grips.Keys.Count(k => k[0] == 'w'));
 
+        /// <summary>Un bordo e lo spazio che occupa nel pannello (per il collaudo): «h:riga:a capo» sotto una riga, «w:riquadro» alla destra di un riquadro.</summary>
+        internal (Thumb Grip, Rect Place)? GripOf(string key) => _grips.TryGetValue(key, out var grip) ? (grip, _places[key]) : null;
+
+        /// <summary>Il collaudo non ha un mouse: dice lui dove sarebbe, nelle coordinate del pannello.</summary>
+        internal Point? PointerForTest { get; set; }
+
+        /// <summary>
+        /// Dove sta il mouse nel pannello. I bordi leggono il punto e non lo spostamento che arriva con l'evento: mentre si
+        /// trascina la riga cambia misura sotto il mouse, e lo spostamento da solo si sommerebbe due volte.
+        /// </summary>
+        private Point Pointer() => PointerForTest ?? Mouse.GetPosition(_panel);
+
         /// <summary>
         /// I bordi di adesso: uno sotto ogni riga a schermo e uno fra due riquadri affiancati. In una riga andata a capo
         /// (finestra stretta) le larghezze sono uguali per forza, e lì fra i riquadri non c'è bordo.
@@ -615,14 +627,14 @@ public partial class MainWindow
                 ready = line.Cards is not null && row < _target.Rows.Count;
                 if (!ready) return;
                 top = line.Top;
-                grab = Mouse.GetPosition(_panel).Y - (line.Top + line.Height);
+                grab = Pointer().Y - (line.Top + line.Height);
                 before = _target.Rows[row].Height;
             };
             grip.DragDelta += (_, _) =>
             {
                 if (!ready) return;
                 moved = true;
-                _owner.RowsSetHeight(_target, row, Mouse.GetPosition(_panel).Y - grab - top, refresh: false);
+                _owner.RowsSetHeight(_target, row, Pointer().Y - grab - top, refresh: false);
             };
             grip.DragCompleted += (_, e) =>
             {
@@ -666,14 +678,14 @@ public partial class MainWindow
                 row = line.Row;
                 index = Array.IndexOf(cards, card);
                 left = rects[index]!.Value.Left;
-                grab = Mouse.GetPosition(_panel).X - rects[index]!.Value.Right;
+                grab = Pointer().X - rects[index]!.Value.Right;
                 before = _target.Rows[row].Weights?.ToArray();
             };
             grip.DragDelta += (_, _) =>
             {
                 if (index < 0) return;
                 moved = true;
-                var resized = RowLayout.Resize(widths, index, Mouse.GetPosition(_panel).X - grab - left, RowsPanel.MinCardWidth);
+                var resized = RowLayout.Resize(widths, index, Pointer().X - grab - left, RowsPanel.MinCardWidth);
                 _owner.RowsSetWidths(_target, row, cards, resized, refresh: false);
             };
             grip.DragCompleted += (_, e) =>

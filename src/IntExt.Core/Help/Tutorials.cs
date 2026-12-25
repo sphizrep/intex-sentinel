@@ -166,16 +166,18 @@ public static class Tutorials
                 "I riquadri dei grafici si spostano, si allargano e si nascondono con «Personalizza» (Ctrl+E); fuori da lì la pagina sta ferma. Lo trovi nel tutorial «Personalizzare una pagina»."),
         }),
 
-        new("modificare", "Personalizzare una pagina", GroupCommon, "Il pulsante «Personalizza», righe e colonne, righe delle tabelle, schede su misura.", "NavSysOverview", new TutorialStep[]
+        new("modificare", "Personalizzare una pagina", GroupCommon, "Il pulsante «Personalizza»: spostare, ridimensionare e nascondere i riquadri, righe delle tabelle, schede su misura.", "NavSystem", new TutorialStep[]
         {
             new("name:CustomizeButton", "Il pulsante «Personalizza»",
                 "Ogni pagina si risistema da qui, con Ctrl+E o dal tasto destro, «Personalizza questa pagina». In alto compaiono Fine, Annulla e «Ripristina la pagina». Fuori da lì i riquadri stanno fermi. Te lo descrivo senza attivarlo."),
-            new("page", "Ridimensionare i riquadri",
-                "Mentre personalizzi ogni riquadro ha un bordo da trascinare: quello in basso cambia l'altezza, quello a destra la larghezza."),
-            new("page", "Righe e colonne",
-                "Scegli quante colonne ha ogni riga, sposta un riquadro in un'altra riga o creane una nuova. Con Fine la disposizione resta anche dopo il riavvio."),
-            new("page", "Nascondere e ripristinare",
-                "Un riquadro che non ti serve si nasconde e si rimette quando vuoi. «Ripristina la pagina» riporta tutto com'era all'inizio."),
+            new("page", "Spostare un riquadro",
+                "Mentre personalizzi prendi un riquadro da un punto qualsiasi e trascinalo: una linea mostra dove cadrà. Accanto a un altro riquadro entra nella sua riga (al massimo quattro affiancati), fra due righe ne apre una nuova. I riquadri di una riga la riempiono sempre tutta."),
+            new("page", "Larghezze e altezze",
+                "Fra due riquadri affiancati c'è un bordo: trascinalo e uno si allarga mentre l'altro si stringe. Sotto ogni riga c'è il bordo della sua altezza. Un doppio clic su un bordo rimette la misura automatica."),
+            new("page", "Nascondere e rimettere",
+                "La × nasconde un riquadro: lo ritrovi in basso, fra i «Riquadri nascosti», e con un clic torna dov'era. «Ripristina la pagina» riporta tutto com'era all'inizio. Con Fine la disposizione resta anche dopo il riavvio; con Annulla la pagina torna com'era prima."),
+            new("page", "Con la tastiera",
+                "Tab porta su un riquadro, Alt più una freccia lo sposta, Canc lo nasconde. Le stesse mosse stanno nel menu del tasto destro sul riquadro. Nelle due Panoramiche e in Collegamento i riquadri si possono solo nascondere."),
             new("page", "Righe delle tabelle",
                 "Nelle pagine con tabelle, «Righe delle tabelle» nella barra di «Personalizza» sceglie lo spazio tra le righe: ampie, normali o compatte. Vale solo per quella pagina; per tutte le altre resta quello scelto in Impostazioni › Accessibilità."),
             new("name:SysTabs", "Schede su misura",

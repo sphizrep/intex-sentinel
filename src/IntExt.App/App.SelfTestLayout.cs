@@ -14,13 +14,16 @@ public partial class App
     /// <summary>
     /// Collaudo della build fuori da main (CI, argomento nascosto --self-test-layout cartella). Parte con le disposizioni
     /// di una 1.2.8 passate dalla conversione, come al primo avvio dopo l'aggiornamento, e le fotografa. Poi su ogni pagina
-    /// entra in «Personalizza» dal suo pulsante, sposta un riquadro, salva e ripristina, fotografando ogni passo nella
-    /// cartella e scrivendo che cosa resta salvato e come stanno i riquadri a schermo; controlla che nessun grafico abbia
-    /// sopra il suggerimento del suo riquadro, che una pagina non resti mai vuota, che un avviso rimetta il riquadro a cui
-    /// porta e che le pagine con un riquadro solo, o con due che si danno il cambio, tengano l'altezza scelta. Infine apre
-    /// i menu del tasto destro veri e ne scrive le voci, prova «Righe delle tabelle», fotografa le sezioni di Impostazioni
-    /// e prova «Ripristina tutte le pagine». Serve a vedere su Windows vero quello che da qui non si vede; non blocca mai
-    /// la build. Cambia la disposizione delle pagine: mai su un PC vero.
+    /// entra in «Personalizza» dal suo pulsante e fa quello che farebbe una persona: tira un bordo sotto una riga e uno fra
+    /// due riquadri, nasconde un riquadro con la × e lo rimette dalla lista dei nascosti, ne trascina due (la linea deve
+    /// dire dove cadono), salva e ripristina, fotografando ogni passo nella cartella e scrivendo che cosa resta salvato e
+    /// come stanno i riquadri a schermo; controlla che ogni riquadro sia a schermo con la sua cornice o nella lista dei
+    /// nascosti, che nessun grafico abbia sopra il suggerimento del suo riquadro, che una pagina non resti mai vuota, che
+    /// un avviso rimetta il riquadro a cui porta e che le pagine con un riquadro solo, o con due che si danno il cambio,
+    /// tengano l'altezza scelta. Poi la modalità da vicino: un riquadro a metà trascinamento, la tastiera, il menu del
+    /// riquadro, la finestra stretta. Infine apre i menu del tasto destro veri e ne scrive le voci, prova «Righe delle
+    /// tabelle», fotografa le sezioni di Impostazioni e prova «Ripristina tutte le pagine». Serve a vedere su Windows vero
+    /// quello che da qui non si vede; non blocca mai la build. Cambia la disposizione delle pagine: mai su un PC vero.
     /// </summary>
     public string? SelfTestLayoutDir { get; init; }
 
@@ -71,9 +74,12 @@ public partial class App
                     else report = "NON dal pulsante · " + report;
                     await Task.Delay(700);
                     Shot(window, dir, name + "-b-personalizza", thumb: true);
+                    var accounted = window.SelfTestCardsAccounted();
+                    var grips = window.SelfTestGrips();
+                    var hide = window.SelfTestHideAndRestore();
                     var change = window.SelfTestChangeRows();
                     await Task.Delay(700);
-                    Shot(window, dir, name + "-c-righe-cambiate");
+                    Shot(window, dir, name + "-c-righe-cambiate", thumb: CloseUps.Contains(nav));
                     window.SelfTestFinish(save: true);
                     await Task.Delay(700);
                     Shot(window, dir, name + "-d-salvata", thumb: true);
@@ -81,7 +87,8 @@ public partial class App
                     window.SelfTestReset();
                     await Task.Delay(700);
                     Shot(window, dir, name + "-e-ripristinata");
-                    Console.WriteLine($"{name} ({label}): {report} · cambio: {change}\n  riquadri: {keys}\n  salvata: {saved}\n  ripristinata: {window.SelfTestSaved(nav)}");
+                    Console.WriteLine($"{name} ({label}): {report}\n  riquadri: {keys}\n  in «Personalizza»: {accounted}\n  bordi: {grips}\n" +
+                                      $"  nascondi e rimetti: {hide}\n  trascinati: {change}\n  salvata: {saved}\n  ripristinata: {window.SelfTestSaved(nav)}");
                 }
                 catch (Exception ex)
                 {
@@ -99,6 +106,9 @@ public partial class App
             await NeverEmptyAsync(window, dir);
             await RevealFromAlertAsync(window);
             await OneCardAndTwoViewsAsync(window, dir);
+            await HiddenViewsRoundTripAsync(window);
+            await DragAndKeysAsync(window, dir);
+            await NarrowWindowAsync(window, dir);
             await ShootCustomizeAsync(window, dir);
             await ShootMenusAsync(window, dir);
             await ShootFilterMarksAsync(window, dir);
@@ -320,6 +330,159 @@ public partial class App
         catch (Exception ex)
         {
             Console.WriteLine($"Un riquadro solo e due viste: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+            try { window.SelfTestFinish(save: false); } catch (Exception) { }
+        }
+    }
+
+    /// <summary>Pagine di cui si vuole leggere nel registro anche la foto dopo i trascinamenti: una per tipo di pagina.</summary>
+    private static readonly string[] CloseUps = ["NavSystem", "NavNetwork", "NavDisks", "NavBlacklist", "NavSensors", "NavLan"];
+
+    /// <summary>
+    /// Due viste con il loro unico riquadro salvato come nascosto (i due elenchi di Dispositivi): nessuna delle due resta
+    /// vuota, e facendo il giro due volte ogni vista mostra sempre il suo riquadro.
+    /// </summary>
+    private static async Task HiddenViewsRoundTripAsync(MainWindow window)
+    {
+        try
+        {
+            const string nav = "NavLan";
+            window.OpenNav(nav);
+            await Task.Delay(900);
+            var tabs = window.SelfTestVisible<RadioButton>();
+            if (tabs.FirstOrDefault(r => r.Content as string == "Dispositivi conosciuti") is not { } known ||
+                tabs.FirstOrDefault(r => r.Content as string == "Rete attuale") is not { } network)
+            {
+                Console.WriteLine("Due viste con il riquadro nascosto (Dispositivi): schede non trovate");
+                return;
+            }
+            var keys = window.SelfTestCards().Keys;
+            window.SelfTestStore(nav, new PageEdit { Hidden = keys.ToList() });
+            await Task.Delay(700);
+            var steps = new List<string> { $"rete attuale {window.SelfTestCards().Visible}" };
+            for (var round = 0; round < 2; round++)
+            {
+                known.IsChecked = true;
+                await Task.Delay(800);
+                steps.Add($"conosciuti {window.SelfTestCards().Visible}");
+                network.IsChecked = true;
+                await Task.Delay(800);
+                steps.Add($"rete attuale {window.SelfTestCards().Visible}");
+            }
+            window.SelfTestEnterEdit();
+            await Task.Delay(500);
+            var accounted = window.SelfTestCardsAccounted();
+            window.SelfTestFinish(save: false);
+            await Task.Delay(300);
+            Console.WriteLine($"Due viste con il riquadro nascosto (Dispositivi, {keys.Count} riquadri salvati come nascosti): riquadri a schermo, " +
+                              $"facendo il giro due volte: {string.Join(" → ", steps)} · in «Personalizza»: {accounted} · {window.SelfTestSaved(nav)}");
+            window.SelfTestStore(nav, null);
+            await Task.Delay(300);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Due viste con il riquadro nascosto: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+            try { window.SelfTestFinish(save: false); } catch (Exception) { }
+        }
+    }
+
+    /// <summary>
+    /// La nuova «Personalizza» da vicino, su una pagina di grafici e su una pagina normale: un riquadro a metà
+    /// trascinamento con la linea che dice dove cadrà (accanto a un altro, poi fra due righe), riportato indietro con Esc
+    /// e poi lasciato; la tastiera (la scorciatoia, Alt con le frecce, Canc, Tab); il menu del tasto destro del riquadro.
+    /// In fondo il menu del riquadro su una pagina dove i riquadri si possono solo nascondere.
+    /// </summary>
+    private static async Task DragAndKeysAsync(MainWindow window, string dir)
+    {
+        foreach (var nav in new[] { "NavSystem", "NavNetwork" })
+        {
+            try
+            {
+                window.OpenNav(nav);
+                await Task.Delay(900);
+                window.SelfTestEnterEdit();
+                await Task.Delay(500);
+                var beside = window.SelfTestDragHold(beside: true);
+                Shot(window, dir, $"84-trascinamento-{nav}-1-accanto", thumb: true);
+                var escaped = window.SelfTestDragRelease(commit: false);
+                var between = window.SelfTestDragHold(beside: false);
+                Shot(window, dir, $"84-trascinamento-{nav}-2-fra-due-righe", thumb: true);
+                var dropped = window.SelfTestDragRelease(commit: true);
+                await Task.Delay(400);
+                Shot(window, dir, $"84-trascinamento-{nav}-3-lasciato", thumb: true);
+                Console.WriteLine($"Trascinamento, {nav}:\n  {beside}\n  {escaped}\n  {between}\n  {dropped}\n  a schermo: {window.SelfTestShown()}");
+                window.SelfTestFinish(save: false);
+                await Task.Delay(400);
+
+                var keys = window.SelfTestKeyboard(photo => Shot(window, dir, $"85-tastiera-{nav}-{photo}", thumb: true));
+                Console.WriteLine($"Tastiera in «Personalizza», {nav}:\n  " + string.Join("\n  ", keys));
+                await Task.Delay(400);
+                Console.WriteLine($"  dopo Annulla: {window.SelfTestSaved(nav)}");
+
+                window.SelfTestEnterEdit();
+                await Task.Delay(500);
+                if (window.SelfTestCardFrame() is { } card)
+                    await ShootMenuAsync(window, card, dir, $"86-menu-del-riquadro-{nav}", $"un riquadro in «Personalizza» ({nav})");
+                else Console.WriteLine($"Menu di un riquadro in «Personalizza» ({nav}): nessuna cornice a schermo");
+                window.SelfTestFinish(save: false);
+                await Task.Delay(300);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"La modalità da vicino, {nav}: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+                try { window.SelfTestFinish(save: false); } catch (Exception) { }
+            }
+        }
+        try
+        {
+            window.OpenNav("NavOpsWifi");
+            await Task.Delay(900);
+            var report = window.SelfTestEnterEdit();
+            await Task.Delay(500);
+            Console.WriteLine($"Pagina dove i riquadri si possono solo nascondere (Collegamento): {report} · {window.SelfTestCardsAccounted()} · " +
+                              $"nascondi e rimetti: {window.SelfTestHideAndRestore()}");
+            if (window.SelfTestCardFrame() is { } card)
+                await ShootMenuAsync(window, card, dir, "86-menu-del-riquadro-NavOpsWifi", "un riquadro dove si può solo nascondere (Collegamento)");
+            window.SelfTestFinish(save: false);
+            await Task.Delay(300);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Pagina dove i riquadri si possono solo nascondere: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+            try { window.SelfTestFinish(save: false); } catch (Exception) { }
+        }
+    }
+
+    /// <summary>
+    /// In una finestra stretta i riquadri di una riga vanno a capo, larghi uguali, e fra loro non c'è il bordo delle
+    /// larghezze; tornando larga la riga torna su una linea sola, con le sue proporzioni. Sui Grafici di rete, che hanno
+    /// una riga di tre riquadri.
+    /// </summary>
+    private static async Task NarrowWindowAsync(MainWindow window, string dir)
+    {
+        try
+        {
+            window.OpenNav("NavTraffic");
+            await Task.Delay(900);
+            window.SelfTestEnterEdit();
+            await Task.Delay(500);
+            var wide = $"{window.ActualWidth:0} px: {window.SelfTestShown()} · {window.SelfTestGripCount()}";
+            var width = window.Width;
+            window.Width = window.MinWidth;
+            await Task.Delay(900);
+            Shot(window, dir, "87-finestra-stretta-1-in-personalizza", thumb: true);
+            var narrow = $"{window.ActualWidth:0} px: {window.SelfTestShown()} · {window.SelfTestGripCount()}";
+            window.SelfTestFinish(save: false);
+            await Task.Delay(500);
+            Shot(window, dir, "87-finestra-stretta-2-pagina-normale", thumb: true);
+            var normal = window.SelfTestShown();
+            window.Width = width;
+            await Task.Delay(900);
+            Console.WriteLine($"Finestra stretta, Grafici di rete:\n  larga, in «Personalizza», {wide}\n  stretta, in «Personalizza», {narrow}\n" +
+                              $"  stretta, fuori da «Personalizza»: {normal}\n  di nuovo larga, {window.ActualWidth:0} px: {window.SelfTestShown()}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Finestra stretta: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
             try { window.SelfTestFinish(save: false); } catch (Exception) { }
         }
     }

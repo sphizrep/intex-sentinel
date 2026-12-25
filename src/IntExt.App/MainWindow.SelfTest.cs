@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -181,21 +182,349 @@ public partial class MainWindow
                $"riquadri {cards} (altri stili {otherCards}), riquadri logici {logical}, regioni {PageEditor.Regions(page).Count}";
     }
 
+    // ---------------- La nuova «Personalizza»: mouse, bordi, lista dei nascosti, tastiera ----------------
+
     /// <summary>
-    /// Mette l'ultimo riquadro a schermo in una riga nuova in cima e gli affianca il primo: le due mosse di chi trascina
-    /// (fra due righe, accanto a un riquadro). Dice che cosa è cambiato e come stanno i riquadri dopo.
+    /// Lascia finire all'app quello che ha in coda (cornici rifatte, disposizione, ordine dei riquadri): come aspettare un
+    /// attimo, ma senza perdere tempo.
+    /// </summary>
+    private void SelfTestSettle()
+    {
+        UpdateLayout();
+        Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+        UpdateLayout();
+    }
+
+    private RegionAdorner? SelfTestCard(string key) =>
+        _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>().FirstOrDefault(a => a.Region.Key == key);
+
+    /// <summary>La cornice del primo riquadro a schermo in «Personalizza»: da lì si apre il menu del riquadro.</summary>
+    internal UIElement? SelfTestCardFrame()
+    {
+        SelfTestSettle();
+        return CardOrder().FirstOrDefault();
+    }
+
+    /// <summary>Come si chiama, per chi legge il registro, l'elemento che ha la tastiera.</summary>
+    private static string SelfTestName(object? element) => element switch
+    {
+        null => "niente",
+        RegionAdorner card => $"riquadro «{card.Region.Key}»",
+        FrameworkElement named when AutomationProperties.GetName(named) is { Length: > 0 } name => $"{named.GetType().Name} «{name}»",
+        ContentControl { Content: string text } control => $"{control.GetType().Name} «{text}»",
+        FrameworkElement { Name: { Length: > 0 } id } other => $"{other.GetType().Name} {id}",
+        _ => element.GetType().Name,
+    };
+
+    /// <summary>Dove stanno i riquadri adesso: nelle righe, o nell'ordine in cui si leggono dove la pagina non ha righe.</summary>
+    private string SelfTestPlaces()
+    {
+        if (_rowsTargets.FirstOrDefault() is not { } t) return string.Join(", ", CardOrder().Select(c => c.Region.Key));
+        t.Panel.UpdateLayout();
+        return t.Panel.DebugReport();
+    }
+
+    private static string MarkText(Rect? mark) => mark is { } m
+        ? $"linea {(m.Width >= m.Height ? "orizzontale" : "verticale")} in {m.X:0},{m.Y:0} lunga {Math.Max(m.Width, m.Height):0}"
+        : "nessuna linea";
+
+    /// <summary>
+    /// Trascina un riquadro per la via del mouse fino a un punto del pannello delle righe: parte, si muove (qui compare la
+    /// linea) e viene lasciato, oppure riportato indietro con Esc. Dice dov'era la linea.
+    /// </summary>
+    private string SelfTestDrag(string key, Func<RowsTarget, Point?> where, bool commit = true)
+    {
+        SelfTestSettle();
+        if (_rowsTargets.FirstOrDefault() is not { } t) return "nessuna riga";
+        if (SelfTestCard(key) is not { } card) return $"«{key}» SENZA CORNICE";
+        if (where(t) is not { } at) return "punto non trovato";
+        BeginRegionDrag(card);
+        MoveRegionDrag(t.Panel.PointToScreen(at));
+        var mark = t.Chrome?.Mark;
+        if (commit) EndRegionDrag(commit: true);
+        else EditKey(Key.Escape, ModifierKeys.None, null);
+        SelfTestSettle();
+        return MarkText(mark);
+    }
+
+    /// <summary>
+    /// Le due mosse di chi trascina, per la via del mouse: l'ultimo riquadro a schermo lasciato sopra la prima riga (riga
+    /// nuova in cima), poi il primo lasciato sul lato destro di quello (gli va accanto). Dice dov'era la linea a ogni
+    /// mossa, che cosa è cambiato e come stanno i riquadri dopo.
     /// </summary>
     internal string SelfTestChangeRows()
     {
+        SelfTestSettle();
         if (_rowsTargets.FirstOrDefault() is not { } t || t.Rows.Count == 0) return "niente";
         var shown = t.Rows.SelectMany(r => r.Cards).Where(t.Panel.IsShown).ToList();
         if (shown.Count == 0) return "niente a schermo";
+        var before = RowsText(t.Rows);
         var last = shown[^1];
-        var top = RowsChange(t, rows => RowLayout.MoveToNewRow(rows, last, 0, t.Panel.IsShown));
-        var beside = shown.Count > 1 && RowsChange(t, rows => RowLayout.PlaceBeside(rows, shown[0], last, after: true, t.Panel.IsShown));
-        t.Panel.UpdateLayout();
-        return $"«{last}» {(top ? "in una riga nuova in cima" : "era già da solo in cima")}" + (beside ? $", «{shown[0]}» accanto" : "") +
-               $": {RowsText(t.Rows)} · {t.Panel.DebugReport()}";
+        var text = $"«{last}» lasciato sopra la prima riga ({SelfTestDrag(last, now => new Point(now.Panel.ActualWidth / 2, -4))})";
+        if (shown.Count > 1)
+            text += $", «{shown[0]}» lasciato sul suo lato destro (" + SelfTestDrag(shown[0], now => now.Panel.RectOf(last) is { } rect
+                ? new Point(rect.Right - Math.Min(20, rect.Width * 0.1), rect.Top + rect.Height / 2)
+                : null) + ")";
+        if (_rowsTargets.FirstOrDefault() is not { } after) return text + ": RIGHE SPARITE";
+        after.Panel.UpdateLayout();
+        var same = RowsText(after.Rows) == before;
+        return $"{text}: {RowsText(after.Rows)} · {after.Panel.DebugReport()}" +
+               (!same ? "" : shown.Count == 1 ? " · un riquadro solo: non c'è dove spostarlo" : " · NIENTE DI CAMBIATO");
+    }
+
+    /// <summary>
+    /// Comincia a trascinare l'ultimo riquadro a schermo e si ferma a metà, per la foto: sul lato sinistro del primo
+    /// riquadro (la linea verticale: gli andrà accanto) oppure nello spazio sotto la prima riga (la linea orizzontale:
+    /// aprirà una riga nuova). Dice quale riquadro e dov'è la linea.
+    /// </summary>
+    internal string SelfTestDragHold(bool beside)
+    {
+        SelfTestSettle();
+        if (_rowsTargets.FirstOrDefault() is not { } t) return "nessuna riga";
+        var shown = t.Rows.SelectMany(r => r.Cards).Where(t.Panel.IsShown).ToList();
+        var lines = t.Panel.Lines;
+        if (shown.Count < 2 || lines.Count == 0) return "meno di due riquadri a schermo";
+        if (SelfTestCard(shown[^1]) is not { } card) return $"«{shown[^1]}» SENZA CORNICE";
+        Point at;
+        if (beside)
+        {
+            if (t.Panel.RectOf(shown[0]) is not { } rect) return $"«{shown[0]}» senza posto";
+            at = new Point(rect.Left + Math.Min(20, rect.Width * 0.1), rect.Top + rect.Height / 2);
+        }
+        else at = new Point(t.Panel.ActualWidth / 2, lines[0].Top + lines[0].Height + RowsPanel.Gap / 2);
+        BeginRegionDrag(card);
+        MoveRegionDrag(t.Panel.PointToScreen(at));
+        UpdateLayout();
+        return $"«{shown[^1]}» portato {(beside ? $"sul lato sinistro di «{shown[0]}»" : "sotto la prima riga")}: {MarkText(t.Chrome?.Mark)}";
+    }
+
+    /// <summary>Lascia il riquadro che si stava trascinando, oppure lo riporta indietro con Esc. Dice come stanno le righe dopo.</summary>
+    internal string SelfTestDragRelease(bool commit)
+    {
+        var dragging = _dragFrom is not null;
+        var before = SelfTestEditRows();
+        var taken = commit || EditKey(Key.Escape, ModifierKeys.None, null);
+        if (commit) EndRegionDrag(commit: true);
+        SelfTestSettle();
+        var after = SelfTestEditRows();
+        var line = _rowsTargets.FirstOrDefault()?.Chrome?.Mark is null ? "linea sparita" : "LINEA RIMASTA";
+        if (!dragging) return "non si stava trascinando niente";
+        return commit
+            ? $"lasciato: {(after == before ? "RIGHE UGUALI A PRIMA" : after)} · {line}"
+            : $"Esc {(taken ? "preso" : "NON PRESO")}, trascinamento {(_dragFrom is null ? "finito" : "ANCORA IN CORSO")}, righe {(after == before ? "uguali a prima" : "CAMBIATE: " + after)} · {line}";
+    }
+
+    /// <summary>
+    /// La promessa di «Personalizza»: ogni riquadro della vista aperta o è a schermo con la sua cornice, o sta nella lista
+    /// dei riquadri nascosti. Dice quanti sono; quelli che la pagina non mostra adesso (un'altra vista, o dati che non ci
+    /// sono) sono elencati a parte, e quelli che non tornano sono scritti in maiuscolo.
+    /// </summary>
+    internal string SelfTestCardsAccounted()
+    {
+        if (!_editing || _editPage is not { } page) return "fuori da «Personalizza»";
+        SelfTestSettle();
+        var regions = PageEditor.Regions(page);
+        var framed = _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>().Select(a => a.Region.Element).ToHashSet();
+        var listed = _hiddenStripItems?.Children.OfType<ButtonBase>().Select(AutomationProperties.GetName).ToList() ?? [];
+        var hidden = HiddenHere();
+        var wrong = new List<string>();
+        var onScreen = regions.Where(r => r.Element.IsVisible).ToList();
+        wrong.AddRange(onScreen.Where(r => !framed.Contains(r.Element)).Select(r => $"«{r.Key}» A SCHERMO SENZA CORNICE"));
+        if (framed.Count != onScreen.Count) wrong.Add($"CORNICI {framed.Count} PER {onScreen.Count} RIQUADRI A SCHERMO");
+        wrong.AddRange(hidden.Where(r => !listed.Contains($"Rimetti {r.Title} nella pagina")).Select(r => $"«{r.Key}» NASCOSTO MA NON NELLA LISTA"));
+        if (listed.Count != hidden.Count) wrong.Add($"NELLA LISTA {listed.Count} PULSANTI PER {hidden.Count} NASCOSTI");
+        var elsewhere = regions.Where(r => !r.Element.IsVisible && !hidden.Any(h => ReferenceEquals(h.Element, r.Element))).Select(r => r.Key).ToList();
+        return $"{regions.Count} riquadri: {onScreen.Count} a schermo con cornice, {hidden.Count} nella lista dei nascosti" +
+               (elsewhere.Count > 0 ? $", {elsewhere.Count} che la pagina non mostra adesso ({string.Join(", ", elsewhere)})" : "") +
+               (wrong.Count > 0 ? " · " + string.Join("; ", wrong) : " · tornano tutti");
+    }
+
+    /// <summary>
+    /// Nasconde il primo riquadro con la sua × e lo rimette con un clic nella lista dei riquadri nascosti, come con il
+    /// mouse. Dice se nel frattempo stava nella lista e se è tornato esattamente dov'era, con le stesse misure.
+    /// </summary>
+    internal string SelfTestHideAndRestore()
+    {
+        if (!_editing) return "fuori da «Personalizza»";
+        SelfTestSettle();
+        var cards = CardOrder();
+        if (cards.FirstOrDefault(c => CanHide(c.Region)) is not { } card)
+            return cards.Count == 0 ? "nessun riquadro a schermo" : "la × è spenta: è l'ultimo riquadro a schermo";
+        var key = card.Region.Key;
+        var name = $"Rimetti {card.Region.Title} nella pagina";
+        var before = SelfTestPlaces();
+        if (PageEditor.Descendants(card).OfType<Button>().FirstOrDefault() is not { IsEnabled: true } close) return $"«{key}»: × NON TROVATA";
+        close.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        SelfTestSettle();
+        var gone = !card.Region.Element.IsVisible;
+        var accounted = SelfTestCardsAccounted();
+        if (_hiddenStripItems?.Children.OfType<ButtonBase>().FirstOrDefault(b => AutomationProperties.GetName(b) == name) is not { } back)
+            return $"«{key}» nascosto con la × {(gone ? "sì" : "NO")}, NELLA LISTA DEI NASCOSTI NON C'È · {accounted}";
+        back.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        SelfTestSettle();
+        var after = SelfTestPlaces();
+        return $"«{key}» nascosto con la × {(gone ? "sì" : "NO")}, rimesso dalla lista dov'era {(after == before ? "sì" : $"NO (prima {before}; dopo {after})")}, " +
+               $"tastiera sul riquadro tornato {((Keyboard.FocusedElement as RegionAdorner)?.Region.Key == key ? "sì" : "no")} · con lui nascosto: {accounted}";
+    }
+
+    /// <summary>
+    /// I bordi da trascinare: quanti ce ne sono (uno sotto ogni riga a schermo, uno fra due riquadri affiancati) e che cosa
+    /// succede trascinandone uno per tipo, per la via del mouse: 40 pixel più in basso quello sotto la prima riga, 60 più a
+    /// destra il primo fra due riquadri. Poi lo stesso bordo trascinato indietro e lasciato con Esc: deve restare tutto com'era.
+    /// </summary>
+    internal string SelfTestGrips()
+    {
+        SelfTestSettle();
+        if (_rowsTargets.FirstOrDefault() is not { Chrome: { } chrome } t) return "nessuno (in questa pagina i riquadri non si spostano)";
+        var lines = t.Panel.Lines;
+        var (heights, widths) = chrome.GripCount;
+        var wanted = lines.Where(l => !l.Wrapped).Sum(l => Math.Max(0, l.Cards.Count - 1));
+        var text = $"{heights} sotto le righe (righe a schermo {lines.Count}), {widths} fra riquadri (attesi {wanted})" +
+                   (heights != lines.Count || widths != wanted ? " NON TORNA" : "");
+        if (lines.Count == 0) return text;
+
+        var first = lines[0];
+        var high = SelfTestDragGrip(t, $"h:{first.Row}:{first.Line}", new Vector(0, 40), cancel: false);
+        var now = t.Panel.Lines.FirstOrDefault(l => l.Row == first.Row && l.Line == first.Line).Height;
+        text += $" · bordo sotto la prima riga 40 px più giù: altezza da {first.Height:0} a {now:0}{(Math.Abs(now - first.Height - 40) > 1.5 ? " NON TORNA" : "")} ({high})";
+
+        var pair = t.Panel.Lines.FirstOrDefault(l => !l.Wrapped && l.Cards.Count > 1);
+        if (pair.Cards is null) return text + " · nessuna riga con due riquadri affiancati";
+        string Widths() => string.Join("+", pair.Cards.Select(k => t.Panel.RectOf(k) is { } r ? r.Width.ToString("0", System.Globalization.CultureInfo.InvariantCulture) : "?"));
+        var w0 = Widths();
+        var wide = SelfTestDragGrip(t, "w:" + pair.Cards[0], new Vector(60, 0), cancel: false);
+        var w1 = Widths();
+        var weights = RowLayout.RowOf(t.Rows, pair.Cards[0]) is >= 0 and var row && t.Rows[row].Weights is { } w
+            ? string.Join(":", w.Select(v => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))) : "uguali";
+        var back = SelfTestDragGrip(t, "w:" + pair.Cards[0], new Vector(-90, 0), cancel: true);
+        var w2 = Widths();
+        return text + $" · bordo fra «{pair.Cards[0]}» e «{pair.Cards[1]}» 60 px più a destra: larghezze da {w0} a {w1}{(w1 == w0 ? " NIENTE DI CAMBIATO" : "")}, " +
+               $"proporzioni {weights} ({wide}) · lo stesso bordo 90 px più a sinistra e poi Esc: {w2}{(w2 == w1 ? " (com'era: bene)" : " NON È TORNATO")} ({back})";
+    }
+
+    /// <summary>
+    /// Trascina un bordo per la via del mouse: gli eventi sono quelli veri del bordo, il punto del mouse lo dà il collaudo.
+    /// In due passi, come un mouse che si muove: al secondo la riga ha già cambiato misura sotto di lui.
+    /// </summary>
+    private string SelfTestDragGrip(RowsTarget t, string key, Vector by, bool cancel)
+    {
+        if (t.Chrome is not { } chrome || chrome.GripOf(key) is not { } found) return $"BORDO {key} NON TROVATO";
+        var (grip, place) = found;
+        var start = new Point(place.X + place.Width / 2, place.Y + place.Height / 2);
+        try
+        {
+            chrome.PointerForTest = start;
+            grip.RaiseEvent(new DragStartedEventArgs(0, 0));
+            chrome.PointerForTest = start + by / 2;
+            grip.RaiseEvent(new DragDeltaEventArgs(by.X / 2, by.Y / 2));
+            t.Panel.UpdateLayout();
+            chrome.PointerForTest = start + by;
+            grip.RaiseEvent(new DragDeltaEventArgs(by.X / 2, by.Y / 2));
+            t.Panel.UpdateLayout();
+            grip.RaiseEvent(new DragCompletedEventArgs(by.X, by.Y, cancel));
+        }
+        finally { chrome.PointerForTest = null; }
+        SelfTestSettle();
+        return cancel ? "lasciato con Esc" : "lasciato";
+    }
+
+    /// <summary>Quanti bordi da trascinare ci sono adesso, per le prove che cambiano la larghezza della finestra.</summary>
+    internal string SelfTestGripCount()
+    {
+        SelfTestSettle();
+        if (_rowsTargets.FirstOrDefault() is not { Chrome: { } chrome } t) return "nessun bordo";
+        var (heights, widths) = chrome.GripCount;
+        var lines = t.Panel.Lines;
+        return $"righe a schermo {lines.Count} (andate a capo {lines.Count(l => l.Wrapped)}), bordi {heights} sotto le righe e {widths} fra riquadri";
+    }
+
+    /// <summary>
+    /// «Personalizza» con la tastiera, sulla pagina aperta: si apre per la via della scorciatoia, poi Alt con le frecce
+    /// sposta il riquadro scelto, la freccia da sola passa al vicino, Canc nasconde, Tab fa il giro, Esc lascia un
+    /// trascinamento a metà. Scrive una riga per mossa; <paramref name="photo"/> fotografa i momenti che contano. Alla
+    /// fine annulla tutto.
+    /// </summary>
+    internal List<string> SelfTestKeyboard(Action<string> photo)
+    {
+        var said = new List<string>();
+        if (_editing) FinishEdit(save: false);
+        Activate();
+        ToggleEditMode(byKeyboard: true);
+        SelfTestSettle();
+        if (!_editing) return ["la modalità non si è aperta"];
+        try
+        {
+            var order = CardOrder();
+            var focused = Keyboard.FocusedElement as RegionAdorner;
+            said.Add($"aperta con la scorciatoia: riquadri nell'ordine {string.Join(", ", order.Select(c => c.Region.Key))}; tastiera su {SelfTestName(Keyboard.FocusedElement)}" +
+                     (order.Count > 0 && ReferenceEquals(focused, order[0]) ? " (il primo: bene)" : " (NON SUL PRIMO RIQUADRO)") +
+                     $"; finestra attiva {(IsActive ? "sì" : "no")}");
+            if (order.Count == 0) return said;
+            var key = order[0].Region.Key;
+            if (focused is null) order[0].Focus(); // senza una scrivania attiva la tastiera non arriva da sola: il resto si prova lo stesso
+            photo("1-aperta-con-la-scorciatoia");
+
+            // Il riquadro si ritrova per nome a ogni mossa: dopo Canc e dopo certe mosse le cornici si rifanno.
+            string Press(Key pressed, ModifierKeys with, string what)
+            {
+                var card = Keyboard.FocusedElement as RegionAdorner ?? SelfTestCard(key);
+                var before = SelfTestEditRows();
+                var taken = EditKey(pressed, with, card);
+                SelfTestSettle();
+                var after = SelfTestEditRows();
+                var again = SelfTestCard(key);
+                return $"{what}: {(taken ? "" : "TASTO NON PRESO, ")}{(after == before ? "righe uguali" : after)}" +
+                       (again is null ? "" : $" · «{key}» {AutomationProperties.GetItemStatus(again)}") + $" · tastiera su {SelfTestName(Keyboard.FocusedElement)}";
+            }
+            said.Add(Press(Key.Right, ModifierKeys.Alt, "Alt+destra"));
+            said.Add(Press(Key.Down, ModifierKeys.Alt, "Alt+giù"));
+            said.Add(Press(Key.Down, ModifierKeys.Alt, "Alt+giù di nuovo"));
+            photo("2-spostato-con-alt-e-le-frecce");
+            said.Add(Press(Key.Up, ModifierKeys.Alt, "Alt+su"));
+            said.Add(Press(Key.Left, ModifierKeys.Alt, "Alt+sinistra"));
+            said.Add(Press(Key.Left, ModifierKeys.Alt, "Alt+sinistra di nuovo"));
+            said.Add(Press(Key.Down, ModifierKeys.None, "freccia giù da sola"));
+            said.Add(Press(Key.Right, ModifierKeys.None, "freccia destra da sola"));
+
+            // Canc: il riquadro scelto va nella lista dei nascosti e la tastiera passa al vicino.
+            var chosen = (Keyboard.FocusedElement as RegionAdorner ?? SelfTestCard(key))?.Region.Key ?? key;
+            key = chosen;
+            said.Add(Press(Key.Delete, ModifierKeys.None, $"Canc su «{chosen}»") + $" · a schermo {(SelfTestCard(chosen) is null ? "non più" : "ANCORA")} · {SelfTestCardsAccounted()}");
+            photo("3-nascosto-con-canc");
+
+            // Tab: prima i riquadri come si leggono, poi la lista dei nascosti, poi i pulsanti della barra.
+            order = CardOrder();
+            if (order.Count > 0) order[0].Focus();
+            var tab = new List<string> { SelfTestName(Keyboard.FocusedElement) };
+            var hiddenButtons = _hiddenStripItems?.Children.OfType<ButtonBase>().Count() ?? 0;
+            for (var i = 0; i < order.Count + hiddenButtons + 5 && Keyboard.FocusedElement is UIElement at; i++)
+            {
+                if (!at.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next))) { tab.Add("(fermo)"); break; }
+                tab.Add(SelfTestName(Keyboard.FocusedElement));
+            }
+            said.Add("Tab dal primo riquadro: " + string.Join(" → ", tab));
+            var wantedOrder = order.Select(c => SelfTestName(c)).ToList();
+            said.Add("  attesi per primi i riquadri " + string.Join(", ", order.Select(c => c.Region.Key)) + ": " +
+                     (tab.Take(wantedOrder.Count).SequenceEqual(wantedOrder) ? "sì" : "NO") +
+                     $"; poi {hiddenButtons} pulsanti «Rimetti…» e la barra (Righe delle tabelle dove c'è, Ripristina la pagina, Annulla, Fine)");
+
+            // Esc a metà di un trascinamento.
+            said.Add("trascinamento lasciato con Esc: " + SelfTestDragHold(beside: true) + " · " + SelfTestDragRelease(commit: false));
+
+            // Uscendo con la tastiera su un riquadro, la tastiera torna sul pulsante «Personalizza».
+            order = CardOrder();
+            if (order.Count > 0) order[0].Focus();
+            var onCard = Keyboard.FocusedElement is RegionAdorner;
+            FinishEdit(save: false);
+            SelfTestSettle();
+            said.Add($"Annulla con la tastiera su un riquadro ({(onCard ? "sì" : "no")}): tastiera su {SelfTestName(Keyboard.FocusedElement)}" +
+                     (ReferenceEquals(Keyboard.FocusedElement, CustomizeButton) ? " (il pulsante «Personalizza»: bene)" : onCard ? " (NON SUL PULSANTE)" : ""));
+        }
+        finally
+        {
+            if (_editing) FinishEdit(save: false);
+        }
+        return said;
     }
 
     internal void SelfTestFinish(bool save) => FinishEdit(save);
