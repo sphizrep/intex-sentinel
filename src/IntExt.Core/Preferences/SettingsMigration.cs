@@ -17,13 +17,16 @@ namespace IntExt.Core.Preferences;
 /// Schema 3: una sola disposizione per pagina, a righe (<see cref="PageLayoutMigration"/>). Le pagine di grafici non
 /// salvano più a parte, e spariscono posti scambiati, misure libere, layout pronti e proporzioni dei divisori.
 /// </para>
+/// <para>
+/// Schema 4: i riquadri si riconoscono dal nome fisso che la pagina dà loro, non più dal titolo (<see cref="PageCardNames"/>).
+/// </para>
 /// </remarks>
 public static class SettingsMigration
 {
     public const string VersionProperty = "SettingsVersion";
 
     /// <summary>Schema scritto da questa versione dell'app.</summary>
-    public const int Current = 3;
+    public const int Current = 4;
 
     /// <summary>Schema del file: 1 se il numero manca o non è un numero valido.</summary>
     public static int VersionOf(JsonObject settings) =>
@@ -41,6 +44,7 @@ public static class SettingsMigration
         var version = VersionOf(settings);
         if (version < 2) ToSchema2(settings);
         if (version < 3) PageLayoutMigration.Apply(settings);
+        if (version < 4) PageCardNames.Apply(settings);
         settings[VersionProperty] = Current;
     }
 

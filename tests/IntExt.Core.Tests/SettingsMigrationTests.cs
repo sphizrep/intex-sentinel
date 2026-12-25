@@ -14,6 +14,7 @@ public class SettingsMigrationTests
     [InlineData("""{"SettingsVersion":0}""", 1)]
     [InlineData("""{"SettingsVersion":2}""", 2)]
     [InlineData("""{"SettingsVersion":3}""", 3)]
+    [InlineData("""{"SettingsVersion":4}""", 4)]
     [InlineData("""{"SettingsVersion":7}""", 7)]
     public void A_file_without_a_valid_number_is_schema_1(string json, int version)
     {
@@ -197,17 +198,18 @@ public class SettingsMigrationTests
     // ---------------- Schema 3: una disposizione per pagina ----------------
 
     [Fact]
-    public void A_file_of_the_1_2_8_takes_both_steps_in_one_go()
+    public void A_file_of_the_1_2_8_takes_every_step_in_one_go()
     {
         var settings = Json("""
             {"StartPage":"NavCpu","Defaults":{"general":{"StartPage":"NavLan"}},
              "Boards":{"system":{"Columns":3,"Order":["memory","gpu","cpu","disk"],"Hidden":["disk"]}},
-             "PageEdits":{"NavConnections":{"Preset":"analyst","Places":{"t:Connessioni attive":[1,0,1,2]}}},
+             "PageEdits":{"NavConnections":{"Preset":"analyst","Places":{"t:Connessioni attive":[1,0,1,2]}},
+                          "NavHistory":{"Hidden":["t:Per destinazione"],"Heights":{"t:Per programma":420}}},
              "Layout":{"connections.rows":[2,1],"chartHeight.sensors":[240]}}
             """);
         SettingsMigration.Apply(settings);
 
-        Assert.Equal(3, (int)settings[SettingsMigration.VersionProperty]!);
+        Assert.Equal(SettingsMigration.Current, (int)settings[SettingsMigration.VersionProperty]!);
         Assert.Equal("NavLan", (string?)settings["StartPage"]);
         Assert.False(settings.ContainsKey("Defaults"));
         Assert.False(settings.ContainsKey("Boards"));
@@ -219,10 +221,12 @@ public class SettingsMigrationTests
         Assert.False(connections.ContainsKey("Places"));
         Assert.False(connections.ContainsKey("Preset"));
         Assert.Equal(["chartHeight.sensors"], settings["Layout"]!.AsObject().Select(p => p.Key));
+        // I riquadri riconosciuti dal titolo passano al nome fisso, anche nelle altezze che aspettano l'apertura della pagina.
+        Assert.Equal("""{"Hidden":["destinations"],"LegacyHeights":{"programs":420}}""", settings["PageEdits"]!["NavHistory"]!.ToJsonString());
     }
 
     [Fact]
-    public void A_file_of_schema_2_only_gets_the_page_arrangements_converted()
+    public void A_file_of_schema_2_gets_the_page_arrangements_converted_and_not_the_defaults()
     {
         // Lo schema 2 non ha più le predefinite: una proprietà con quel nome, lì, non è roba da convertire.
         var settings = Json("""
@@ -232,12 +236,32 @@ public class SettingsMigrationTests
         Assert.True(SettingsMigration.Needed(settings));
         SettingsMigration.Apply(settings);
 
-        Assert.Equal(3, (int)settings[SettingsMigration.VersionProperty]!);
+        Assert.Equal(SettingsMigration.Current, (int)settings[SettingsMigration.VersionProperty]!);
         Assert.Equal("NavCpu", (string?)settings["StartPage"]);
         Assert.True(settings.ContainsKey("Defaults"));
         Assert.False(settings.ContainsKey("Boards"));
         var rows = settings["PageEdits"]!["NavTraffic"]!["Rows"]!.AsArray();
         Assert.Equal(["total,programs", "top"], rows.Select(r => string.Join(",", r!["Cards"]!.AsArray().Select(c => (string?)c))));
+    }
+
+    // ---------------- Schema 4: nomi fissi dei riquadri ----------------
+
+    [Fact]
+    public void A_file_of_schema_3_only_gets_the_card_names_converted()
+    {
+        // Lo schema 3 non ha più la disposizione a parte dei grafici: una proprietà con quel nome, lì, non si tocca.
+        var settings = Json("""
+            {"SettingsVersion":3,"Boards":{"traffic":{"Columns":2,"Order":["total","programs","top"]}},
+             "PageEdits":{"NavStartup":{"Hidden":["t:Servizi di Windows"],"Rows":[{"Columns":1,"Cards":["t:Programmi all'avvio"],"Height":360}]},
+                          "NavTraffic":{"Hidden":["blocked"]}}}
+            """);
+        Assert.True(SettingsMigration.Needed(settings));
+        SettingsMigration.Apply(settings);
+
+        Assert.Equal(4, (int)settings[SettingsMigration.VersionProperty]!);
+        Assert.True(settings.ContainsKey("Boards"));
+        Assert.Equal("""{"NavStartup":{"Hidden":["services"],"Rows":[{"Columns":1,"Cards":["startup"],"Height":360}]},"NavTraffic":{"Hidden":["blocked"]}}""",
+            settings["PageEdits"]!.ToJsonString());
     }
 
     [Fact]

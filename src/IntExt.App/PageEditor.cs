@@ -49,8 +49,8 @@ public sealed class PageEdit
 }
 
 /// <summary>
-/// Un riquadro di una pagina che si può nascondere o spostare. <paramref name="Board"/> è la pagina di grafici a cui
-/// appartiene, se ne ha una: lì la chiave è quella data dalla pagina, altrove viene dal nome o dal titolo del riquadro.
+/// Un riquadro di una pagina che si può nascondere o spostare. La chiave è il suo nome fisso: quello dato dalla pagina di
+/// grafici a cui appartiene (<paramref name="Board"/>), o altrimenti <see cref="PageCard.IdProperty"/>.
 /// </summary>
 public sealed record PageRegion(string Key, string Title, FrameworkElement Element, CardBoard? Board)
 {
@@ -58,9 +58,10 @@ public sealed record PageRegion(string Key, string Title, FrameworkElement Eleme
 }
 
 /// <summary>
-/// Trova i riquadri di qualsiasi pagina (i bordi con stile "Card", le schede delle metriche e i riquadri delle pagine di
-/// grafici) e applica la disposizione salvata: nascosti, righe e spazio tra le righe delle tabelle.
-/// Funziona su tutte le pagine, anche su quelle che arriveranno, senza che ognuna debba saperlo.
+/// Trova i riquadri di qualsiasi pagina (quelli a cui la pagina ha dato un nome con <see cref="PageCard"/> e i riquadri
+/// delle pagine di grafici) e applica la disposizione salvata: nascosti, righe e spazio tra le righe delle tabelle.
+/// Un riquadro con lo stile "Card" a cui nessuno ha dato un nome si trova lo stesso, riconosciuto dal titolo come una
+/// volta: funziona, ma perde la disposizione se il titolo cambia, e il collaudo su Windows lo segnala.
 /// </summary>
 public static partial class PageEditor
 {
@@ -106,11 +107,15 @@ public static partial class PageEditor
                     found.Add(new PageRegion(bc.Key, bc.Title, child, bc.Board));
                     continue;
                 }
+                if (PageCard.GetId(child) is { Length: > 0 } id)
+                {
+                    found.Add(new PageRegion(Unique(id), PageCard.GetTitle(child) ?? TitleOf(child), child, null));
+                    continue;
+                }
                 if (child is MetricCard || cardStyle is not null && child is Border { Style: var s } && ReferenceEquals(s, cardStyle))
                 {
                     var title = TitleOf(child);
-                    var key = !string.IsNullOrEmpty(child.Name) ? child.Name : StableKey(child, Unique("t:" + title));
-                    found.Add(new PageRegion(key, title, child, null));
+                    found.Add(new PageRegion(StableKey(child, Unique(UnnamedPrefix + title)), title, child, null));
                     continue;
                 }
                 Walk(child);
@@ -125,6 +130,9 @@ public static partial class PageEditor
                 found.Add(new PageRegion(c.Key, c.Title, c.Card, b));
         return found;
     }
+
+    /// <summary>Inizio della chiave di un riquadro senza nome fisso: segue il titolo (com'era per tutti fino alla 1.2.8).</summary>
+    internal const string UnnamedPrefix = "t:";
 
     private static bool IsInside(DependencyObject element, DependencyObject ancestor)
     {

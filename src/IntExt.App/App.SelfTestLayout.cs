@@ -50,6 +50,7 @@ public partial class App
             var index = 0;
             int charts = 0, fromButton = 0;
             var covered = new List<string>();
+            var unnamed = new List<string>();
             foreach (var (nav, label) in Preferences.Pages)
             {
                 if (nav is "NavMyPage") continue;
@@ -61,6 +62,7 @@ public partial class App
                     await Task.Delay(900);
                     Shot(window, dir, name + "-a-normale", thumb: true);
                     var keys = window.SelfTestRegionKeys();
+                    unnamed.AddRange(window.SelfTestUnnamedCards().Select(k => $"{label}: «{k}»"));
                     var tips = window.SelfTestChartTips();
                     charts += tips.Charts;
                     covered.AddRange(tips.Covered.Select(c => $"{label}: {c}"));
@@ -88,6 +90,9 @@ public partial class App
                 }
             }
             Console.WriteLine($"Pulsante «Personalizza»: apre la modalità e lascia il posto alla barra su {fromButton} pagine su {index}");
+            Console.WriteLine(unnamed.Count == 0
+                ? "Riquadri senza nome fisso: nessuno"
+                : $"Riquadri senza nome fisso: {unnamed.Count}\n  " + string.Join("\n  ", unnamed));
             Console.WriteLine(covered.Count == 0
                 ? $"Suggerimenti dei riquadri sopra i grafici: nessuno ({charts} grafici guardati)"
                 : $"Suggerimenti dei riquadri sopra i grafici: {covered.Count} su {charts} grafici\n  " + string.Join("\n  ", covered));

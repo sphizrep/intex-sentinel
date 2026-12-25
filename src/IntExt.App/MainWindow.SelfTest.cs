@@ -69,16 +69,23 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// I riquadri della pagina aperta con la chiave con cui si salvano: quella data dalla pagina di grafici, il nome
-    /// dell'elemento o, in mancanza, il titolo. Serve a dare a ognuno un nome che non dipenda dal titolo.
+    /// I riquadri della pagina aperta con il nome con cui si salvano: quello dato dalla pagina di grafici o dalla pagina
+    /// stessa. Uno a cui nessuno ha dato un nome è segnato: si salva con il titolo, e lo perde se il titolo cambia.
     /// </summary>
     internal string SelfTestRegionKeys()
     {
         if (CurrentPage() is not { } page) return "nessuna pagina";
         var regions = PageEditor.Regions(page);
         return regions.Count == 0 ? "nessuno" : string.Join(", ", regions.Select(r =>
-            (r.InBoard ? "grafico " : r.Key.StartsWith("t:", StringComparison.Ordinal) ? "" : "nome ") + $"«{r.Key}»" + (r.Element.IsVisible ? "" : " (non a schermo)")));
+            (r.InBoard ? "grafico " : SelfTestUnnamed(r) ? "SENZA NOME FISSO " : "") + $"«{r.Key}»" + (r.Element.IsVisible ? "" : " (non a schermo)")));
     }
+
+    /// <summary>Riquadri della pagina aperta a cui nessuno ha dato un nome fisso, o che ne hanno uno già usato nella pagina.</summary>
+    internal List<string> SelfTestUnnamedCards() =>
+        CurrentPage() is { } page ? PageEditor.Regions(page).Where(SelfTestUnnamed).Select(r => r.Key).ToList() : [];
+
+    private static bool SelfTestUnnamed(PageRegion r) =>
+        !r.InBoard && (r.Key.StartsWith(PageEditor.UnnamedPrefix, StringComparison.Ordinal) || r.Key.Contains('#'));
 
     /// <summary>Quanti riquadri della pagina aperta sono a schermo, e quanti ne ha in tutto.</summary>
     internal (int Visible, List<string> Keys) SelfTestCards()

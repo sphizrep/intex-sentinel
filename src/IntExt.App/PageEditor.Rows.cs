@@ -302,7 +302,7 @@ public static partial class PageEditor
         }
     }
 
-    /// <summary>Chiave stabile di un riquadro: la prima trovata resta sua anche quando le righe lo spostano.</summary>
+    /// <summary>Chiave di un riquadro senza nome fisso: la prima trovata resta sua anche se il titolo cambia mentre l'app è aperta.</summary>
     private static string StableKey(FrameworkElement element, string computed)
     {
         if (RegionKeys.TryGetValue(element, out var key)) return key;
