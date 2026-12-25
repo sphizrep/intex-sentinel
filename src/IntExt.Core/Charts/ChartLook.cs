@@ -80,7 +80,8 @@ public sealed class ChartLook
     public static double LineWidth(double normal = 2) =>
         GlobalLineWidth > 0 ? Math.Clamp(GlobalLineWidth, 0.5, 6) : normal;
 
-    /// <summary>True se è tutto come all'inizio (niente da salvare).</summary>
+    /// <summary>True se è tutto come all'inizio (niente da salvare). Si calcola: nel file delle impostazioni non va.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsDefault =>
         Style is null && Hidden.Count == 0 && !Average && !Peak && !HideGrid && !HideLegend && !HideValues &&
         Axis is null && !HideRange && !HideTrend && !FullPeriod;

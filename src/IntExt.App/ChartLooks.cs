@@ -53,8 +53,6 @@ public static class ChartLooks
         ["details.connection"] = "Finestra della connessione",
         ["details.program"] = "Finestra del programma",
         ["details.destination"] = "Finestra della destinazione",
-        ["overview.hours"] = "Ore della giornata",
-        ["overview.donut"] = "Anello del traffico",
         ["disks.donut"] = "Anello dello spazio",
         ["netops.ping"] = "Ping: tempo di risposta",
         ["netops.history"] = "Ping: storico delle prove",

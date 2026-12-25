@@ -36,7 +36,8 @@ public sealed class MyWidget
     /// <summary>Altezza libera in pixel trascinando il bordo in basso; 0 = automatica (quanto serve al contenuto).</summary>
     public double Height { get; set; }
 
-    /// <summary>Colonne occupate su 12.</summary>
+    /// <summary>Colonne occupate su 12. Si calcolano da misura e larghezza libera: nel file delle impostazioni non vanno.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public int Span => Columns is >= 2 and <= 12 ? Columns : SpanOf(Size);
 
     /// <summary>Colonne di una misura con nome ("S", "M", "L", "XL").</summary>
@@ -94,6 +95,7 @@ public static class MyPage
             // Prima volta: i valori scelti nella versione precedente restano, sotto le mini-panoramiche.
             var first = new MyPageSet { Name = "La mia pagina", Widgets = DefaultWidgets() };
             first.Widgets.AddRange(settings.Pins.Select(p => new MyWidget { Kind = "value", Ref = p, Size = "S" }));
+            settings.Pins.Clear();
             settings.MyPages.Add(first);
             settings.MyPageActive = 0;
             settings.Save();

@@ -19,7 +19,8 @@ namespace IntExt.Core.Preferences;
 /// </para>
 /// <para>
 /// Schema 4: i riquadri si riconoscono dal nome fisso che la pagina dà loro, non più dal titolo (<see cref="PageCardNames"/>),
-/// e una riga non ha più un numero di colonne: i riquadri a schermo la riempiono (<see cref="PageRowsMigration"/>).
+/// e una riga non ha più un numero di colonne: i riquadri a schermo la riempiono (<see cref="PageRowsMigration"/>). Con lo
+/// stesso passo escono dal file i dati che nessuna parte dell'app legge più (<see cref="StaleSettings"/>).
 /// </para>
 /// </remarks>
 public static class SettingsMigration
@@ -49,6 +50,7 @@ public static class SettingsMigration
         {
             PageCardNames.Apply(settings);
             PageRowsMigration.Apply(settings);
+            StaleSettings.Apply(settings);
         }
         settings[VersionProperty] = Current;
     }

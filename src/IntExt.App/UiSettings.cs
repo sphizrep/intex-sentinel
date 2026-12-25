@@ -169,7 +169,11 @@ public sealed class UiSettings
     /// <summary>Ordine delle schede per riga ("NetTabs", "SysTabs"…), quando è stato cambiato.</summary>
     public Dictionary<string, List<string>> TabOrder { get; set; } = new();
 
-    /// <summary>Valori di "La mia pagina" della versione precedente: alla prima apertura passano in MyPages.</summary>
+    /// <summary>
+    /// Valori fissati in "La mia pagina" prima della 0.19.4. Resta solo per leggere un file di allora, senza pagine
+    /// personali: all'avvio passano in MyPages come riquadri e l'elenco si svuota (MyPage.Initialize). In un file che ha
+    /// già le sue pagine lo toglie la conversione (StaleSettings).
+    /// </summary>
     public List<string> Pins { get; set; } = new();
 
     /// <summary>Le pagine personali (Lavoro, Gioco, 2° monitor…) con i loro riquadri (vedi MyPage).</summary>
