@@ -167,13 +167,14 @@ public class StaleSettingsTests
         Assert.True(current.ContainsKey("Pins"));
     }
 
+    private static readonly string[] SourceFolders = ["IntExt.App", "IntExt.Core", "IntExt.Service", "IntExt.Windows"];
+
     [Fact]
     public void The_app_no_longer_uses_any_of_the_stale_names()
     {
         // Un nome che torna in uso non deve restare in questo elenco: la prossima conversione lo cancellerebbe.
         var root = RepoRoot();
-        var sources = string.Join("\n", new[] { "IntExt.App", "IntExt.Core", "IntExt.Service", "IntExt.Windows" }
-            .Select(project => Path.Combine(root, "src", project)).Where(Directory.Exists)
+        var sources = string.Join("\n", SourceFolders.Select(project => Path.Combine(root, "src", project)).Where(Directory.Exists)
             .SelectMany(dir => Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories))
             .Where(file => (file.EndsWith(".cs", StringComparison.Ordinal) || file.EndsWith(".xaml", StringComparison.Ordinal)) &&
                            !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) &&

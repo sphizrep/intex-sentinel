@@ -34,7 +34,7 @@ public sealed partial class SettingsView
         if (!_accessibilityFromHere && IsVisible && _current == Section.Accessibility) Show(Section.Accessibility);
     }
 
-    private UIElement AccessibilityPanel()
+    private StackPanel AccessibilityPanel()
     {
         var panel = Page("Accessibilità", "Valgono subito in tutta l'app e restano salvate. Le più usate sono anche nel pulsante «Aa» in alto.");
         var o = Accessibility.Options;

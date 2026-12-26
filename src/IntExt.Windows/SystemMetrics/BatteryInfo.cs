@@ -71,7 +71,7 @@ public static partial class BatteryInfo
         return null;
     }
 
-    private static IReadOnlyList<int> Chassis()
+    private static List<int> Chassis()
     {
         var types = new List<int>();
         try

@@ -211,7 +211,7 @@ public sealed class SentinelPanel
         menu.Items.Add(_table.SelectAllMenuItem());
     }
 
-    private void Remove(IReadOnlyList<SentinelEvent> events)
+    private void Remove(List<SentinelEvent> events)
     {
         var answer = MessageBox.Show(Window.GetWindow(_grid)!,
             (events.Count == 1 ? "Togliere questa voce dal registro?" : $"Togliere {events.Count} voci dal registro?") +

@@ -99,7 +99,7 @@ public class BlockedAttemptLogTests
         Assert.True(log.Record(A(3, localPort: 50001)));
         Assert.True(log.Record(A(30)));
         Assert.Equal(3, log.CountOf("1.10.16.1"));
-        Assert.Equal("powershell.exe", log.For("1.10.16.1").Last().Program);
+        Assert.Equal("powershell.exe", log.For("1.10.16.1")[^1].Program);
         Assert.Equal(A(30).Time, log.LastOf("1.10.16.1"));
     }
 

@@ -189,7 +189,7 @@ public sealed class DisksView : UserControl
     private string _scanRelPath = "";
     private long _scanPathBytes;
 
-    private FrameworkElement BuildSpace()
+    private DockPanel BuildSpace()
     {
         _folderRows = new RowSync<FolderEntryDto, FolderRow>(FolderRow.KeyOf, d => new FolderRow(d, _scanPathBytes), (r, d) => r.Update(d, _scanPathBytes));
 
@@ -293,7 +293,7 @@ public sealed class DisksView : UserControl
         v.DiskNumbers.Cast<int?>().FirstOrDefault(n => disks.Any(d => d.Number == n));
 
     /// <summary>Cilindro di vetro riempito fino alla percentuale usata, con accanto la percentuale luminosa, il nome e «Analizza».</summary>
-    private FrameworkElement VolumeTile(VolumeDto v)
+    private StackPanel VolumeTile(VolumeDto v)
     {
         var diskColor = ThemeManager.ColorOf(Metric.Disk);
         {
@@ -438,7 +438,7 @@ public sealed class DisksView : UserControl
     private readonly TextBlock _healthStatus = Caption("Lettura dei dischi in corso…", wrap: true);
     private readonly ItemsControl _alerts = new();
 
-    private FrameworkElement BuildHealth()
+    private DockPanel BuildHealth()
     {
         var t = _settings.DiskThresholds;
         _wearWarn.Text = t.WearWarningPercent.ToString();
@@ -580,7 +580,7 @@ public sealed class DisksView : UserControl
             _diskCards.Children.Add(DiskCard(disk, volumes.Where(v => HomeDisk(v, disks) == disk.Number).ToList()));
     }
 
-    private Border DiskCard(PhysicalDiskDto disk, IReadOnlyList<VolumeDto> volumes)
+    private Border DiskCard(PhysicalDiskDto disk, List<VolumeDto> volumes)
     {
         var (level, reasons) = DiskHealthRules.Evaluate(disk.Smart, _settings.DiskThresholds, disk.SmartProblem);
         var outer = new StackPanel();
@@ -841,7 +841,7 @@ public sealed class DisksView : UserControl
     private List<CleanupPreviewDto> _previews = new();
     private bool _cleaning;
 
-    private FrameworkElement BuildCleanup()
+    private Grid BuildCleanup()
     {
         var list = new StackPanel();
         foreach (var category in CleanupCatalog.All)
@@ -916,7 +916,7 @@ public sealed class DisksView : UserControl
         return grid;
     }
 
-    private IReadOnlyList<CleanupCategory> Chosen() =>
+    private List<CleanupCategory> Chosen() =>
         CleanupCatalog.All.Where(c => _categoryChecks[c.Id].IsChecked == true).ToList();
 
     private void InvalidatePreview()
@@ -1112,7 +1112,7 @@ public sealed class DisksView : UserControl
     {
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(WindowsPrograms.Explorer, $"/select,\"{path}\"") { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {

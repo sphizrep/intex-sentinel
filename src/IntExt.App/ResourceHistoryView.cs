@@ -199,7 +199,7 @@ public sealed class ResourceHistoryView : UserControl
     }
 
     /// <summary>Colonne, linee o aree: la stessa scelta dello Storico della rete, salvata nelle impostazioni.</summary>
-    private UIElement StyleSwitch()
+    private Border StyleSwitch()
     {
         var current = HistoryChart.Parse(UiSettings.Current?.HistoryChartStyle);
         var styles = new StackPanel { Orientation = Orientation.Horizontal };

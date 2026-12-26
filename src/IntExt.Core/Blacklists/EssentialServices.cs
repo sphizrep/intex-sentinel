@@ -56,7 +56,7 @@ public sealed class EssentialServices
     private static readonly DomainSet DomainIndex = new(Domains);
 
     private readonly ConcurrentDictionary<IPAddress, DateTimeOffset> _answered = new();
-    private volatile IReadOnlySet<IPAddress> _network = new HashSet<IPAddress>();
+    private volatile HashSet<IPAddress> _network = new HashSet<IPAddress>();
 
     public static bool IsEssentialName(string? host) => DomainIndex.Find(host) is not null;
 

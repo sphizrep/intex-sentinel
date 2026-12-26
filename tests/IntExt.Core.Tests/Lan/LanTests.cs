@@ -275,12 +275,12 @@ public class LanDeviceBookTests
         Assert.Equal("Apple, Inc.", LanDeviceBook.DisplayName(d, OuiDatabase.Shared.Lookup(d.Mac)));
         Assert.Equal("Dispositivo con MAC casuale", LanDeviceBook.DisplayName(book.Find("net", "DA:00:00:00:00:02")!, null));
         Assert.Equal(2, book.NeedingName("net", T0).Count);
-        book.SetHostName(d, "macbook", T0);
+        LanDeviceBook.SetHostName(d, "macbook", T0);
         Assert.Single(book.NeedingName("net", T0));
         Assert.Equal("macbook", LanDeviceBook.DisplayName(d, "Apple, Inc."));
-        book.Rename(d, "  Portatile di Mario ");
+        LanDeviceBook.Rename(d, "  Portatile di Mario ");
         Assert.Equal("Portatile di Mario", LanDeviceBook.DisplayName(d, null));
-        book.Rename(d, " ");
+        LanDeviceBook.Rename(d, " ");
         Assert.Null(d.Name);
         Assert.Equal(2, book.MarkAllKnown("net"));
         book.SetTrusted("net", "x", true);
@@ -297,7 +297,7 @@ public class LanDeviceBookTests
             var book = new LanDeviceBook(new LanBookData());
             book.BeginSweep("net", "192.168.1.0/24", T0);
             book.Apply("net", [O("00:03:93:00:00:01", "192.168.1.2")], T0, true);
-            book.Rename(book.Devices[0], "TV");
+            LanDeviceBook.Rename(book.Devices[0], "TV");
             book.Save(path);
             var back = LanDeviceBook.Load(path);
             Assert.Equal("TV", back.Devices.Single().Name);
@@ -315,6 +315,7 @@ public class LanDeviceBookTests
 public class LanMacChangeTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 9, 17, 0, 0, TimeSpan.Zero);
+    private static readonly string[] OldDecoderMac = ["A2:00:00:01:02:03"];
 
     private static LanObservation O(string mac, string ip) => new(mac, ip, true);
 
@@ -325,10 +326,10 @@ public class LanMacChangeTests
         book.SetTrusted("net", "192.168.1.0/24", true);
         book.BeginSweep("net", "192.168.1.0/24", T0);
         book.Apply("net", [O("A2:00:00:01:02:03", "192.168.1.2"), O("5A:00:00:04:05:06", "192.168.1.3")], T0, true);
-        book.Rename(book.Find("net", "A2:00:00:01:02:03")!, "Decoder salotto");
-        book.SetKnown(book.Find("net", "A2:00:00:01:02:03")!, true);
-        book.Rename(book.Find("net", "5A:00:00:04:05:06")!, "Telefono");
-        book.SetKnown(book.Find("net", "5A:00:00:04:05:06")!, true);
+        LanDeviceBook.Rename(book.Find("net", "A2:00:00:01:02:03")!, "Decoder salotto");
+        LanDeviceBook.SetKnown(book.Find("net", "A2:00:00:01:02:03")!, true);
+        LanDeviceBook.Rename(book.Find("net", "5A:00:00:04:05:06")!, "Telefono");
+        LanDeviceBook.SetKnown(book.Find("net", "5A:00:00:04:05:06")!, true);
         // Scansione successiva: il decoder sparisce (riavvio), il telefono c'è.
         book.BeginSweep("net", "192.168.1.0/24", T0.AddMinutes(15));
         book.Apply("net", [O("5A:00:00:04:05:06", "192.168.1.3")], T0.AddMinutes(15), true);
@@ -354,7 +355,7 @@ public class LanMacChangeTests
         Assert.Equal("Decoder salotto", decoder.Name);
         Assert.True(decoder.Known);
         Assert.Equal(T0, decoder.FirstSeen);
-        Assert.Equal(new[] { "A2:00:00:01:02:03" }, decoder.PreviousMacs);
+        Assert.Equal(OldDecoderMac, decoder.PreviousMacs);
         Assert.Single(book.LastMerges);
     }
 
@@ -379,10 +380,10 @@ public class LanMacChangeTests
     public void Same_declared_name_is_merged_once_the_name_is_known()
     {
         var book = Home();
-        book.SetHostName(book.Find("net", "A2:00:00:01:02:03")!, "decoder-2", T0);
+        LanDeviceBook.SetHostName(book.Find("net", "A2:00:00:01:02:03")!, "decoder-2", T0);
         var fresh = book.Apply("net", [O("D2:00:00:07:08:09", "192.168.1.30")], T0.AddMinutes(16), false);
         Assert.Single(fresh); // il nome non si sa ancora
-        book.SetHostName(fresh[0], "DECODER-2", T0.AddMinutes(16));
+        LanDeviceBook.SetHostName(fresh[0], "DECODER-2", T0.AddMinutes(16));
         var merges = book.Reconcile("net");
         Assert.Single(merges);
         Assert.Equal("Decoder salotto", fresh[0].Name);
@@ -398,9 +399,9 @@ public class LanMacChangeTests
         Assert.Null(Assert.Single(fresh).LikelyOf);
 
         // Stesso IP del decoder, ma dichiara un altro nome: non è lui.
-        book.SetHostName(book.Find("net", "A2:00:00:01:02:03")!, "decoder-1", T0);
+        LanDeviceBook.SetHostName(book.Find("net", "A2:00:00:01:02:03")!, "decoder-1", T0);
         var other = Assert.Single(book.Apply("net", [O("7E:00:00:00:00:01", "192.168.1.2")], T0.AddMinutes(17), false));
-        book.SetHostName(other, "iphone-ospite", T0.AddMinutes(17));
+        LanDeviceBook.SetHostName(other, "iphone-ospite", T0.AddMinutes(17));
         book.Reconcile("net");
         Assert.Null(other.LikelyOf);
         Assert.NotNull(book.Find("net", "A2:00:00:01:02:03"));
@@ -432,7 +433,7 @@ public class LanMacChangeTests
         Assert.Same(fresh, kept);
         Assert.Equal("Decoder salotto", kept.Name);
         Assert.Equal("D2:00:00:07:08:09", kept.Mac);
-        Assert.Equal(new[] { "A2:00:00:01:02:03" }, kept.PreviousMacs);
+        Assert.Equal(OldDecoderMac, kept.PreviousMacs);
     }
 
     [Fact]
@@ -445,7 +446,7 @@ public class LanMacChangeTests
         {
             book.Save(path);
             var back = LanDeviceBook.Load(path);
-            Assert.Equal(new[] { "A2:00:00:01:02:03" }, back.Find("net", "D6:00:00:0A:02:03")!.PreviousMacs);
+            Assert.Equal(OldDecoderMac, back.Find("net", "D6:00:00:0A:02:03")!.PreviousMacs);
         }
         finally
         {
@@ -466,8 +467,11 @@ public class NameQueryFuzzTests
             random.NextBytes(data);
             if (data.Length > 2) data[2] |= 0x80;
             if (data.Length > 7) data[7] = 1;
-            NameQueries.ParseNetBiosStatus(data);
-            NameQueries.ParseMdnsReverse(data);
+            Assert.Null(Record.Exception(() =>
+            {
+                NameQueries.ParseNetBiosStatus(data);
+                NameQueries.ParseMdnsReverse(data);
+            }));
         }
     }
 }

@@ -180,7 +180,8 @@ public sealed class NetControlEngine
             if (expired.Count == 0) return;
             foreach (var b in expired)
             {
-                _firewall.Unblock(b.Path);
+                try { _firewall.Unblock(b.Path); }
+                catch (InvalidOperationException) { continue; } // ancora bloccato: resta nell'elenco e si riprova al prossimo giro
                 _blocks.Remove(b);
                 QuotaChangedProgram?.Invoke(false, b.Path);
                 AddEvent(now, b.QuotaId ?? "", $"Sbloccato: {b.FileName}", "È iniziato un nuovo periodo della quota: il blocco è stato tolto.", false);

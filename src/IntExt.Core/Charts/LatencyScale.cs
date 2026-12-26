@@ -79,7 +79,7 @@ public static class LatencyScale
     }
 
     /// <summary>Quantile con interpolazione lineare su valori già ordinati.</summary>
-    private static double Quantile(IReadOnlyList<double> sorted, double q)
+    private static double Quantile(List<double> sorted, double q)
     {
         if (sorted.Count == 1) return sorted[0];
         var pos = q * (sorted.Count - 1);

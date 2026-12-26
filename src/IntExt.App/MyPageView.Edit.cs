@@ -101,7 +101,7 @@ public sealed partial class MyPageView
     /// <summary>La pagina ha ancora gli stessi riquadri, nello stesso ordine e con le stesse misure di quando la si è vista entrando.</summary>
     private static bool Unchanged(MyPageSet page, List<TileBefore> tiles) =>
         page.Widgets.Count == tiles.Count &&
-        !tiles.Where((t, i) => !ReferenceEquals(page.Widgets[i], t.Widget) || t.Widget.Size != t.Size || t.Widget.Columns != t.Columns || t.Widget.Height != t.Height).Any();
+        !tiles.Where((t, i) => !ReferenceEquals(page.Widgets[i], t.Widget) || t.Widget.Size != t.Size || t.Widget.Columns != t.Columns || !Nullable.Equals(t.Widget.Height, t.Height)).Any();
 
     /// <summary>Si ricorda i riquadri della pagina personale mostrata, la prima volta che la si vede in «Personalizza».</summary>
     private void RememberPage()
@@ -536,7 +536,7 @@ public sealed partial class MyPageView
                 var chosen = height;
                 _view.Resize(key, tile =>
                 {
-                    if (e.Canceled || tile.Height == chosen) return false;
+                    if (e.Canceled || Nullable.Equals(tile.Height, chosen)) return false;
                     tile.Height = chosen;
                     return true;
                 });

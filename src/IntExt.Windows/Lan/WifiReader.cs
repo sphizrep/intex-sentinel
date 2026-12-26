@@ -126,7 +126,7 @@ public static partial class WifiReader
         finally
         {
             if (list != IntPtr.Zero) WlanFreeMemory(list);
-            WlanCloseHandle(handle, IntPtr.Zero);
+            _ = WlanCloseHandle(handle, IntPtr.Zero);
         }
     }
 
@@ -252,7 +252,7 @@ public static partial class WifiReader
             finally
             {
                 if (list != IntPtr.Zero) WlanFreeMemory(list);
-                WlanCloseHandle(handle, IntPtr.Zero);
+                _ = WlanCloseHandle(handle, IntPtr.Zero);
             }
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or SEHException)
@@ -285,7 +285,7 @@ public static partial class WifiReader
             finally
             {
                 if (list != IntPtr.Zero) WlanFreeMemory(list);
-                WlanCloseHandle(handle, IntPtr.Zero);
+                _ = WlanCloseHandle(handle, IntPtr.Zero);
             }
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)

@@ -150,7 +150,7 @@ public partial class MainWindow
     /// <summary>Menu contestuale costruito sulla riga cliccata; doppio clic = prima azione.</summary>
     /// <param name="table">Tabella con selezione multipla, o null.</param>
     /// <param name="buildMany">Menu quando sono selezionate più righe e il clic è su una di loro.</param>
-    private void AttachMenu<TRow>(DataGrid grid, Action<ContextMenu, TRow> build, Action<TRow> doubleClick,
+    private static void AttachMenu<TRow>(DataGrid grid, Action<ContextMenu, TRow> build, Action<TRow> doubleClick,
         TableSetup? table = null, Action<ContextMenu, IReadOnlyList<TRow>>? buildMany = null) where TRow : class
     {
         grid.ContextMenu = new ContextMenu();
@@ -288,7 +288,7 @@ public partial class MainWindow
         menu.Items.Add(_tables[3].Table.SelectAllMenuItem());
     }
 
-    private async Task DecideManyAsync(IpcRequestKind kind, IReadOnlyList<VettedRow> rows)
+    private async Task DecideManyAsync(IpcRequestKind kind, List<VettedRow> rows)
     {
         if (rows.Count == 0) return;
         var block = kind == IpcRequestKind.Block;

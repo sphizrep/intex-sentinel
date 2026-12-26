@@ -150,10 +150,10 @@ public sealed class WiredLinkPanel
         };
         if (l.SpeedBps is > 0 and < 1_000_000_000) _speed.Foreground = WarnBrush; else _speed.ClearValue(TextBlock.ForegroundProperty);
 
-        _address.Text = l.IPv4.FirstOrDefault() ?? (l.IPv6.FirstOrDefault() ?? "—");
+        _address.Text = First(l.IPv4) ?? First(l.IPv6) ?? "—";
         _addressDetail.Text = (l.DhcpEnabled ? "dato dal DHCP" : "impostato a mano") +
                               (l.IPv6.Count == 0 ? " · niente IPv6" : $" · {l.IPv6.Count} IPv6");
-        _gateway.Text = l.Gateways.FirstOrDefault(g => !g.Contains(':')) ?? l.Gateways.FirstOrDefault() ?? "—";
+        _gateway.Text = l.Gateways.FirstOrDefault(g => !g.Contains(':')) ?? First(l.Gateways) ?? "—";
         _gatewayDetail.Text = l.Gateways.Count > 1 ? $"+{l.Gateways.Count - 1} (IPv6)" : l.Gateways.Count == 0 ? "nessun router" : "";
 
         var (word, problem) = WiredLink.Health(recent);
@@ -199,4 +199,6 @@ public sealed class WiredLinkPanel
         Grid.SetColumn(e, column);
         return e;
     }
+
+    private static string? First(IReadOnlyList<string> values) => values.Count > 0 ? values[0] : null;
 }

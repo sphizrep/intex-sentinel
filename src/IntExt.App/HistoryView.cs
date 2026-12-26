@@ -149,7 +149,7 @@ public sealed class HistoryView : UserControl
     }
 
     /// <summary>Legenda (inviati, ricevuti) e scelta del tipo di grafico: colonne, linee o aree; la scelta resta salvata.</summary>
-    private UIElement ChartControls()
+    private StackPanel ChartControls()
     {
         _chart.ChartStyle = HistoryChart.Parse(UiSettings.Current?.HistoryChartStyle);
         var styles = new StackPanel { Orientation = Orientation.Horizontal };
@@ -183,7 +183,7 @@ public sealed class HistoryView : UserControl
         return right;
     }
 
-    private static UIElement LegendItem(string text, Metric metric)
+    private static StackPanel LegendItem(string text, Metric metric)
     {
         var dot = new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, Margin = new Thickness(0, 0, 5, 0), VerticalAlignment = VerticalAlignment.Center };
         // Il colore segue quello scelto col tasto destro sul grafico ("nethistory"), altrimenti la palette.

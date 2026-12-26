@@ -26,7 +26,7 @@ public sealed class BlacklistUpdater(HttpClient http, BlacklistCache cache, ILog
         {
             if (buffer.Length + read > MaxListBytes)
                 throw new InvalidDataException($"{url} supera {MaxListBytes} byte: copia locale mantenuta.");
-            buffer.Write(chunk, 0, read);
+            await buffer.WriteAsync(chunk.AsMemory(0, read), ct);
         }
         return System.Text.Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
     }
@@ -89,7 +89,7 @@ public sealed class BlacklistUpdater(HttpClient http, BlacklistCache cache, ILog
     /// Rifiuta (con un'eccezione, che la pagina mostra) una lista che copre troppo di Internet o che è cambiata troppo dalla
     /// copia precedente. Un cambiamento che resta uguale per qualche giorno è voluto e si accetta.
     /// </summary>
-    private void Check(BlacklistSource source, BlacklistCache.Metadata saved, IReadOnlyDictionary<int, string> downloaded)
+    private void Check(BlacklistSource source, BlacklistCache.Metadata saved, Dictionary<int, string> downloaded)
     {
         var size = Size(source, i => downloaded.TryGetValue(i, out var content) ? content : cache.LoadContent(source, i));
         if (size is not { } now) return; // manca ancora uno dei file: la lista non è completa e non viene usata

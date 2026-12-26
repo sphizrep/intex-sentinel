@@ -105,7 +105,7 @@ public sealed class GlassCylinder : Canvas
     }
 
     /// <summary>Fianchi e fondo del cilindro dall'altezza <paramref name="top"/> in giù; chiuso in alto da mezza ellisse se richiesto.</summary>
-    private static Geometry Body(double top, bool closedTop)
+    private static StreamGeometry Body(double top, bool closedTop)
     {
         var g = new StreamGeometry();
         using (var ctx = g.Open())

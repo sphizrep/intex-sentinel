@@ -34,7 +34,7 @@ public sealed partial class CpuDetailSampler : IDisposable
         _processes = Add(@"\System\Processes");
         _threads = Add(@"\System\Threads");
         _handles = Add(@"\Process(_Total)\Handle Count");
-        PdhCollectQueryData(_query);
+        _ = PdhCollectQueryData(_query);
     }
 
     /// <summary>Core fisici (null se Windows non lo dice).</summary>
@@ -62,7 +62,7 @@ public sealed partial class CpuDetailSampler : IDisposable
 
     public CpuDetailSample Sample()
     {
-        PdhCollectQueryData(_query);
+        _ = PdhCollectQueryData(_query);
         // Istanze "0,0", "0,1"… (gruppo, numero); "_Total" e "0,_Total" sono i totali.
         var logical = ReadArray(_logical)
             .Where(i => !i.Name.Contains("_Total", StringComparison.OrdinalIgnoreCase))
@@ -118,7 +118,7 @@ public sealed partial class CpuDetailSampler : IDisposable
         return result;
     }
 
-    public void Dispose() => PdhCloseQuery(_query);
+    public void Dispose() => _ = PdhCloseQuery(_query);
 
     private const uint PdhFmtDouble = 0x00000200;
     private const uint PdhFmtNoCap100 = 0x00008000;

@@ -85,7 +85,7 @@ public sealed class SysOverviewView : UserControl
     }
 
     /// <summary>Stato della batteria in parole: «in carica · 23 W», «a batteria · circa 3 h 05 min», «carica completa».</summary>
-    private string BatteryState((int Percent, bool Charging, TimeSpan? Left) b, BatteryInfo.Report? report)
+    private static string BatteryState((int Percent, bool Charging, TimeSpan? Left) b, BatteryInfo.Report? report)
     {
         if (b.Charging)
         {
@@ -95,7 +95,7 @@ public sealed class SysOverviewView : UserControl
         return b.Left is { } left ? "a batteria · " + DeviceForm.LeftText(left) : "a batteria";
     }
 
-    private string BatteryHealth(BatteryInfo.Report? report) =>
+    private static string BatteryHealth(BatteryInfo.Report? report) =>
         DeviceForm.HealthText(report?.FullChargeMilliwattHours, report?.DesignMilliwattHours, report?.Cycles);
 
     private static Brush BatteryBrush((int Percent, bool Charging, TimeSpan? Left) b) =>
@@ -239,7 +239,7 @@ public sealed class SysOverviewView : UserControl
     }
 
     /// <summary>Vista dinamica: la scheda madre a sinistra, a destra lo stato senza riquadri.</summary>
-    private FrameworkElement BuildDynamic(Action<Target> open)
+    private Grid BuildDynamic(Action<Target> open)
     {
         // La scena occupa tutta l'area senza riquadro; i numeri principali le stanno sopra, come nella Panoramica di rete.
         _heroCpu.FontSize = 44;

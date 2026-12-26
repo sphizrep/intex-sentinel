@@ -81,7 +81,7 @@ internal sealed class MyPageTemplatesWindow : Window
     }
 
     /// <summary>Disposizione dei riquadri in piccolo, su 12 colonne come la pagina vera.</summary>
-    private static UIElement Preview(MyPage.Template template)
+    private static Grid Preview(MyPage.Template template)
     {
         var grid = new Grid { MinHeight = 150, VerticalAlignment = VerticalAlignment.Top };
         for (var c = 0; c < MyPageView.Columns; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());

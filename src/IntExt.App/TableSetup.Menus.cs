@@ -272,7 +272,7 @@ public sealed partial class TableSetup
 
     private static string HeaderOf(DataGridColumn column) => column.Header as string ?? "";
 
-    private DataGridCell? CellOf(object item, DataGridColumn column) =>
+    private static DataGridCell? CellOf(object item, DataGridColumn column) =>
         column.GetCellContent(item)?.Parent as DataGridCell;
 
     private static T? Ancestor<T>(object source) where T : DependencyObject

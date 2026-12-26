@@ -1,9 +1,10 @@
+using System.Text.RegularExpressions;
 using IntExt.Core.Ipc;
 
 namespace IntExt.Core.Sensors;
 
 /// <summary>Raggruppa i sensori per componente del PC (CPU, GPU, scheda madre, dischi, ventole…).</summary>
-public static class SensorGroups
+public static partial class SensorGroups
 {
     public const string Cpu = "CPU";
     public const string Gpu = "GPU";
@@ -80,11 +81,10 @@ public static class SensorGroups
     /// e "Critical Temperature" (i limiti del produttore). Le soglie si mostrano come tali ma non contano mai
     /// come temperatura del componente: né nei riepiloghi, né negli storici, né negli avvisi.
     /// </summary>
-    public static bool IsThreshold(SensorDto s) => s.Kind == Temperature && ThresholdName.IsMatch(s.Name);
+    public static bool IsThreshold(SensorDto s) => s.Kind == Temperature && ThresholdName().IsMatch(s.Name);
 
-    private static readonly System.Text.RegularExpressions.Regex ThresholdName = new(
-        @"\b(critical|warning|threshold|limit|alarm|trip)\b",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"\b(critical|warning|threshold|limit|alarm|trip)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ThresholdName();
 
     /// <summary>
     /// Il "sensore" dice quanto manca al limite del processore ("Core #1 Distance to TjMax") e non una temperatura: più è

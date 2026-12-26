@@ -39,7 +39,7 @@ public abstract class MyTile : IDisposable
     /// <summary>Voci proprie del riquadro nel menu del tasto destro (intervallo, linee, ripetizione…).</summary>
     public virtual void FillMenu(ContextMenu menu) { }
 
-    public virtual void Dispose() { }
+    public virtual void Dispose() => GC.SuppressFinalize(this);
 
     /// <summary>La pagina riempie il menu completo del riquadro (anche col tasto destro sopra il grafico).</summary>
     public event Action<ContextMenu>? MenuRequested;
@@ -741,7 +741,8 @@ public sealed class PingTile : MyTile
         SaveOptions();
         var target = NetTarget.Parse(Widget.Target, out var error);
         if (target is null) { _stats.Text = error ?? "Indirizzo non valido."; return; }
-        var cancel = _running = new CancellationTokenSource();
+        using var cancel = new CancellationTokenSource();
+        _running = cancel;
         _run.Content = "Ferma";
         var count = Widget.Count;
         var rapid = Widget.Rapid;
@@ -774,7 +775,6 @@ public sealed class PingTile : MyTile
         finally
         {
             _running = null;
-            cancel.Dispose();
             _run.Content = "Ping";
             UpdateNext();
         }

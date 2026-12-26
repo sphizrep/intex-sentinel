@@ -121,7 +121,7 @@ internal static class SectionPicker
         return box;
     }
 
-    private static FrameworkElement Bars()
+    private static Grid Bars()
     {
         var grid = new Grid();
         double[] heights = [0.35, 0.55, 0.42, 0.7, 0.48, 0.3, 0.62, 0.44];
@@ -139,7 +139,7 @@ internal static class SectionPicker
         return grid;
     }
 
-    private static FrameworkElement Links()
+    private static Viewbox Links()
     {
         var canvas = new Viewbox { Stretch = Stretch.Uniform };
         var c = new Canvas { Width = 200, Height = 64 };
@@ -161,7 +161,7 @@ internal static class SectionPicker
         return canvas;
     }
 
-    private static FrameworkElement Devices()
+    private static Grid Devices()
     {
         var grid = new Grid { VerticalAlignment = VerticalAlignment.Center };
         grid.ColumnDefinitions.Add(new ColumnDefinition());

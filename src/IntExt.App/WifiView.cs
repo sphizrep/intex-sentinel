@@ -234,7 +234,7 @@ public sealed class WifiView : UserControl
             return;
         }
         _refusedAt = null;
-        var periodic = _wifi.PeriodicScanOn;
+        var periodic = WifiMonitor.PeriodicScanOn;
         var text = _wifi.LastScanAt is { } at
             ? $"Ultima misura alle {at:HH:mm:ss} ({(_wifi.LastScanPeriodic ? "periodica" : "con «Misura ora»")})"
             : "";
@@ -530,13 +530,13 @@ public sealed class WifiView : UserControl
 
     private void ReloadConsent(WifiReading? r)
     {
-        _consentState.Text = _wifi.Consent switch
+        _consentState.Text = WifiMonitor.Consent switch
         {
             LocationConsent.Granted => "Permesso Posizione: concesso (Windows dà i dettagli del Wi-Fi)",
             LocationConsent.Denied => "Permesso Posizione: negato o spento in Impostazioni",
             _ => "Permesso Posizione: si saprà al primo collegamento Wi-Fi",
         };
-        var needs = WifiMonitor.Enabled && r is { Connected: true, Detailed: false } && _wifi.Consent != LocationConsent.Granted;
+        var needs = WifiMonitor.Enabled && r is { Connected: true, Detailed: false } && WifiMonitor.Consent != LocationConsent.Granted;
         _consentHost.ShowCard(needs);
         if (!needs)
         {
@@ -581,7 +581,7 @@ public sealed class WifiView : UserControl
         return card;
     }
 
-    private FrameworkElement LaterBar()
+    private DockPanel LaterBar()
     {
         var text = Caption("Dettagli nascosti da Windows: manca il permesso Posizione (nome della rete, access point, canale, protezione).", wrap: true);
         text.VerticalAlignment = VerticalAlignment.Center;
@@ -680,7 +680,7 @@ public sealed class WifiView : UserControl
         return box;
     }
 
-    private FrameworkElement NumberBox(int value, int min, int max, Action<int> set, string unit)
+    private StackPanel NumberBox(int value, int min, int max, Action<int> set, string unit)
     {
         var box = new TextBox { Text = value.ToString(CultureInfo.InvariantCulture), Width = 52, VerticalAlignment = VerticalAlignment.Center };
         void Commit()
@@ -769,7 +769,7 @@ public sealed class SignalRing : FrameworkElement
         }
     }
 
-    private static Geometry Arc(Point c, double r, double fraction)
+    private static PathGeometry Arc(Point c, double r, double fraction)
     {
         var start = new Point(c.X, c.Y - r);
         var angle = fraction * 2 * Math.PI;

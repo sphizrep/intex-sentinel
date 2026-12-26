@@ -4,6 +4,8 @@ namespace IntExt.Core.Tests;
 
 public class MainSectionsTests
 {
+    private static readonly string[] LevelNames = ["Per tutti", "Per chi è curioso", "Per chi se ne intende"];
+
     [Fact]
     public void Four_sections_each_with_text_and_audience()
     {
@@ -11,7 +13,7 @@ public class MainSectionsTests
         Assert.All(MainSections.All, s =>
         {
             Assert.False(string.IsNullOrWhiteSpace(s.Description));
-            Assert.Contains(s.Audience, new[] { "Per tutti", "Per chi è curioso", "Per chi se ne intende" });
+            Assert.Contains(s.Audience, LevelNames);
         });
         Assert.Equal(MainSections.All.Select(s => s.Id).OrderBy(x => x), MainSections.BarOrder.OrderBy(x => x));
     }

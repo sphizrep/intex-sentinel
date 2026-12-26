@@ -79,7 +79,7 @@ public sealed class Backdrop : FrameworkElement
         dc.Pop();
     }
 
-    private static Brush Glow(Color c, int alpha, Point center, double rx, double ry)
+    private static RadialGradientBrush Glow(Color c, int alpha, Point center, double rx, double ry)
     {
         var brush = new RadialGradientBrush(Color.FromArgb((byte)alpha, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B))
         {
@@ -184,7 +184,7 @@ public sealed class Motif : FrameworkElement
         dc.Pop();
     }
 
-    private static Geometry Polygon(double cx, double cy, double radius, int sides, double startDegrees)
+    private static StreamGeometry Polygon(double cx, double cy, double radius, int sides, double startDegrees)
     {
         var g = new StreamGeometry();
         using (var ctx = g.Open())
@@ -278,7 +278,7 @@ public sealed class DonutChart : FrameworkElement
             dc.DrawText(caption, new Point(center.X - caption.Width / 2, center.Y + value.Height / 2 - 6));
     }
 
-    private static Geometry Arc(Point c, double r, double startDegrees, double sweepDegrees)
+    private static StreamGeometry Arc(Point c, double r, double startDegrees, double sweepDegrees)
     {
         Point At(double degrees) => new(c.X + r * Math.Cos(degrees * Math.PI / 180), c.Y + r * Math.Sin(degrees * Math.PI / 180));
         var g = new StreamGeometry();

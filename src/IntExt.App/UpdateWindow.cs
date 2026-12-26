@@ -21,6 +21,7 @@ public sealed class UpdateWindow : Window
     private readonly Button _folder = new() { Content = "Mostra l'installer scaricato", Padding = new Thickness(14, 5, 14, 5), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
     private string? _downloaded;
     private readonly CancellationTokenSource _cts = new();
+    private readonly CancellationToken _closed; // resta leggibile anche dopo la chiusura di _cts
     private readonly Version _current = CurrentVersion();
     private ReleaseInfo? _release;
 
@@ -28,6 +29,7 @@ public sealed class UpdateWindow : Window
 
     public UpdateWindow(MainWindow owner)
     {
+        _closed = _cts.Token;
         _model = owner.Model;
         Owner = owner;
         Icon = owner.Icon;
@@ -74,7 +76,7 @@ public sealed class UpdateWindow : Window
         {
             DeleteOldToken();
             using var client = new UpdateClient(_current.ToString());
-            _release = await client.FindLatestAsync(_cts.Token);
+            _release = await client.FindLatestAsync(_closed);
             if (_release is null)
             {
                 _status.Text = "Nessuna versione con installer verificabile trovata nella pagina Releases.";
@@ -126,11 +128,11 @@ public sealed class UpdateWindow : Window
             // Cartella nuova a ogni download, con un nome che nessun altro programma può prevedere.
             var root = Path.Combine(Path.GetTempPath(), "IntExtMonitor-update");
             // Gli installer degli aggiornamenti precedenti non servono più: si tolgono prima di scaricare quello nuovo.
-            await Task.Run(() => UpdateClient.CleanOldDownloads(root));
+            await Task.Run(() => UpdateClient.CleanOldDownloads(root), CancellationToken.None);
             var folder = Path.Combine(root, Guid.NewGuid().ToString("N"));
             var progress = new Progress<double>(p => _progress.Value = p);
             // Il file resta bloccato dalla verifica fino a quando l'installer è partito: nessuno può scambiarlo nel frattempo.
-            using var verified = await client.DownloadAsync(_release, folder, progress, _cts.Token, VerifySignature);
+            using var verified = await client.DownloadAsync(_release, folder, progress, _closed, VerifySignature);
             var path = verified.Path;
             _downloaded = path;
             // Il servizio ne fa una copia dove solo gli amministratori possono scrivere: si avvia quella, così nessun programma può
@@ -176,12 +178,18 @@ public sealed class UpdateWindow : Window
         if (path is null || !File.Exists(path)) return;
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false });
+            Process.Start(new ProcessStartInfo(WindowsPrograms.Explorer, $"/select,\"{path}\"") { UseShellExecute = false });
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
             CrashLog.Write("Aggiornamento: apertura della cartella dell'installer", ex);
         }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e); // annulla quello che è in corso (vedi Closed)
+        _cts.Dispose();
     }
 
     /// <summary>

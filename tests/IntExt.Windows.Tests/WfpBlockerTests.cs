@@ -88,7 +88,7 @@ public class WfpBlockerTests
         }
         finally
         {
-            wfp.Remove(name);
+            Assert.True(wfp.Remove(name), Why(wfp));
         }
         Assert.False(wfp.Has(name));
         Assert.Equal(0, wfp.Count);
@@ -96,7 +96,22 @@ public class WfpBlockerTests
         // Con un intervallo e un prefisso, IPv4.
         wfp.Set(name, ["1.1.1.0 – 1.1.1.9", "1.0.0.0/24"], null, outbound: true);
         Assert.True(wfp.Has(name), Why(wfp));
-        wfp.Remove(name);
+        Assert.True(wfp.Remove(name), Why(wfp));
+        Assert.True(wfp.Remove(name)); // già tolto: niente da fare, non è un errore
+    }
+
+    [Theory]
+    [InlineData(0x80320003, false)] // il filtro non c'è più
+    [InlineData(0x80320010, false)] // sessione chiusa da Windows: i suoi filtri sono spariti con lei
+    [InlineData(1722, false)]       // servizio del firewall non raggiungibile: come sopra
+    [InlineData(6, false)]          // collegamento non più valido: come sopra
+    [InlineData(5, true)]           // accesso negato
+    [InlineData(0x80320012, true)]  // attesa scaduta
+    [InlineData(0x8032000D, true)]  // un'altra modifica in corso
+    public void Dopo_una_rimozione_fallita_sa_se_il_blocco_e_ancora_attivo(uint error, bool active)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        Assert.Equal(active, WfpBlocker.StillActive(error));
     }
 
     [Fact]
@@ -106,6 +121,6 @@ public class WfpBlockerTests
         Assert.True(FirewallManager.IsOn(266240));   // firewall di un altro produttore acceso (0x41000)
         Assert.False(FirewallManager.IsOn(262144));  // spento (0x40000)
         _ = FirewallManager.OtherFirewalls();
-        _ = new FirewallManager().EnforcementProblem();
+        _ = FirewallManager.EnforcementProblem();
     }
 }

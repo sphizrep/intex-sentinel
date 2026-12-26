@@ -40,7 +40,7 @@ internal static class QuickActions
         if (!IPAddress.TryParse(ip, out _)) return;
         try
         {
-            Process.Start(new ProcessStartInfo("mstsc.exe", ["/v:" + ip]) { UseShellExecute = false });
+            Process.Start(new ProcessStartInfo(WindowsPrograms.RemoteDesktop, ["/v:" + ip]) { UseShellExecute = false });
         }
         catch (System.ComponentModel.Win32Exception ex)
         {

@@ -10,4 +10,7 @@ const fs = require('fs');
     await p.locator('svg').first().screenshot({ path: j.out, omitBackground: true });
   }
   await b.close();
-})();
+})().catch(e => {
+  console.error(e);
+  process.exitCode = 1;
+});

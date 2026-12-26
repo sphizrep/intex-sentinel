@@ -4,7 +4,7 @@ using IntExt.Core.Preferences;
 
 namespace IntExt.Core.Tests;
 
-public class PageLayoutMigrationTests
+public partial class PageLayoutMigrationTests
 {
     private static JsonObject Json(string text) => (JsonObject)JsonNode.Parse(text)!;
 
@@ -160,6 +160,8 @@ public class PageLayoutMigrationTests
         Assert.Equal(expected, (string?)page["Density"]);
     }
 
+    private static readonly string[] ComputedNames = ["Places", "Widths", "Heights", "Preset", "IsEmpty"];
+
     [Fact]
     public void Swapped_places_and_widths_go_and_heights_wait_for_the_page_to_open()
     {
@@ -175,7 +177,7 @@ public class PageLayoutMigrationTests
         var speed = pages["NavOpsSpeed"]!.AsObject();
         Assert.Equal(244, (double)speed[PageLayoutMigration.LegacyHeightsProperty]!["t:Con chi"]!);
         Assert.Equal(2, speed[PageLayoutMigration.LegacyHeightsProperty]!.AsObject().Count);
-        Assert.All(new[] { "Places", "Widths", "Heights", "Preset", "IsEmpty" }, name => Assert.False(speed.ContainsKey(name)));
+        Assert.All(ComputedNames, name => Assert.False(speed.ContainsKey(name)));
     }
 
     [Fact]
@@ -255,7 +257,7 @@ public class PageLayoutMigrationTests
         // due i posti: altrimenti la disposizione convertita resterebbe sotto un nome che nessuna pagina legge.
         var app = Path.Combine(RepoRoot(), "src", "IntExt.App");
         var sources = Directory.EnumerateFiles(app, "*.cs", SearchOption.TopDirectoryOnly).Select(File.ReadAllText).ToList();
-        var pages = sources.SelectMany(s => Regex.Matches(s, @"new CardBoard\(\w+,\s*""(\w+)""").Select(m => m.Groups[1].Value)).Order().ToList();
+        var pages = sources.SelectMany(s => CardBoards().Matches(s).Select(m => m.Groups[1].Value)).Order().ToList();
 
         Assert.Equal(PageLayoutMigration.BoardPages.Select(p => p.Page).Order(), pages);
         var tabs = File.ReadAllText(Path.Combine(app, "Preferences.cs"));
@@ -276,4 +278,7 @@ public class PageLayoutMigrationTests
         Assert.Equal("""{"PageEdits":[1,2],"Layout":"x"}""", Convert("""{"PageEdits":[1,2],"Boards":7,"Layout":"x"}""").ToJsonString());
         Assert.Equal("""{"PageEdits":{}}""", Convert("""{"PageEdits":{},"Boards":{"system":null,"traffic":[]}}""").ToJsonString());
     }
+
+    [GeneratedRegex(@"new CardBoard\(\w+,\s*""(\w+)""")]
+    private static partial Regex CardBoards();
 }

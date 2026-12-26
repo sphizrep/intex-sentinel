@@ -181,9 +181,8 @@ public sealed class StartupManager(string userSid)
         dynamic scheduler = NewScheduler();
         var folders = new Stack<dynamic>();
         folders.Push(scheduler.GetFolder("\\"));
-        while (folders.Count > 0)
+        while (folders.TryPop(out var folder))
         {
-            var folder = folders.Pop();
             dynamic subFolders, tasks;
             try
             {
@@ -293,7 +292,7 @@ public sealed class StartupManager(string userSid)
         return vars;
     }
 
-    private static string? UserStartupFolder(RegistryKey? user, IReadOnlyDictionary<string, string> vars)
+    private static string? UserStartupFolder(RegistryKey? user, Dictionary<string, string> vars)
     {
         if (user is null) return null;
         using var shell = user.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders");

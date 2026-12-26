@@ -152,7 +152,7 @@ public sealed partial class SettingsView : UserControl
 
     // ---------------- Sezioni ----------------
 
-    private UIElement General()
+    private StackPanel General()
     {
         var panel = Page("Generale", "Scheda all'apertura, sezioni nella barra, unità e orari, le impostazioni in un file e il ripristino delle pagine.");
         var start = new ComboBox { MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left };
@@ -228,7 +228,7 @@ public sealed partial class SettingsView : UserControl
     /// Tipo di PC (1.1.1): Automatico (batteria + telaio; un fisso con gruppo di continuità resta fisso), Fisso o Portatile.
     /// Sui portatili Sistema › Panoramica mostra la batteria al posto dell'alimentatore.
     /// </summary>
-    private UIElement DeviceFormRow()
+    private Grid DeviceFormRow()
     {
         var box = new ComboBox { MinWidth = 220, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (var (value, text) in new[] { (DeviceForm.Auto, "Automatico"), (DeviceForm.Desktop, "PC fisso"), (DeviceForm.Laptop, "Portatile") })
@@ -259,7 +259,7 @@ public sealed partial class SettingsView : UserControl
             "Automatico: portatile se c'è una batteria e il telaio è da portatile; un PC fisso con gruppo di continuità USB resta fisso.");
     }
 
-    private UIElement Look()
+    private StackPanel Look()
     {
         var panel = Page("Aspetto", "Tema, colori e grafici. La grafica resta quella «Costellazione».");
         var themes = new WrapPanel();
@@ -297,7 +297,7 @@ public sealed partial class SettingsView : UserControl
     private static readonly (double Value, string Text)[] LineWidths =
         [(0.0, "Normale"), (1.0, "Sottile"), (2.5, "Medio"), (3.0, "Spesso"), (4.0, "Molto spesso")];
 
-    private UIElement Alerts()
+    private StackPanel Alerts()
     {
         var panel = Page("Avvisi e soglie", "Tutti gli avvisi finiscono nel centro avvisi (pulsante Avvisi in alto), salvati sul PC per 90 giorni. " +
                                             "Le soglie si regolano accanto a ciò che misurano:");
@@ -341,7 +341,7 @@ public sealed partial class SettingsView : UserControl
             "Alla prima accensione i programmi già presenti nello storico del traffico diventano conosciuti, senza avvisi.");
     }
 
-    private UIElement Lists()
+    private StackPanel Lists()
     {
         var panel = Page("Liste e database", "Nulla si scarica da solo: liste e database si aggiornano soltanto quando premi un pulsante. " +
                                              "Dopo 7 giorni compare un promemoria, senza scaricare nulla.");
@@ -372,7 +372,7 @@ public sealed partial class SettingsView : UserControl
         return panel;
     }
 
-    private UIElement Pin()
+    private StackPanel Pin()
     {
         var panel = Page("PIN", "Un PIN chiesto all'apertura della dashboard (il monitoraggio continua anche senza).");
         _pinState.Margin = new Thickness(0, 0, 0, 10);
@@ -401,7 +401,7 @@ public sealed partial class SettingsView : UserControl
         return panel;
     }
 
-    private UIElement Updates()
+    private StackPanel Updates()
     {
         var panel = Page("Aggiornamenti", "L'app controlla se c'è una versione nuova solo quando premi il pulsante (verifica del repository e dell'integrità del file).");
         var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
@@ -456,7 +456,7 @@ public sealed partial class SettingsView : UserControl
         return b;
     }
 
-    private UIElement Guide()
+    private StackPanel Guide()
     {
         var panel = Page("Guida e glossario", "La guida dei primi passi, i tutorial guidati e il significato dei termini tecnici che compaiono nell'app.");
         panel.Children.Add(Row("Guida al primo avvio", GuideButton(),

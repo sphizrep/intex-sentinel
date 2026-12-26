@@ -106,7 +106,7 @@ public sealed class ProcessMonitor(ConnectionTracker tracker, ILogger<ProcessMon
     }
 
     /// <summary>InteX Sentinel stesso: servizio e app sono lo stesso eseguibile.</summary>
-    private IReadOnlyCollection<int> OwnProcessIds(IReadOnlyList<ProcessSample> samples)
+    private HashSet<int> OwnProcessIds(IReadOnlyList<ProcessSample> samples)
     {
         var self = Environment.ProcessPath;
         var ids = new HashSet<int> { Environment.ProcessId };

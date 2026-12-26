@@ -150,7 +150,7 @@ public partial class MainWindow
         public int Y;
     }
 
-    [DllImport("user32.dll")]
+    [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetCursorPos(out CursorPoint point);
+    private static partial bool GetCursorPos(out CursorPoint point);
 }

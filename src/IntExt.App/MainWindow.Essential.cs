@@ -21,13 +21,14 @@ public partial class MainWindow
 
     private void SetupEssential()
     {
-        if (!_settings.Toggles.ContainsKey(EssentialToggle))
+        if (!_settings.Toggles.TryGetValue(EssentialToggle, out bool value))
         {
+            value = !_settings.FirstRunDone;
             // Prima volta con questa versione: chi aveva già l'app ritrova la pagina di sempre.
-            _settings.Toggles[EssentialToggle] = !_settings.FirstRunDone;
+            _settings.Toggles[EssentialToggle] = value;
             _settings.Save();
         }
-        ShowConnectionsLevel(essential: _settings.Toggles[EssentialToggle], remember: false);
+        ShowConnectionsLevel(essential: value, remember: false);
         ConnectionsPage.IsVisibleChanged += (_, _) => UpdateEssential(_model.Last);
     }
 

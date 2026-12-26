@@ -222,7 +222,7 @@ public partial class MainWindow
 
     // ---------------- «⋯» in fondo alle righe con voci nascoste ----------------
 
-    private TextBlock MoreMark(Action<TextBlock> open)
+    private static TextBlock MoreMark(Action<TextBlock> open)
     {
         var mark = new TextBlock
         {

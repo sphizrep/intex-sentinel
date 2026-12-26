@@ -94,8 +94,8 @@ public static class NetProbes
     }
 
     /// <summary>Senza risposta della destinazione: fino all'ultimo salto che ha risposto, più uno (si vede dove si ferma).</summary>
-    private static int LastAnswered(IReadOnlyList<HopReply> replies) =>
-        Math.Min(replies.Count, (replies.LastOrDefault(r => r.Address is not null)?.Ttl ?? 0) + 1);
+    private static int LastAnswered(HopReply[] replies) =>
+        Math.Min(replies.Length, (replies.LastOrDefault(r => r.Address is not null)?.Ttl ?? 0) + 1);
 
     /// <summary>Nome di un indirizzo (DNS inverso), entro 2 secondi; null se non c'è.</summary>
     public static async Task<string?> ReverseAsync(string address, CancellationToken cancel)

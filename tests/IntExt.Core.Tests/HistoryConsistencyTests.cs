@@ -223,6 +223,7 @@ public class HistoryConsistencyTests : IDisposable
 
     public void Dispose()
     {
+        GC.SuppressFinalize(this);
         try { Directory.Delete(_dir, true); } catch (IOException) { }
     }
 }

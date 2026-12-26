@@ -70,7 +70,7 @@ public partial class App : Application
             () => Dispatcher.BeginInvoke(ShowDashboard));
         _model.Updated += snapshot => _notifier.Show(snapshot.Alerts, snapshot.BlockingIneffective);
         TrafficAlerts = new TrafficAlerts(_settings);
-        TrafficAlerts.Raised += alert => _notifier.ShowTraffic(alert);
+        TrafficAlerts.Raised += alert => AlertNotifier.ShowTraffic(alert);
         _notifier.OnOpenNetwork = () => Dispatcher.BeginInvoke(() =>
         {
             ShowDashboard();
@@ -79,7 +79,7 @@ public partial class App : Application
         _model.Updated += snapshot => TrafficAlerts.Check(_model.Rates, snapshot.Time);
         // Quote di traffico: le controlla il servizio; qui solo le notifiche (anche di quanto successo poco prima dell'avvio).
         var quotaNoticesFrom = DateTimeOffset.Now.AddMinutes(-30);
-        _model.Updated += snapshot => TrafficAlerts.AddQuotaEvents(snapshot.QuotaEvents, quotaNoticesFrom, _notifier.ShowQuota);
+        _model.Updated += snapshot => TrafficAlerts.AddQuotaEvents(snapshot.QuotaEvents, quotaNoticesFrom, AlertNotifier.ShowQuota);
         _notifier.OnOpenQuotas = () => Dispatcher.BeginInvoke(() =>
         {
             ShowDashboard();
@@ -119,7 +119,7 @@ public partial class App : Application
         _model.Updated += NetworkHistory.Add;
         // Sensori: storico per i grafici e avvisi sulle soglie, anche a dashboard chiusa.
         Sensors = new SensorMonitor(_model, _settings);
-        Sensors.Raised += alert => _notifier.ShowSensor(alert);
+        Sensors.Raised += alert => AlertNotifier.ShowSensor(alert);
         _notifier.OnOpenSensors = () => Dispatcher.BeginInvoke(() =>
         {
             ShowDashboard();
@@ -130,7 +130,7 @@ public partial class App : Application
         AppUsage.Start();
         // Dischi: controllo della salute (SMART) ogni 30 minuti, con avviso quando un disco peggiora.
         Disks = new DiskMonitor(_settings);
-        Disks.Raised += alert => _notifier.ShowDisk(alert);
+        Disks.Raised += alert => AlertNotifier.ShowDisk(alert);
         _notifier.OnOpenDisks = () => Dispatcher.BeginInvoke(() =>
         {
             ShowDashboard();
@@ -141,7 +141,7 @@ public partial class App : Application
         Lan = new LanMonitor();
         // Le prove di throughput ricordano il dispositivo (nome e MAC), non solo l'IP che può cambiare.
         ThroughputReceiver.Identify = ip => Lan.Identify(ip);
-        Lan.Raised += (device, vendor) => _notifier.ShowLanDevice(device, vendor, Lan.LikelyName(device));
+        Lan.Raised += (device, vendor) => AlertNotifier.ShowLanDevice(device, vendor, Lan.LikelyName(device));
         _notifier.OnOpenLan = () => Dispatcher.BeginInvoke(() =>
         {
             ShowDashboard();
@@ -150,7 +150,7 @@ public partial class App : Application
         _notifier.OnLanKnown = (network, mac) => Dispatcher.BeginInvoke(() =>
         {
             if (Lan.Book.Find(network, mac) is not { } device) return;
-            Lan.Book.SetKnown(device, true);
+            Core.Lan.LanDeviceBook.SetKnown(device, true);
             Lan.Changed();
         });
         _notifier.OnLanMerge = (network, mac) => Dispatcher.BeginInvoke(() =>
@@ -158,7 +158,7 @@ public partial class App : Application
             if (Lan.Book.Find(network, mac) is { } device) Lan.ConfirmLikely(device);
         });
         // Sentinella della rete: router, indirizzi contesi, DNS, DHCP, tipo di collegamento, reti mai viste.
-        Lan.SentinelRaised += e => _notifier.ShowSentinel(e);
+        Lan.SentinelRaised += e => AlertNotifier.ShowSentinel(e);
         _notifier.OnOpenSentinel = () => Dispatcher.BeginInvoke(() =>
         {
             ShowDashboard();
@@ -175,7 +175,7 @@ public partial class App : Application
         _model.Updated += snapshot => Router?.Activity.Observe(snapshot.Time, snapshot.Connections
             .Where(c => c.Protocol == "TCP")
             .Select(c => ($"{c.LocalAddress}:{c.LocalPort}>{c.RemoteAddress}:{c.RemotePort}", c.RemoteAddress, c.BytesReceived)));
-        Router.Raised += e => _notifier.ShowRouter(e);
+        Router.Raised += e => AlertNotifier.ShowRouter(e);
         _notifier.OnOpenRouter = () => Dispatcher.BeginInvoke(() =>
         {
             ShowDashboard();
@@ -192,7 +192,7 @@ public partial class App : Application
         Router.Start();
         // Wi-Fi: una lettura ogni 10 secondi dalla scheda (nessuna scansione), storico al minuto, avvisi.
         Wifi = new WifiMonitor(Lan);
-        Wifi.Raised += e => _notifier.ShowWifi(e);
+        Wifi.Raised += e => AlertNotifier.ShowWifi(e);
         _notifier.OnOpenWifi = () => Dispatcher.BeginInvoke(() =>
         {
             ShowDashboard();
@@ -452,9 +452,9 @@ public partial class App : Application
     /// <param name="reopened">Sulla finestra nuova, prima di mostrarla, se il cambio è riuscito.</param>
     internal void RebuildDashboard(Action change, Action<MainWindow> reopened) =>
         // Dopo il gestore del clic che ha chiesto il cambio: quel pulsante sta nella finestra che si chiude.
-        Dispatcher.BeginInvoke(() => Rebuild(change, reopened));
+        Dispatcher.BeginInvoke((Action)(async () => await RebuildAsync(change, reopened)));
 
-    private async void Rebuild(Action change, Action<MainWindow> reopened)
+    private async Task RebuildAsync(Action change, Action<MainWindow> reopened)
     {
         if (_dashboard is not { } window || _rebuilding || _exiting) return;
         _rebuilding = true;

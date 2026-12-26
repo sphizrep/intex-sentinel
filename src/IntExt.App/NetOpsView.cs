@@ -638,7 +638,7 @@ public sealed partial class NetOpsView : UserControl
     }
 
     private void Record(NetTool tool, string target, string summary, bool ok, string? options = null, PingStats? stats = null,
-        IReadOnlyList<HopStats>? hops = null, IPAddress? address = null)
+        List<HopStats>? hops = null, IPAddress? address = null)
     {
         _log.Add(new NetOpsEntry
         {

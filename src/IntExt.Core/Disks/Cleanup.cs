@@ -93,7 +93,10 @@ public static class CleanupCatalog
 public sealed record PlannedFile(string RelativePath, long Size, DateTime LastWriteUtc);
 
 /// <summary>Quello che si cancellerà in una cartella: file e sottocartelle (dalla più profonda) da togliere se restano vuote.</summary>
-public sealed record RootPlan(string Root, IReadOnlyList<PlannedFile> Files, IReadOnlyList<string> Directories);
+public sealed record RootPlan(string Root, IReadOnlyList<PlannedFile> Files, IReadOnlyList<string> Directories)
+{
+    public long Bytes => Files.Sum(f => f.Size);
+}
 
 public sealed record CategoryPlan(CleanupCategory Category, IReadOnlyList<RootPlan> Roots)
 {
@@ -103,7 +106,7 @@ public sealed record CategoryPlan(CleanupCategory Category, IReadOnlyList<RootPl
     public long Inaccessible { get; init; }
     public bool Truncated { get; init; }
     public long Files => Roots.Sum(r => (long)r.Files.Count);
-    public long Bytes => Roots.Sum(r => r.Files.Sum(f => f.Size));
+    public long Bytes => Roots.Sum(r => r.Bytes);
 }
 
 /// <summary>Anteprima di una categoria, per la conferma. Largest: i file più grandi (percorso completo).</summary>

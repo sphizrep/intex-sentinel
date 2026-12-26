@@ -52,7 +52,7 @@ public sealed class WifiMonitor : IDisposable
     /// <summary>Da quando è collegato alla rete attuale (null se non collegato).</summary>
     public DateTimeOffset? ConnectedSince { get; private set; }
 
-    public LocationConsent Consent => WifiReader.Consent;
+    public static LocationConsent Consent => WifiReader.Consent;
 
     private readonly ScopedEvent<Action> _updatedEvent = new();
 
@@ -128,7 +128,7 @@ public sealed class WifiMonitor : IDisposable
     public bool LastScanPeriodic { get; private set; }
 
     /// <summary>Misura periodica accesa nelle opzioni (vale solo con la scheda Wi-Fi in vista).</summary>
-    public bool PeriodicScanOn => Toggle(FastScanKey, false);
+    public static bool PeriodicScanOn => Toggle(FastScanKey, false);
 
     /// <summary>
     /// «Misura ora» (riscontro 0.22.4: % e dBm fermi più di un minuto spostandosi col portatile): chiede alla scheda una ricerca

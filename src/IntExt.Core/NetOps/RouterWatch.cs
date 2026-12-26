@@ -421,7 +421,7 @@ public sealed class RouterWatch(RouterData data)
     }
 
     /// <summary>Riporta una porta tra quelle da vagliare.</summary>
-    public void UnacceptPort(RouterNetwork net, string key)
+    public static void UnacceptPort(RouterNetwork net, string key)
     {
         if (net.Ports.FirstOrDefault(p => p.Key == key) is { } port) port.Status = RouterEventStatus.ToReview;
     }
@@ -434,7 +434,7 @@ public sealed class RouterWatch(RouterData data)
     }
 
     /// <summary>Dimentica le porte chiuse (non più presenti) di una rete.</summary>
-    public int ForgetClosed(RouterNetwork net) => net.Ports.RemoveAll(p => !p.Present);
+    public static int ForgetClosed(RouterNetwork net) => net.Ports.RemoveAll(p => !p.Present);
 
     public void Remove(RouterEvent e) => Data.Events.Remove(e);
 

@@ -187,7 +187,7 @@ public sealed class AppUsageView : UserControl
         _rows.Apply(_monitor.LatestApps);
     }
 
-    private void Plot(LineChart chart, TextBlock now, UsageMetric metric, IReadOnlyList<string> followed, Func<double, string> format)
+    private void Plot(LineChart chart, TextBlock now, UsageMetric metric, List<string> followed, Func<double, string> format)
     {
         var history = _monitor!.History;
         var keys = followed.Count > 0 ? followed : history.Top(metric, _range, _settings.AppChartsTopN);
@@ -273,7 +273,7 @@ public sealed class AppUsageView : UserControl
         if (path is null) return;
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(WindowsPrograms.Explorer, $"/select,\"{path}\"") { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {

@@ -197,7 +197,7 @@ public static class AsnStore
             using var file = File.OpenRead(tmp);
             using var reader = new StreamReader(Unpack(file));
             var valid = 0;
-            for (var i = 0; i < 2000 && reader.ReadLine() is { } line; i++)
+            for (var i = 0; i < 2000 && await reader.ReadLineAsync(cancel) is { } line; i++)
                 if (AsnDatabase.ParseRange(line) is not null) valid++;
             if (valid < 100) { File.Delete(tmp); throw new InvalidDataException("Il file di iptoasn non ha il formato atteso."); }
         }
@@ -236,10 +236,12 @@ public static class AsnStore
         return new AsnMeta();
     }
 
+    private static readonly JsonSerializerOptions MetaJson = new() { WriteIndented = true };
+
     private static void SaveMeta(AsnMeta meta)
     {
         var tmp = MetaPath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(meta, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(tmp, JsonSerializer.Serialize(meta, MetaJson));
         File.Move(tmp, MetaPath, overwrite: true);
     }
 
