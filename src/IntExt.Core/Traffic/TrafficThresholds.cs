@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace IntExt.Core.Traffic;
 
 public enum ThresholdKind
@@ -21,6 +23,8 @@ public sealed class ThresholdRule
     public double Value { get; set; }
     public int Seconds { get; set; } = 30;
 
+    /// <summary>Calcolato dal tipo: non va nel file delle impostazioni.</summary>
+    [JsonIgnore]
     public bool IsPercent => Kind is ThresholdKind.TotalUpload or ThresholdKind.TotalDownload;
 
     /// <summary>Soglie consigliate: le stesse proposte all'utente, tutte modificabili.</summary>

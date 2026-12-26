@@ -95,7 +95,7 @@ public sealed class SensorMonitor(DashboardModel model, UiSettings settings) : I
             SecondsCollected += seconds;
             foreach (var (sensor, key) in SensorGroups.UniqueKeys(s.Sensors))
             {
-                if (!SensorGroups.Plausible(sensor)) continue;
+                if (!SensorGroups.HasHistory(sensor)) continue;
                 if (!_history.TryGetValue(key, out var history)) _history[key] = history = new MetricHistory();
                 for (var i = 0; i < seconds; i++) history.Add(sensor.Value!.Value);
             }

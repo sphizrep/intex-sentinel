@@ -57,8 +57,8 @@ public class RenameSafetyTests
         var ps = Read("scripts", "install.ps1");
         Assert.Contains("$ServiceName = 'IntExtMonitor'", ps);
         Assert.Contains("$DisplayName = 'InteX Sentinel'", ps);
-        Assert.Contains("Join-Path $env:ProgramFiles 'IntExtMonitor'", ps);
-        Assert.Contains("Join-Path $env:ProgramData 'IntExtMonitor'", ps);
+        Assert.Contains("Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'IntExtMonitor'", ps);
+        Assert.Contains("Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'IntExtMonitor'", ps);
         Assert.Contains("Join-Path $InstallDir 'IntExtMonitor.exe'", ps);
         // Aggiornando un servizio esistente cambia anche il nome mostrato in services.msc.
         Assert.Contains("DisplayName= $DisplayName", ps);

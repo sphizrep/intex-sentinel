@@ -87,13 +87,76 @@ public static class SensorGroups
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>
+    /// Il "sensore" dice quanto manca al limite del processore ("Core #1 Distance to TjMax") e non una temperatura: più è
+    /// alto, più il processore è fresco. Si legge nella lista e chi vuole lo mette nel grafico, ma non conta mai come
+    /// temperatura del componente: né come "più alta", né nei riepiloghi, né negli avvisi.
+    /// </summary>
+    public static bool IsMargin(SensorDto s) => s.Kind == Temperature && IsMarginName(s.Name);
+
+    /// <summary>La chiave (<see cref="Key"/>) è di un margine e non di una temperatura?</summary>
+    public static bool IsMarginKey(string key) =>
+        key.Split('|') is [_, var name, var kind, ..] && kind.StartsWith(Temperature, StringComparison.Ordinal) && IsMarginName(name);
+
+    private static bool IsMarginName(string name) => name.Contains("Distance to", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Una lettura è plausibile? Alcune schede madri riportano valori fissi senza senso
     /// (0, 127 o 255 °C) per sonde non collegate: non vanno contati negli avvisi né nei riepiloghi.
-    /// Le soglie (<see cref="IsThreshold"/>) non sono letture e restano sempre fuori.
+    /// Le soglie (<see cref="IsThreshold"/>) e i margini (<see cref="IsMargin"/>) non sono temperature e restano sempre fuori.
     /// </summary>
-    public static bool Plausible(SensorDto s) => s.Value is { } v && !IsThreshold(s) && s.Kind switch
+    public static bool Plausible(SensorDto s) => HasHistory(s) && !IsMargin(s);
+
+    /// <summary>
+    /// La lettura ha un andamento da raccogliere e da disegnare: tutte quelle plausibili, più i margini, che nel grafico
+    /// ci vanno solo se li sceglie l'utente.
+    /// </summary>
+    public static bool HasHistory(SensorDto s) => s.Value is { } v && !IsThreshold(s) && s.Kind switch
     {
-        Temperature => v > 0 && v < 120,
+        Temperature => IsMargin(s) ? v >= 0 && v < 200 : v > 0 && v < 120,
         _ => v >= 0,
     };
+
+    private const string CpuPackage = "CPU Package";
+    private const string CoreMax = "Core Max";
+    private const string CoreAverage = "Core Average";
+
+    /// <summary>
+    /// Le letture che rappresentano ogni componente, per riepiloghi, "più alta" e avvisi: quelle plausibili, e per un
+    /// processore che dà "CPU Package" o "Core Max" solo queste e "Core Average", non i core uno per uno. "Core Average" da
+    /// sola non basta: una media può nascondere un core caldo. I processori che non le hanno (es. AMD) contano per intero.
+    /// </summary>
+    public static List<T> Main<T>(IEnumerable<T> items, Func<T, SensorDto> sensorOf)
+    {
+        var readings = items.Where(x => Plausible(sensorOf(x))).ToList();
+        var summarized = readings.Select(sensorOf)
+            .Where(s => IsCpuTemperature(s) && s.Name is CpuPackage or CoreMax).Select(s => s.Hardware).ToHashSet();
+        return readings.Where(x => sensorOf(x) is var s && (!IsCpuTemperature(s) || !summarized.Contains(s.Hardware) || IsCpuSummary(s))).ToList();
+    }
+
+    /// <inheritdoc cref="Main{T}"/>
+    public static List<SensorDto> Main(IEnumerable<SensorDto> sensors) => Main(sensors, s => s);
+
+    /// <summary>
+    /// I sensori con cui nasce un grafico delle temperature: media, massimo e package del processore (o, se non ci sono, la
+    /// sua lettura più alta) e la lettura più alta della scheda video. Senza processore e scheda video, la più alta di tutte.
+    /// </summary>
+    public static List<string> DefaultChart(IEnumerable<SensorDto> sensors)
+    {
+        var temps = Main(UniqueKeys(sensors), k => k.Sensor).Where(k => k.Sensor.Kind == Temperature)
+            .OrderByDescending(k => k.Sensor.Value).ToList();
+        var cpu = temps.Where(k => ComponentOf(k.Sensor) == Cpu).ToList();
+        var keys = cpu.Any(k => IsCpuSummary(k.Sensor)) ? cpu.Where(k => IsCpuSummary(k.Sensor)).Take(3).ToList() : cpu.Take(1).ToList();
+        keys.AddRange(temps.Where(k => ComponentOf(k.Sensor) == Gpu).Take(1));
+        if (keys.Count == 0) keys.AddRange(temps.Take(1));
+        return keys.Select(k => k.Key).ToList();
+    }
+
+    /// <summary>Le temperature del processore da disegnare: prima media, massimo e package, poi i core più caldi.</summary>
+    public static List<(SensorDto Sensor, string Key)> CpuTemperatures(IEnumerable<SensorDto> sensors, int count) =>
+        UniqueKeys(sensors).Where(k => IsCpuTemperature(k.Sensor) && Plausible(k.Sensor))
+            .OrderByDescending(k => IsCpuSummary(k.Sensor)).ThenByDescending(k => k.Sensor.Value).Take(count).ToList();
+
+    private static bool IsCpuTemperature(SensorDto s) => s.Kind == Temperature && ComponentOf(s) == Cpu;
+
+    private static bool IsCpuSummary(SensorDto s) => IsCpuTemperature(s) && s.Name is CpuPackage or CoreMax or CoreAverage;
 }

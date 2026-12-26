@@ -129,6 +129,10 @@ Temperature, ventole e consumi sono letti con
 CPU, scheda madre e ventole richiedono il driver firmato [PawnIO](https://pawnio.eu): l'installer lo offre con una casella
 spenta in partenza, e si toglie da *App installate*.
 
+Per il processore contano *Core Average*, *Core Max* e *CPU Package*, dove ci sono: riepiloghi, temperatura più alta e avvisi
+partono da queste. I valori *Distance to TjMax* dicono quanti gradi mancano al limite del processore: si leggono nella lista,
+segnati come margine, ma non contano come temperature.
+
 ## Sicurezza e privacy
 
 ### Due parti, permessi separati
@@ -146,22 +150,23 @@ il vero servizio.
 
 ### Conferma con il PIN di Windows
 
-Tre azioni chiedono ogni volta il PIN di Windows, l'impronta o il volto:
+Queste azioni chiedono ogni volta il PIN di Windows, l'impronta o il volto:
 
-- consentire o sbloccare un indirizzo segnalato da una lista;
+- consentire o sbloccare un indirizzo, anche se nessuna lista lo segnala ancora;
+- spegnere una lista, sceglierne un comportamento più debole o toglierle il blocco preventivo;
 - fermare, riavviare o disabilitare un servizio di Windows;
 - **Esci**, che chiude l'app e spegne il monitoraggio.
 
 Il PIN lo vede solo Windows: il servizio controlla una firma legata a quell'azione. La prima volta, e dopo un PIN
-reimpostato, serve anche il consenso di amministratore. Senza Windows Hello basta quel consenso, ogni volta.
+reimpostato, serve anche il consenso di amministratore; se il PIN registrato cambia, arriva una notifica. Senza Windows Hello basta quel consenso, ogni volta.
 
 Un altro PIN, facoltativo e dell'app, protegge l'apertura della dashboard (*Impostazioni › PIN*).
 
 ### Registro azioni
 
-*Avvisi › Registro azioni* elenca ciò che è stato fatto con i permessi del servizio: quando, chi l'ha deciso, su che cosa e
-con quale esito. L'app può solo leggerlo. Dura un anno, al massimo 20.000 righe. Chi è amministratore del PC può comunque
-modificare il file o fermare il servizio.
+*Avvisi › Registro azioni* elenca ciò che è stato fatto con i permessi del servizio: quando, chi l'ha deciso, su che
+cosa e con quale esito, comprese le conferme rifiutate e il PIN registrato o cambiato. L'app può solo leggerlo. Dura un
+anno, al massimo 20.000 righe. Chi è amministratore del PC può comunque modificare il file o fermare il servizio.
 
 ### Collegamenti a Internet
 

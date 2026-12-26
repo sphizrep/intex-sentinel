@@ -330,8 +330,8 @@ public sealed class SysOverviewView : UserControl
         }
     }
 
-    private float? Hottest(string component) => _sensors?.Latest?.Sensors
-        .Where(x => x.Kind == SensorGroups.Temperature && SensorGroups.Plausible(x) && SensorGroups.ComponentOf(x) == component)
+    private float? Hottest(string component) => _sensors?.Latest is not { } latest ? null : SensorGroups.Main(latest.Sensors)
+        .Where(x => x.Kind == SensorGroups.Temperature && SensorGroups.ComponentOf(x) == component)
         .Max(x => x.Value);
 
     private static string Degrees(float? value) => DisplayUnits.Temp(value, missing: "");
@@ -495,7 +495,7 @@ public sealed class SysOverviewView : UserControl
             return;
         }
 
-        var readings = s.Sensors.Where(SensorGroups.Plausible).ToList();
+        var readings = SensorGroups.Main(s.Sensors);
         var temps = readings.Where(x => x.Kind == SensorGroups.Temperature).ToList();
         var hot = temps.MaxBy(x => x.Value);
         _hottest.Text = DisplayUnits.Temp(hot?.Value);

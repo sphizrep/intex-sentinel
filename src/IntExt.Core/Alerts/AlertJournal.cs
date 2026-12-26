@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace IntExt.Core.Alerts;
 
 /// <summary>Tipi del centro avvisi (0.23.0). I nuovi in fondo, per non cambiare i numeri salvati.</summary>
-public enum AlertCategory { Blacklist, Traffic, Quota, Sensor, Disk, HomeNetwork, Wifi, NewProgram }
+public enum AlertCategory { Blacklist, Traffic, Quota, Sensor, Disk, HomeNetwork, Wifi, NewProgram, Confirmation }
 
 /// <summary>
 /// Un avviso del centro avvisi: quando, di che tipo, cosa è successo. <see cref="Key"/> evita i doppioni (lo stesso alert

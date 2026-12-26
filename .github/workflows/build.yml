@@ -132,7 +132,9 @@ jobs:
         run: |
           $dir = Join-Path $env:RUNNER_TEMP 'layout-shots'
           $out = Join-Path $env:RUNNER_TEMP 'layout-test.txt'
-          $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList '--self-test-layout', "`"$dir`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out
+          $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList '--self-test-layout', "`"$dir`"" -PassThru -NoNewWindow -RedirectStandardOutput $out
+          # Se l'app si ferma a metà si vede comunque dove è arrivata: resoconto e foto fatte fino a lì.
+          if (-not $p.WaitForExit(480000)) { Write-Host "::warning::Foto delle pagine: l'app non ha finito in 8 minuti."; Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
           Get-Content $out -ErrorAction SilentlyContinue | Write-Host
           Copy-Item $out $dir -ErrorAction SilentlyContinue
           Get-ChildItem $dir -Filter *.jpg -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {

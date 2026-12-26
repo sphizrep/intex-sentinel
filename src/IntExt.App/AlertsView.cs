@@ -187,7 +187,11 @@ public sealed class AlertsView : UserControl
         _types.Children.Clear();
         AddType(null, $"Tutti · {entries.Count}");
         foreach (var c in Enum.GetValues<AlertCategory>())
-            AddType(c, $"{AlertLog.Label(c)} · {entries.Count(e => e.Category == c)}");
+        {
+            var count = entries.Count(e => e.Category == c);
+            if (c == AlertCategory.Confirmation && count == 0 && _category != c) continue; // quasi mai: solo quando serve
+            AddType(c, $"{AlertLog.Label(c)} · {count}");
+        }
     }
 
     private void AddType(AlertCategory? category, string label)
@@ -217,7 +221,7 @@ public sealed class AlertListRow
         Type = AlertLog.Label(Entry.Category);
         Tone = Entry.Category switch
         {
-            AlertCategory.Blacklist => "#E03E3E",
+            AlertCategory.Blacklist or AlertCategory.Confirmation => "#E03E3E",
             AlertCategory.Traffic or AlertCategory.Quota => "#F59E0B",
             AlertCategory.Sensor or AlertCategory.Disk => "#B28CFF",
             AlertCategory.NewProgram => "#E8590C",

@@ -67,6 +67,10 @@ function Assert-Installed([string]$Version, [string]$Step) {
     $mine = @($acl | Where-Object { $_.SecurityIdentifier.Value -eq $me })
     if ($mine.Count -ne 1 -or $mine[0].AccessMask -ne 0x20014) { throw "${Step}: permessi dell'utente sul servizio inattesi ($($mine.AccessMask -join ', '))." }
 
+    # Nemmeno un altro utente del PC, a cui una versione precedente l'aveva dato, può fermarlo.
+    $stop = @($acl | Where-Object { $_.SecurityIdentifier.Value -like 'S-1-5-21-*' -and ($_.AccessMask -band 0x20) })
+    if ($stop) { throw "${Step}: possono ancora fermare il servizio: $($stop.SecurityIdentifier.Value -join ', ')." }
+
     $open = @(Get-Item $data -Force) + @(Get-ChildItem $data -Recurse -Force) | Where-Object { Get-UserRules $_.FullName }
     if ($open) { throw "${Step}: leggibili dagli utenti normali: $($open.FullName -join ', ')" }
     $writable = Get-UserRules (Split-Path $exe) | Where-Object { $_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::Write }
@@ -93,6 +97,12 @@ if ($releases) {
     Write-Host "Pubblicata ${tag}: installata; gli utenti normali leggono la cartella dati: $([bool](Get-UserRules $data))."
 } else { Write-Host '::warning::Nessuna versione pubblicata: aggiornamento e copia protetta degli aggiornamenti non provati.' }
 
+# Un altro utente (inventato) con il permesso di fermare il servizio, come lo lasciava una vecchia installazione.
+if ($releases) {
+    $sddl = ((& sc.exe sdshow IntExtMonitor) -join '').Trim() -replace '^D:', 'D:(A;;LCRPWP;;;S-1-5-21-1111111111-2222222222-3333333333-1001)'
+    & sc.exe sdset IntExtMonitor $sddl | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Permessi di prova sul servizio non impostati.' }
+}
 Install $Setup 'aggiornamento'
 Assert-Installed $version 'Aggiornamento'
 

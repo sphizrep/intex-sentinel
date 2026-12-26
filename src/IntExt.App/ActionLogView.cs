@@ -40,7 +40,13 @@ public sealed class AlertsPageView : UserControl, ICustomizeHost
         body.Children.Add(actions);
         Content = Stack(body, row);
         IsVisibleChanged += (_, _) => { if (!IsVisible) showAlerts.IsChecked = true; };
+        _showActions = showActions;
     }
+
+    private readonly RadioButton _showActions;
+
+    /// <summary>Passa al registro delle azioni.</summary>
+    public void ShowActions() => _showActions.IsChecked = true;
 
     private static RadioButton View(string label, bool selected)
     {

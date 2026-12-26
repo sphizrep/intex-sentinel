@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using IntExt.Core;
 using IntExt.Core.Lan;
 using IntExt.Core.NetOps;
+using IntExt.Core.Sensors;
 using IntExt.Windows.NetOps;
 
 namespace IntExt.App;
@@ -23,8 +24,7 @@ public abstract class MyTile : IDisposable
 
     /// <summary>
     /// Nome del riquadro dove un nome serve sempre (lista dei riquadri tolti, voci di menu, lettori di schermo): il titolo,
-    /// oppure un nome breve quando il titolo è vuoto. Succede a un grafico la cui linea non esiste, come le temperature
-    /// su un PC di cui non si leggono i sensori.
+    /// oppure un nome breve se il titolo è vuoto.
     /// </summary>
     public string Name => !string.IsNullOrWhiteSpace(Title) ? Title : MyPage.ShortName(Widget) is { Length: > 0 } brief ? brief : "Riquadro";
 
@@ -489,10 +489,16 @@ public sealed class ChartTile : MyTile
     /// <summary>Secondi mostrati: quelli scelti, o il più vicino fra gli intervalli disponibili (vecchie scelte).</summary>
     private int Seconds => Ranges.Contains(Widget.RangeSeconds) ? Widget.RangeSeconds : Ranges.MinBy(r => Math.Abs(r - Widget.RangeSeconds));
 
+    /// <summary>I sensori non sono ancora stati letti: il grafico prende le sue temperature appena arrivano.</summary>
+    private bool Waiting => TemperatureChart.IsWaiting(Widget.Ref);
+
+    /// <summary>Unità delle linee; null se non ce ne sono.</summary>
+    private SeriesUnit? Unit => _sources.FirstOrDefault()?.Unit ?? (Waiting ? SeriesUnit.Temperature : null);
+
     private void Load()
     {
         _sources = Widget.Ref.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(MyPage.Series).OfType<SeriesSource>().ToList();
-        var unit = _sources.FirstOrDefault()?.Unit ?? SeriesUnit.Percent;
+        var unit = Unit ?? SeriesUnit.Percent;
         _chart.ChartStyle = Widget.Style switch { "Line" => HistoryChartStyle.Line, "Bars" => HistoryChartStyle.Bars, _ => HistoryChartStyle.Area };
         _chart.ByteScale = unit == SeriesUnit.Rate;
         _chart.Maximum = unit == SeriesUnit.Percent ? 100 : 0;
@@ -504,7 +510,7 @@ public sealed class ChartTile : MyTile
 
     public override string Title => _sources.Count switch
     {
-        0 => "Grafico",
+        0 => Waiting ? "Temperature" : "Grafico",
         1 => _sources[0].Name,
         _ when _sources.All(s => s.Unit == SeriesUnit.Temperature) => "Temperature",
         _ when Widget.Ref == "sys.down,sys.up" => "Traffico totale",
@@ -512,11 +518,23 @@ public sealed class ChartTile : MyTile
     };
 
     public override string From => $"grafico · ultimi {MetricChart.Span(Seconds)}";
-    public override string? Nav => _sources.FirstOrDefault()?.Nav;
+    public override string? Nav => _sources.FirstOrDefault()?.Nav ?? (Waiting ? "NavSensors" : null);
     public override FrameworkElement Body => _chart;
 
     public override void Refresh()
     {
+        if (Waiting)
+        {
+            var sensors = CurrentApp?.Sensors;
+            if (!MyPage.TemperatureKeys().Contains(TemperatureChart.Automatic))
+                _chart.Dispatcher.BeginInvoke(MyPage.ResolveTemperatures); // dopo il giro dei riquadri: la pagina si ricostruisce
+            var text = sensors?.Latest is not null ? "Nessuna temperatura letta (vedi Sistema › Sensori)" : sensors?.Error ?? "Sensori non ancora letti";
+            if (_chart.EmptyText != text)
+            {
+                _chart.EmptyText = text;
+                _chart.InvalidateVisual();
+            }
+        }
         var series = new List<ChartSeries>();
         var capacity = 0;
         var step = 1;
@@ -550,8 +568,8 @@ public sealed class ChartTile : MyTile
             style.Items.Add(MenuGrammar.Check(label, Widget.Style == key, _ => { Widget.Style = key; MyPage.Save(); }));
         menu.Items.Add(style);
 
-        var ids = Widget.Ref.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
-        var unit = _sources.FirstOrDefault()?.Unit;
+        var ids = TemperatureChart.Split(Widget.Ref).Where(id => id != TemperatureChart.Automatic).ToList();
+        var unit = Unit;
         var add = MenuGrammar.Sub("Aggiungi linea", MenuBand.Look);
         foreach (var s in MyPage.SeriesCatalog(unit).Where(s => !ids.Contains(s.Id)))
             add.Items.Add(MenuGrammar.Item(s.Name, () => { Widget.Ref = string.Join(",", ids.Append(s.Id)); MyPage.Save(); }));

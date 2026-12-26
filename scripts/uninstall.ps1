@@ -48,12 +48,12 @@ foreach ($dir in $dirs | Select-Object -Unique) {
 }
 Start-Sleep -Seconds 1
 # Copia dell'installer dell'ultimo aggiornamento dall'app: non fa parte dei file installati.
-Remove-Item (Join-Path $env:ProgramFiles 'IntExtMonitor\update') -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'IntExtMonitor\update') -Recurse -Force -ErrorAction SilentlyContinue
 if (-not $KeepProgramFiles) {
-    Remove-Item (Join-Path $env:ProgramFiles 'IntExtMonitor') -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'IntExtMonitor') -Recurse -Force -ErrorAction SilentlyContinue
 }
 if (-not $KeepData) {
-    Remove-Item (Join-Path $env:ProgramData 'IntExtMonitor') -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'IntExtMonitor') -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host 'Disinstallazione completata.' -ForegroundColor Green

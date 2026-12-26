@@ -117,7 +117,7 @@ public sealed class ShieldService(
     {
         if (string.IsNullOrWhiteSpace(listId) || (listId != ManualBlacklist.Id && sources.All(s => s.Id != listId)))
             return "Lista sconosciuta.";
-        if (mode is not { } m) return "Comportamento non indicato.";
+        if (mode is not { } m || !Enum.IsDefined(m)) return "Comportamento non indicato.";
         var policy = Settings.Set(listId, m, preventive);
         logger.LogInformation("Scudo: {List} → {Mode}, blocco preventivo {Preventive}", NameOf(listId), policy.Mode, policy.Preventive ? "acceso" : "spento");
         _ = Task.Run(() => SyncPreventiveAsync(listId), CancellationToken.None);

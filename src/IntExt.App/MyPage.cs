@@ -410,7 +410,8 @@ public static class MyPage
                 var history = CurrentApp?.Sensors?.History(key);
                 if (history is null) return new PinValue("—", "sensore non letto", null, UiParts.WarnColor);
                 var unit = SensorGroups.Unit(kind);
-                var color = kind == SensorGroups.Temperature
+                // Un margine alto è una buona notizia: i colori delle temperature lì direbbero il contrario.
+                var color = kind == SensorGroups.Temperature && !SensorGroups.IsMarginKey(key)
                     ? history.Last >= 85 ? UiParts.AlertColor : history.Last >= 70 ? UiParts.WarnColor : UiParts.GoodColor
                     : ThemeManager.ColorOf(Metric.Cpu);
                 var text = kind == SensorGroups.Temperature ? DisplayUnits.Temp(history.Last) : $"{history.Last:0} {unit}".Trim();
@@ -451,6 +452,7 @@ public static class MyPage
                 return new RangeSeries(sum, r.Sent.Capacity, StepSeconds: r.Sent.StepSeconds);
             });
         }
+        if (id == TemperatureChart.Automatic) return null; // le sue linee arrivano con la prima lettura dei sensori
         if (id.StartsWith("sensor:", StringComparison.Ordinal))
         {
             var key = id["sensor:".Length..];
@@ -468,25 +470,26 @@ public static class MyPage
     public static (double Value, string Name)? HottestSensor()
     {
         if (CurrentApp?.Sensors?.Latest is not { } latest) return null;
-        var hot = latest.Sensors.Where(s => SensorGroups.Plausible(s) && s.Kind == SensorGroups.Temperature && s.Value is not null)
+        var hot = SensorGroups.Main(latest.Sensors).Where(s => s.Kind == SensorGroups.Temperature)
             .MaxBy(s => s.Value!.Value);
         return hot is null ? null : (hot.Value!.Value, hot.Hardware);
     }
 
-    /// <summary>Le temperature più alte di processore e scheda video in questo momento (per il grafico Temperature).</summary>
-    public static IReadOnlyList<string> TemperatureKeys()
+    /// <summary>Le linee del grafico Temperature per i sensori di adesso (vedi <see cref="TemperatureChart"/>).</summary>
+    public static IReadOnlyList<string> TemperatureKeys() => TemperatureChart.Lines(CurrentApp?.Sensors?.Latest?.Sensors);
+
+    /// <summary>
+    /// I grafici nati prima che i sensori si leggessero prendono le loro temperature, in tutte le pagine personali. Finché non
+    /// se ne legge nessuna non cambia niente.
+    /// </summary>
+    public static void ResolveTemperatures()
     {
-        if (CurrentApp?.Sensors?.Latest is not { } latest) return ["sensor:"];
-        var temps = SensorGroups.UniqueKeys(latest.Sensors)
-            .Where(s => SensorGroups.Plausible(s.Sensor) && s.Sensor.Kind == SensorGroups.Temperature).ToList();
-        var keys = new List<string>();
-        // Elenchi di tuple (tipo valore): MaxBy su un elenco vuoto lancia un'eccezione, quindi prima si controlla.
-        foreach (var component in new[] { SensorGroups.Cpu, SensorGroups.Gpu })
-            if (temps.Where(t => SensorGroups.ComponentOf(t.Sensor) == component).ToList() is { Count: > 0 } ofComponent &&
-                ofComponent.MaxBy(t => t.Sensor.Value) is { Key: { } k })
-                keys.Add("sensor:" + k);
-        if (keys.Count == 0 && temps.Count > 0 && temps.MaxBy(t => t.Sensor.Value) is { Key: { } any }) keys.Add("sensor:" + any);
-        return keys.Count == 0 ? ["sensor:"] : keys;
+        var lines = TemperatureKeys();
+        if (_settings is null || lines.Contains(TemperatureChart.Automatic)) return;
+        var waiting = _settings.MyPages.SelectMany(p => p.Widgets).Where(w => w.Kind == "chart" && TemperatureChart.IsWaiting(w.Ref)).ToList();
+        if (waiting.Count == 0) return;
+        foreach (var widget in waiting) widget.Ref = TemperatureChart.Resolve(widget.Ref, lines);
+        Save();
     }
 
     /// <summary>Linee che si possono aggiungere a un grafico con questa unità (tutte se null).</summary>
@@ -496,7 +499,7 @@ public static class MyPage
         ids.AddRange((_model?.Rates.TopPrograms(10, 3600) ?? []).Select(p => "program:" + p));
         if (CurrentApp?.Sensors?.Latest is { } latest)
             ids.AddRange(SensorGroups.UniqueKeys(latest.Sensors)
-                .Where(s => SensorGroups.Plausible(s.Sensor) && s.Sensor.Kind is SensorGroups.Temperature or SensorGroups.Fan)
+                .Where(s => SensorGroups.HasHistory(s.Sensor) && s.Sensor.Kind is SensorGroups.Temperature or SensorGroups.Fan)
                 .Select(s => "sensor:" + s.Key));
         foreach (var id in ids)
             if (Series(id) is { } s && (unit is null || s.Unit == unit)) yield return s;
@@ -571,7 +574,7 @@ public static class MyPage
         var valueSensors = new MenuItem { Header = "Sensori" };
         if (CurrentApp?.Sensors?.Latest is { } latest)
             foreach (var group in SensorGroups.UniqueKeys(latest.Sensors)
-                         .Where(s => SensorGroups.Plausible(s.Sensor) && s.Sensor.Kind is SensorGroups.Temperature or SensorGroups.Fan)
+                         .Where(s => SensorGroups.HasHistory(s.Sensor) && s.Sensor.Kind is SensorGroups.Temperature or SensorGroups.Fan)
                          .GroupBy(s => SensorGroups.ComponentOf(s.Sensor)))
             {
                 var sub = new MenuItem { Header = group.Key };

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using IntExt.Core.Ipc;
 
 namespace IntExt.Core.Sensors;
@@ -31,10 +32,13 @@ public sealed class SensorThresholdRule
         new() { Component = SensorGroups.Fans, Kind = SensorGroups.Fan, Below = true, Value = 300, Seconds = 30, Enabled = false },
     ];
 
+    // Valori calcolati: non vanno nel file delle impostazioni.
+    [JsonIgnore]
     public string Label => Kind == SensorGroups.Temperature
         ? $"{Component}: temperatura oltre"
         : Below ? $"{Component}: velocità sotto" : $"{Component}: velocità oltre";
 
+    [JsonIgnore]
     public string Unit => SensorGroups.Unit(Kind);
 
     public string Describe() =>
@@ -67,7 +71,7 @@ public sealed class SensorThresholdMonitor
     {
         var alerts = new List<SensorAlert>();
         var active = new HashSet<(SensorThresholdRule, string)>();
-        var readings = sensors.Where(SensorGroups.Plausible).ToList();
+        var readings = SensorGroups.Main(sensors);
 
         // Una ventola conta per "ferma" solo se in questa sessione ha girato: i connettori vuoti segnano sempre 0.
         foreach (var s in readings.Where(s => s.Kind == SensorGroups.Fan && s.Value > 0))

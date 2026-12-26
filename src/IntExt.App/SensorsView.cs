@@ -251,7 +251,7 @@ public sealed class SensorsView : UserControl
         _banner.Visibility = s.DriverInstalled ? Visibility.Collapsed : Visibility.Visible;
         _status.Text = _monitor.Error ?? s.Error ?? $"{s.Sensors.Count} sensori · aggiornato alle {s.Time.ToLocalTime():HH:mm:ss}";
 
-        var temps = s.Sensors.Where(x => x.Kind == SensorGroups.Temperature && SensorGroups.Plausible(x)).ToList();
+        var temps = SensorGroups.Main(s.Sensors).Where(x => x.Kind == SensorGroups.Temperature).ToList();
         _cpu.Text = Temp(temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Cpu).Select(x => x.Value).Max());
         _gpu.Text = Temp(temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Gpu).Select(x => x.Value).Max());
         var hot = temps.MaxBy(x => x.Value);
@@ -270,14 +270,8 @@ public sealed class SensorsView : UserControl
             _settings.Save();
         }
 
-        // Prima apertura: nel grafico vanno le temperature più alte di CPU e GPU.
-        if (_selected.Count == 0)
-        {
-            foreach (var component in new[] { SensorGroups.Cpu, SensorGroups.Gpu })
-                if (temps.Where(x => SensorGroups.ComponentOf(x) == component).MaxBy(x => x.Value) is { } pick)
-                    _selected.Add(SensorGroups.Key(pick));
-            if (_selected.Count == 0 && hot is not null) _selected.Add(SensorGroups.Key(hot));
-        }
+        // Prima apertura: nel grafico vanno le temperature che rappresentano processore e scheda video.
+        if (_selected.Count == 0) _selected.AddRange(SensorGroups.DefaultChart(s.Sensors));
 
         UpdateList(s.Sensors);
         UpdateChart();
@@ -361,7 +355,7 @@ public sealed class SensorsView : UserControl
     private static string Summary(List<SensorDto> sensors)
     {
         var parts = new List<string> { sensors.Count == 1 ? "1 sensore" : $"{sensors.Count} sensori" };
-        var hottest = sensors.Where(x => x.Kind == SensorGroups.Temperature && SensorGroups.Plausible(x)).Select(x => x.Value).Max();
+        var hottest = SensorGroups.Main(sensors).Where(x => x.Kind == SensorGroups.Temperature).Select(x => x.Value).Max();
         if (hottest is not null) parts.Add($"max {Temp(hottest)}");
         var fans = sensors.Where(x => x.Kind == SensorGroups.Fan).ToList();
         if (fans.Count > 0) parts.Add($"{fans.Count(f => f.Value > 0)} di {fans.Count} ventole attive");
@@ -711,14 +705,15 @@ public sealed class SensorsView : UserControl
         public void Update(SensorDto sensor, Color? chartColor, bool over)
         {
             var threshold = SensorGroups.IsThreshold(sensor);
-            _name.Text = threshold ? sensor.Name + " · soglia" : sensor.Name;
+            var margin = SensorGroups.IsMargin(sensor);
+            _name.Text = threshold ? sensor.Name + " · soglia" : margin ? sensor.Name + " · margine" : sensor.Name;
             ToolTip = threshold
                 ? $"{sensor.Hardware} · limite fissato dal produttore, non è una lettura: non conta come temperatura del componente"
-                : $"{sensor.Hardware} · {sensor.Kind}" + (chartColor is null ? " · clic per aggiungerlo al grafico" : " · clic per toglierlo dal grafico") + " · tasto destro per il colore";
+                : (margin ? $"{sensor.Hardware} · gradi che mancano al limite del processore: più è alto, più è fresco, e non conta come temperatura" : $"{sensor.Hardware} · {sensor.Kind}") + (chartColor is null ? " · clic per aggiungerlo al grafico" : " · clic per toglierlo dal grafico") + " · tasto destro per il colore";
             Cursor = threshold ? Cursors.Arrow : Cursors.Hand;
             _value.Text = (over ? "▲ " : "") + Format(sensor, sensor.Value);
             if (over) _value.Foreground = AlertBrush;
-            else if (threshold) _value.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+            else if (threshold || margin) _value.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
             else _value.ClearValue(TextBlock.ForegroundProperty);
             _min.Text = threshold ? "" : Format(sensor, sensor.Min);
             _max.Text = threshold ? "" : Format(sensor, sensor.Max);

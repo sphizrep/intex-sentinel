@@ -40,6 +40,7 @@ public sealed class PipeServer(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        confirmation.Start();
         _servicePath = IntExt.Windows.Security.PipeClientVerifier.OwnPath();
         _installProblem = IntExt.Windows.Security.PipeClientVerifier.InstallProblem(_servicePath);
         // Firma personale: l'eseguibile (che è anche quello dell'app, verificata dal percorso) deve portare la firma attesa.

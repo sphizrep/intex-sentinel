@@ -301,6 +301,9 @@ public sealed record Snapshot(
 
     /// <summary>Avvisi dei programmi nuovi in rete accesi (Impostazioni › Avvisi e soglie). Null = servizio precedente alla 1.1.0.</summary>
     public bool? ProgramWatchEnabled { get; init; }
+
+    /// <summary>Ultima volta che la chiave del PIN di Windows per le conferme è stata sostituita con un'altra; null se mai.</summary>
+    public DateTimeOffset? ConfirmationKeyChangedAt { get; init; }
 }
 
 public sealed record ConnectionDto(

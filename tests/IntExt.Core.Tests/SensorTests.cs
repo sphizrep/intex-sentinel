@@ -134,4 +134,70 @@ public class SensorTests
         Assert.Equal("CPU: temperatura oltre 90 °C per oltre 30 s", rules[0].Describe());
         Assert.False(rules[^1].Enabled);
     }
+
+    private static SensorDto Core(string name, float? value) => S("Cpu", "Temperatura", value, name, "cpu");
+
+    private static SensorDto[] IntelCpu() =>
+    [
+        Core("P-Core #1", 71), Core("E-Core #9", 73), Core("P-Core #1 Distance to TjMax", 29), Core("E-Core #9 Distance to TjMax", 92),
+        Core("CPU Package", 74), Core("Core Max", 73), Core("Core Average", 58),
+    ];
+
+    [Fact]
+    public void The_distance_from_the_limit_is_never_a_temperature_but_keeps_its_history()
+    {
+        var margin = Core("E-Core #9 Distance to TjMax", 92);
+        Assert.True(SensorGroups.IsMargin(margin));
+        Assert.True(SensorGroups.IsMarginKey(SensorGroups.Key(margin)));
+        Assert.True(SensorGroups.IsMarginKey(SensorGroups.Key(margin) + " #2"));
+        Assert.False(SensorGroups.IsMarginKey(SensorGroups.Key(Core("Core Max", 73))));
+        Assert.False(SensorGroups.IsMarginKey("sensore"));
+        Assert.False(SensorGroups.Plausible(margin));
+        Assert.True(SensorGroups.HasHistory(margin));
+        Assert.False(SensorGroups.HasHistory(S("Storage", "Temperatura", 84, "Critical Temperature")));
+    }
+
+    [Fact]
+    public void The_processor_is_represented_by_package_maximum_and_average()
+    {
+        var gpu = S("GpuNvidia", "Temperatura", 60, "GPU Core", "gpu");
+        var main = SensorGroups.Main([.. IntelCpu(), gpu]);
+        Assert.Equal(["CPU Package", "Core Max", "Core Average", "GPU Core"], main.Select(s => s.Name));
+        Assert.Equal(["cpu|CPU Package|Temperatura", "cpu|Core Max|Temperatura", "cpu|Core Average|Temperatura", "gpu|GPU Core|Temperatura"],
+            SensorGroups.DefaultChart([.. IntelCpu(), gpu]));
+        Assert.Equal(["CPU Package", "Core Max", "Core Average", "E-Core #9"], SensorGroups.CpuTemperatures(IntelCpu(), 4).Select(k => k.Sensor.Name));
+    }
+
+    [Fact]
+    public void Without_package_or_maximum_every_processor_reading_counts()
+    {
+        // Una media da sola non deve nascondere il core caldo; i margini restano fuori anche qui.
+        var sensors = new[] { Core("Core #1", 95), Core("Core #2", 40), Core("Core Average", 67), Core("Core #2 Distance to TjMax", 99), Core("Core Max", null) };
+        Assert.Equal(["Core #1", "Core #2", "Core Average"], SensorGroups.Main(sensors).Select(s => s.Name));
+
+        var amd = new[] { Core("Core (Tctl/Tdie)", 66), Core("CCD1 (Tdie)", 61) };
+        Assert.Equal(2, SensorGroups.Main(amd).Count);
+        Assert.Equal(["cpu|Core (Tctl/Tdie)|Temperatura"], SensorGroups.DefaultChart(amd));
+        Assert.Equal(["hw|a|Temperatura"], SensorGroups.DefaultChart([S("Storage", "Temperatura", 40, "a"), S("Storage", "Temperatura", 30, "b")]));
+        Assert.Empty(SensorGroups.DefaultChart([]));
+    }
+
+    [Fact]
+    public void The_alarm_ignores_the_distance_from_the_limit_and_fires_for_a_hot_processor()
+    {
+        var rules = new[] { new SensorThresholdRule { Value = 90, Seconds = 0 } };
+        Assert.Empty(new SensorThresholdMonitor().Check(DateTimeOffset.Now, rules, IntelCpu()));
+
+        var hot = IntelCpu().Select(s => s.Name is "Core Max" or "P-Core #1" ? s with { Value = 96 } : s);
+        Assert.Equal("Core Max", Assert.Single(new SensorThresholdMonitor().Check(DateTimeOffset.Now, rules, hot)).Sensor.Name);
+    }
+
+    [Fact]
+    public void Computed_values_of_the_rules_are_not_saved()
+    {
+        var sensor = System.Text.Json.JsonSerializer.SerializeToNode(new SensorThresholdRule())!.AsObject().Select(p => p.Key);
+        Assert.Equal(["Component", "Kind", "Below", "Enabled", "Value", "Seconds"], sensor);
+        var traffic = System.Text.Json.JsonSerializer.SerializeToNode(new IntExt.Core.Traffic.ThresholdRule())!.AsObject().Select(p => p.Key);
+        Assert.Equal(["Kind", "Enabled", "Value", "Seconds"], traffic);
+    }
 }

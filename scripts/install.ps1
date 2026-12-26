@@ -13,7 +13,7 @@
       4. Registra il servizio Windows "IntExtMonitor" (avvio automatico, account LocalSystem, riavvio in caso di crash).
          Il servizio accetta comandi solo dal tuo utente e solo dall'IntExtMonitor.exe installato, tramite una named pipe protetta.
       5. Ti concede il permesso di avviare quel servizio senza amministratore (serve alla riapertura dell'app) e toglie quello
-         di fermarlo, dato fino alla 1.2.7: lo ferma «Esci» dopo il PIN di Windows, oppure un amministratore.
+         di fermarlo, dato fino alla 1.2.7, a te e a ogni altro utente del PC: lo ferma «Esci» dopo il PIN di Windows, oppure un amministratore.
       6. Avvia il servizio.
       7. Fa partire l'app (senza privilegi) a ogni accesso e aggiunge il collegamento nel menu Start.
 
@@ -41,8 +41,9 @@ function Test-UserSid([string]$Sid) { $Sid -match '^S-1-(5-21|12-1)(-\d+){3,6}$'
 if ($UserSid -and -not (Test-UserSid $UserSid) -and $UserSid -ne $CurrentSid) { throw "SID utente non valido: $UserSid" }
 $ServiceName = 'IntExtMonitor'   # nome tecnico: non cambia col nome visibile
 $DisplayName = 'InteX Sentinel'
-$InstallDir  = Join-Path $env:ProgramFiles 'IntExtMonitor'
-$DataDir     = Join-Path $env:ProgramData 'IntExtMonitor'
+# Le due cartelle le dice Windows, non le variabili d'ambiente.
+$InstallDir  = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'IntExtMonitor'
+$DataDir     = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'IntExtMonitor'
 $Exe         = Join-Path $InstallDir 'IntExtMonitor.exe'
 
 if (-not (Test-Path $SourceExe)) { throw "Non trovo $SourceExe. Metti install.ps1 nella stessa cartella di IntExtMonitor.exe (con i suoi file .dll e la cartella amd64)." }
@@ -138,7 +139,10 @@ $descriptor = New-Object Security.AccessControl.RawSecurityDescriptor ((& $Sc sd
 $user = New-Object Security.Principal.SecurityIdentifier $UserSid
 $acl = $descriptor.DiscretionaryAcl
 for ($i = $acl.Count - 1; $i -ge 0; $i--) {
-    if ($acl[$i].AceQualifier -eq 'AccessAllowed' -and $acl[$i].SecurityIdentifier -eq $user) { $acl.RemoveAce($i) }
+    if ($acl[$i].AceQualifier -ne 'AccessAllowed') { continue }
+    if ($acl[$i].SecurityIdentifier -eq $user) { $acl.RemoveAce($i) }
+    # Installazioni precedenti per un altro utente del PC: anche a lui resta tutto tranne il permesso di fermarlo.
+    elseif (Test-UserSid $acl[$i].SecurityIdentifier.Value) { $acl[$i].AccessMask = $acl[$i].AccessMask -band (-bnot 0x20) }
 }
 $acl.InsertAce($acl.Count, (New-Object Security.AccessControl.CommonAce 'None', 'AccessAllowed', 0x20014, $user, $false, $null))
 & $Sc sdset $ServiceName $descriptor.GetSddlForm('All') | Out-Null

@@ -477,6 +477,16 @@ public partial class App
             await Task.Delay(500);
             Shot(window, dir, "87-finestra-stretta-2-pagina-normale", thumb: true);
             var normal = window.SelfTestShown();
+            // L'intestazione, dalla finestra più stretta in su: i pulsanti ci sono sempre tutti, interi.
+            var headers = new List<string>();
+            foreach (var step in new[] { window.MinWidth, 900, 1000, 1150, 1300, width })
+            {
+                window.Width = step;
+                await Task.Delay(300);
+                headers.Add(window.SelfTestHeader());
+                if (step is 900 or 1150) Shot(window, dir, $"87-intestazione-{step:0}");
+            }
+            Console.WriteLine("Intestazione:\n  " + string.Join("\n  ", headers));
             window.Width = width;
             await Task.Delay(900);
             Console.WriteLine($"Finestra stretta, Grafici di rete:\n  larga, in «Personalizza», {wide}\n  stretta, in «Personalizza», {narrow}\n" +
