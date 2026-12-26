@@ -4,7 +4,7 @@ namespace IntExt.Core.Preferences;
 
 /// <summary>
 /// «Carica da file» delle impostazioni (il file può arrivare da un'altra persona): prima si dice che cosa cambia, e ciò che
-/// decide quando l'app avvisa (indirizzi esclusi, soglie, avvisi del Wi-Fi) entra solo se l'utente lo chiede apposta.
+/// decide quando l'app avvisa (indirizzi esclusi, soglie, avvisi del Wi-Fi e degli aggiornamenti) entra solo se l'utente lo chiede apposta.
 /// Lavora sul JSON delle impostazioni, già portato allo schema attuale (<see cref="SettingsMigration"/>).
 /// </summary>
 public static class PreferencesImport
@@ -22,6 +22,7 @@ public static class PreferencesImport
         ["Line"] = "Velocità della linea (usata dalle soglie in percentuale)",
         ["SensorThresholds"] = "Soglie degli avvisi dei sensori",
         ["DiskThresholds"] = "Soglie degli avvisi dei dischi",
+        ["CheckUpdatesAtStart"] = "Avviso degli aggiornamenti all'avvio",
     };
 
     private const string WifiAlerts = "Avvisi del Wi-Fi";

@@ -9,7 +9,7 @@ using IntExt.Core.Updates;
 namespace IntExt.App;
 
 /// <summary>
-/// "Cerca aggiornamenti": l'unico collegamento a GitHub dell'app, fatto solo quando l'utente lo chiede.
+/// "Cerca aggiornamenti": si apre da Impostazioni › Aggiornamenti o dall'avviso all'avvio (<see cref="StartupUpdateCheck"/>).
 /// Legge le release della repo ufficiale, scarica l'installer, ne verifica lo SHA-256 e lo avvia.
 /// </summary>
 public sealed class UpdateWindow : Window
@@ -51,7 +51,7 @@ public sealed class UpdateWindow : Window
         buttons.Children.Add(_action);
         buttons.Children.Add(_page);
         _action.Click += async (_, _) => await DownloadAndInstallAsync();
-        _page.Click += (_, _) => Open(_release?.PageUrl ?? UpdateSource.ReleasesPage);
+        _page.Click += (_, _) => OpenPage(_release?.PageUrl ?? UpdateSource.ReleasesPage);
         _folder.Click += (_, _) => ShowInFolder(_downloaded);
 
         var panel = new StackPanel { Margin = new Thickness(22) };
@@ -65,6 +65,17 @@ public sealed class UpdateWindow : Window
 
         Loaded += async (_, _) => await CheckAsync();
         Closed += (_, _) => _cts.Cancel();
+    }
+
+    /// <summary>Apre la finestra, o porta davanti quella già aperta.</summary>
+    public static void Open(MainWindow owner)
+    {
+        if (Application.Current.Windows.OfType<UpdateWindow>().FirstOrDefault() is { } open)
+        {
+            open.Activate();
+            return;
+        }
+        new UpdateWindow(owner).ShowDialog();
     }
 
     private async Task CheckAsync()
@@ -198,10 +209,10 @@ public sealed class UpdateWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
-    private static Version CurrentVersion() =>
+    internal static Version CurrentVersion() =>
         UpdateSource.Normalize(Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0));
 
-    private static void Open(string url)
+    private static void OpenPage(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
         catch (System.ComponentModel.Win32Exception) { }

@@ -4,7 +4,8 @@ using System.Net.Http.Headers;
 namespace IntExt.Core.Updates;
 
 /// <summary>
-/// Collegamento a GitHub per gli aggiornamenti, usato SOLO quando l'utente preme "Cerca aggiornamenti".
+/// Collegamento a GitHub per gli aggiornamenti. Da sola l'app legge soltanto l'elenco delle versioni, al massimo una volta al
+/// giorno e se l'avviso all'avvio è acceso (<see cref="UpdateNotice"/>); l'installer si scarica SOLO quando l'utente lo chiede.
 /// I reindirizzamenti si seguono a mano e solo verso host di GitHub; il file scaricato viene tenuto solo se
 /// il suo SHA-256 coincide con quello pubblicato.
 /// </summary>

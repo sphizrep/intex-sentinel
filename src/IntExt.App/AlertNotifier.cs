@@ -15,6 +15,7 @@ public sealed class AlertNotifier : IDisposable
     private const string MacKey = "mac";
     private const string EventKey = "event";
     private const string PathKey = "path";
+    private const string VersionKey = "version";
     private readonly HashSet<long> _shown = new();
     private readonly Action<IpcRequestKind, string> _onDecision;
     private readonly Action _onOpen;
@@ -143,6 +144,31 @@ public sealed class AlertNotifier : IDisposable
 
     /// <summary>Clic sull'avviso del PIN delle conferme.</summary>
     public Action? OnOpenActions { get; set; }
+
+    /// <summary>
+    /// Versione nuova trovata all'avvio. Resta a schermo finché non si sceglie; «Aggiorna…» apre la finestra degli
+    /// aggiornamenti, che scarica solo dopo un altro clic. «Più tardi» non ricorda nulla: l'avviso torna al controllo dopo.
+    /// </summary>
+    public void ShowUpdate(IntExt.Core.Updates.ReleaseInfo release, Version current)
+    {
+        new ToastContentBuilder()
+            .AddArgument(ActionKey, "update")
+            .AddText($"È uscita la versione {release.Version} di InteX Sentinel")
+            .AddText($"Hai la {current}. Nulla si scarica finché non lo chiedi tu.")
+            .AddAttributionText("Aggiornamenti")
+            .AddButton(new ToastButton().SetContent("Aggiorna…").AddArgument(ActionKey, "update"))
+            .AddButton(new ToastButtonDismiss("Più tardi"))
+            .AddButton(new ToastButton().SetContent("Salta questa versione")
+                .AddArgument(ActionKey, "updateskip").AddArgument(VersionKey, release.Version.ToString()))
+            .SetToastScenario(ToastScenario.Reminder)
+            .Show(t => t.Tag = "update");
+    }
+
+    /// <summary>Clic sull'avviso di una versione nuova, o su «Aggiorna…».</summary>
+    public Action? OnOpenUpdate { get; set; }
+
+    /// <summary>«Salta questa versione»: il numero della versione.</summary>
+    public Action<string>? OnSkipUpdate { get; set; }
 
     private readonly HashSet<long> _shownPrograms = new();
     private readonly HashSet<(long, IntExt.Core.Programs.ProgramDecision)> _journaledPrograms = new();
@@ -377,6 +403,12 @@ public sealed class AlertNotifier : IDisposable
             case "wifiquiet" or "wifiok" or "wifidisc" or "wifimute" when OnWifiAction is not null:
                 OnWifiAction(action, args.TryGetValue(EventKey, out var wid) &&
                                      long.TryParse(wid, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var wifiId) ? wifiId : 0);
+                break;
+            case "update" when OnOpenUpdate is not null:
+                OnOpenUpdate();
+                break;
+            case "updateskip" when OnSkipUpdate is not null && args.TryGetValue(VersionKey, out var version):
+                OnSkipUpdate(version);
                 break;
             case "actions" when OnOpenActions is not null:
                 OnOpenActions();

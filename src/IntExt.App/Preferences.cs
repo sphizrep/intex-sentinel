@@ -33,6 +33,7 @@ public static class Preferences
     private static readonly string[] Private =
         [nameof(UiSettings.Pin), nameof(UiSettings.DiskWatch), nameof(UiSettings.Exclusions), nameof(UiSettings.UdpFilterMigrated),
          nameof(UiSettings.WindowWidth), nameof(UiSettings.WindowHeight),
+         nameof(UiSettings.LastUpdateCheck), nameof(UiSettings.SkippedVersion), // riguardano l'app installata su questo PC
          nameof(UiSettings.AlertsSeenAt)]; // un «già visti fino al» di un altro PC nasconderebbe avvisi nuovi
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };

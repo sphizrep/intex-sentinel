@@ -93,7 +93,8 @@ public sealed class FirstRunWindow : Window
                 "InteX Sentinel mostra in ogni momento con chi comunica il PC: programmi, indirizzi, Paesi e traffico. " +
                 "Confronta le destinazioni con blacklist pubbliche e ti avvisa se un programma si collega a un indirizzo noto come pericoloso, " +
                 "con la possibilità di bloccarlo. Guarda anche le risorse del PC (CPU, memoria, dischi, sensori) e la rete di casa.\n\n" +
-                "Tutto resta sul PC: nessun dato viene inviato fuori, oltre ai download che chiedi tu."),
+                "I tuoi dati restano sul PC. L'app si collega a Internet per ciò che chiedi tu e, al massimo una volta al giorno all'avvio, " +
+                "per vedere su GitHub se c'è una versione nuova: te lo dice e basta, senza scaricarla. Si spegne in Impostazioni › Aggiornamenti."),
             1 => Downloads(),
             2 => Sections(),
             3 => Text("Avvisare o bloccare",
@@ -117,7 +118,7 @@ public sealed class FirstRunWindow : Window
     {
         var panel = (StackPanel)Text("Scarica le liste per essere protetto",
             "Senza le liste l'app non può riconoscere le destinazioni pericolose. Questo è l'unico download che ti viene proposto: " +
-            "dopo, gli aggiornamenti partono solo quando li chiedi tu (Impostazioni › Liste e database).");
+            "dopo, liste e database si aggiornano solo quando lo chiedi tu (Impostazioni › Liste e database).");
         var boxes = new StackPanel { Margin = new Thickness(0, 12, 0, 8) };
         boxes.Children.Add(_lists);
         boxes.Children.Add(_asn);

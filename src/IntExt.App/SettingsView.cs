@@ -4,6 +4,7 @@ using IntExt.Core.Hardware;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using IntExt.Core.Ipc;
+using IntExt.Core.Updates;
 using static IntExt.App.UiParts;
 
 namespace IntExt.App;
@@ -403,10 +404,20 @@ public sealed partial class SettingsView : UserControl
 
     private UIElement Updates()
     {
-        var panel = Page("Aggiornamenti", "L'app controlla se c'è una versione nuova solo quando premi il pulsante (verifica del repository e dell'integrità del file).");
+        var panel = Page("Aggiornamenti", "Le versioni nuove arrivano solo dalla pagina Releases di InteX Sentinel su GitHub. Nulla si scarica o si installa finché non lo chiedi tu.");
         var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
         panel.Children.Add(Row("Versione installata", new TextBlock { Text = version is null ? "—" : $"{version.Major}.{version.Minor}.{version.Build}", VerticalAlignment = VerticalAlignment.Center }));
-        panel.Children.Add(Row("Versione nuova", Button("Cerca aggiornamenti…", () => new UpdateWindow(_owner).ShowDialog(), accent: true)));
+        panel.Children.Add(Row("Versione nuova", Button("Cerca aggiornamenti…", () => UpdateWindow.Open(_owner), accent: true),
+            UpdateNotice.StillSkipped(_settings.SkippedVersion, UpdateWindow.CurrentVersion()) is { } skipped
+                ? $"Hai scelto di saltare la {skipped}: l'avviso torna con la versione successiva. Con il pulsante puoi installarla lo stesso."
+                : null));
+        panel.Children.Add(Row("Avviso all'avvio", Toggle("Avvisami quando esce una versione nuova", _settings.CheckUpdatesAtStart, on =>
+        {
+            _settings.CheckUpdatesAtStart = on;
+            _settings.Save();
+        }), "Acceso: all'avvio, al massimo una volta al giorno, l'app chiede a GitHub l'elenco delle versioni. GitHub vede l'indirizzo IP " +
+            "del PC e la versione installata, come quando premi il pulsante; nessun altro dato viene inviato. Senza rete non compare nulla. " +
+            "Spento: l'app cerca solo quando premi «Cerca aggiornamenti…»."));
         return panel;
     }
 

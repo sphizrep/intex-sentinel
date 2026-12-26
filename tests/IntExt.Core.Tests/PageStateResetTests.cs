@@ -106,6 +106,7 @@ public class PageStateResetTests
             "DiskWatch", "ExcludedAddresses", "Highlighted", "FollowedApps", "ByteUnits", "RatesInBits", "TemperatureUnit", "TimeStyle",
             "TableRefreshSeconds", "ChartHoverAll", "ChartLineWidth", "ShowBrandWatermark", "HistoryRealPeriods", "Shortcuts", "Accessibility",
             "StartPage", "AlertsSeenAt", "FirstRunDone", "ReleaseDashboardOnClose", "DeviceForm", "WindowWidth", "WindowHeight",
+            "CheckUpdatesAtStart", "LastUpdateCheck", "SkippedVersion",
         ];
         Assert.Empty(PageStateReset.Properties.Intersect(never));
         Assert.Empty(PageStateReset.PartialProperties.Intersect(never));
