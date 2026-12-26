@@ -21,7 +21,7 @@ public partial class PinWindow : Window
         Loaded += (_, _) => TakeFocus();
         ContentRendered += (_, _) => TakeFocus();
         // Chiudere e riaprire la finestra non azzera l'attesa dopo troppi errori.
-        if (mode == Mode.Unlock) WaitIfNeeded();
+        if (mode == Mode.Unlock) _ = WaitIfNeededAsync();
     }
 
     private void TakeFocus()
@@ -100,7 +100,7 @@ public partial class PinWindow : Window
             PinAttempts.Shared.Failed();
             PinBox.Clear();
             ShowError("PIN errato.");
-            WaitIfNeeded();
+            _ = WaitIfNeededAsync();
             return;
         }
 
@@ -138,7 +138,7 @@ public partial class PinWindow : Window
     }
 
     /// <summary>Dopo troppi errori: pulsante spento finché l'attesa non finisce.</summary>
-    private async void WaitIfNeeded()
+    private async Task WaitIfNeededAsync()
     {
         if (PinAttempts.Shared.Wait is not { Ticks: > 0 } wait) return;
         ShowError($"Troppi PIN errati. Attendi {Math.Ceiling(wait.TotalSeconds):0} secondi prima di riprovare.");

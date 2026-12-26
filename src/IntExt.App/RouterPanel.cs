@@ -420,7 +420,7 @@ public sealed class RouterPanel
         }, review.Count > 0));
         menu.Items.Add(MenuGrammar.Plain(normal.Count > 1 ? $"Torna da vagliare ({normal.Count})" : "Torna da vagliare", () =>
         {
-            foreach (var p in normal) _router.Watch.UnacceptPort(net, p.Key);
+            foreach (var p in normal) RouterWatch.UnacceptPort(net, p.Key);
             _router.Changed();
         }, normal.Count > 0));
         menu.Items.Add(new Separator());
@@ -429,7 +429,7 @@ public sealed class RouterPanel
         var closed = net.Ports.Count(p => !p.Present);
         menu.Items.Add(MenuGrammar.Plain(closed > 0 ? $"Dimentica le porte chiuse ({closed})" : "Dimentica le porte chiuse", () =>
         {
-            _router.Watch.ForgetClosed(net);
+            RouterWatch.ForgetClosed(net);
             _router.Changed();
         }, closed > 0));
         menu.Items.Add(_portTable.SelectAllMenuItem());

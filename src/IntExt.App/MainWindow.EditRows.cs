@@ -150,7 +150,7 @@ public partial class MainWindow
         var value = height is { } h && double.IsFinite(h) ? Math.Round(Math.Max(RowsPanel.MinFixedRow, h)) : (double?)null;
         RowsChange(t, rows =>
         {
-            if (rows[row].Height == value) return false;
+            if (Nullable.Equals(rows[row].Height, value)) return false;
             rows[row].Height = value;
             return true;
         }, refresh);

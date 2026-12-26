@@ -253,7 +253,7 @@ public sealed class LanDeviceBook(LanBookData data)
         : DeviceClassifier.Classify(device, vendor);
 
     /// <summary>Scheda del dispositivo: salva nome, tipo, proprietario, note e "conosciuto".</summary>
-    public void Edit(LanDevice device, string? name, DeviceCategory? category, string? owner, string? notes, bool known)
+    public static void Edit(LanDevice device, string? name, DeviceCategory? category, string? owner, string? notes, bool known)
     {
         Rename(device, name);
         device.UserCategory = category;
@@ -262,7 +262,7 @@ public sealed class LanDeviceBook(LanBookData data)
         if (!device.IsSelf) SetKnown(device, known);
     }
 
-    public void SetHostName(LanDevice device, string? hostName, DateTimeOffset now)
+    public static void SetHostName(LanDevice device, string? hostName, DateTimeOffset now)
     {
         if (hostName is not null) device.HostName = hostName;
         device.NameCheckedAt = now;
@@ -275,13 +275,13 @@ public sealed class LanDeviceBook(LanBookData data)
                     || now - d.NameCheckedAt > TimeSpan.FromDays(7))
         .ToList();
 
-    public void Rename(LanDevice device, string? name)
+    public static void Rename(LanDevice device, string? name)
     {
         device.Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
         if (device.Name is not null) device.LikelyOf = device.LikelyReason = null;
     }
 
-    public void SetKnown(LanDevice device, bool known)
+    public static void SetKnown(LanDevice device, bool known)
     {
         device.Known = known;
         if (known) device.LikelyOf = device.LikelyReason = null;

@@ -22,7 +22,7 @@ public sealed partial class FirewallManager
     /// <summary>
     /// Null se le regole del Firewall di Windows sono in vigore sulla rete attuale; altrimenti il motivo, in italiano semplice.
     /// </summary>
-    public string? EnforcementProblem()
+    public static string? EnforcementProblem()
     {
         var problems = new List<string>();
         var others = OtherFirewalls();

@@ -19,7 +19,7 @@ public sealed class ActionRecorder(DataPaths paths, IReadOnlyList<BlacklistSourc
     public IReadOnlyList<ActionEntry> Read() => _log.Read(DateTimeOffset.Now);
 
     /// <summary>Nome del processo a cui si riferisce il comando, da leggere prima di eseguirlo.</summary>
-    public string? ProcessNameOf(IpcRequest request)
+    public static string? ProcessNameOf(IpcRequest request)
     {
         if (request.ProcessId is not { } pid || !ActionDescriber.IsLogged(request.Kind)) return null;
         try

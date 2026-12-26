@@ -3,7 +3,7 @@ using IntExt.Core.Help;
 
 namespace IntExt.Core.Tests;
 
-public class TutorialsTests
+public partial class TutorialsTests
 {
     [Fact]
     public void Tutorials_have_unique_ids_and_complete_steps()
@@ -89,9 +89,9 @@ public class TutorialsTests
     public void Every_anchor_still_exists_in_the_app_sources()
     {
         var app = AppSources();
-        var tabs = Regex.Matches(File.ReadAllText(Path.Combine(app, "MainWindow.xaml")), "x:Name=\"([A-Za-z0-9_]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
+        var tabs = XamlNames().Matches(File.ReadAllText(Path.Combine(app, "MainWindow.xaml"))).Select(m => m.Groups[1].Value).ToHashSet();
         var names = Directory.EnumerateFiles(app, "*.xaml", SearchOption.TopDirectoryOnly)
-            .SelectMany(f => Regex.Matches(File.ReadAllText(f), "x:Name=\"([A-Za-z0-9_]+)\"").Select(m => m.Groups[1].Value)).ToHashSet();
+            .SelectMany(f => XamlNames().Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value)).ToHashSet();
         var all = string.Join("\n", Directory.EnumerateFiles(app, "*.*", SearchOption.TopDirectoryOnly)
             .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".xaml", StringComparison.Ordinal))
             .Select(File.ReadAllText));
@@ -125,4 +125,7 @@ public class TutorialsTests
         }
         throw new InvalidOperationException("Cartella dei sorgenti dell'app non trovata a partire da " + AppContext.BaseDirectory);
     }
+
+    [GeneratedRegex("x:Name=\"([A-Za-z0-9_]+)\"")]
+    private static partial Regex XamlNames();
 }

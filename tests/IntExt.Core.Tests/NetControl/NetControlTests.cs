@@ -192,7 +192,12 @@ public sealed class NetControlEngineTests : IDisposable
     {
         public Dictionary<string, BlockDirection> Rules { get; } = new(StringComparer.OrdinalIgnoreCase);
         public void Block(string path, BlockDirection direction) => Rules[path] = direction;
-        public void Unblock(string path) => Rules.Remove(path);
+        public bool RefuseUnblock { get; set; }
+        public void Unblock(string path)
+        {
+            if (RefuseUnblock) throw new InvalidOperationException("Windows non ha tolto il blocco.");
+            Rules.Remove(path);
+        }
         public BlockDirection Present(string path) => Rules.GetValueOrDefault(path);
     }
 
@@ -257,6 +262,31 @@ public sealed class NetControlEngineTests : IDisposable
         Assert.Empty(e.Read(now).Blocks);
         Assert.StartsWith("Sbloccato", e.RecentEvents[0].Title);
         Assert.Equal([(true, App), (false, App)], automatic); // per il registro delle azioni
+    }
+
+    [Fact]
+    public void RefusedUnblock_StaysInTheList_AndIsRetried()
+    {
+        var e = Engine();
+        var now = new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero);
+        const string manual = @"C:\Games\other.exe";
+        Assert.Null(e.BlockProgram(manual, BlockDirection.Both, now));
+        Assert.Null(e.SaveQuota(new QuotaDto("q", App, QuotaPeriod.Day, 1000, BlockWhenExceeded: true), now));
+        _db.Add(now, [new TrafficDelta("game.exe", App, "8.8.8.8", null, 2000, 0)]);
+        e.Tick(now.AddMinutes(1));
+        Assert.Equal(2, e.Read(now).Blocks.Count);
+
+        _fw.RefuseUnblock = true;
+        Assert.Throws<InvalidOperationException>(() => e.UnblockProgram(manual)); // chi l'ha chiesto lo viene a sapere
+        var tomorrow = new DateTimeOffset(2026, 12, 11, 0, 1, 0, TimeSpan.Zero);
+        e.Tick(tomorrow); // la scadenza della quota non si ferma con un errore
+        Assert.Equal(2, e.Read(tomorrow).Blocks.Count);
+
+        _fw.RefuseUnblock = false;
+        e.Tick(tomorrow.AddMinutes(1));
+        Assert.Equal(manual, Assert.Single(e.Read(tomorrow).Blocks).Path);
+        e.UnblockProgram(manual);
+        Assert.Empty(e.Read(tomorrow).Blocks);
     }
 
     [Fact]

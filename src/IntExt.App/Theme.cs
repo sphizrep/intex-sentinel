@@ -156,7 +156,7 @@ public static class ThemeManager
         var ink = dark ? Colors.White : Colors.Black;
         app.Resources["AppRowSelectedBrush"] = Frozen(new LinearGradientBrush(new GradientStopCollection
         {
-            new(WithAlpha(accent, (byte)(dark ? 0x40 : 0x38)), 0), new(WithAlpha(accent, (byte)(dark ? 0x14 : 0x14)), 0.7), new(WithAlpha(accent, 0x06), 1),
+            new(WithAlpha(accent, (byte)(dark ? 0x40 : 0x38)), 0), new(WithAlpha(accent, 0x14), 0.7), new(WithAlpha(accent, 0x06), 1),
         }, 0));
         Set(app, "AppRowNewBrush", WithAlpha(UiParts.GoodColor, (byte)(Current.Dark ? 0x26 : 0x2E)));
         Set(app, "AppRowMarkBrush", WithAlpha(UiParts.WarnColor, (byte)(Current.Dark ? 0x38 : 0x40)));
@@ -197,7 +197,7 @@ public static class ThemeManager
         app.Resources["ButtonBorderBrush"] = Frozen(new LinearGradientBrush(
             WithAlpha(Mix(accent, ink, 0.55), (byte)(dark ? 0x50 : 0x40)), WithAlpha(ink, (byte)(dark ? 0x12 : 0x18)), 90));
         app.Resources["ButtonBorderBrushPointerOver"] = Frozen(new LinearGradientBrush(
-            WithAlpha(Mix(accent, ink, 0.4), (byte)(dark ? 0x90 : 0x70)), WithAlpha(accent, (byte)(dark ? 0x30 : 0x30)), 90));
+            WithAlpha(Mix(accent, ink, 0.4), (byte)(dark ? 0x90 : 0x70)), WithAlpha(accent, 0x30), 90));
         var lit = Mix(accent, Colors.White, 0.22);
         var deep = Mix(accent, Colors.Black, 0.28);
         app.Resources["AccentButtonBackground"] = Frozen(new LinearGradientBrush(lit, deep, 90));

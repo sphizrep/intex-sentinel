@@ -9,6 +9,10 @@ namespace IntExt.Core.NetControl;
 /// </summary>
 public sealed class HistoryDatabase : IDisposable
 {
+    // Righe di un periodo (Report): tutte, o quelle di un programma. I valori passano sempre come parametri.
+    private const string AllRowsSql = "SELECT hour, program, path, remote, host, sent, received FROM traffic_hour WHERE hour >= $from AND hour < $to";
+    private const string ProgramRowsSql = AllRowsSql + " AND (path = $p COLLATE NOCASE OR program = $p COLLATE NOCASE OR program = $p2 COLLATE NOCASE)";
+
     private readonly Lock _lock = new();
     private readonly SqliteConnection _db;
 
@@ -114,8 +118,7 @@ public sealed class HistoryDatabase : IDisposable
         lock (_lock)
         {
             using var cmd = _db.CreateCommand();
-            cmd.CommandText = "SELECT hour, program, path, remote, host, sent, received FROM traffic_hour WHERE hour >= $from AND hour < $to" +
-                              (program is null ? "" : " AND (path = $p COLLATE NOCASE OR program = $p COLLATE NOCASE OR program = $p2 COLLATE NOCASE)");
+            cmd.CommandText = program is null ? AllRowsSql : ProgramRowsSql;
             cmd.Parameters.AddWithValue("$from", HourOf(from));
             cmd.Parameters.AddWithValue("$to", to.ToUnixTimeSeconds());
             if (program is not null)

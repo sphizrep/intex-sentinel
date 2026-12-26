@@ -24,7 +24,7 @@ public partial class MainWindow
     private static string SelfTestTileTitles(MyPageView my) => string.Join(", ", my.EditTiles().Select(t => t.Title));
 
     /// <summary>Riquadri, colonne, altezze scelte e righe, senza i pixel a schermo (quelli cambiano con il contenuto): per i confronti prima e dopo.</summary>
-    private static string SelfTestTilePlaces(MyPageView my) => System.Text.RegularExpressions.Regex.Replace(my.EditReport(), @"@\d+x\d+", "");
+    private static string SelfTestTilePlaces(MyPageView my) => PixelSize().Replace(my.EditReport(), "");
 
     private static Dictionary<string, FrameworkElement> SelfTestTileFrames(MyPageView my) => my.EditRegions().ToDictionary(r => r.Key, r => r.Element);
 
@@ -633,4 +633,7 @@ public partial class MainWindow
         Activate();
         return _detached.ContainsKey(nav) ? "È RIMASTA FUORI" : "riportata nella finestra";
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"@\d+x\d+")]
+    private static partial System.Text.RegularExpressions.Regex PixelSize();
 }

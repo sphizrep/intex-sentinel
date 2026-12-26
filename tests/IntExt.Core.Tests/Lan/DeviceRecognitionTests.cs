@@ -386,7 +386,7 @@ public class LanIpv6AndProfileTests
     {
         var book = TrustedBook();
         var d = book.Devices[0];
-        book.Edit(d, " TV sala ", DeviceCategory.Tv, " Marco ", "  appesa al muro ", known: true);
+        LanDeviceBook.Edit(d, " TV sala ", DeviceCategory.Tv, " Marco ", "  appesa al muro ", known: true);
         Assert.Equal("TV sala", d.Name);
         Assert.Equal(DeviceCategory.Tv, d.UserCategory);
         Assert.Equal("Marco", d.Owner);
@@ -405,7 +405,7 @@ public class LanIpv6AndProfileTests
         Assert.Equal("QE55", kept.Profile!.Model);
         Assert.Equal(["fe80::5"], kept.Ipv6);
 
-        book.Edit(kept, "", null, "", " ", known: false);
+        LanDeviceBook.Edit(kept, "", null, "", " ", known: false);
         Assert.Null(kept.Name);
         Assert.Null(kept.UserCategory);
         Assert.Null(kept.Owner);
@@ -421,7 +421,7 @@ public class LanIpv6AndProfileTests
         {
             var book = TrustedBook();
             var d = book.Devices[0];
-            book.Edit(d, null, DeviceCategory.Printer, "io", "nota", known: true);
+            LanDeviceBook.Edit(d, null, DeviceCategory.Printer, "io", "nota", known: true);
             d.Ipv6.Add("fe80::1");
             d.Profile = new DeviceProfile { Model = "M404", Services = ["_ipp._tcp"], Hints = new() { ["ty"] = "HP" }, DescribedAt = T0 };
             book.Save(path);

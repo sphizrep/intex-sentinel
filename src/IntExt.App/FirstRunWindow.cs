@@ -105,7 +105,7 @@ public sealed class FirstRunWindow : Window
         };
     }
 
-    private static UIElement Text(string title, string body)
+    private static StackPanel Text(string title, string body)
     {
         var panel = new StackPanel();
         panel.Children.Add(new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
@@ -113,7 +113,7 @@ public sealed class FirstRunWindow : Window
         return panel;
     }
 
-    private UIElement Downloads()
+    private StackPanel Downloads()
     {
         var panel = (StackPanel)Text("Scarica le liste per essere protetto",
             "Senza le liste l'app non può riconoscere le destinazioni pericolose. Questo è l'unico download che ti viene proposto: " +
@@ -169,7 +169,7 @@ public sealed class FirstRunWindow : Window
     }
 
     /// <summary>Passo 3: quali sezioni principali mostrare. Tutte accese all'inizio; ogni cambio vale subito.</summary>
-    private UIElement Sections()
+    private StackPanel Sections()
     {
         var panel = (StackPanel)Text("Cosa vuoi vedere nell'app?",
             "Scegli le sezioni che ti interessano. Quelle spente non compaiono nella barra in alto. " +
@@ -180,7 +180,7 @@ public sealed class FirstRunWindow : Window
         return panel;
     }
 
-    private UIElement Pin()
+    private StackPanel Pin()
     {
         var panel = (StackPanel)Text("Un PIN per la dashboard (facoltativo)",
             "Se altre persone usano questo PC, puoi chiedere un PIN all'apertura della dashboard. Il monitoraggio continua comunque, anche con la dashboard chiusa. " +

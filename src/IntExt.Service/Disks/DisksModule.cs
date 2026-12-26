@@ -101,7 +101,7 @@ public sealed class DisksModule(ILogger<DisksModule> logger)
         if (categories.Count == 0) return (null, "Nessuna categoria di sistema scelta.");
         var paths = SystemPaths();
         var lister = new ManagedDirectoryLister();
-        var plans = categories.Select(c => CleanupPlanner.Plan(c, CleanupCatalog.Roots(c, paths), lister, DateTime.UtcNow)).ToList();
+        var plans = categories.Select(c => CleanupPlanner.Plan(c, CleanupCatalog.Roots(c, paths), lister, DateTime.UtcNow, ct: CancellationToken.None)).ToList();
         return (_cleanup.Store(plans, DateTimeOffset.Now), null);
     }
 
@@ -123,7 +123,7 @@ public sealed class DisksModule(ILogger<DisksModule> logger)
             {
                 // Le categorie arrivano solo dal catalogo, ma si ricontrolla che siano di sistema e con cartelle valide.
                 if (plan.Category.Runner != CleanupRunner.Service) continue;
-                var result = CleanupPlanner.Execute(plan, remover);
+                var result = CleanupPlanner.Execute(plan, remover, CancellationToken.None);
                 logger.LogInformation("Pulizia \"{Category}\" su richiesta dell'utente: {Deleted} file eliminati ({Bytes} byte), {InUse} in uso, {Changed} cambiati, {Failed} non riusciti, {Folders} cartelle vuote tolte",
                     plan.Category.Name, result.Deleted, result.DeletedBytes, result.InUse, result.Changed, result.Failed, result.FoldersRemoved);
                 results.Add(result);

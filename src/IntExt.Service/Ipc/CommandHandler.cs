@@ -109,7 +109,7 @@ public class CommandHandler(
                 return Task.FromResult(IpcResponse.Success() with { Sensors = sensors.Read() });
 
             case IpcRequestKind.GetFirewallRules:
-                return Task.FromResult(IpcResponse.Success() with { FirewallRules = firewall.ListRules() });
+                return Task.FromResult(IpcResponse.Success() with { FirewallRules = FirewallManager.ListRules() });
 
             case IpcRequestKind.GetProcesses:
                 return Task.FromResult(IpcResponse.Success() with { Processes = processes.Read() });
@@ -134,7 +134,7 @@ public class CommandHandler(
                 return Task.Run(() => Result(startup.SetStartupEnabled(request.Text, request.Enabled)), ct);
 
             case IpcRequestKind.GetServices:
-                return Task.Run(() => IpcResponse.Success() with { Services = startup.ReadServices() }, ct);
+                return Task.Run(() => IpcResponse.Success() with { Services = Startup.StartupServicesModule.ReadServices() }, ct);
 
             case IpcRequestKind.ControlService:
                 return request.ServiceAction is { } action
@@ -215,7 +215,7 @@ public class CommandHandler(
 
             case IpcRequestKind.Block:
                 firewall.Block(address);
-                var closed = firewall.ResetTcpConnections(tracker.Current
+                var closed = FirewallManager.ResetTcpConnections(tracker.Current
                     .Where(c => c.Protocol == "TCP" && AlertBook.NormalizeAddress(c.RemoteAddress) == address)
                     .Select(c => (new IPEndPoint(IPAddress.Parse(c.LocalAddress), c.LocalPort),
                                   new IPEndPoint(IPAddress.Parse(c.RemoteAddress), c.RemotePort))));
@@ -311,7 +311,7 @@ public class CommandHandler(
                     if (error is not null) return IpcResponse.Failure(error);
                     // Le regole fermano le nuove connessioni: quelle TCP già aperte del programma si chiudono subito.
                     var path = IntExt.Core.NetControl.ProgramRules.Normalize(request.Text!);
-                    var closed = firewall.ResetTcpConnections(tracker.Current
+                    var closed = FirewallManager.ResetTcpConnections(tracker.Current
                         .Where(c => c.Protocol == "TCP" && string.Equals(c.ProcessPath, path, StringComparison.OrdinalIgnoreCase)
                                     && IPAddress.TryParse(c.LocalAddress, out _) && IPAddress.TryParse(c.RemoteAddress, out _))
                         .Select(c => (new IPEndPoint(IPAddress.Parse(c.LocalAddress), c.LocalPort),

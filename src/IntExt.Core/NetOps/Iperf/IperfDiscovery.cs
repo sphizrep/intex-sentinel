@@ -105,8 +105,8 @@ public static class IperfDiscovery
     /// di casa; questo PC escluso, salvo <paramref name="includeSelf"/> (prove). Il tempo parte dalla prima domanda spedita e
     /// alla fine si leggono anche le risposte già arrivate: su un PC molto carico prima si perdevano.
     /// </summary>
-    public static async Task<IReadOnlyList<DiscoveredReceiver>> FindAsync(TimeSpan wait, CancellationToken cancel = default, int port = IperfWire.DefaultPort,
-        IEnumerable<IPAddress>? targets = null, bool includeSelf = false)
+    public static async Task<IReadOnlyList<DiscoveredReceiver>> FindAsync(TimeSpan wait, int port = IperfWire.DefaultPort,
+        IEnumerable<IPAddress>? targets = null, bool includeSelf = false, CancellationToken cancel = default)
     {
         using var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { EnableBroadcast = true };
         IperfClient.IgnoreUdpReset(s);

@@ -16,9 +16,9 @@ public static partial class RecycleBin
     }
 
     /// <summary>Elementi e byte nel Cestino di tutte le unità; null se la Shell non risponde.</summary>
-    public static unsafe (long Items, long Bytes)? Query()
+    public static (long Items, long Bytes)? Query()
     {
-        var info = new ShQueryRbInfo { Size = sizeof(ShQueryRbInfo) };
+        var info = new ShQueryRbInfo { Size = Marshal.SizeOf<ShQueryRbInfo>() };
         return SHQueryRecycleBinW(null, ref info) == 0 ? (info.Items, info.Bytes) : null;
     }
 

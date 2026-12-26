@@ -39,8 +39,10 @@ public sealed class BlacklistCache(DataPaths paths)
         }
     }
 
+    private static readonly JsonSerializerOptions MetaJson = new() { WriteIndented = true };
+
     public void SaveMetadata(BlacklistSource source, Metadata meta) =>
-        WriteAtomic(MetaPath(source), JsonSerializer.Serialize(meta, new JsonSerializerOptions { WriteIndented = true }));
+        WriteAtomic(MetaPath(source), JsonSerializer.Serialize(meta, MetaJson));
 
     public void SaveContent(BlacklistSource source, int urlIndex, string content) =>
         WriteAtomic(ContentPath(source, urlIndex), content);

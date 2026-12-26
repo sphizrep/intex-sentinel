@@ -4,7 +4,7 @@ using IntExt.Core.Preferences;
 
 namespace IntExt.Core.Tests;
 
-public class PageCardNamesTests
+public partial class PageCardNamesTests
 {
     private static JsonObject Convert(string json)
     {
@@ -119,7 +119,7 @@ public class PageCardNamesTests
         var app = Path.Combine(RepoRoot(), "src", "IntExt.App");
         var sources = string.Join("\n", Directory.EnumerateFiles(app, "*.cs", SearchOption.TopDirectoryOnly)
             .Concat(Directory.EnumerateFiles(app, "*.xaml", SearchOption.TopDirectoryOnly)).Select(File.ReadAllText));
-        var ids = Regex.Matches(sources, @"\.CardId\(""([^""]+)""|PageCard\.Id=""([^""]+)""")
+        var ids = CardIds().Matches(sources)
             .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).ToHashSet();
         var tabs = File.ReadAllText(Path.Combine(app, "Preferences.cs"));
 
@@ -142,7 +142,7 @@ public class PageCardNamesTests
         // lo lascerebbe nascosto quando l'utente lo rimette. Con PageCard.ShowCard la pagina dice soltanto che cosa vuole.
         var app = Path.Combine(RepoRoot(), "src", "IntExt.App");
         var files = Directory.EnumerateFiles(app, "*.cs", SearchOption.TopDirectoryOnly).ToDictionary(f => Path.GetFileName(f)!, File.ReadAllText);
-        var named = files.ToDictionary(f => f.Key, f => Regex.Matches(f.Value, @"\b(\w+) = [^;]*?\.CardId\(").Select(m => m.Groups[1].Value).ToHashSet());
+        var named = files.ToDictionary(f => f.Key, f => NamedCards().Matches(f.Value).Select(m => m.Groups[1].Value).ToHashSet());
         Assert.True(named.Sum(n => n.Value.Count) > 30, "la ricerca dei riquadri con un nome non trova più niente");
         // Un riquadro tenuto in una proprietà si può toccare anche da un'altra classe (….Card.Visibility = …).
         var shared = named.Values.SelectMany(n => n).Where(n => char.IsUpper(n[0])).ToHashSet();
@@ -162,4 +162,10 @@ public class PageCardNamesTests
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "src", "IntExt.App"))) dir = dir.Parent;
         return dir?.FullName ?? throw new DirectoryNotFoundException("radice del repository non trovata");
     }
+
+    [GeneratedRegex(@"\b(\w+) = [^;]*?\.CardId\(")]
+    private static partial Regex NamedCards();
+
+    [GeneratedRegex(@"\.CardId\(""([^""]+)""|PageCard\.Id=""([^""]+)""")]
+    private static partial Regex CardIds();
 }

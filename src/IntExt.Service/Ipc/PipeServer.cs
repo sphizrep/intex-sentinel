@@ -77,13 +77,13 @@ public sealed class PipeServer(
                     _squattedLogged = true;
                     logger.LogError("Il nome della pipe {Pipe} è occupato da un altro programma: l'app non può collegarsi finché quel programma non viene chiuso.", AppIdentity.PipeName);
                 }
-                await Task.Delay(2000, stoppingToken).ContinueWith(_ => { });
+                await Task.Delay(2000, stoppingToken).ContinueWith(_ => { }, CancellationToken.None);
                 continue;
             }
             catch (IOException)
             {
                 // Tutte le istanze occupate: aspetta che un client si scolleghi.
-                await Task.Delay(500, stoppingToken).ContinueWith(_ => { });
+                await Task.Delay(500, stoppingToken).ContinueWith(_ => { }, CancellationToken.None);
                 continue;
             }
 
@@ -189,7 +189,7 @@ public sealed class PipeServer(
     private async Task<IpcResponse> DispatchAsync(IpcRequest request, CancellationToken ct)
     {
         // Il registro sta qui, dove passano tutti i comandi: anche quelli rifiutati e quelli di chi non usa la dashboard.
-        var processName = actions.ProcessNameOf(request);
+        var processName = ActionRecorder.ProcessNameOf(request);
         var response = await ExecuteAsync(request, ct);
         actions.Record(request, response, processName);
         return response;

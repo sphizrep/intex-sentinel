@@ -181,7 +181,7 @@ public sealed class LanDeviceWindow : Window
     private void Save()
     {
         var category = (_category.SelectedItem as ComboBoxItem)?.Tag as DeviceCategory?;
-        _monitor.Book.Edit(_device, _name.Text, category, _owner.Text, _notes.Text, _known.IsChecked == true);
+        LanDeviceBook.Edit(_device, _name.Text, category, _owner.Text, _notes.Text, _known.IsChecked == true);
         _monitor.Changed();
         DialogResult = true;
     }

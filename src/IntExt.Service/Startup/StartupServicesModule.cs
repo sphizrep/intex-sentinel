@@ -31,7 +31,7 @@ public sealed class StartupServicesModule(ServiceOptions options, ILogger<Startu
         }
     }
 
-    public ServicesDto ReadServices() => ServiceManager.Read();
+    public static ServicesDto ReadServices() => ServiceManager.Read();
 
     public string? Control(string? name, ServiceAction action)
     {

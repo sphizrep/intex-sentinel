@@ -112,8 +112,9 @@ public sealed partial class FirewallManager : IDisposable
     public void UnblockProgram(string path)
     {
         var policy = Policy();
-        RemoveByName(policy, ProgramRules.RuleName(path, outbound: true));
-        RemoveByName(policy, ProgramRules.RuleName(path, outbound: false));
+        var outgoing = RemoveByName(policy, ProgramRules.RuleName(path, outbound: true));
+        var incoming = RemoveByName(policy, ProgramRules.RuleName(path, outbound: false));
+        CheckRemoved(outgoing && incoming, Path.GetFileName(path));
     }
 
     /// <summary>Direzioni per cui le regole del programma esistono davvero nel Firewall di Windows.</summary>
@@ -129,8 +130,9 @@ public sealed partial class FirewallManager : IDisposable
     public void Unblock(string address)
     {
         var policy = Policy();
-        RemoveByName(policy, RuleName(address, outbound: true));
-        RemoveByName(policy, RuleName(address, outbound: false));
+        var outgoing = RemoveByName(policy, RuleName(address, outbound: true));
+        var incoming = RemoveByName(policy, RuleName(address, outbound: false));
+        CheckRemoved(outgoing && incoming, address);
     }
 
     public bool IsBlocked(string address)
@@ -206,7 +208,7 @@ public sealed partial class FirewallManager : IDisposable
     /// Chiude subito le connessioni TCP IPv4 già aperte verso l'indirizzo: la regola del firewall
     /// ferma i nuovi tentativi, questo interrompe quelli in corso. (Per IPv6 Windows non offre un'API equivalente.)
     /// </summary>
-    public int ResetTcpConnections(IEnumerable<(IPEndPoint Local, IPEndPoint Remote)> connections)
+    public static int ResetTcpConnections(IEnumerable<(IPEndPoint Local, IPEndPoint Remote)> connections)
     {
         var closed = 0;
         foreach (var (local, remote) in connections)
@@ -228,7 +230,7 @@ public sealed partial class FirewallManager : IDisposable
     private static uint PortToDword(int port) => (uint)(((port & 0xFF) << 8) | ((port >> 8) & 0xFF));
 
     /// <summary>Tutte le regole del gruppo dell'app, come le vede il Firewall di Windows in questo momento.</summary>
-    public List<IntExt.Core.Ipc.FirewallRuleDto> ListRules()
+    public static List<IntExt.Core.Ipc.FirewallRuleDto> ListRules()
     {
         var result = new List<IntExt.Core.Ipc.FirewallRuleDto>();
         var policy = Policy();
@@ -272,11 +274,20 @@ public sealed partial class FirewallManager : IDisposable
     }
 
     // Rules.Remove toglie una regola con quel nome; ripetiamo finché ce ne sono (es. duplicati di versioni vecchie).
-    private void RemoveByName(dynamic policy, string name)
+    // False se il blocco diretto con lo stesso nome è ancora attivo.
+    private bool RemoveByName(dynamic policy, string name)
     {
-        _wfp.Remove(name);
+        var removed = _wfp.Remove(name);
         for (var i = 0; i < 10 && Exists(policy, name); i++)
             policy.Rules.Remove(name);
+        return removed;
+    }
+
+    /// <summary>Uno sblocco riuscito a metà si dice a chi l'ha chiesto, invece di segnare come sbloccato ciò che è ancora bloccato.</summary>
+    private void CheckRemoved(bool removed, string target)
+    {
+        if (!removed)
+            throw new InvalidOperationException($"Windows non ha tolto il blocco di {target} ({_wfp.LastError}). Riprova tra qualche secondo; se continua, riavvia il PC.");
     }
 
     [StructLayout(LayoutKind.Sequential)]

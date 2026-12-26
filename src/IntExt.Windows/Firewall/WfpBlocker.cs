@@ -19,7 +19,7 @@ namespace IntExt.Windows.Firewall;
 /// </para>
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class WfpBlocker : IDisposable
+public sealed partial class WfpBlocker : IDisposable
 {
     /// <summary>Sottolivello dell'app (fisso, così si riconosce con netsh wfp show filters).</summary>
     public static readonly Guid SubLayerKey = new("7b1f3c52-5d0e-4c7a-9a43-2e8f6b1d4c90");
@@ -41,7 +41,7 @@ public sealed class WfpBlocker : IDisposable
     /// <summary>Null se i filtri funzionano, altrimenti il motivo (es. servizio non elevato).</summary>
     public string? Problem { get; private set; } = "non avviato";
 
-    /// <summary>Ultimo filtro che non è stato possibile creare (diagnostica: gli altri restano attivi).</summary>
+    /// <summary>Ultimo filtro che non è stato possibile creare o togliere (diagnostica: gli altri restano attivi).</summary>
     public string? LastError { get; private set; }
 
     /// <summary>Regole dell'app che hanno il filtro gemello attivo.</summary>
@@ -85,7 +85,7 @@ public sealed class WfpBlocker : IDisposable
             if (rc2 != 0 && rc2 != ErrorAlreadyExists)
             {
                 Problem = $"impossibile creare il sottolivello dei filtri (errore 0x{rc2:X8})";
-                FwpmEngineClose0(_engine);
+                _ = FwpmEngineClose0(_engine);
                 _engine = IntPtr.Zero;
                 return false;
             }
@@ -125,8 +125,8 @@ public sealed class WfpBlocker : IDisposable
         if (!Start()) return;
         lock (_lock)
         {
-            RemoveLocked(name);
-            var ids = new List<ulong>();
+            // Un filtro vecchio che Windows non ha tolto resta fra quelli della regola: se ne riprova la rimozione più avanti.
+            var ids = RemoveLocked(name) ? [] : _filters[name];
             using var mem = new Allocations();
             IntPtr appId = IntPtr.Zero;
             if (program is not null)
@@ -169,16 +169,41 @@ public sealed class WfpBlocker : IDisposable
         }
     }
 
-    public void Remove(string name)
+    /// <summary>
+    /// Toglie il filtro gemello della regola. False se Windows non l'ha tolto e il blocco è ancora attivo: il filtro resta
+    /// nell'elenco, così chi riprova lo ritrova, e il motivo è in <see cref="LastError"/>.
+    /// </summary>
+    public bool Remove(string name)
     {
-        lock (_lock) RemoveLocked(name);
+        lock (_lock) return RemoveLocked(name);
     }
 
-    private void RemoveLocked(string name)
+    private bool RemoveLocked(string name)
     {
-        if (!_filters.Remove(name, out var ids) || _engine == IntPtr.Zero) return;
-        foreach (var id in ids) FwpmFilterDeleteById0(_engine, id);
+        if (!_filters.Remove(name, out var ids) || _engine == IntPtr.Zero) return true;
+        var left = new List<ulong>();
+        foreach (var id in ids)
+        {
+            var rc = FwpmFilterDeleteById0(_engine, id);
+            // Come alla creazione: un solo nuovo tentativo se una transazione altrui non si è chiusa in tempo.
+            if (rc == ErrorTimeout) rc = FwpmFilterDeleteById0(_engine, id);
+            if (rc == 0 || rc == ErrorFilterNotFound) continue;
+            LastError = $"filtro \"{name}\" non tolto (errore 0x{rc:X8})";
+            if (StillActive(rc)) left.Add(id);
+        }
+        if (left.Count == 0) return true;
+        _filters[name] = left;
+        return false;
     }
+
+    /// <summary>
+    /// Dopo una cancellazione non riuscita il filtro è ancora attivo solo se a rifiutarla è stato il motore del firewall
+    /// (codici 0x8032xxxx, o accesso negato). Con ogni altro errore il collegamento al motore è perso, e con la sessione
+    /// dinamica Windows ha già tolto anche i filtri.
+    /// </summary>
+    public static bool StillActive(uint deleteError) =>
+        deleteError == ErrorAccessDenied ||
+        (deleteError >> 16 == 0x8032 && deleteError is not (ErrorFilterNotFound or ErrorSessionAborted));
 
     private static IEnumerable<Guid> Layers(bool outbound, bool v6) =>
         [outbound ? (v6 ? LayerConnectV6 : LayerConnectV4) : (v6 ? LayerRecvAcceptV6 : LayerRecvAcceptV4)];
@@ -229,7 +254,7 @@ public sealed class WfpBlocker : IDisposable
             {
                 if (p == 32)
                     return new FwpmFilterCondition0 { FieldKey = ConditionRemoteAddress, MatchType = MatchEqual,
-                        Value = new FwpValue0 { Type = DataUInt32, Pointer = (IntPtr)(long)ToUInt32(first) } };
+                        Value = new FwpValue0 { Type = DataUInt32, Pointer = checked((IntPtr)(long)ToUInt32(first)) } };
                 var mask = mem.Alloc(8);
                 Marshal.WriteInt32(mask, 0, unchecked((int)ToUInt32(first)));
                 Marshal.WriteInt32(mask, 4, unchecked((int)(p == 0 ? 0u : uint.MaxValue << (32 - p))));
@@ -356,7 +381,7 @@ public sealed class WfpBlocker : IDisposable
         lock (_lock)
         {
             _filters.Clear();
-            if (_engine != IntPtr.Zero) FwpmEngineClose0(_engine); // sessione dinamica: Windows toglie i filtri
+            if (_engine != IntPtr.Zero) _ = FwpmEngineClose0(_engine); // sessione dinamica: Windows toglie i filtri
             _engine = IntPtr.Zero;
             _started = false;
             Problem = "fermato";
@@ -408,6 +433,9 @@ public sealed class WfpBlocker : IDisposable
     private const uint ActionBlock = 0x1001; // FWP_ACTION_BLOCK = 0x1 | FWP_ACTION_FLAG_TERMINATING
     private const uint ErrorAlreadyExists = 0x80320009; // FWP_E_ALREADY_EXISTS
     private const uint ErrorSubLayerNotFound = 0x80320007; // FWP_E_SUBLAYER_NOT_FOUND
+    private const uint ErrorAccessDenied = 5;
+    private const uint ErrorFilterNotFound = 0x80320003; // FWP_E_FILTER_NOT_FOUND
+    private const uint ErrorSessionAborted = 0x80320010; // FWP_E_SESSION_ABORTED
     private const uint ErrorTimeout = 0x80320012; // FWP_E_TIMEOUT
     private const uint TxnWaitMs = 5000;
     private const int MatchEqual = 0, MatchRange = 5;
@@ -501,26 +529,26 @@ public sealed class WfpBlocker : IDisposable
         public ushort Weight;
     }
 
-    [DllImport("fwpuclnt.dll", CharSet = CharSet.Unicode)]
-    private static extern uint FwpmEngineOpen0(string? serverName, uint authnService, IntPtr authIdentity, IntPtr session, out IntPtr engineHandle);
+    [LibraryImport("fwpuclnt.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint FwpmEngineOpen0(string? serverName, uint authnService, IntPtr authIdentity, IntPtr session, out IntPtr engineHandle);
 
-    [DllImport("fwpuclnt.dll")]
-    private static extern uint FwpmEngineClose0(IntPtr engineHandle);
+    [LibraryImport("fwpuclnt.dll")]
+    private static partial uint FwpmEngineClose0(IntPtr engineHandle);
 
-    [DllImport("fwpuclnt.dll")]
-    private static extern uint FwpmSubLayerAdd0(IntPtr engineHandle, ref FwpmSubLayer0 subLayer, IntPtr sd);
+    [LibraryImport("fwpuclnt.dll")]
+    private static partial uint FwpmSubLayerAdd0(IntPtr engineHandle, ref FwpmSubLayer0 subLayer, IntPtr sd);
 
-    [DllImport("fwpuclnt.dll")]
-    private static extern uint FwpmFilterAdd0(IntPtr engineHandle, ref FwpmFilter0 filter, IntPtr sd, out ulong id);
+    [LibraryImport("fwpuclnt.dll")]
+    private static partial uint FwpmFilterAdd0(IntPtr engineHandle, ref FwpmFilter0 filter, IntPtr sd, out ulong id);
 
-    [DllImport("fwpuclnt.dll")]
-    private static extern uint FwpmFilterDeleteById0(IntPtr engineHandle, ulong id);
+    [LibraryImport("fwpuclnt.dll")]
+    private static partial uint FwpmFilterDeleteById0(IntPtr engineHandle, ulong id);
 
-    [DllImport("fwpuclnt.dll", CharSet = CharSet.Unicode)]
-    private static extern uint FwpmGetAppIdFromFileName0(string fileName, out IntPtr appId);
+    [LibraryImport("fwpuclnt.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint FwpmGetAppIdFromFileName0(string fileName, out IntPtr appId);
 
-    [DllImport("fwpuclnt.dll")]
-    private static extern void FwpmFreeMemory0(ref IntPtr p);
+    [LibraryImport("fwpuclnt.dll")]
+    private static partial void FwpmFreeMemory0(ref IntPtr p);
 
     /// <summary>Dimensioni delle strutture (per i test: devono coincidere con quelle di Windows x64).</summary>
     public static (int Filter, int Condition, int Session, int SubLayer) Sizes() =>

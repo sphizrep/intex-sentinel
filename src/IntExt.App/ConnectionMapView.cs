@@ -179,7 +179,7 @@ public sealed class ConnectionMapView : Grid
 
     // ================= Costruzione =================
 
-    private FrameworkElement BuildToolbar()
+    private WrapPanel BuildToolbar()
     {
         var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         bar.Children.Add(Group("Periodo", _periodBar = Segments("mapPeriod",
@@ -289,7 +289,7 @@ public sealed class ConnectionMapView : Grid
         return flow.BlockedThreat ? attempts + " · nessun traffico nel periodo" : attempts;
     }
 
-    private static FrameworkElement Group(string label, params FrameworkElement[] items)
+    private static StackPanel Group(string label, params FrameworkElement[] items)
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 22, 6), VerticalAlignment = VerticalAlignment.Center };
         var caption = Caption(label.ToUpperInvariant());
@@ -316,7 +316,7 @@ public sealed class ConnectionMapView : Grid
         return panel;
     }
 
-    private FrameworkElement BuildKpis()
+    private ScrollViewer BuildKpis()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
         row.Children.Add(Kpi("Paesi", _kpiCountries, toolTip: "Paesi raggiunti dalle destinazioni mostrate"));
@@ -368,19 +368,19 @@ public sealed class ConnectionMapView : Grid
         _content.Children.Add(scroll);
     }
 
-    private static FrameworkElement LegendLine(Color color, double thickness, string text)
+    private static StackPanel LegendLine(Color color, double thickness, string text)
     {
         var line = new Border { Width = 22, Height = thickness, Background = ChartShapes.Solid(color), CornerRadius = new CornerRadius(2), VerticalAlignment = VerticalAlignment.Center };
         return LegendItem(line, text);
     }
 
-    private static FrameworkElement LegendRing(Color color, string text) =>
+    private static StackPanel LegendRing(Color color, string text) =>
         LegendItem(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(2), BorderBrush = ChartShapes.Solid(color) }, text);
 
-    private static FrameworkElement LegendDot(Color color, string text) =>
+    private static StackPanel LegendDot(Color color, string text) =>
         LegendItem(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Background = ChartShapes.Solid(color) }, text);
 
-    private static FrameworkElement LegendItem(FrameworkElement mark, string text)
+    private static StackPanel LegendItem(FrameworkElement mark, string text)
     {
         var caption = Caption(text);
         caption.Margin = new Thickness(6, 0, 18, 0);
@@ -601,7 +601,7 @@ public sealed class ConnectionMapView : Grid
         if (text is not null) _bannerButtons.Children.Add(Button("Impostazioni del database", _openGeoSettings));
         _bannerText.Text = text ?? "";
         _banner.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
-        _banner.Background = ChartShapes.Solid(Color.FromArgb(0x22, warn ? (byte)0xF5 : (byte)0x4A, warn ? (byte)0x9E : (byte)0x9E, warn ? (byte)0x0B : (byte)0xFF));
+        _banner.Background = ChartShapes.Solid(Color.FromArgb(0x22, warn ? (byte)0xF5 : (byte)0x4A, 0x9E, warn ? (byte)0x0B : (byte)0xFF));
     }
 
     // ================= Colonna di destra =================
@@ -752,7 +752,7 @@ public sealed class ConnectionMapView : Grid
         target.Children.Add(Caption("Doppio clic = dettaglio · tasto destro = Blocca, Mostra in Connessioni, Cerca in RiR Query", wrap: true));
     }
 
-    private FrameworkElement FlowRow(MapPlace place, MapFlow flow)
+    private Border FlowRow(MapPlace place, MapFlow flow)
     {
         var grid = new Grid { Margin = new Thickness(0, 2, 0, 2), Background = Brushes.Transparent };
         grid.ColumnDefinitions.Add(new ColumnDefinition());

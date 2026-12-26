@@ -39,7 +39,7 @@ public sealed class ServiceClient : IDisposable
         _ => DefaultTimeout,
     };
 
-    public async Task<IpcResponse?> RequestAsync(IpcRequest request, CancellationToken ct = default, TimeSpan? timeout = null)
+    public async Task<IpcResponse?> RequestAsync(IpcRequest request, TimeSpan? timeout = null, CancellationToken ct = default)
     {
         if (DateTime.UtcNow.Ticks < Interlocked.Read(ref _downUntilTicks)) return null;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);

@@ -467,7 +467,7 @@ public sealed class WorldMapScene : AnimatedScene
     }
 
     /// <summary>Linea da questo PC al luogo: curva sul piano, arco di cerchio massimo sollevato sul globo.</summary>
-    private Geometry? Arc(Point home, MapPlace place, out bool visible)
+    private StreamGeometry? Arc(Point home, MapPlace place, out bool visible)
     {
         visible = true;
         if (!Globe)

@@ -44,14 +44,14 @@ public sealed partial class SystemSampler : IDisposable
         _diskIdle = AddCounter(@"\PhysicalDisk(*)\% Idle Time") ?? IntPtr.Zero;
         _diskRead = AddCounter(@"\PhysicalDisk(_Total)\Disk Read Bytes/sec") ?? IntPtr.Zero;
         _diskWrite = AddCounter(@"\PhysicalDisk(_Total)\Disk Write Bytes/sec") ?? IntPtr.Zero;
-        PdhCollectQueryData(_query); // primo campione: i valori di frequenza servono due letture
+        _ = PdhCollectQueryData(_query); // primo campione: i valori di frequenza servono due letture
         (_lastSent, _lastReceived) = NetworkTotals();
         _lastNetAt = DateTime.UtcNow;
     }
 
     public SystemSample Sample()
     {
-        PdhCollectQueryData(_query);
+        _ = PdhCollectQueryData(_query);
 
         var (sent, received) = NetworkTotals();
         var now = DateTime.UtcNow;
@@ -159,7 +159,7 @@ public sealed partial class SystemSampler : IDisposable
         if (status != 0) throw new InvalidOperationException($"Contatori di prestazioni non disponibili (PDH 0x{status:X8}).");
     }
 
-    public void Dispose() => PdhCloseQuery(_query);
+    public void Dispose() => _ = PdhCloseQuery(_query);
 
     private const uint PdhFmtDouble = 0x00000200;
     private const uint PdhFmtNoCap100 = 0x00008000;

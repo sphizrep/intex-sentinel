@@ -14,7 +14,7 @@ public sealed record WfpDrop(DateTimeOffset Time, IPAddress Remote, int RemotePo
 /// (se la raccolta è disattivata lo segnala in <see cref="Problem"/>). Richiede l'amministratore (il servizio).
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class WfpDropMonitor : IDisposable
+public sealed partial class WfpDropMonitor : IDisposable
 {
     private IntPtr _engine;
     private IntPtr _subscription;
@@ -122,12 +122,12 @@ public sealed class WfpDropMonitor : IDisposable
     {
         if (_subscription != IntPtr.Zero)
         {
-            FwpmNetEventUnsubscribe0(_engine, _subscription);
+            _ = FwpmNetEventUnsubscribe0(_engine, _subscription);
             _subscription = IntPtr.Zero;
         }
         if (_engine != IntPtr.Zero)
         {
-            FwpmEngineClose0(_engine);
+            _ = FwpmEngineClose0(_engine);
             _engine = IntPtr.Zero;
         }
         _callback = null;
@@ -151,22 +151,22 @@ public sealed class WfpDropMonitor : IDisposable
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate void NetEventCallback(IntPtr context, IntPtr netEvent);
 
-    [DllImport("fwpuclnt.dll", CharSet = CharSet.Unicode)]
-    private static extern uint FwpmEngineOpen0(string? serverName, uint authnService, IntPtr authIdentity, IntPtr session, out IntPtr engineHandle);
+    [LibraryImport("fwpuclnt.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint FwpmEngineOpen0(string? serverName, uint authnService, IntPtr authIdentity, IntPtr session, out IntPtr engineHandle);
 
-    [DllImport("fwpuclnt.dll")]
-    private static extern uint FwpmEngineClose0(IntPtr engineHandle);
+    [LibraryImport("fwpuclnt.dll")]
+    private static partial uint FwpmEngineClose0(IntPtr engineHandle);
 
-    [DllImport("fwpuclnt.dll")]
-    private static extern uint FwpmEngineGetOption0(IntPtr engineHandle, int option, out IntPtr value);
+    [LibraryImport("fwpuclnt.dll")]
+    private static partial uint FwpmEngineGetOption0(IntPtr engineHandle, int option, out IntPtr value);
 
-    [DllImport("fwpuclnt.dll")]
-    private static extern void FwpmFreeMemory0(ref IntPtr p);
+    [LibraryImport("fwpuclnt.dll")]
+    private static partial void FwpmFreeMemory0(ref IntPtr p);
 
     [DllImport("fwpuclnt.dll")]
     private static extern uint FwpmNetEventSubscribe0(IntPtr engineHandle, ref NetEventSubscription subscription,
         NetEventCallback callback, IntPtr context, out IntPtr eventsHandle);
 
-    [DllImport("fwpuclnt.dll")]
-    private static extern uint FwpmNetEventUnsubscribe0(IntPtr engineHandle, IntPtr eventsHandle);
+    [LibraryImport("fwpuclnt.dll")]
+    private static partial uint FwpmNetEventUnsubscribe0(IntPtr engineHandle, IntPtr eventsHandle);
 }

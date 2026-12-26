@@ -324,7 +324,7 @@ public static class MyPage
 
     private static App? CurrentApp => Application.Current as App;
 
-    private static IReadOnlyList<double> Trend(MetricHistory history) => history.Range(120, 60).Values;
+    private static double[] Trend(MetricHistory history) => history.Range(120, 60).Values;
 
     private static string Percent(double v) => $"{v:0} %";
 

@@ -21,8 +21,8 @@ public static class IperfClient
     /// Esegue la prova. <paramref name="stop"/> la chiude prima del tempo ma con i risultati (come Ctrl+C in iperf3 dopo
     /// la fine regolare); <paramref name="sample"/> riceve la velocità di ogni secondo (da un thread qualunque).
     /// </summary>
-    public static async Task<ThroughputResult> RunAsync(ThroughputRequest r, Action<ThroughputSample>? sample = null, CancellationToken stop = default,
-        Action<string>? status = null)
+    public static async Task<ThroughputResult> RunAsync(ThroughputRequest r, Action<ThroughputSample>? sample = null,
+        Action<string>? status = null, CancellationToken stop = default)
     {
         if (!IperfWire.IsAllowedPeer(r.Address))
             throw new ThroughputException($"{r.Address} non è un dispositivo della rete di casa: il test di throughput è permesso solo nella rete locale.");
@@ -38,27 +38,27 @@ public static class IperfClient
             status?.Invoke($"Collegamento a {endpoint}…");
             await ConnectAsync(ctrl, endpoint);
             await ctrl.SendAsync(cookie);
-            var state = await ReadStateAsync(ctrl, StepTimeout);
+            var state = await ReadStateAsync(ctrl, StepTimeout, CancellationToken.None);
             if (state == IperfPairing.PairState && r.PairingCode is { } code)
             {
                 status?.Invoke("Controllo del codice…");
                 await IperfPairing.ProveAsync(ctrl, cookie, code, stop);
-                state = await ReadStateAsync(ctrl, StepTimeout);
+                state = await ReadStateAsync(ctrl, StepTimeout, CancellationToken.None);
             }
             if (state != IperfWire.ParamExchange) await FailAsync(ctrl, state, "lo scambio dei parametri");
             await WriteJsonAsync(ctrl, IperfWire.ParamsJson(r));
-            state = await ReadStateAsync(ctrl, StepTimeout);
+            state = await ReadStateAsync(ctrl, StepTimeout, CancellationToken.None);
             if (state != IperfWire.CreateStreams) await FailAsync(ctrl, state, "la creazione dei flussi");
 
             status?.Invoke(r.Streams > 1 ? $"Apertura di {r.Streams} flussi…" : "Apertura del flusso…");
             for (var i = 0; i < r.Streams; i++)
                 streams.Add(r.Udp ? await OpenUdpAsync(endpoint, r.Reverse) : await OpenTcpAsync(endpoint, cookie));
 
-            do state = await ReadStateAsync(ctrl, StepTimeout);
+            do state = await ReadStateAsync(ctrl, StepTimeout, CancellationToken.None);
             while (state == IperfWire.TestStart);
             if (state != IperfWire.TestRunning) await FailAsync(ctrl, state, "l'avvio della prova");
 
-            return await RunTestAsync(r, ctrl, streams, sample, stop, status);
+            return await RunTestAsync(r, ctrl, streams, sample, status, stop);
         }
         catch (PairingRefusedException ex)
         {
@@ -97,7 +97,7 @@ public static class IperfClient
     }
 
     private static async Task<ThroughputResult> RunTestAsync(ThroughputRequest r, Socket ctrl, List<Socket> streams, Action<ThroughputSample>? sample,
-        CancellationToken stop, Action<string>? status)
+        Action<string>? status, CancellationToken stop)
     {
         var c = new Counters
         {
@@ -105,7 +105,7 @@ public static class IperfClient
             Udp = streams.Select(_ => new UdpReceiveStats()).ToArray(),
         };
         // Il server può interrompere la prova in ogni momento (errore, chiusura): si guarda il canale di controllo.
-        var watcher = ReadStateAsync(ctrl, Timeout.InfiniteTimeSpan);
+        var watcher = ReadStateAsync(ctrl, Timeout.InfiniteTimeSpan, CancellationToken.None);
         var workers = new List<Task>();
         var started = Stopwatch.StartNew();
         for (var i = 0; i < streams.Count; i++)
@@ -133,7 +133,7 @@ public static class IperfClient
                 using var delayCancel = CancellationTokenSource.CreateLinkedTokenSource(stop);
                 var delay = Task.Delay(wait, delayCancel.Token);
                 if (await Task.WhenAny(delay, watcher) == watcher) { serverStopped = true; break; }
-                delayCancel.Cancel();
+                await delayCancel.CancelAsync();
                 if (stop.IsCancellationRequested) break;
             }
             var bytes = Interlocked.Exchange(ref c.Interval, 0);
@@ -142,7 +142,7 @@ public static class IperfClient
         }
         var elapsed = started.Elapsed.TotalSeconds;
         c.StopData = true;
-        if (!r.Reverse) await Task.WhenAny(Task.WhenAll(workers), Task.Delay(TimeSpan.FromSeconds(5)));
+        if (!r.Reverse) await Task.WhenAny(Task.WhenAll(workers), Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None));
         c.Counting = false;
 
         status?.Invoke("Raccolta dei risultati…");
@@ -160,14 +160,14 @@ public static class IperfClient
             r.Udp ? (r.Reverse ? c.Udp[i].HighestCount : c.Packets[i]) : 0, elapsed)).ToList();
         await WriteJsonAsync(ctrl, IperfWire.ResultsJson(!r.Reverse, mine));
         var theirs = IperfWire.ParseResults(await ReadJsonAsync(ctrl, StepTimeout));
-        state = await ReadStateAsync(ctrl, StepTimeout);
+        state = await ReadStateAsync(ctrl, StepTimeout, CancellationToken.None);
         foreach (var s in streams) s.Dispose();
         if (state == IperfWire.DisplayResults)
         {
             try { await ctrl.SendAsync(new[] { unchecked((byte)IperfWire.IperfDone) }); ctrl.Shutdown(SocketShutdown.Both); }
             catch (SocketException) { }
         }
-        await Task.WhenAny(Task.WhenAll(workers), Task.Delay(TimeSpan.FromSeconds(2)));
+        await Task.WhenAny(Task.WhenAll(workers), Task.Delay(TimeSpan.FromSeconds(2), CancellationToken.None));
 
         var receiver = r.Reverse ? mine : theirs.Count > 0 ? theirs.ToList() : mine;
         var bytesReceived = receiver.Sum(s => s.Bytes);
@@ -217,7 +217,7 @@ public static class IperfClient
             IgnoreUdpReset(s);
             s.ReceiveBufferSize = reverse ? 8 << 20 : 1 << 20;
             s.SendBufferSize = 1 << 20;
-            s.Connect(endpoint);
+            await s.ConnectAsync(endpoint, CancellationToken.None);
             await s.SendAsync(IperfWire.Int32Bytes(IperfWire.UdpConnectMsg));
             var buffer = new byte[64 * 1024];
             for (var tries = 0; tries < 8; tries++)

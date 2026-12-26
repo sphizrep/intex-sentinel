@@ -242,7 +242,7 @@ public sealed partial class NetOpsView
         }));
     }
 
-    private static FrameworkElement Labeled(string label, FrameworkElement box)
+    private static StackPanel Labeled(string label, FrameworkElement box)
     {
         var text = Caption(label);
         text.VerticalAlignment = VerticalAlignment.Center;
@@ -325,8 +325,8 @@ public sealed partial class NetOpsView
                     _progress.Value = Math.Min(s.Second, _progress.Maximum);
                     UpdateThroughputChart();
                 }),
-                stop,
-                text => Dispatcher.BeginInvoke(() => _status.Text = text));
+                text => Dispatcher.BeginInvoke(() => _status.Text = text),
+                stop);
             result.Label = label;
             result.Peer = found is not null ? $"InteX · {found.Name}" : request.PairingCode is not null ? "InteX" : "iperf3";
             RecordThroughput(target.Text, result, ok: result.Mbps > 0);
@@ -466,7 +466,7 @@ public sealed partial class NetOpsView
     }
 
     /// <summary>Colore con cui il test compare nel grafico (anche quello scelto col tasto destro sulla legenda), null se non è nel confronto.</summary>
-    private Brush? CompareBrushOf(NetOpsEntry e)
+    private SolidColorBrush? CompareBrushOf(NetOpsEntry e)
     {
         var c = _compare.FirstOrDefault(x => SameTest(x.Entry, e));
         if (c is null) return null;
@@ -576,7 +576,7 @@ public sealed partial class NetOpsView
         _tpFound.IsEnabled = false;
         try
         {
-            _found = await IperfDiscovery.FindAsync(TimeSpan.FromSeconds(1.5));
+            _found = await IperfDiscovery.FindAsync(TimeSpan.FromSeconds(1.5), cancel: CancellationToken.None);
         }
         catch (Exception ex) when (ex is System.Net.Sockets.SocketException or InvalidOperationException)
         {

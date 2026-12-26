@@ -83,7 +83,7 @@ public class MmdbReaderTests
         Assert.Equal(GeoPrecision.Country, hit.Precision);
         Assert.InRange(hit.Lat, 42, 51);
         Assert.InRange(hit.Lon, -5, 8);
-        Assert.True(GeoSources.LooksValid(reader, GeoPrecision.Country) == false); // 8.8.8.8 non c'è: non è un database vero
+        Assert.False(GeoSources.LooksValid(reader, GeoPrecision.Country)); // 8.8.8.8 non c'è: non è un database vero
     }
 
     [Fact]

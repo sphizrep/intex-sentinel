@@ -29,6 +29,7 @@ public sealed class IperfServer : IAsyncDisposable
 {
     private readonly ReceiverOptions _options;
     private readonly CancellationTokenSource _life = new();
+    private readonly CancellationToken _lifeToken; // resta leggibile anche dopo la chiusura di _life
     private readonly object _gate = new();
     private Socket? _tcp, _udp;
     private Session? _session;
@@ -39,7 +40,11 @@ public sealed class IperfServer : IAsyncDisposable
     private Task? _accept, _housekeeping;
     private int _stopped;
 
-    public IperfServer(ReceiverOptions options) => _options = options;
+    public IperfServer(ReceiverOptions options)
+    {
+        _options = options;
+        _lifeToken = _life.Token;
+    }
 
     public ReceiverOptions Options => _options;
     public bool Running => _tcp is not null && _stopped == 0;
@@ -79,8 +84,8 @@ public sealed class IperfServer : IAsyncDisposable
         _lastActivity = DateTimeOffset.Now;
         _udpThread = new Thread(UdpLoop) { IsBackground = true, Name = "InteX Ricevi test UDP" };
         _udpThread.Start();
-        _accept = Task.Run(AcceptLoopAsync);
-        _housekeeping = Task.Run(HousekeepingAsync);
+        _accept = Task.Run(AcceptLoopAsync, CancellationToken.None);
+        _housekeeping = Task.Run(HousekeepingAsync, CancellationToken.None);
         Status?.Invoke($"In attesa di una prova sulla porta {_options.Port}…");
     }
 
@@ -93,6 +98,7 @@ public sealed class IperfServer : IAsyncDisposable
         _udpThread?.Join(TimeSpan.FromSeconds(2));
         _udp?.Dispose();
         try { if (_accept is not null) await _accept; } catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException) { }
+        _life.Dispose();
         Stopped?.Invoke(reason);
     }
 
@@ -132,9 +138,9 @@ public sealed class IperfServer : IAsyncDisposable
         while (!_life.IsCancellationRequested)
         {
             Socket s;
-            try { s = await _tcp!.AcceptAsync(_life.Token); }
+            try { s = await _tcp!.AcceptAsync(_lifeToken); }
             catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException) { return; }
-            _ = Task.Run(() => HandleAsync(s));
+            _ = Task.Run(() => HandleAsync(s), CancellationToken.None);
         }
     }
 
@@ -147,7 +153,7 @@ public sealed class IperfServer : IAsyncDisposable
             if (peer.IsIPv4MappedToIPv6) peer = peer.MapToIPv4();
             if (!IperfWire.IsAllowedPeer(peer) || !HomeSubnets.Contains(peer)) return; // solo la rete a cui è collegato questo PC
             var cookie = new byte[IperfWire.CookieSize];
-            await IperfClient.ReadExactlyAsync(s, cookie, TimeSpan.FromSeconds(5), _life.Token);
+            await IperfClient.ReadExactlyAsync(s, cookie, TimeSpan.FromSeconds(5), _lifeToken);
 
             // Codice di abbinamento: si controlla prima di occupare «Ricevi test», uno alla volta.
             var paired = false;
@@ -160,7 +166,7 @@ public sealed class IperfServer : IAsyncDisposable
                 }
                 try
                 {
-                    paired = await IperfPairing.VerifyAsync(s, cookie, code, _life.Token);
+                    paired = await IperfPairing.VerifyAsync(s, cookie, code, _lifeToken);
                 }
                 catch (Exception ex) when (ex is IOException or TimeoutException or SocketException)
                 {
@@ -251,7 +257,7 @@ public sealed class IperfServer : IAsyncDisposable
     {
         Status?.Invoke($"Rifiutata una prova da {peer}: {reason}.");
         if (Interlocked.Increment(ref _badCodes) >= ReceiverOptions.MaxBadCodes)
-            _ = Task.Run(() => StopAsync($"spento dopo {ReceiverOptions.MaxBadCodes} codici sbagliati"));
+            _ = Task.Run(() => StopAsync($"spento dopo {ReceiverOptions.MaxBadCodes} codici sbagliati"), CancellationToken.None);
     }
 
     private static async Task SendErrorAsync(Socket s, int code)
@@ -271,7 +277,7 @@ public sealed class IperfServer : IAsyncDisposable
         }
     }
 
-    private static Task SendStateAsync(Socket s, sbyte state) => s.SendAsync(new[] { unchecked((byte)state) });
+    private static Task<int> SendStateAsync(Socket s, sbyte state) => s.SendAsync(new[] { unchecked((byte)state) });
 
     private async Task RunSessionAsync(Session t, Socket ctrl)
     {
@@ -297,7 +303,7 @@ public sealed class IperfServer : IAsyncDisposable
         t.Udp = Enumerable.Range(0, p.Streams).Select(_ => new UdpReceiveStats()).ToArray();
         t.Phase = 1;
         await SendStateAsync(ctrl, IperfWire.CreateStreams);
-        if (await Task.WhenAny(t.StreamsReady.Task, Task.Delay(TimeSpan.FromSeconds(10), _life.Token)) != t.StreamsReady.Task)
+        if (await Task.WhenAny(t.StreamsReady.Task, Task.Delay(TimeSpan.FromSeconds(10), _lifeToken)) != t.StreamsReady.Task)
             throw new TimeoutException("i flussi non sono arrivati (firewall?)");
 
         await SendStateAsync(ctrl, IperfWire.TestStart);
@@ -333,11 +339,11 @@ public sealed class IperfServer : IAsyncDisposable
         sbyte state;
         try
         {
-            var end = IperfClient.ReadStateAsync(ctrl, TimeSpan.FromSeconds(planned + 15), _life.Token);
+            var end = IperfClient.ReadStateAsync(ctrl, TimeSpan.FromSeconds(planned + 15), _lifeToken);
             for (var second = 1; !end.IsCompleted; second++)
             {
                 var wait = TimeSpan.FromSeconds(second) - clock.Elapsed;
-                if (wait > TimeSpan.Zero && await Task.WhenAny(Task.Delay(wait), end) == end) break;
+                if (wait > TimeSpan.Zero && await Task.WhenAny(Task.Delay(wait, CancellationToken.None), end) == end) break;
                 AddSecond(second, Interlocked.Exchange(ref t.Interval, 0) * 8.0);
             }
             state = await end;
@@ -348,7 +354,7 @@ public sealed class IperfServer : IAsyncDisposable
         finally
         {
             t.StopData = true;
-            await Task.WhenAny(Task.WhenAll(workers), Task.Delay(TimeSpan.FromSeconds(5)));
+            await Task.WhenAny(Task.WhenAll(workers), Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None));
             t.Counting = false;
             t.Phase = 3;
         }
@@ -366,7 +372,7 @@ public sealed class IperfServer : IAsyncDisposable
             p.Udp ? (p.Reverse ? t.Packets[i] : t.Udp[i].HighestCount) : 0, elapsed)).ToList();
         await IperfClient.WriteJsonAsync(ctrl, IperfWire.ResultsJson(p.Reverse, mine));
         await SendStateAsync(ctrl, IperfWire.DisplayResults);
-        try { await IperfClient.ReadStateAsync(ctrl, TimeSpan.FromSeconds(5)); }
+        try { await IperfClient.ReadStateAsync(ctrl, TimeSpan.FromSeconds(5), CancellationToken.None); }
         catch (Exception ex) when (ex is IOException or TimeoutException or SocketException) { }
 
         // Chi ha ricevuto i dati dà la velocità vera: questo PC se il client ha mandato, il client se ha ricevuto.
@@ -394,7 +400,7 @@ public sealed class IperfServer : IAsyncDisposable
         }
         Status?.Invoke($"Prova da {who} finita: {result.Summary}.");
         TestFinished?.Invoke(t.Peer, result);
-        if (_options.StopAfterTest) _ = Task.Run(() => StopAsync("prova finita"));
+        if (_options.StopAfterTest) _ = Task.Run(() => StopAsync("prova finita"), CancellationToken.None);
     }
 
     /// <summary>
@@ -511,7 +517,7 @@ public sealed class IperfServer : IAsyncDisposable
         var idle = _options.IdleTimeout ?? ReceiverOptions.DefaultIdle;
         while (!_life.IsCancellationRequested)
         {
-            try { await Task.Delay(1000, _life.Token); }
+            try { await Task.Delay(1000, _lifeToken); }
             catch (OperationCanceledException) { return; }
             if (_session is null && DateTimeOffset.Now - _lastActivity > idle)
             {

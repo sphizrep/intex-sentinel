@@ -26,7 +26,7 @@ public sealed partial class SettingsView
     /// <summary>Azione i cui tasti riprendono il fuoco dopo che l'elenco è stato ricostruito (per chi usa la tastiera).</summary>
     private string? _shortcutFocus;
 
-    private UIElement ShortcutEditor()
+    private StackPanel ShortcutEditor()
     {
         var panel = Page("Scorciatoie", "Tasti per fare prima. Per cambiarne una clicca i suoi tasti e premi la nuova combinazione (Esc annulla): " +
                                          "vale subito e resta salvata. Se la combinazione era di un'altra azione passa a questa, e l'altra resta senza.");

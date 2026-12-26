@@ -137,7 +137,7 @@ public sealed class GpuView : UserControl
         if (signature == _adapterSignature) return;
         _adapterSignature = signature;
         _adapterBar.Children.Clear();
-        if (_selected is null || gpus.All(g => g.Luid != _selected)) _selected = gpus.FirstOrDefault()?.Luid;
+        if (_selected is null || gpus.All(g => g.Luid != _selected)) _selected = gpus is [var firstGpu, ..] ? firstGpu.Luid : null;
         foreach (var gpu in gpus)
         {
             var luid = gpu.Luid;

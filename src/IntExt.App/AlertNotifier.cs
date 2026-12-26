@@ -154,7 +154,7 @@ public sealed class AlertNotifier : IDisposable
     public Action<string, string>? OnProgramAction { get; set; }
 
     /// <summary>Avviso di traffico oltre soglia: solo informativo, clic = apre la pagina Gestione rete.</summary>
-    public void ShowTraffic(IntExt.Core.Traffic.ThresholdAlert alert)
+    public static void ShowTraffic(IntExt.Core.Traffic.ThresholdAlert alert)
     {
         AlertLog.Add(IntExt.Core.Alerts.AlertCategory.Traffic, alert.Title, alert.Text);
         new ToastContentBuilder()
@@ -166,7 +166,7 @@ public sealed class AlertNotifier : IDisposable
     }
 
     /// <summary>Avviso di un sensore oltre soglia: solo informativo, clic = apre la pagina Sensori.</summary>
-    public void ShowSensor(IntExt.Core.Sensors.SensorAlert alert)
+    public static void ShowSensor(IntExt.Core.Sensors.SensorAlert alert)
     {
         AlertLog.Add(IntExt.Core.Alerts.AlertCategory.Sensor, alert.Title, alert.Text);
         new ToastContentBuilder()
@@ -178,7 +178,7 @@ public sealed class AlertNotifier : IDisposable
     }
 
     /// <summary>Avviso di una quota di traffico (80%, superamento, blocco o sblocco): clic = apre Rete · Regole e quote.</summary>
-    public void ShowQuota(IntExt.Core.NetControl.QuotaEventDto e)
+    public static void ShowQuota(IntExt.Core.NetControl.QuotaEventDto e)
     {
         AlertLog.Add(IntExt.Core.Alerts.AlertCategory.Quota, e.Title, e.Text, key: $"quota-{e.Id}", time: e.Time);
         new ToastContentBuilder()
@@ -193,7 +193,7 @@ public sealed class AlertNotifier : IDisposable
     public Action? OnOpenQuotas { get; set; }
 
     /// <summary>Avviso sulla salute di un disco: solo informativo, clic = apre la pagina Sistema · Dischi.</summary>
-    public void ShowDisk(IntExt.Core.Disks.DiskHealthAlert alert)
+    public static void ShowDisk(IntExt.Core.Disks.DiskHealthAlert alert)
     {
         AlertLog.Add(IntExt.Core.Alerts.AlertCategory.Disk, alert.Title, alert.Text);
         new ToastContentBuilder()
@@ -206,7 +206,7 @@ public sealed class AlertNotifier : IDisposable
 
     /// <summary>Dispositivo nuovo nella rete di casa: pulsanti "È mio" (lo segna come conosciuto) e "Vedi"; clic = apre Rete di casa.</summary>
     /// <param name="likelyName">Dispositivo conosciuto a cui somiglia (forse ha cambiato MAC): aggiunge il pulsante "È lui".</param>
-    public void ShowLanDevice(IntExt.Core.Lan.LanDevice device, string? vendor, string? likelyName = null)
+    public static void ShowLanDevice(IntExt.Core.Lan.LanDevice device, string? vendor, string? likelyName = null)
     {
         var guess = IntExt.Core.Lan.LanDeviceBook.Guess(device, vendor);
         var what = device.Profile?.ModelText ?? vendor ?? (device.RandomMac ? "Dispositivo con MAC casuale (telefono, tablet o PC)" : "Produttore sconosciuto");
@@ -235,7 +235,7 @@ public sealed class AlertNotifier : IDisposable
     /// Avviso della sentinella della rete. Per gli avvisi di sicurezza (router, indirizzi contesi, DNS, DHCP) c'è
     /// "È normale" (non avvisa più per quella situazione); clic = apre Rete di casa · Sentinella.
     /// </summary>
-    public void ShowSentinel(IntExt.Core.Lan.SentinelEvent e)
+    public static void ShowSentinel(IntExt.Core.Lan.SentinelEvent e)
     {
         AlertLog.Add(IntExt.Core.Alerts.AlertCategory.HomeNetwork, e.Title, e.Text, key: $"sentinel-{e.Id}", time: e.At);
         var toast = new ToastContentBuilder()
@@ -251,7 +251,7 @@ public sealed class AlertNotifier : IDisposable
     }
 
     /// <summary>Avviso del router: porta aperta verso Internet (con "È normale"), IP pubblico cambiato, linea caduta o tornata.</summary>
-    public void ShowRouter(IntExt.Core.NetOps.RouterEvent e)
+    public static void ShowRouter(IntExt.Core.NetOps.RouterEvent e)
     {
         AlertLog.Add(IntExt.Core.Alerts.AlertCategory.HomeNetwork, e.Title, e.Text, key: $"router-{e.Id}", time: e.At);
         var toast = new ToastContentBuilder()
@@ -270,7 +270,7 @@ public sealed class AlertNotifier : IDisposable
     /// Avviso del Wi-Fi: rete aperta («Ho capito», «Non avvisarmi per questa rete»), protezione declassata
     /// («È il mio nuovo access point», «Disconnetti»), segnale debole («Apri Wi-Fi», «Silenzia per oggi»), cambio di access point.
     /// </summary>
-    public void ShowWifi(IntExt.Core.Lan.WifiEvent e)
+    public static void ShowWifi(IntExt.Core.Lan.WifiEvent e)
     {
         var id = e.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
         // Eventi che si ripetono (cambi di access point, segnale debole e tornato): nel centro avvisi diventano una riga sola.

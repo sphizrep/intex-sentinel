@@ -108,5 +108,5 @@ public static partial class HardwareInfo
     private static extern bool EnumDisplayDevicesW(string? device, uint index, ref DisplayDevice info, uint flags);
 
     [LibraryImport("kernel32.dll")]
-    private static partial uint GetSystemFirmwareTable(uint provider, uint id, byte[]? buffer, uint size);
+    private static partial uint GetSystemFirmwareTable(uint provider, uint id, [In, Out] byte[]? buffer, uint size);
 }

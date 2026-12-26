@@ -344,7 +344,7 @@ public sealed class LanView : UserControl
         menu.Items.Add(MenuGrammar.Plain("Dai un nome…", () => Rename(d)));
         menu.Items.Add(MenuGrammar.Plain(d.Known ? "Segna come non conosciuto" : "Segna come conosciuto", () =>
         {
-            _monitor.Book.SetKnown(d, !d.Known);
+            LanDeviceBook.SetKnown(d, !d.Known);
             _monitor.Changed();
         }, !d.IsSelf));
         var same = new MenuItem { Header = "È lo stesso dispositivo di…", IsEnabled = !d.IsSelf && !d.IsGateway };
@@ -368,7 +368,7 @@ public sealed class LanView : UserControl
 
     private static string? SkipReason(LanDevice d) => d.IsSelf ? "è questo PC" : null;
 
-    private void BuildBulkMenu(ContextMenu menu, TableSetup table, IReadOnlyList<LanDevice> devices)
+    private void BuildBulkMenu(ContextMenu menu, TableSetup table, List<LanDevice> devices)
     {
         var unknown = devices.Count(d => !d.Known && !d.IsSelf);
         var known = devices.Count(d => d.Known && !d.IsSelf);
@@ -398,7 +398,7 @@ public sealed class LanView : UserControl
                 : "\n\nTorneranno tra quelli da riconoscere (in arancione)."),
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
-        foreach (var d in plan.Todo) _monitor.Book.SetKnown(d, known);
+        foreach (var d in plan.Todo) LanDeviceBook.SetKnown(d, known);
         _monitor.Changed();
     }
 
@@ -453,8 +453,8 @@ public sealed class LanView : UserControl
         panel.Children.Add(buttons);
         dialog.Loaded += (_, _) => { box.Focus(); box.SelectAll(); Keyboard.Focus(box); };
         if (dialog.ShowDialog() != true) return;
-        _monitor.Book.Rename(device, box.Text);
-        if (known.IsChecked == true) _monitor.Book.SetKnown(device, true);
+        LanDeviceBook.Rename(device, box.Text);
+        if (known.IsChecked == true) LanDeviceBook.SetKnown(device, true);
         _monitor.Changed();
     }
 

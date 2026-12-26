@@ -25,6 +25,7 @@ public sealed class RouterMonitor : IDisposable
     private readonly LanMonitor _lan;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(30) };
     private readonly CancellationTokenSource _stop = new();
+    private readonly CancellationToken _stopped; // resta leggibile anche dopo la chiusura di _stop
     private Uri? _location;
     private string? _locationNetwork;
 
@@ -52,7 +53,11 @@ public sealed class RouterMonitor : IDisposable
     private readonly ScopedEvent<Action<RouterEvent>> _raisedEvent = new();
     public event Action<RouterEvent>? Raised { add => _raisedEvent.Add(value); remove => _raisedEvent.Remove(value); }
 
-    public RouterMonitor(LanMonitor lan) => _lan = lan;
+    public RouterMonitor(LanMonitor lan)
+    {
+        _lan = lan;
+        _stopped = _stop.Token;
+    }
 
     /// <summary>Linea dedotta dal traffico del PC verso Internet (alimentata dalle fotografie del servizio).</summary>
     public InternetActivity Activity { get; } = new();
@@ -82,7 +87,7 @@ public sealed class RouterMonitor : IDisposable
         {
             using var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(8) };
             using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = PublicIpTrace.MaxBytes };
-            var body = await http.GetStringAsync(PublicIpTrace.Url, _stop.Token);
+            var body = await http.GetStringAsync(PublicIpTrace.Url, _stopped);
             if (PublicIpTrace.ParseIp(body) is not { } ip)
             {
                 PublicIpError = "Risposta non valida: nessun indirizzo pubblico, lettura scartata.";
@@ -186,10 +191,10 @@ public sealed class RouterMonitor : IDisposable
         {
             if (_locationNetwork != network) _location = null;
             var ports = manual || DateTimeOffset.Now >= _nextPorts;
-            var (reading, location) = await Task.Run(() => NetProbes.ReadRouterAsync(lan.Address, gateway, _location, ports, _stop.Token));
+            var (reading, location) = await Task.Run(() => NetProbes.ReadRouterAsync(lan.Address, gateway, _location, ports, _stopped), CancellationToken.None);
             // Descrizione già nota ma il router non risponde: un secondo tentativo con la ricerca da capo (può aver cambiato porta).
             if (!reading.UpnpFound && _location is not null)
-                (reading, location) = await Task.Run(() => NetProbes.ReadRouterAsync(lan.Address, gateway, null, ports, _stop.Token));
+                (reading, location) = await Task.Run(() => NetProbes.ReadRouterAsync(lan.Address, gateway, null, ports, _stopped), CancellationToken.None);
             _location = location;
             _locationNetwork = network;
             _triedKey = key;
@@ -233,6 +238,8 @@ public sealed class RouterMonitor : IDisposable
     public void Dispose()
     {
         _timer.Stop();
+        if (_stopped.IsCancellationRequested) return;
         _stop.Cancel();
+        _stop.Dispose();
     }
 }

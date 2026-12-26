@@ -55,7 +55,7 @@ internal static partial class RollingNumber
         var from = state.Shown;
         state.Timer?.Stop();
         if (Accessibility.ReducedMotion || !Parse(from, out var a, out _, out var unitA) ||
-            !Parse(target, out var b, out var decimals, out var unitB) || unitA != unitB || a == b || !text.IsVisible)
+            !Parse(target, out var b, out var decimals, out var unitB) || unitA != unitB || a.CompareTo(b) == 0 || !text.IsVisible)
         {
             state.Shown = target;
             return;

@@ -215,7 +215,7 @@ public sealed class ProcessesView : UserControl
     // ---------------- Più processi insieme ----------------
 
     /// <summary>Menu per più righe scelte: le azioni valgono per tutte, i processi protetti vengono saltati.</summary>
-    private void BuildBulkMenu(ContextMenu menu, IReadOnlyList<ProcessDto> dtos)
+    private void BuildBulkMenu(ContextMenu menu, List<ProcessDto> dtos)
     {
         var editable = dtos.Count(d => SkipReason(d) is null);
         menu.Items.Add(MenuGrammar.Header($"{dtos.Count} processi selezionati" + (editable < dtos.Count ? $" ({dtos.Count - editable} protetti, verranno saltati)" : "")));
@@ -382,7 +382,7 @@ public sealed class ProcessesView : UserControl
         if (path is null) return;
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(WindowsPrograms.Explorer, $"/select,\"{path}\"") { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {

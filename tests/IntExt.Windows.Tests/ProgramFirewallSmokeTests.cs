@@ -25,7 +25,7 @@ public class ProgramFirewallSmokeTests
         {
             firewall.BlockProgram(path, BlockDirection.Both);
             Assert.Equal(BlockDirection.Both, firewall.ProgramRulesPresent(path));
-            var rules = firewall.ListRules().Where(r => r.Program is not null &&
+            var rules = FirewallManager.ListRules().Where(r => r.Program is not null &&
                 string.Equals(r.Program, path, StringComparison.OrdinalIgnoreCase)).ToList();
             Assert.Equal(2, rules.Count);
             Assert.All(rules, r => Assert.True(ProgramRules.IsProgramRuleName(r.Name)));

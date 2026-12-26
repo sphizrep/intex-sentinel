@@ -89,7 +89,8 @@ public sealed class ShieldService(
         // Domini già bloccati in automatico prima di un riavvio: i nuovi indirizzi continuano a essere bloccati.
         foreach (var a in alerts.Book.Alerts.Where(a => a.Kind == AlertKind.AutoBlocked && a.Domain is not null && a.Status == VettedStatus.Blocked && !a.Expired))
             _autoDomains.TryAdd(a.Domain!, a.Blacklists);
-        _ = Task.Run(() => WatchFirewallAsync(_stop.Token), CancellationToken.None);
+        var stopping = _stop.Token;
+        _ = Task.Run(() => WatchFirewallAsync(stopping), CancellationToken.None);
         return Task.CompletedTask;
     }
 
@@ -98,7 +99,11 @@ public sealed class ShieldService(
         tracker.BlacklistedConnectionSeen -= OnBlacklistedConnection;
         tracker.ConnectionSeen -= OnConnectionSeen;
         hosts.Recorded -= OnDnsAnswer;
-        _stop.Cancel();
+        if (!_stop.IsCancellationRequested)
+        {
+            _stop.Cancel();
+            _stop.Dispose();
+        }
         blacklists.ListLoaded -= OnListLoaded;
         manual.Applied -= OnManualChanged;
         alerts.Book.Changed -= OnBookChanged;
@@ -199,7 +204,7 @@ public sealed class ShieldService(
         try
         {
             firewall.Block(address);
-            var closed = firewall.ResetTcpConnections(tracker.Current
+            var closed = FirewallManager.ResetTcpConnections(tracker.Current
                 .Where(x => x.Protocol == "TCP" && IPAddress.TryParse(x.RemoteAddress, out _) && IPAddress.TryParse(x.LocalAddress, out _)
                             && AlertBook.NormalizeAddress(x.RemoteAddress) == address)
                 .Select(x => (new IPEndPoint(IPAddress.Parse(x.LocalAddress), x.LocalPort),
@@ -272,7 +277,7 @@ public sealed class ShieldService(
     }
 
     private int ResetTcp(string address) =>
-        firewall.ResetTcpConnections(tracker.Current
+        FirewallManager.ResetTcpConnections(tracker.Current
             .Where(x => x.Protocol == "TCP" && IPAddress.TryParse(x.RemoteAddress, out _) && IPAddress.TryParse(x.LocalAddress, out _)
                         && AlertBook.NormalizeAddress(x.RemoteAddress) == address)
             .Select(x => (new IPEndPoint(IPAddress.Parse(x.LocalAddress), x.LocalPort),
@@ -343,7 +348,13 @@ public sealed class ShieldService(
             {
                 // Ricontrollato qui: nel frattempo l'utente può averlo confermato.
                 if (alerts.Book.BlockedSince(v.Address) != v.DecidedAt) continue;
-                firewall.Unblock(v.Address);
+                try { firewall.Unblock(v.Address); }
+                catch (InvalidOperationException ex)
+                {
+                    // Ancora bloccato: resta fra i bloccati e si riprova al prossimo controllo, senza fermare gli altri.
+                    logger.LogWarning("Scudo: {Reason}", ex.Message);
+                    continue;
+                }
                 if (!alerts.Book.Expire(v.Address, DateTimeOffset.Now))
                 {
                     if (alerts.Book.StatusOf(v.Address) == VettedStatus.Blocked) firewall.Block(v.Address);
@@ -365,7 +376,7 @@ public sealed class ShieldService(
     {
         try
         {
-            var problem = firewall.EnforcementProblem();
+            var problem = FirewallManager.EnforcementProblem();
             if (problem != Interlocked.Exchange(ref _firewallProblem, problem) && problem is not null)
                 logger.LogWarning("Firewall: le regole dell'app non vengono applicate: {Problem}", problem);
         }
@@ -392,7 +403,7 @@ public sealed class ShieldService(
         {
             try { ResetTcp(address); } catch (Exception) { /* best effort */ }
             CheckFirewall();
-        });
+        }, CancellationToken.None);
         if (first)
             logger.LogWarning("Un programma ha raggiunto una destinazione bloccata ({State}): la regola del firewall non è in vigore.", c.State);
     }
@@ -403,7 +414,7 @@ public sealed class ShieldService(
     {
         // Un servizio essenziale compreso per errore in una lista di indirizzi: esce subito dalle regole preventive.
         if (essential.RecordAnswer(name, addresses, DateTimeOffset.Now) && addresses.Any(a => matcher.Hits(a).Any(h => h.Domain is null)))
-            _ = Task.Run(() => SyncPreventiveAsync(null));
+            _ = Task.Run(() => SyncPreventiveAsync(null), CancellationToken.None);
         var hits = matcher.RecordResolution(name, addresses);
         if (hits.Count == 0) return;
         // Dominio già bloccato in automatico: i nuovi indirizzi si bloccano subito (la decisione è già stata presa).
@@ -411,7 +422,7 @@ public sealed class ShieldService(
             if (hit.Domain is { } d && Settings.For(hit.Id).Mode == ListMode.AutoBlock && _autoDomains.TryGetValue(d, out var autoLists))
             {
                 var list = addresses.ToList();
-                _ = Task.Run(() => BlockSiblings(d, "", "Risoluzione DNS", autoLists, list));
+                _ = Task.Run(() => BlockSiblings(d, "", "Risoluzione DNS", autoLists, list), CancellationToken.None);
                 break;
             }
         var preventive = hits.Where(h => h.Mode != ListMode.Off && Settings.For(h.Id).Preventive).ToList();
@@ -425,7 +436,7 @@ public sealed class ShieldService(
         {
             foreach (var ip in targets)
                 BlockNow(ip, ip.ToString(), 0, "Risoluzione DNS", null, host, lists, domain, preventive, AlertKind.PreventiveBlocked, connected: false);
-        });
+        }, CancellationToken.None);
     }
 
     // ---------- Liste aggiornate: retroattivo e preventivo ----------
@@ -436,17 +447,17 @@ public sealed class ShieldService(
         {
             if (downloaded) RetroactiveCheckFor(source);
             await SyncPreventiveAsync(source.Id);
-        });
+        }, CancellationToken.None);
     }
 
-    private void OnManualChanged() => _ = Task.Run(() => SyncPreventiveAsync(ManualBlacklist.Id));
+    private void OnManualChanged() => _ = Task.Run(() => SyncPreventiveAsync(ManualBlacklist.Id), CancellationToken.None);
 
     private void OnBookChanged(AlertBookState state)
     {
         // Solo se cambiano le destinazioni Consentite: vanno tolte (o rimesse) nelle regole preventive.
         var signature = Signature(state.Vetted.Where(v => v.Status == VettedStatus.Allowed).Select(v => v.Address));
         if (signature == Interlocked.Exchange(ref _allowedSignature, signature)) return;
-        _ = Task.Run(() => SyncPreventiveAsync(null));
+        _ = Task.Run(() => SyncPreventiveAsync(null), CancellationToken.None);
     }
 
     private static string Signature(IEnumerable<string> addresses) => string.Join(",", addresses.Order(StringComparer.Ordinal));
@@ -484,7 +495,7 @@ public sealed class ShieldService(
     /// </summary>
     private async Task SyncPreventiveAsync(string? onlyList)
     {
-        await _sync.WaitAsync();
+        await _sync.WaitAsync(CancellationToken.None);
         try
         {
             var ids = sources.Where(s => s.Kind == BlacklistKind.Ip).Select(s => s.Id).Append(ManualBlacklist.Id)

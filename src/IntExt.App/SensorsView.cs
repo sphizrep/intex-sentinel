@@ -573,7 +573,7 @@ public sealed class SensorsView : UserControl
         _ => "Controllo ventole",
     };
 
-    private RadioButton Segment(string text, bool isChecked, Action onChecked)
+    private static RadioButton Segment(string text, bool isChecked, Action onChecked)
     {
         var button = new RadioButton { Content = text, GroupName = "sensorGrouping", IsChecked = isChecked };
         button.SetResourceReference(StyleProperty, "Segment");

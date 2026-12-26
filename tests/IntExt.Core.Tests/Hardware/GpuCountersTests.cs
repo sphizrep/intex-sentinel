@@ -7,6 +7,7 @@ public class GpuCountersTests
     private const string Nvidia = "0x00000000_0x0000C2A1";
     private const string Intel = "0x00000000_0x0000D3F0";
     private const string Npu = "0x00000000_0x0000E100";
+    private static readonly string[] AdapterNames = ["NVIDIA GeForce RTX 3060 Ti", "Intel(R) UHD Graphics 770", "Intel(R) AI Boost"];
 
     [Fact]
     public void Engine_instances_are_parsed()
@@ -38,7 +39,7 @@ public class GpuCountersTests
         var sample = GpuCounters.Combine(engines,
             [($"luid_{Nvidia}_phys_0", 2e9)], [($"luid_{Nvidia}_phys_0", 1e8)], adapters);
 
-        Assert.Equal(new[] { "NVIDIA GeForce RTX 3060 Ti", "Intel(R) UHD Graphics 770", "Intel(R) AI Boost" }, sample.Adapters.Select(a => a.Name));
+        Assert.Equal(AdapterNames, sample.Adapters.Select(a => a.Name));
         var nvidia = sample.Adapters[0];
         Assert.Equal(55, nvidia.Utilization, 6);
         Assert.Equal(12, nvidia.Engines["VideoDecode"], 6);

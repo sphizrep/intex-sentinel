@@ -4,7 +4,7 @@ using IntExt.Core.Preferences;
 
 namespace IntExt.Core.Tests;
 
-public class PageStateResetTests
+public partial class PageStateResetTests
 {
     private static JsonObject Json(string text) => (JsonObject)JsonNode.Parse(text)!;
 
@@ -119,7 +119,7 @@ public class PageStateResetTests
     {
         // L'app applica l'elenco alle proprietà di UiSettings: un nome sbagliato o rinominato lascerebbe quella voce com'è.
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "src", "IntExt.App", "UiSettings.cs"));
-        var properties = Regex.Matches(source, @"public\s+[\w<>\[\]?,.\s]+?\s+(\w+)\s*\{\s*get;\s*set;\s*\}").Select(m => m.Groups[1].Value).ToHashSet();
+        var properties = Properties().Matches(source).Select(m => m.Groups[1].Value).ToHashSet();
         Assert.Contains("PageEdits", properties);
         Assert.DoesNotContain("Boards", properties); // dalla disposizione unica le pagine di grafici non salvano più a parte
         foreach (var name in PageStateReset.Properties.Concat(PageStateReset.PartialProperties))
@@ -158,4 +158,7 @@ public class PageStateResetTests
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "src", "IntExt.App"))) dir = dir.Parent;
         return dir?.FullName ?? throw new DirectoryNotFoundException("radice del repository non trovata");
     }
+
+    [GeneratedRegex(@"public\s+[\w<>\[\]?,.\s]+?\s+(\w+)\s*\{\s*get;\s*set;\s*\}")]
+    private static partial Regex Properties();
 }

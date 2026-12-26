@@ -102,11 +102,11 @@ public static partial class FileSignatureReader
                 using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 {
                     uint size = 0;
-                    CryptCATAdminCalcHashFromFileHandle2(admin, stream.SafeFileHandle.DangerousGetHandle(), ref size, null, 0);
+                    CryptCATAdminCalcHashFromFileHandle2(admin, stream.SafeFileHandle, ref size, null, 0);
                     if (size == 0 || size > 256) continue;
                     hash = new byte[size];
                     fixed (byte* p = hash)
-                        if (CryptCATAdminCalcHashFromFileHandle2(admin, stream.SafeFileHandle.DangerousGetHandle(), ref size, p, 0) == 0) continue;
+                        if (CryptCATAdminCalcHashFromFileHandle2(admin, stream.SafeFileHandle, ref size, p, 0) == 0) continue;
                 }
                 fixed (byte* p = hash)
                     catInfo = CryptCATAdminEnumCatalogFromHash(admin, p, (uint)hash.Length, 0, IntPtr.Zero);
@@ -154,8 +154,8 @@ public static partial class FileSignatureReader
             }
             finally
             {
-                if (catInfo != IntPtr.Zero) CryptCATAdminReleaseCatalogContext(admin, catInfo, 0);
-                CryptCATAdminReleaseContext(admin, 0);
+                if (catInfo != IntPtr.Zero) _ = CryptCATAdminReleaseCatalogContext(admin, catInfo, 0);
+                _ = CryptCATAdminReleaseContext(admin, 0);
             }
         }
         return null;
@@ -279,7 +279,7 @@ public static partial class FileSignatureReader
     private static partial int CryptCATAdminAcquireContext2(out IntPtr catAdmin, IntPtr subsystem, string? hashAlgorithm, IntPtr strongHashPolicy, uint flags);
 
     [LibraryImport("wintrust.dll")]
-    private static unsafe partial int CryptCATAdminCalcHashFromFileHandle2(IntPtr catAdmin, IntPtr file, ref uint hashSize, byte* hash, uint flags);
+    private static unsafe partial int CryptCATAdminCalcHashFromFileHandle2(IntPtr catAdmin, Microsoft.Win32.SafeHandles.SafeFileHandle file, ref uint hashSize, byte* hash, uint flags);
 
     [LibraryImport("wintrust.dll")]
     private static unsafe partial IntPtr CryptCATAdminEnumCatalogFromHash(IntPtr catAdmin, byte* hash, uint hashSize, uint flags, IntPtr previousCatalog);

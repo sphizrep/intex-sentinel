@@ -36,8 +36,11 @@ public sealed class LanMonitor : IDisposable
     // Controllo rapido dopo un cambio di rete (cavo staccato, Wi-Fi, VPN): Windows manda più segnali di fila, se ne fa uno solo.
     private readonly DispatcherTimer _soon = new() { Interval = TimeSpan.FromSeconds(4) };
     private readonly CancellationTokenSource _stop = new();
+    private readonly CancellationToken _stopped; // resta leggibile anche dopo la chiusura di _stop
     private DateTimeOffset _nextSweep = DateTimeOffset.MinValue;
     private bool _busy;
+
+    public LanMonitor() => _stopped = _stop.Token;
 
     public LanDeviceBook Book { get; } = LanDeviceBook.Load(FilePath);
 
@@ -140,7 +143,7 @@ public sealed class LanMonitor : IDisposable
     private async Task CheckAsync(Mode mode)
     {
         // "Scansiona ora" durante la lettura passiva di ogni minuto: aspetta che finisca (al massimo 30 secondi).
-        for (var i = 0; mode == Mode.Manual && _busy && i < 300; i++) await Task.Delay(100);
+        for (var i = 0; mode == Mode.Manual && _busy && i < 300; i++) await Task.Delay(100, CancellationToken.None);
         if (_busy)
         {
             if (mode == Mode.Manual) Report(LanScanStep.Failed);
@@ -157,7 +160,7 @@ public sealed class LanMonitor : IDisposable
         }
         try
         {
-            var lan = await Task.Run(() => LanScanner.Interfaces().FirstOrDefault());
+            var lan = await Task.Run(() => LanScanner.Interfaces() is [var first, ..] ? first : null, CancellationToken.None);
             Current = lan;
             if (lan is null)
             {
@@ -169,15 +172,15 @@ public sealed class LanMonitor : IDisposable
             }
 
             var start = DateTimeOffset.Now;
-            var neighbors = await Task.Run(LanScanner.ReadNeighbors);
+            var neighbors = await Task.Run(LanScanner.ReadNeighbors, CancellationToken.None);
             // Il router non è ancora nella tabella ARP: un ping basta a farcelo entrare (per riconoscere la rete).
             // Solo su richiesta dell'utente o se una rete confermata ha questo stesso indirizzo.
             var mayPingRouter = mode == Mode.Manual ||
                                 (mode == Mode.Auto && Book.Data.Networks.Any(n => n.Trusted && n.Description == lan.Description));
             if (mayPingRouter && lan.Gateway is { } gw && !neighbors.Any(n => n.Address.Equals(gw) && n.IsDevice))
             {
-                await LanScanner.PingSweepAsync([gw], _stop.Token);
-                neighbors = await Task.Run(LanScanner.ReadNeighbors);
+                await LanScanner.PingSweepAsync([gw], _stopped);
+                neighbors = await Task.Run(LanScanner.ReadNeighbors, CancellationToken.None);
             }
             var gatewayMac = lan.Gateway is { } g ? neighbors.FirstOrDefault(n => n.Address.Equals(g) && n.IsDevice)?.Mac : null;
             var network = gatewayMac ?? lan.Description;
@@ -204,10 +207,10 @@ public sealed class LanMonitor : IDisposable
                     best = p.Done;
                     Report(LanScanStep.Ping, p.Done, hosts.Count, p.Replied);
                 });
-                replied = await Task.Run(() => LanScanner.PingSweepAsync(hosts, _stop.Token, progress));
+                replied = await Task.Run(() => LanScanner.PingSweepAsync(hosts, _stopped, progress), CancellationToken.None);
                 Report(LanScanStep.Ping, hosts.Count, hosts.Count, replied.Count);
-                await Task.Delay(1000, _stop.Token); // le ultime risposte ARP
-                neighbors = await Task.Run(LanScanner.ReadNeighbors);
+                await Task.Delay(1000, _stopped); // le ultime risposte ARP
+                neighbors = await Task.Run(LanScanner.ReadNeighbors, CancellationToken.None);
                 _nextSweep = DateTimeOffset.Now + SweepEvery;
             }
 
@@ -222,7 +225,7 @@ public sealed class LanMonitor : IDisposable
                 .ToList();
             if (lan.Mac is { } self) observations.Add(new LanObservation(self, lan.Address.ToString(), true, IsSelf: true));
 
-            await Task.Run(() => OuiDatabase.Shared.Count); // carica il registro dei produttori fuori dal thread della finestra
+            await Task.Run(() => OuiDatabase.Shared.Count, CancellationToken.None); // carica il registro dei produttori fuori dal thread della finestra
             var fresh = Book.Apply(network, observations, DateTimeOffset.Now, sweepDone: sweep).ToList();
             NoteMerges(Book.LastMerges);
             Book.Save(FilePath);
@@ -283,7 +286,7 @@ public sealed class LanMonitor : IDisposable
     {
         try
         {
-            var link = await Task.Run(LinkReader.Read);
+            var link = await Task.Run(LinkReader.Read, CancellationToken.None);
             var pairs = lan is null ? [] : neighbors
                 .Where(n => n.InterfaceIndex == lan.Index && n.IsDevice && n.Address.AddressFamily == AddressFamily.InterNetwork &&
                             LanSubnet.Contains(lan.Address, lan.PrefixLength, n.Address))
@@ -349,10 +352,10 @@ public sealed class LanMonitor : IDisposable
         if (report) Report(LanScanStep.Names, 0, devices.Count);
         var answers = await Task.WhenAll(devices.Select(async d =>
         {
-            await gate.WaitAsync(_stop.Token);
+            await gate.WaitAsync(_stopped);
             try
             {
-                return IPAddress.TryParse(d.Ip, out var ip) ? await LanScanner.QueryNameAsync(lan.Address, ip, _stop.Token) : null;
+                return IPAddress.TryParse(d.Ip, out var ip) ? await LanScanner.QueryNameAsync(lan.Address, ip, _stopped) : null;
             }
             finally
             {
@@ -362,7 +365,7 @@ public sealed class LanMonitor : IDisposable
             }
         }));
         var now = DateTimeOffset.Now;
-        for (var i = 0; i < devices.Count; i++) Book.SetHostName(devices[i], answers[i], now);
+        for (var i = 0; i < devices.Count; i++) LanDeviceBook.SetHostName(devices[i], answers[i], now);
         Book.Save(FilePath);
     }
 
@@ -378,7 +381,7 @@ public sealed class LanMonitor : IDisposable
             .Select(d => d.Ip).ToHashSet();
         try
         {
-            var profiles = await Task.Run(() => DeviceProber.DiscoverAsync(lan.Address, ip => !described.Contains(ip), _stop.Token));
+            var profiles = await Task.Run(() => DeviceProber.DiscoverAsync(lan.Address, ip => !described.Contains(ip), _stopped), CancellationToken.None);
             LastIdentified = Book.ApplyProfiles(network, profiles);
             Book.Save(FilePath);
         }
@@ -408,7 +411,9 @@ public sealed class LanMonitor : IDisposable
         NetworkChange.NetworkAvailabilityChanged -= OnNetworkAvailability;
         _soon.Stop();
         _timer.Stop();
+        if (_stopped.IsCancellationRequested) return;
         _stop.Cancel();
+        _stop.Dispose();
     }
 }
 

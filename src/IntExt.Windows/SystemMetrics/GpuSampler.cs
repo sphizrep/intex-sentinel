@@ -26,15 +26,15 @@ public sealed partial class GpuSampler : IDisposable
         _shared = Add(@"\GPU Adapter Memory(*)\Shared Usage");
         if (_engines == IntPtr.Zero)
         {
-            PdhCloseQuery(_query);
+            _ = PdhCloseQuery(_query);
             throw new InvalidOperationException("Windows non espone i contatori delle schede video (serve un driver WDDM 2.0 o successivo).");
         }
-        PdhCollectQueryData(_query); // primo campione: le percentuali servono due letture
+        _ = PdhCollectQueryData(_query); // primo campione: le percentuali servono due letture
     }
 
     public GpuSample Sample()
     {
-        PdhCollectQueryData(_query);
+        _ = PdhCollectQueryData(_query);
         var engines = ReadArray(_engines);
         var dedicated = ReadArray(_dedicated);
         var shared = ReadArray(_shared);
@@ -189,7 +189,7 @@ public sealed partial class GpuSampler : IDisposable
         return result;
     }
 
-    public void Dispose() => PdhCloseQuery(_query);
+    public void Dispose() => _ = PdhCloseQuery(_query);
 
     private const uint PdhFmtDouble = 0x00000200;
     private const uint PdhFmtNoCap100 = 0x00008000;

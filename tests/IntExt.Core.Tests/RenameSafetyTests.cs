@@ -8,7 +8,7 @@ namespace IntExt.Core.Tests;
 /// l'aggiornamento dalla 0.19 lascerebbe un secondo servizio, dati "persi" in una cartella vecchia o blocchi non più
 /// riconosciuti. Questi test bloccano la build se succede.
 /// </summary>
-public class RenameSafetyTests
+public partial class RenameSafetyTests
 {
     [Fact]
     public void Visible_name_is_the_new_one()
@@ -158,8 +158,7 @@ public class RenameSafetyTests
         var root = RepoRoot();
         var uses = Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f),
-                    @"SpecialFolder\.(LocalApplicationData|CommonApplicationData)\)\s*,\s*(""[^""]*""|AppIdentity\.\w+)")
+            .SelectMany(f => DataFolders().Matches(File.ReadAllText(f))
                 .Select(m => (File: Path.GetFileName(f), Folder: m.Groups[2].Value)))
             .ToList();
         Assert.NotEmpty(uses);
@@ -174,4 +173,7 @@ public class RenameSafetyTests
             if (File.Exists(Path.Combine(dir.FullName, "IntExtMonitor.sln"))) return dir.FullName;
         throw new InvalidOperationException("Cartella del repository non trovata.");
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"SpecialFolder\.(LocalApplicationData|CommonApplicationData)\)\s*,\s*(""[^""]*""|AppIdentity\.\w+)")]
+    private static partial System.Text.RegularExpressions.Regex DataFolders();
 }

@@ -67,7 +67,7 @@ public static partial class DiskReader
     public static bool IsLocalVolumeRoot(string? root) =>
         root is not null && ReadVolumes().Any(v => string.Equals(v.Root, root, StringComparison.OrdinalIgnoreCase));
 
-    private static IReadOnlyList<int> DiskNumbersOf(string root)
+    private static List<int> DiskNumbersOf(string root)
     {
         using var handle = Open(@"\\.\" + root.TrimEnd('\\'), 0);
         if (handle.IsInvalid) return [];

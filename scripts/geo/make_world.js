@@ -7,6 +7,8 @@ const iso = require('i18n-iso-countries');
 iso.registerLocale(require('i18n-iso-countries/langs/it.json'));
 const zlib = require('zlib'), fs = require('fs'), path = require('path');
 const out = process.argv[2] || '.';
+// Ordine dei codici dei caratteri, lo stesso su ogni PC.
+const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const STEP = 0.5, LAT0 = 80, LAT1 = -58;
 const fc = topo.feature(world, world.objects.countries);
 const polys = [];
@@ -59,7 +61,7 @@ for (const q of polys) if (!best.has(q.cc) || q.area > best.get(q.cc).area) best
 const NAMES = { US: 'Stati Uniti', GB: 'Regno Unito', KR: 'Corea del Sud', KP: 'Corea del Nord', RU: 'Russia', TW: 'Taiwan', VN: 'Vietnam', IR: 'Iran', SY: 'Siria', BO: 'Bolivia', VE: 'Venezuela', TZ: 'Tanzania', MD: 'Moldavia', LA: 'Laos', CD: 'Congo (RD)', CG: 'Congo' };
 const nameOf = cc => NAMES[cc] || iso.getName(cc, 'it') || cc;
 const cl = [];
-for (const [cc, q] of [...best].sort()) {
+for (const [cc, q] of [...best].sort((a, b) => byText(String(a), String(b)))) {
   const s = sums.get(q);
   let la, lo;
   if (s && s.n >= 3) { la = s.la / s.n; lo = s.lo / s.n; }
@@ -71,5 +73,5 @@ const small = { SG: [1.35, 103.82], HK: [22.32, 114.17], MO: [22.2, 113.55], MT:
 for (const [cc, [la, lo]] of Object.entries(small)) if (!best.has(cc)) cl.push(`${cc};${nameOf(cc)};${la};${lo}`);
 // Nomi italiani anche dei codici senza centro (la tabella mostra il nome).
 for (const cc of Object.keys(iso.getAlpha2Codes())) if (!best.has(cc) && !small[cc]) cl.push(`${cc};${nameOf(cc)};;`);
-fs.writeFileSync(path.join(out, 'countries.txt'), cl.sort().join('\n') + '\n');
+fs.writeFileSync(path.join(out, 'countries.txt'), cl.sort(byText).join('\n') + '\n');
 console.log('punti', dots, 'righe', lines.length, 'paesi', cl.length);

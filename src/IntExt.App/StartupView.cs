@@ -288,7 +288,7 @@ public sealed class StartupView : UserControl
 
     private static string StartupName(StartupEntryDto d) => StartupLocations.DisplayName(d.Location, d.Name);
 
-    private void BuildStartupBulkMenu(ContextMenu menu, IReadOnlyList<StartupEntryDto> dtos)
+    private void BuildStartupBulkMenu(ContextMenu menu, List<StartupEntryDto> dtos)
     {
         var protectedCount = dtos.Count(d => d.ProtectedReason is not null);
         menu.Items.Add(MenuGrammar.Header($"{dtos.Count} voci selezionate" + (protectedCount > 0 ? $" ({protectedCount} protette, verranno saltate)" : "")));
@@ -394,7 +394,7 @@ public sealed class StartupView : UserControl
         return refused;
     }
 
-    private void BuildServiceBulkMenu(ContextMenu menu, IReadOnlyList<ServiceDto> dtos, IReadOnlyList<ServiceDto> all)
+    private void BuildServiceBulkMenu(ContextMenu menu, List<ServiceDto> dtos, IReadOnlyList<ServiceDto> all)
     {
         menu.Items.Add(MenuGrammar.Header($"{dtos.Count} servizi selezionati"));
         foreach (var (header, action) in new[] { ("Avvia", ServiceAction.Start), ("Arresta", ServiceAction.Stop), ("Riavvia", ServiceAction.Restart) })
@@ -589,7 +589,7 @@ public sealed class StartupView : UserControl
         if (path is null) return;
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(WindowsPrograms.Explorer, $"/select,\"{path}\"") { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {

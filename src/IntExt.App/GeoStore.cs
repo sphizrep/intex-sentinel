@@ -378,10 +378,12 @@ public static class GeoStore
         return new GeoMeta();
     }
 
+    private static readonly JsonSerializerOptions MetaJson = new() { WriteIndented = true };
+
     private static void SaveMeta(GeoMeta meta)
     {
         var tmp = MetaPath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(meta, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(tmp, JsonSerializer.Serialize(meta, MetaJson));
         File.Move(tmp, MetaPath, overwrite: true);
     }
 

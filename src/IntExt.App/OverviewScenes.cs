@@ -586,7 +586,7 @@ public sealed class BoardScene : AnimatedScene
         return _texts[key] = ChartText.Make(this, text, size, brush, bold);
     }
 
-    private static Geometry Polygon(Point[] points)
+    private static StreamGeometry Polygon(Point[] points)
     {
         var g = new StreamGeometry();
         using (var ctx = g.Open())
@@ -769,7 +769,7 @@ public sealed class AlarmVignette : FrameworkElement
         else BeginAnimation(OpacityProperty, null);
     }
 
-    private static Brush Build()
+    private static RadialGradientBrush Build()
     {
         var red = UiParts.AlertColor;
         Color A(double a) => Color.FromArgb((byte)(255 * a), red.R, red.G, red.B);
