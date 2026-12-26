@@ -19,7 +19,11 @@ public static class ServiceHost
     /// Avvia il lato servizio. Se lanciato da Gestione servizi gira come servizio Windows,
     /// altrimenti come normale processo da console (utile per provarlo senza installarlo).
     /// </summary>
-    public static Task RunAsync(string[] args, CancellationToken cancellationToken = default)
+    public static Task RunAsync(string[] args, CancellationToken cancellationToken = default) =>
+        Build(args, new DataPaths()).RunAsync(cancellationToken);
+
+    /// <summary>Il servizio completo, ancora fermo, con i suoi dati nella cartella indicata (i test ne usano una temporanea).</summary>
+    public static IHost Build(string[] args, DataPaths paths)
     {
         var options = ServiceOptions.Parse(args);
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
@@ -30,7 +34,7 @@ public static class ServiceHost
         builder.Services.AddWindowsService(o => o.ServiceName = AppIdentity.ServiceName);
 
         builder.Services.AddSingleton(options);
-        builder.Services.AddSingleton(new DataPaths());
+        builder.Services.AddSingleton(paths);
 
         // Blacklist
         builder.Services.AddSingleton(BlacklistSource.Defaults);
@@ -153,7 +157,7 @@ public static class ServiceHost
         host.Services.GetRequiredService<IntExt.Core.Updates.InstallerStager>().Clean();
         // Lo storico deve iniziare a contare dalla prima rilettura delle connessioni.
         host.Services.GetRequiredService<IntExt.Service.NetControl.NetControlHost>();
-        return host.RunAsync(cancellationToken);
+        return host;
     }
 
     /// <summary>Null se l'installer porta la firma di InteX Sentinel, altrimenti il motivo per cui non si può usare.</summary>

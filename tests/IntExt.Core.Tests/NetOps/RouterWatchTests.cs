@@ -57,6 +57,17 @@ public class RouterWatchTests
     }
 
     [Fact]
+    public void Only_closed_ports_are_forgotten()
+    {
+        var w = Started(Map(3074), Map(8080));
+        w.Apply(Net, "192.168.1.1", Reading(uptime: 3660, mappings: Map(8080)), T0.AddMinutes(1));
+        var net = w.Network(Net)!;
+        Assert.Equal(1, RouterWatch.ForgetClosed(net));
+        Assert.Equal(8080, Assert.Single(net.Ports).ExternalPort);
+        Assert.Equal(0, RouterWatch.ForgetClosed(net));
+    }
+
+    [Fact]
     public void Ports_not_read_this_time_are_not_closed()
     {
         var w = Started(Map(3074));
