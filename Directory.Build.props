@@ -9,6 +9,6 @@
     <!-- Permette di compilare i progetti Windows anche su Linux/macOS (CI, sviluppo). Si eseguono solo su Windows. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Product>InteX Sentinel</Product>
-    <Version>1.2.9</Version>
+    <Version>1.3.0</Version>
   </PropertyGroup>
 </Project>
