@@ -16,7 +16,65 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Copertura: quali righe dell'app vengono eseguite da tutte le prove (test e collaudi dell'app vera). Serve Windows.
+  # Gira anche sugli altri rami, per provarla prima di unirla; qui non c'è nessun permesso verso SonarQube Cloud.
+  coverage:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      VSTEST_TELEMETRY_OPTEDIN: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet tool install dotnet-coverage --version 18.12.0 --tool-path "$env:RUNNER_TEMP/coverage-tool"
+      - run: dotnet restore --locked-mode
+      - run: dotnet build -c Release --no-restore
+      - name: Test
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force coverage | Out-Null
+          & "$env:RUNNER_TEMP/coverage-tool/dotnet-coverage" collect -s .github/scripts/test-coverage.settings.xml -f xml -o coverage/tests.xml "dotnet test -c Release --no-build"
+          exit $LASTEXITCODE
+      # Gli stessi collaudi di build.yml, che dicono anche se qualcosa non va: qui interessa solo che cosa eseguono.
+      - name: Collaudi dell'app (pagine, disposizione, tutorial)
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $exe = (Get-ChildItem src/IntExt.App/bin/Release -Recurse -Filter IntExtMonitor.exe | Select-Object -First 1).FullName
+          $tests = [ordered]@{ pagine = '--self-test-reopen'; disposizione = "--self-test-layout $env:RUNNER_TEMP\layout"; tutorial = "--self-test-tutorials $env:RUNNER_TEMP\tutorial" }
+          foreach ($name in $tests.Keys) {
+            & "$env:RUNNER_TEMP/coverage-tool/dotnet-coverage" collect -s .github/scripts/test-coverage.settings.xml -f xml -o "coverage/$name.xml" "$exe $($tests[$name])" | Select-Object -Last 15
+            Write-Host "$name`: codice $LASTEXITCODE"
+            if ($LASTEXITCODE -ne 0) { Write-Host "::warning::Collaudo «$name» non riuscito: le righe eseguite contano lo stesso, il controllo vero è in build.yml." }
+          }
+          exit 0
+      # Percorsi relativi alla cartella del repository: l'analisi gira su un altro PC.
+      - name: Percorsi e riepilogo
+        shell: pwsh
+        run: |
+          $root = (Get-Location).Path + '\'
+          foreach ($f in Get-ChildItem coverage/*.xml) {
+            $text = [IO.File]::ReadAllText($f.FullName)
+            $text = [regex]::Replace($text, '(?<=<source_file [^>]*path=")[^"]+', { param($m) $m.Value.Replace($root, '').Replace('\', '/') })
+            [IO.File]::WriteAllText($f.FullName, $text)
+            Write-Host "$($f.Name): $([math]::Round($f.Length / 1MB, 1)) MB"
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage/*.xml
+          if-no-files-found: error
+          retention-days: 3
+
   analyze:
+    needs: coverage
     if: github.ref == 'refs/heads/main'  # il piano gratuito analizza solo il ramo principale
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -33,6 +91,12 @@ jobs:
           global-json-file: global.json
       - run: dotnet tool install dotnet-sonarscanner --version 12.2.0 --tool-path "$RUNNER_TEMP/sonar"
       - run: dotnet restore --locked-mode
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: coverage
+          path: coverage
+      - name: Percorsi della copertura su questo PC
+        run: sed -i -E 's#(<source_file [^>]*path=")([^/"][^"]*)#\1'"$PWD"'/\2#' coverage/*.xml
       - id: auth
         uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
       # Sonar legge il C# mentre viene compilato: per questo la compilazione sta fra «begin» ed «end».
@@ -41,6 +105,6 @@ jobs:
           PROJECT: ${{ steps.auth.outputs.project-key }}
           ORGANIZATION: ${{ steps.auth.outputs.organization }}
         run: |
-          "$RUNNER_TEMP/sonar/dotnet-sonarscanner" begin "/k:$PROJECT" "/o:$ORGANIZATION"
+          "$RUNNER_TEMP/sonar/dotnet-sonarscanner" begin "/k:$PROJECT" "/o:$ORGANIZATION" "/d:sonar.cs.vscoveragexml.reportsPaths=coverage/*.xml"
           dotnet build -c Release --no-restore --no-incremental
           "$RUNNER_TEMP/sonar/dotnet-sonarscanner" end

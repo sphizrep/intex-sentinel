@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- dotnet-coverage: si misura solo il codice dell'app, non le librerie di altri né i test. -->
+<Configuration>
+  <CodeCoverage>
+    <ModulePaths>
+      <Include>
+        <ModulePath>.*\\IntExt\.(Core|Service|Windows)\.dll$</ModulePath>
+        <ModulePath>.*\\IntExtMonitor\.dll$</ModulePath>
+      </Include>
+    </ModulePaths>
+  </CodeCoverage>
+</Configuration>
