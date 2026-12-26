@@ -6,7 +6,7 @@ namespace IntExt.App;
 public sealed record ShortcutAction(string Id, string Label, string Default, bool Fixed = false);
 
 /// <summary>
-/// Scorciatoie da tastiera dell'app. Si cambiano in Preferenze › Scorciatoie (UiSettings.Shortcuts: id → tasti,
+/// Scorciatoie da tastiera dell'app. Si cambiano in Impostazioni › Scorciatoie (UiSettings.Shortcuts: id → tasti,
 /// stringa vuota = nessuna scorciatoia) e valgono subito. I tasti si scrivono come "Ctrl+Shift+E" (nomi di
 /// System.Windows.Input.Key), e si mostrano in italiano ("Ctrl+Maiusc+E").
 /// </summary>
@@ -16,9 +16,9 @@ public static class Shortcuts
     [
         new("menu", "Menu del tasto destro sull'elemento attivo (anche il tasto Menu)", "Shift+F10", Fixed: true),
         new("areas", "Passa tra sezioni, schede e contenuto della pagina", "F6"),
-        new("preferences", "Preferenze di questa pagina", "Ctrl+OemComma"),
+        new("preferences", "Apri le Impostazioni", "Ctrl+OemComma"),
         new("search", "Cerca nella tabella della pagina", "Ctrl+F"),
-        new("edit", "Modalità modifica della pagina", "Ctrl+E"),
+        new("edit", "Personalizza la pagina aperta", "Ctrl+E"),
         new("zoom.in", "Testo più grande", "Ctrl+OemPlus"),
         new("zoom.out", "Testo più piccolo", "Ctrl+OemMinus"),
         new("zoom.reset", "Testo al 100 %", "Ctrl+D0"),
@@ -50,6 +50,16 @@ public static class Shortcuts
 
     public static bool Same(string a, string b) =>
         Parse(a) is { } x && Parse(b) is { } y && x.Modifiers == y.Modifiers && x.Key == y.Key;
+
+    /// <summary>
+    /// Combinazioni di Windows (chiudi la finestra, menu della finestra, passa a un'altra app, menu Start): non si assegnano,
+    /// altrimenti nell'app smetterebbero di fare il loro mestiere.
+    /// </summary>
+    public static bool IsReserved(string gesture) =>
+        Parse(gesture) is { } g &&
+        (g.Modifiers.HasFlag(ModifierKeys.Windows) ||
+         g is { Modifiers: ModifierKeys.Alt, Key: Key.F4 or Key.Space or Key.Tab or Key.Escape } ||
+         g is { Modifiers: ModifierKeys.Control, Key: Key.Escape });
 
     /// <summary>Tasti premuti in un evento della tastiera, nella forma salvata; null per i soli tasti modificatori.</summary>
     public static string? FromEvent(KeyEventArgs e)

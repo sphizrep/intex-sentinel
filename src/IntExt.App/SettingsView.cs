@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using IntExt.Core.Hardware;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -10,10 +11,11 @@ namespace IntExt.App;
 /// <summary>
 /// Impostazioni come pagina vera (0.23.0), al posto del menu del pulsante: Generale, Aspetto, Avvisi e soglie, Liste e
 /// database (blacklist, database ASN e geografico, con «Aggiorna» per riga e «Aggiorna tutto»), PIN, Aggiornamenti,
-/// Scorciatoie e Accessibilità. Le predefinite di ogni scheda restano nelle Preferenze (pulsante in Generale).
+/// Scorciatoie e Accessibilità. È l'unico posto delle scelte che valgono per tutta l'app: unità e orari, scorciatoie,
+/// accessibilità, salvare e caricare le impostazioni in un file.
 /// Nulla si scarica da solo: liste e database si aggiornano solo con un pulsante.
 /// </summary>
-public sealed class SettingsView : UserControl
+public sealed partial class SettingsView : UserControl
 {
     public enum Section { General, Look, Alerts, Lists, Pin, Updates, Shortcuts, Accessibility, Guide }
 
@@ -27,7 +29,6 @@ public sealed class SettingsView : UserControl
     private readonly MainWindow _owner;
     private readonly DashboardModel _model;
     private readonly UiSettings _settings;
-    private readonly LayoutStore _layout;
     private readonly Dictionary<Section, RadioButton> _tabs = new();
     private readonly ContentControl _body = new() { Focusable = false };
     private readonly AsnPanel _asn = new();
@@ -37,12 +38,11 @@ public sealed class SettingsView : UserControl
     private readonly TextBlock _pinState = Caption("", wrap: true);
     private Section _current = Section.General;
 
-    public SettingsView(MainWindow owner, DashboardModel model, UiSettings settings, LayoutStore layout)
+    public SettingsView(MainWindow owner, DashboardModel model, UiSettings settings)
     {
         _owner = owner;
         _model = model;
         _settings = settings;
-        _layout = layout;
 
         var nav = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var (id, label) in Sections)
@@ -61,15 +61,62 @@ public sealed class SettingsView : UserControl
             Margin = new Thickness(0, 12, 0, 0),
         };
         Content = Stack(scroll, header, TabRow(nav));
+        WheelScrollsThePage(scroll);
         model.Updated += _ => { if (IsVisible && _current == Section.Lists) UpdateListsState(); };
+        Accessibility.Changed += OnAccessibilityChanged;
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                // A ogni ritorno la sezione si ricostruisce dalle impostazioni: una scelta fatta altrove nel frattempo
+                // (per esempio «Rendi pagina iniziale» dal tasto destro di una scheda) si vede subito anche qui.
+                Show(_current);
+                return;
+            }
+            if (_capturing is not null) StopCapture();
+            _shortcutNote = "";
+            FileState(null);
+            ResetState(null);
+        };
         _tabs[Section.General].IsChecked = true;
     }
+
+    /// <summary>
+    /// Qui una scelta in elenco vale subito: la rotellina sopra un elenco chiuso scorre la pagina invece di cambiare la
+    /// scelta. WPF la cambierebbe quando l'elenco ha appena ricevuto un clic, e con la dimensione del testo o il
+    /// contrasto l'interfaccia salterebbe a ogni scatto. Con l'elenco aperto la rotellina scorre le sue voci, come sempre.
+    /// </summary>
+    private void WheelScrollsThePage(ScrollViewer scroll) =>
+        PreviewMouseWheel += (_, e) =>
+        {
+            if (e.Handled) return;
+            for (var d = e.OriginalSource as DependencyObject; d is not null && !ReferenceEquals(d, this);
+                 d = d is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(d) ?? LogicalTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            {
+                if (d is not ComboBox box) continue;
+                if (box.IsDropDownOpen) return;
+                e.Handled = true;
+                scroll.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent });
+                return;
+            }
+        };
 
     /// <summary>Apre una sezione (es. «Database geografico» dalla Mappa → Liste e database).</summary>
     public void Open(Section section) => _tabs[section].IsChecked = true;
 
+    /// <summary>Per le foto del collaudo: scorre la sezione aperta fino in fondo. False se sta tutta nella finestra.</summary>
+    internal bool SelfTestScrollToEnd()
+    {
+        if (_body.Parent is not ScrollViewer { ScrollableHeight: > 0 } scroll) return false;
+        scroll.ScrollToEnd();
+        return true;
+    }
+
     private void Show(Section section)
     {
+        if (_capturing is not null) StopCapture();
+        var other = section != _current;
+        if (other) _shortcutNote = "";
         _current = section;
         _body.Content = section switch
         {
@@ -79,10 +126,12 @@ public sealed class SettingsView : UserControl
             Section.Lists => Lists(),
             Section.Pin => Pin(),
             Section.Updates => Updates(),
-            Section.Shortcuts => ShortcutList(),
+            Section.Shortcuts => ShortcutEditor(),
             Section.Guide => Guide(),
             _ => AccessibilityPanel(),
         };
+        // Un'altra sezione si legge dall'inizio; la stessa, ricostruita dopo una scelta, resta dov'era.
+        if (other && _body.Parent is ScrollViewer scroll) scroll.ScrollToTop();
     }
 
     /// <summary>
@@ -105,7 +154,7 @@ public sealed class SettingsView : UserControl
 
     private UIElement General()
     {
-        var panel = Page("Generale", "Scheda all'apertura, sezioni nella barra, disposizione dei riquadri e predefinite di ogni scheda.");
+        var panel = Page("Generale", "Scheda all'apertura, sezioni nella barra, unità e orari, le impostazioni in un file e il ripristino delle pagine.");
         var start = new ComboBox { MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (var (name, label) in Preferences.Pages) start.Items.Add(new ComboBoxItem { Content = label, Tag = name });
         var current = NavAliases.Resolve(_settings.StartPage ?? "NavNetOverview");
@@ -128,11 +177,10 @@ public sealed class SettingsView : UserControl
         var picker = (FrameworkElement)SectionPicker.Build(_settings, columns: 4, _owner.ApplyHiddenSections);
         picker.Margin = new Thickness(0, 0, 0, 18);
         panel.Children.Add(picker);
-        panel.Children.Add(Row("Riquadri", Button("Ripristina la disposizione dei riquadri", _layout.Reset)));
-        var prefs = Button("Apri le Preferenze…", _owner.OpenPreferences, accent: true);
-        panel.Children.Add(Row("Predefinite delle schede", prefs,
-            "Per ogni scheda: intervalli, filtri, colonne, ordinamenti e riquadri da ritrovare all'apertura; esporta o importa tutte le preferenze in un file."));
+        panel.Children.Add(UnitsRow());
         panel.Children.Add(Row("Periodi degli storici", HistoryPeriods.Toggle(HistoryPeriods.SettingText, indent: false), HistoryPeriods.SettingHelp));
+        panel.Children.Add(FileRow());
+        panel.Children.Add(ResetRow());
         panel.Children.Add(Row("Memoria a finestra chiusa", Toggle("Libera la memoria quando chiudi la finestra", _settings.ReleaseDashboardOnClose, on =>
         {
             _settings.ReleaseDashboardOnClose = on;
@@ -143,6 +191,37 @@ public sealed class SettingsView : UserControl
         panel.Children.Add(DeviceFormRow());
         panel.Children.Add(WriteSplitSetting.Panel(_model));
         return panel;
+    }
+
+    /// <summary>Unità di misura e orari: valgono subito in tutta l'app.</summary>
+    private Grid UnitsRow()
+    {
+        void Set(Action change)
+        {
+            change();
+            _settings.Save();
+            DisplayUnits.Apply(_settings);
+            ChartLooks.RedrawAll();
+        }
+        var bytes = Choice(_settings.ByteUnits, v => Set(() => _settings.ByteUnits = v),
+            ("binary", "Byte in base 1024: KB, MB (come Windows)"), ("decimal", "Byte in base 1000: kB, MB (come dischi e operatori)"),
+            ("iec", "Byte in base 1024: KiB, MiB"));
+        AutomationProperties.SetName(bytes, "Byte");
+        bytes.Margin = new Thickness(0, 0, 0, 8);
+        var stack = new StackPanel();
+        stack.Children.Add(bytes);
+        foreach (var box in new[]
+                 {
+                     Toggle("Velocità in bit al secondo (Mbit/s, come l'operatore)", _settings.RatesInBits, on => Set(() => _settings.RatesInBits = on)),
+                     Toggle("Temperature in °F", _settings.TemperatureUnit == "F", on => Set(() => _settings.TemperatureUnit = on ? "F" : "C")),
+                     Toggle("Orari come «oggi 14:32» invece della data", _settings.TimeStyle == "day", on => Set(() => _settings.TimeStyle = on ? "day" : "date")),
+                 })
+        {
+            box.Margin = new Thickness(0, 0, 0, 6);
+            box.HorizontalAlignment = HorizontalAlignment.Left;
+            stack.Children.Add(box);
+        }
+        return Row("Unità e orari", stack, "Valgono subito in tutta l'app; le tabelle si aggiornano al prossimo giro.");
     }
 
     /// <summary>
@@ -194,6 +273,12 @@ public sealed class SettingsView : UserControl
         panel.Children.Add(Row("Tema", themes));
         panel.Children.Add(Row("Colori delle misure", Button("Ripristina i colori delle schede", ThemeManager.ResetColors),
             "I colori di CPU, memoria, disco e rete si cambiano col tasto destro su un grafico."));
+        panel.Children.Add(Row("Spessore delle linee", Choice(LineWidths.Select(w => w.Value).OrderBy(v => Math.Abs(v - _settings.ChartLineWidth)).First(), width =>
+        {
+            _settings.ChartLineWidth = IntExt.Core.Charts.ChartLook.GlobalLineWidth = width;
+            _settings.Save();
+            ChartLooks.RedrawAll();
+        }, LineWidths), "Uno solo, per tutti i grafici dell'app."));
         panel.Children.Add(Row("Dettaglio dei grafici", Toggle("Dettaglio su tutti i grafici insieme", _settings.ChartHoverAll, on =>
         {
             _settings.ChartHoverAll = ChartHover.Sync = on;
@@ -207,6 +292,10 @@ public sealed class SettingsView : UserControl
         })));
         return panel;
     }
+
+    /// <summary>Spessori delle linee dei grafici, in pixel (0 = quello normale di ogni grafico).</summary>
+    private static readonly (double Value, string Text)[] LineWidths =
+        [(0.0, "Normale"), (1.0, "Sottile"), (2.5, "Medio"), (3.0, "Spesso"), (4.0, "Molto spesso")];
 
     private UIElement Alerts()
     {
@@ -321,52 +410,6 @@ public sealed class SettingsView : UserControl
         return panel;
     }
 
-    private UIElement ShortcutList()
-    {
-        var panel = Page("Scorciatoie", "Tasti per fare prima. Si cambiano nelle Preferenze › Scorciatoie.");
-        var grid = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition());
-        foreach (var action in Shortcuts.Actions)
-        {
-            var r = grid.RowDefinitions.Count;
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var gesture = Shortcuts.GestureOf(_settings, action);
-            var keys = new TextBlock { Text = gesture.Length == 0 ? "—" : Shortcuts.Display(gesture), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 3, 12, 3) };
-            var what = new TextBlock { Text = action.Label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 3) };
-            grid.Children.Add(At(keys, r, 0));
-            grid.Children.Add(At(what, r, 1));
-        }
-        panel.Children.Add(grid);
-        var change = Button("Cambia le scorciatoie…", () => new PreferencesWindow(_owner, _settings, "shortcuts").ShowDialog());
-        change.HorizontalAlignment = HorizontalAlignment.Left;
-        change.Margin = new Thickness(0);
-        panel.Children.Add(change);
-        return panel;
-    }
-
-    private UIElement AccessibilityPanel()
-    {
-        var panel = Page("Accessibilità", "Dimensione del testo, contrasto, animazioni e forme accanto ai colori (anche dal pulsante Aa in alto).");
-        var o = Accessibility.Options;
-        var size = new TextBlock { Text = $"{o.TextScale:P0}", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), MinWidth = 48 };
-        void Zoom(int step)
-        {
-            Accessibility.Zoom(step);
-            size.Text = $"{Accessibility.Options.TextScale:P0}";
-        }
-        panel.Children.Add(Row("Testo", Inline(size, Button("Più grande", () => Zoom(1)), Button("Più piccolo", () => Zoom(-1)), Button("100 %", () => Zoom(0)))));
-        panel.Children.Add(Row("Contrasto", Toggle("Alto contrasto", Accessibility.HighContrast, on => Accessibility.Change(a => a.Contrast = on ? "high" : "normal"))));
-        panel.Children.Add(Row("Animazioni", MotionChoice(o.Motion),
-            "Segui Windows: come le impostazioni di Windows, e a batteria le Panoramiche e la Mappa si fermano. " +
-            "Complete: sempre in movimento, anche a batteria. Ridotte o Nessuna: scene ferme, numeri senza scorrimento."));
-        panel.Children.Add(Row("Colori", Toggle("Forme accanto ai colori", o.Shapes, on => Accessibility.Change(a => a.Shapes = on))));
-        var more = Button("Tutte le opzioni di accessibilità…", () => new PreferencesWindow(_owner, _settings, "accessibility").ShowDialog());
-        more.HorizontalAlignment = HorizontalAlignment.Left;
-        panel.Children.Add(more);
-        return panel;
-    }
-
     // ---------------- Liste e database ----------------
 
     private void UpdateListsState()
@@ -424,7 +467,7 @@ public sealed class SettingsView : UserControl
         tutorialsTitle.Margin = new Thickness(0, 10, 0, 2);
         panel.Children.Add(tutorialsTitle);
         panel.Children.Add(Caption("Una guida a passi dentro la pagina vera: un riquadro accanto all'elemento di cui parla, con Avanti, Indietro e Salta. " +
-                                   "Non cambiano nessuna impostazione. Si aprono anche dal pulsante «?» in alto e dal tasto destro.", wrap: true));
+                                   "Non cambiano nessuna impostazione. Si aprono anche dal pulsante «?» in alto.", wrap: true));
         foreach (var (group, items) in IntExt.Core.Help.Tutorials.Grouped)
         {
             var groupTitle = new TextBlock { Text = group, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 2) };
@@ -494,6 +537,8 @@ public sealed class SettingsView : UserControl
         var right = new StackPanel();
         if (control is FrameworkElement fe && fe.HorizontalAlignment == HorizontalAlignment.Stretch) fe.HorizontalAlignment = HorizontalAlignment.Left;
         if (control is Button b) b.Margin = new Thickness(0);
+        // Un elenco da solo non dice che cosa sceglie: chi usa un lettore di schermo sente l'etichetta della riga.
+        if (control is ComboBox box && string.IsNullOrEmpty(AutomationProperties.GetName(box))) AutomationProperties.SetName(box, label);
         right.Children.Add(control);
         if (note is not null)
         {
@@ -506,16 +551,15 @@ public sealed class SettingsView : UserControl
         return grid;
     }
 
-    /// <summary>Scelta delle animazioni (le stesse quattro di Preferenze › Accessibilità).</summary>
-    private static ComboBox MotionChoice(string current)
+    /// <summary>Scelta da un elenco: chiama <paramref name="pick"/> a ogni cambio.</summary>
+    private static ComboBox Choice<T>(T current, Action<T> pick, params (T Value, string Text)[] options)
     {
         var box = new ComboBox { MinWidth = 220, HorizontalAlignment = HorizontalAlignment.Left };
-        foreach (var (value, text) in new[] { ("windows", "Segui Windows"), ("full", "Complete (anche a batteria)"), ("reduced", "Ridotte"), ("none", "Nessuna") })
-            box.Items.Add(new ComboBoxItem { Content = text, Tag = value });
-        box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == current) ?? box.Items[0];
+        foreach (var (value, text) in options) box.Items.Add(new ComboBoxItem { Content = text, Tag = value });
+        box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(i => EqualityComparer<T>.Default.Equals((T)i.Tag, current)) ?? box.Items[0];
         box.SelectionChanged += (_, _) =>
         {
-            if (box.SelectedItem is ComboBoxItem { Tag: string v }) Accessibility.Change(a => a.Motion = v);
+            if (box.SelectedItem is ComboBoxItem { Tag: T value }) pick(value);
         };
         return box;
     }

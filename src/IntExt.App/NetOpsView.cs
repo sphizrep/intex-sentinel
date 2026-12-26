@@ -78,7 +78,7 @@ public sealed partial class NetOpsView : UserControl
     private readonly DataGrid _hopGrid = new();
     private readonly TextBlock _traceVerdict = Caption("", wrap: true);
     private FrameworkElement _tracePanel = null!;
-    /// <summary>«Ricerca ASN»: nome della rete di ogni passaggio dal database sul PC (stesso interruttore di Sentinella e Preferenze).</summary>
+    /// <summary>«Ricerca ASN»: nome della rete di ogni passaggio dal database sul PC (stesso interruttore di Sentinella).</summary>
     private readonly CheckBox _asnToggle = new() { Content = "Ricerca ASN", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
         ToolTip = "Accesa: colonne Rete (ASN) e Paese e la riga «Percorso per rete», lette dal database ASN sul PC (nessun indirizzo esce).\n" +
                   "Spenta: niente colonne né riga, il database non viene letto. Il database si scarica a mano in Impostazioni › Liste e database." };
@@ -143,7 +143,7 @@ public sealed partial class NetOpsView : UserControl
             Launch = (tool, target) => Launch(tool, target, true),
             Completed = (target, summary, ok) => Record(NetTool.Dns, target, summary, ok),
         };
-        _dns.Card.Visibility = Visibility.Collapsed;
+        _dns.Card.ShowCard(false);
         if (lan is not null) lan.Updated += () => { if (IsVisible) UpdateKpis(); };
         _run = Button("Avvia", () => _ = RunOrStopAsync(), accent: true);
         _rxButton = Button("Ricevi test", ToggleReceiver);
@@ -323,13 +323,13 @@ public sealed partial class NetOpsView : UserControl
         _tool = tool;
         UpdatePair(tool);
         _pingPanel.Visibility = Vis(tool == NetTool.Ping);
-        _tracePanel.Visibility = Vis(tool == NetTool.Trace);
-        _portsPanel.Visibility = Vis(tool == NetTool.Ports);
+        _tracePanel.ShowCard(tool == NetTool.Trace);
+        _portsPanel.ShowCard(tool == NetTool.Ports);
         _logPanel.Visibility = Vis(tool is null);
         _rirPanel.Visibility = Vis(tool == NetTool.Rir);
         _throughputPanel.Visibility = Vis(tool == NetTool.Throughput);
         if (tool != NetTool.Throughput) _rxTimer.Stop();
-        _dns.Card.Visibility = Vis(tool == NetTool.Dns);
+        _dns.Card.ShowCard(tool == NetTool.Dns);
         // La ricerca DNS ha la sua casella e il suo pulsante dentro il riquadro; il Registro non prova nessun bersaglio
         // (la casella vuota e spenta sembrava un elenco che non si apriva, 1.1.1).
         _bar.Visibility = Vis(tool is not null && tool != NetTool.Dns);
@@ -678,9 +678,9 @@ public sealed partial class NetOpsView : UserControl
         _pingHistory.Format = v => NetTarget.Ms(v);
         _pingStats.Margin = new Thickness(0, 4, 0, 0);
 
-        var chartCard = Card(Stack(_pingChart, Header("Tempo di risposta", Caption("un punto per ping · a zero = pacchetto perso")), _pingStats));
-        var historyCard = Card(Stack(_pingHistory, Header("Storico delle prove", _pingHistoryCaption)));
-        var tableCard = Card(Stack(_pingGrid, Header("Risposte")));
+        var chartCard = Card(Stack(_pingChart, Header("Tempo di risposta", Caption("un punto per ping · a zero = pacchetto perso")), _pingStats)).CardId("ping.chart");
+        var historyCard = Card(Stack(_pingHistory, Header("Storico delle prove", _pingHistoryCaption))).CardId("ping.history");
+        var tableCard = Card(Stack(_pingGrid, Header("Risposte"))).CardId("ping.replies");
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -801,7 +801,7 @@ public sealed partial class NetOpsView : UserControl
         Unloaded += (_, _) => AsnStore.Changed -= OnAsnChanged;
         Loaded += (_, _) => { AsnStore.Changed -= OnAsnChanged; AsnStore.Changed += OnAsnChanged; ApplyAsnVisibility(); };
         ApplyAsnVisibility();
-        _tracePanel = Card(Stack(_hopGrid, Header("Percorso", Caption("una riga per router attraversato")), _asnPath, _traceVerdict));
+        _tracePanel = Card(Stack(_hopGrid, Header("Percorso", Caption("una riga per router attraversato")), _asnPath, _traceVerdict)).CardId("trace");
     }
 
     private async Task TraceAsync(NetTarget target, CancellationToken cancel)
@@ -911,7 +911,7 @@ public sealed partial class NetOpsView : UserControl
             menu.Items.Add(MenuGrammar.Plain("Copia indirizzo e porta", () => QuickActions.Copy($"{ip}:{row.Port}")).In(MenuBand.Copy));
         };
         _portVerdict.Margin = new Thickness(0, 6, 0, 0);
-        _portsPanel = Card(Stack(_portGrid, Header("Porte aperte", Caption("le chiuse o filtrate non si elencano")), _portVerdict));
+        _portsPanel = Card(Stack(_portGrid, Header("Porte aperte", Caption("le chiuse o filtrate non si elencano")), _portVerdict)).CardId("ports");
     }
 
     private IPAddress? _lastPortTarget;
@@ -1179,7 +1179,7 @@ public sealed partial class NetOpsView : UserControl
             menu.Items.Add(_logTable.SelectAllMenuItem());
         };
         var right = Inline(new ColumnFilterButton(_logTable, "netops-log") { Margin = new Thickness(0, 0, 8, 0) }, _logSearch, Button("Svuota il registro", ClearLog));
-        var logCard = Card(Stack(_logGrid, Header("Prove degli ultimi 90 giorni", _logCount, right)));
+        var logCard = Card(Stack(_logGrid, Header("Prove degli ultimi 90 giorni", _logCount, right))).CardId("log.tests");
 
         // ---- Latenza storica ----
         _latencyChart.HeightKey = "netopsLog.latency";
@@ -1209,11 +1209,11 @@ public sealed partial class NetOpsView : UserControl
         latencyBody.Children.Add(_lossChart);
         latencyBody.Children.Add(_latencyStats);
         latencyBody.Children.Add(_hopDetail);
-        var latencyCard = Card(latencyBody);
-        latencyCard.ToolTip = "Costruita dai ping e dai traceroute che hai già lanciato verso il bersaglio (nessuna prova in più): un punto per prova.\n" +
-                              "Linea: tempo medio; fascia chiara: dal minimo al massimo. Per un traceroute conta la destinazione finale.\n" +
-                              "Clic su una prova nell'elenco sotto: il suo bersaglio in questo grafico (e i passaggi di un traceroute).\n" +
-                              "Doppio clic: la mini finestra del bersaglio, con la latenza e le ultime prove.";
+        var latencyCard = Card(latencyBody).CardId("log.latency");
+        Note(latencyCard, "Costruita dai ping e dai traceroute che hai già lanciato verso il bersaglio (nessuna prova in più): un punto per prova.\n" +
+                          "Linea: tempo medio; fascia chiara: dal minimo al massimo. Per un traceroute conta la destinazione finale.\n" +
+                          "Clic su una prova nell'elenco sotto: il suo bersaglio in questo grafico (e i passaggi di un traceroute).\n" +
+                          "Doppio clic: la mini finestra del bersaglio, con la latenza e le ultime prove.");
         latencyCard.Margin = new Thickness(0, 0, 0, 12);
 
         // Il grafico non schiaccia più la tabella: almeno intestazione e 9 righe, poi la pagina scorre (1.1.1).

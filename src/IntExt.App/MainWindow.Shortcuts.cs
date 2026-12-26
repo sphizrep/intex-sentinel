@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace IntExt.App;
 
-/// <summary>Scorciatoie da tastiera della finestra principale (elenco e tasti in Shortcuts, Preferenze › Scorciatoie).</summary>
+/// <summary>Scorciatoie da tastiera della finestra principale (elenco e tasti in Shortcuts, Impostazioni › Scorciatoie).</summary>
 public partial class MainWindow
 {
     private readonly Dictionary<string, Action> _shortcutHandlers = new();
@@ -13,7 +13,7 @@ public partial class MainWindow
     private void SetupShortcuts()
     {
         _shortcutHandlers["areas"] = NextArea;
-        _shortcutHandlers["preferences"] = OpenPreferences;
+        _shortcutHandlers["preferences"] = () => NavSettings.IsChecked = true; // l'id resta quello di prima: chi ha cambiato i tasti li ritrova
         _shortcutHandlers["search"] = FocusSearch;
         _shortcutHandlers["zoom.in"] = () => Accessibility.Zoom(1);
         _shortcutHandlers["zoom.out"] = () => Accessibility.Zoom(-1);
@@ -35,8 +35,16 @@ public partial class MainWindow
     /// <summary>Registra l'azione di una scorciatoia (per le funzioni aggiunte da altri file della finestra).</summary>
     internal void OnShortcut(string id, Action action) => _shortcutHandlers[id] = action;
 
+    /// <summary>
+    /// Impostazioni › Scorciatoie sta registrando una combinazione: ogni tasto passa prima di qui, e se la funzione risponde
+    /// true la finestra non ne fa altro (altrimenti premere Ctrl+E per assegnarlo farebbe partire «Personalizza»).
+    /// </summary>
+    internal Func<KeyEventArgs, bool>? ShortcutCapture { get; set; }
+
     private void OnShortcutKey(object sender, KeyEventArgs e)
     {
+        if (ShortcutCapture is { } capture && capture(e)) return;
+        if (!e.Handled && EditKey(e)) return;
         if (e.Handled || Shortcuts.FromEvent(e) is not { } gesture) return;
         if (Shortcuts.Find(_settings, gesture) is not { } action || !_shortcutHandlers.TryGetValue(action.Id, out var run)) return;
         // Dentro una casella di testo i tasti senza Ctrl/Alt servono a scrivere.
@@ -48,7 +56,7 @@ public partial class MainWindow
 
     /// <summary>Pagina mostrata adesso (fra i figli del contenitore delle pagine).</summary>
     private FrameworkElement? CurrentPage() =>
-        // Il logo in filigrana (Panoramiche e Strumenti) non è una pagina: prima della 1.1.2 la Modalità modifica lo prendeva per la pagina.
+        // Il logo in filigrana (Panoramiche e Strumenti) non è una pagina: prima della 1.1.2 la Modalità modifica di allora lo prendeva per la pagina.
         PagesHost.Children.OfType<FrameworkElement>().FirstOrDefault(c => c.Visibility == Visibility.Visible && c != BrandWatermarkHost);
 
     private Panel? CurrentTabs() =>

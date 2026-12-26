@@ -68,11 +68,11 @@ public partial class SystemView : UserControl
         PowerCard.Setup("Consumo stimato", "M13 2L4 14h7l-1 8 9-12h-7z", _power, () => ThemeManager.Series[2 % ThemeManager.Series.Length]);
         PowerCard.RingValue = -1;
         PowerCard.RingCaption = "stima";
-        PowerCard.ToolTip = PowerNote + "\nTrascina la scheda sopra un'altra per scambiarle di posto.";
+        PowerCard.Note = PowerNote;
         _battery.LookKey = "system.battery";
         BatteryCard.Setup("Batteria", "M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M21 11v2 M5 11v2 M8 11v2", _battery, () => UiParts.GoodColor);
         BatteryCard.RingCaption = "carica";
-        BatteryCard.ToolTip = BatteryNote + "\nTrascina la scheda sopra un'altra per scambiarle di posto.";
+        BatteryCard.Note = BatteryNote;
 
         _system.Updated += () => { if (IsVisible) Refresh(); };
         GpuCard.Setup("GPU", "", Metric.Gpu, "GPU", lookKey: "system.gpu");
@@ -101,14 +101,14 @@ public partial class SystemView : UserControl
     }
 
     /// <summary>Collega le preferenze (intervallo scelto) e il salvataggio delle dimensioni delle schede.</summary>
-    public void Attach(UiSettings settings, LayoutStore layout, SensorMonitor? sensors)
+    public void Attach(UiSettings settings, SensorMonitor? sensors)
     {
         _settings = settings;
         _sensors = sensors;
         if (sensors is not null) sensors.Updated += () => { if (IsVisible) RefreshSensors(); };
         if (Ranges.Contains(settings.SystemRangeSeconds)) _range = settings.SystemRangeSeconds;
         BuildRangeBar();
-        // Riquadri personalizzabili: colonne, ordine, quali mostrare (pulsante Layout).
+        // Riquadri della pagina: all'inizio su due colonne, poi come li si sistema in «Personalizza».
         var cards = new List<(string Key, string Title, FrameworkElement Card)>
         {
             ("cpu", "CPU", CpuCard), ("memory", "Memoria", MemoryCard), ("disk", "Disco", DiskCard), ("gpu", "GPU", GpuCard), ("net", "Rete", NetCard),
@@ -123,8 +123,7 @@ public partial class SystemView : UserControl
             BatteryWatch.Start();
         }
         else BoardHost.Children.Remove(BatteryCard);
-        _cards = new CardBoard(settings, layout, "system", BoardHost, 2, cards.ToArray());
-        LayoutSlot.Content = _cards.CreateButton();
+        _cards = new CardBoard(settings, "NavSystem", BoardHost, 2, cards.ToArray());
         Refresh();
     }
 

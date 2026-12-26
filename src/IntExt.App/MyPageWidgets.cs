@@ -21,6 +21,13 @@ public abstract class MyTile : IDisposable
     public abstract string Title { get; }
     public abstract string From { get; }
 
+    /// <summary>
+    /// Nome del riquadro dove un nome serve sempre (lista dei riquadri tolti, voci di menu, lettori di schermo): il titolo,
+    /// oppure un nome breve quando il titolo è vuoto. Succede a un grafico la cui linea non esiste, come le temperature
+    /// su un PC di cui non si leggono i sensori.
+    /// </summary>
+    public string Name => !string.IsNullOrWhiteSpace(Title) ? Title : MyPage.ShortName(Widget) is { Length: > 0 } brief ? brief : "Riquadro";
+
     /// <summary>Scheda da aprire col doppio clic (null = nessuna).</summary>
     public virtual string? Nav => null;
 

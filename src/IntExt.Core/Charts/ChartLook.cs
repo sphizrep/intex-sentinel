@@ -2,8 +2,9 @@ namespace IntExt.Core.Charts;
 
 /// <summary>
 /// Aspetto di un grafico scelto dall'utente con il tasto destro: tipo (linee, aree, colonne), serie nascoste,
-/// linee della media e del picco, griglia e spessore. I colori delle serie stanno a parte (si salvano subito,
-/// come gli altri colori), questo invece entra nelle predefinite delle Preferenze ("Charts/chiave").
+/// linee della media e del picco, griglia e asse. Si salva a ogni scelta (UiSettings.Charts, per chiave del
+/// grafico); i colori delle serie stanno a parte, con gli altri colori. Lo spessore delle linee è uno solo per
+/// tutti i grafici (<see cref="GlobalLineWidth"/>).
 /// </summary>
 public sealed class ChartLook
 {
@@ -21,9 +22,6 @@ public sealed class ChartLook
 
     /// <summary>True = niente linee della griglia (restano le etichette della scala).</summary>
     public bool HideGrid { get; set; }
-
-    /// <summary>Spessore delle linee in pixel; 0 = normale (2).</summary>
-    public double LineWidth { get; set; }
 
     /// <summary>True = niente legenda (dove il grafico ne ha una).</summary>
     public bool HideLegend { get; set; }
@@ -73,26 +71,25 @@ public sealed class ChartLook
     }
 
     /// <summary>
-    /// Spessore scelto in Preferenze per tutti i grafici, in pixel; 0 = quello normale di ogni grafico.
-    /// Vale per i grafici a cui non è stato dato uno spessore proprio con il tasto destro.
+    /// Spessore scelto in Impostazioni › Aspetto per tutti i grafici, in pixel; 0 = quello normale di ogni grafico.
+    /// Fino alla 1.2.8 ogni grafico poteva avere anche uno spessore suo dal tasto destro: ora vale questo per tutti.
     /// </summary>
     public static double GlobalLineWidth { get; set; }
 
-    /// <summary>Spessore effettivo delle linee: quello del grafico, altrimenti quello delle Preferenze, altrimenti il normale.</summary>
-    public double Width(double normal = 2) =>
-        LineWidth > 0 ? Math.Clamp(LineWidth, 0.5, 6)
-        : GlobalLineWidth > 0 ? Math.Clamp(GlobalLineWidth, 0.5, 6)
-        : normal;
+    /// <summary>Spessore effettivo delle linee: quello di Impostazioni, altrimenti il normale del grafico.</summary>
+    public static double LineWidth(double normal = 2) =>
+        GlobalLineWidth > 0 ? Math.Clamp(GlobalLineWidth, 0.5, 6) : normal;
 
-    /// <summary>True se è tutto come all'inizio (niente da salvare).</summary>
+    /// <summary>True se è tutto come all'inizio (niente da salvare). Si calcola: nel file delle impostazioni non va.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsDefault =>
-        Style is null && Hidden.Count == 0 && !Average && !Peak && !HideGrid && LineWidth <= 0 && !HideLegend && !HideValues &&
+        Style is null && Hidden.Count == 0 && !Average && !Peak && !HideGrid && !HideLegend && !HideValues &&
         Axis is null && !HideRange && !HideTrend && !FullPeriod;
 
     public ChartLook Clone() => new()
     {
         Style = Style, Hidden = new List<string>(Hidden), Average = Average, Peak = Peak, HideGrid = HideGrid,
-        LineWidth = LineWidth, HideLegend = HideLegend, HideValues = HideValues, Axis = Axis, AxisMin = AxisMin, AxisMax = AxisMax,
+        HideLegend = HideLegend, HideValues = HideValues, Axis = Axis, AxisMin = AxisMin, AxisMax = AxisMax,
         HideRange = HideRange, HideTrend = HideTrend, FullPeriod = FullPeriod,
     };
 

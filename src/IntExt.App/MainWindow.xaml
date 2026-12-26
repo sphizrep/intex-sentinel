@@ -133,7 +133,11 @@
 
         <!-- Schede della sezione scelta: testo con una linea luminosa sotto quella attiva, su una linea sottile che sfuma ai lati -->
         <Grid x:Name="TabBar" Margin="24,2,20,10" Background="Transparent">
-            <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource AppHairlineBrush}" Margin="-4,0,0,0" />
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Rectangle Grid.ColumnSpan="2" Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource AppHairlineBrush}" Margin="-4,0,0,0" />
             <Grid HorizontalAlignment="Left">
                 <StackPanel x:Name="NetTabs" Orientation="Horizontal">
                     <RadioButton x:Name="NavNetOverview" GroupName="nav" Style="{StaticResource Tab}" IsChecked="True"
@@ -183,6 +187,19 @@
                                  Content="Registro" Checked="Nav_Checked" ToolTip="Le prove degli ultimi 90 giorni, da ripetere con il tasto destro" />
                 </StackPanel>
             </Grid>
+            <!-- «Personalizza»: l'unico posto in cui si sistemano i riquadri della pagina aperta. Sta in fondo alla riga delle
+                 schede su ogni pagina che si può sistemare (dopo le schede anche nell'ordine del tasto Tab); mentre si
+                 personalizza lascia il posto alla barra con Fine e Annulla. Alto quanto le schede: la riga non cambia altezza.
+                 Dove le schede non ci sono (La mia pagina, Avvisi) la finestra lo sposta nella prima riga della pagina,
+                 sempre a destra: vedi PlaceCustomizeButton. -->
+            <Button x:Name="CustomizeButton" Grid.Column="1" VerticalAlignment="Top" Margin="12,0,0,6" Padding="10,4"
+                    Click="Customize_Click" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True"
+                    AutomationProperties.Name="Personalizza questa pagina">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                    <TextBlock Text="Personalizza" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
         </Grid>
         <!-- Pagine senza scheda in alto: La mia pagina, Avvisi e Impostazioni si aprono dai pulsanti della barra -->
         <StackPanel x:Name="MineTabs" Visibility="Collapsed">
@@ -225,7 +242,8 @@
         <TextBlock x:Name="FirewallBanner" Visibility="Collapsed" TextWrapping="Wrap" Margin="24,0,20,8" FontSize="12.5" />
         </StackPanel>
 
-        <Grid x:Name="PagesHost" Grid.Row="1" Margin="20,4,20,0">
+        <!-- Sfondo trasparente: il tasto destro nello spazio vuoto di una pagina apre la riga «Personalizza questa pagina» -->
+        <Grid x:Name="PagesHost" Grid.Row="1" Margin="20,4,20,0" Background="Transparent">
 
             <!-- Logo in filigrana dietro le Panoramiche di Rete e Sistema e dietro il Net-Ops: in basso a destra, tagliato dal bordo -->
             <Grid x:Name="BrandWatermarkHost" ClipToBounds="True" IsHitTestVisible="False" Visibility="Collapsed"
@@ -278,11 +296,11 @@
                 <Grid x:Name="ConnTopGrid" Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2.4*" MinWidth="260" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" MinWidth="200" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                    <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="connections">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="ConnectionsSearch" DockPanel.Dock="Right" Width="220" />
@@ -379,9 +397,7 @@
                         </DockPanel>
                     </Border>
 
-                    <GridSplitter Grid.Column="1" Style="{StaticResource VSplitter}" />
-
-                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="programs">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="ProgramsSearch" DockPanel.Dock="Right" Width="150" />
@@ -424,11 +440,11 @@
                 <Grid x:Name="ConnBottomGrid">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2.4*" MinWidth="260" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" MinWidth="200" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                    <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="alerts">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="AlertsSearch" DockPanel.Dock="Right" Width="220" />
@@ -501,9 +517,7 @@
                         </DockPanel>
                     </Border>
 
-                    <GridSplitter Grid.Column="1" Style="{StaticResource VSplitter}" />
-
-                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="vetted">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="VettedSearch" DockPanel.Dock="Right" Width="150" />
@@ -548,9 +562,8 @@
 
                 <!-- Intervallo di tempo dei grafici, come nel pannello Sistema -->
                 <DockPanel Grid.Row="0" Margin="2,0,0,12">
-                    <ContentControl x:Name="TrafficLayoutSlot" DockPanel.Dock="Right" Focusable="False" VerticalAlignment="Center" />
                     <Border DockPanel.Dock="Right" Background="{DynamicResource AppInsetBrush}" CornerRadius="20" Padding="3"
-                            BorderBrush="{DynamicResource AppHairlineBrush}" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                            BorderBrush="{DynamicResource AppHairlineBrush}" BorderThickness="1" VerticalAlignment="Center">
                         <StackPanel x:Name="TrafficRangeBar" Orientation="Horizontal" VerticalAlignment="Center" />
                     </Border>
                     <TextBlock DockPanel.Dock="Left" Text="Grafici di rete" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -586,7 +599,7 @@
                     </Border>
                 </UniformGrid>
 
-                <!-- Riquadri dei grafici: disposti da CardBoard (colonne, ordine e riquadri mostrati a scelta) -->
+                <!-- Riquadri dei grafici: li dispone CardBoard, a righe; si spostano e si nascondono in «Personalizza» -->
                 <Grid x:Name="TrafficBoardHost" Grid.Row="2">
                     <Border Style="{StaticResource Card}">
                         <DockPanel>
@@ -643,22 +656,35 @@
 
             <!-- ===================== BLACKLIST ===================== -->
             <Grid x:Name="BlacklistPage" Visibility="Collapsed">
+                <!-- Tre righe: la barra dell'aggiornamento resta ferma in cima; le schede delle liste e le due tabelle sono i
+                     riquadri della pagina, che «Personalizza» sposta e nasconde -->
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0">
-                    <!-- Aggiornamento solo a mano (0.20.0): data dell'ultimo download, avviso oltre 7 giorni, pulsante (MainWindow.Shield.cs) -->
-                    <DockPanel Margin="0,0,0,10">
-                        <Button x:Name="BlacklistUpdateAll" DockPanel.Dock="Right" Content="Aggiorna tutte le liste" Click="BlacklistUpdateAll_Click"
-                                Style="{DynamicResource AccentButtonStyle}" Padding="14,5" VerticalAlignment="Center" Margin="12,0,0,0"
-                                ToolTip="Scarica adesso tutte le liste accese. Le liste non si aggiornano mai da sole: si scaricano solo quando premi qui o «Aggiorna» su una lista." />
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock x:Name="BlacklistUpdateSummary" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" />
-                            <TextBlock x:Name="BlacklistStaleBanner" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12.5" Margin="0,4,0,0" Foreground="#F59E0B" />
-                        </StackPanel>
-                    </DockPanel>
-                <ItemsControl x:Name="ListSummary" Margin="0,0,0,12">
+                <!-- Aggiornamento solo a mano (0.20.0): data dell'ultimo download, avviso oltre 7 giorni, pulsante (MainWindow.Shield.cs) -->
+                <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                    <Button x:Name="BlacklistUpdateAll" DockPanel.Dock="Right" Content="Aggiorna tutte le liste" Click="BlacklistUpdateAll_Click"
+                            Style="{DynamicResource AccentButtonStyle}" Padding="14,5" VerticalAlignment="Center" Margin="12,0,0,0"
+                            ToolTip="Scarica adesso tutte le liste accese. Le liste non si aggiornano mai da sole: si scaricano solo quando premi qui o «Aggiorna» su una lista." />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="BlacklistUpdateSummary" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" />
+                        <TextBlock x:Name="BlacklistStaleBanner" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12.5" Margin="0,4,0,0" Foreground="#F59E0B" />
+                    </StackPanel>
+                </DockPanel>
+                <!-- Le schede delle liste nascono dai dati del servizio: per «Personalizza» sono un riquadro solo, tutte insieme.
+                     Senza liste (servizio fermo) il riquadro non c'è -->
+                <ItemsControl x:Name="ListSummary" Grid.Row="1" Margin="0,0,0,12" local:PageCard.Id="lists" local:PageCard.Title="Liste">
+                    <ItemsControl.Style>
+                        <Style TargetType="ItemsControl">
+                            <Style.Triggers>
+                                <Trigger Property="HasItems" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ItemsControl.Style>
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <UniformGrid Rows="1" />
@@ -714,15 +740,14 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                </StackPanel>
 
-                <Grid x:Name="BlacklistGrid" Grid.Row="1">
+                <Grid x:Name="BlacklistGrid" Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.4*" MinWidth="300" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" MinWidth="300" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                    <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="dangerous">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:SearchField x:Name="BlacklistSearch" DockPanel.Dock="Right" Width="240" />
@@ -740,8 +765,7 @@
                             </DataGrid>
                         </DockPanel>
                     </Border>
-                    <GridSplitter Grid.Column="1" Style="{StaticResource VSplitter}" />
-                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="manual">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <Button DockPanel.Dock="Right" Content="Esporta…" Padding="12,3" Margin="6,0,0,0" Click="ManualExport_Click"

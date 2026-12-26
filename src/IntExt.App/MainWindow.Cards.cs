@@ -4,20 +4,19 @@ using System.Windows.Media;
 
 namespace IntExt.App;
 
-/// <summary>Riquadri dei grafici personalizzabili (Rete · Grafici) e sezioni Rete/Sistema.</summary>
+/// <summary>Riquadri dei grafici (Rete · Grafici) e sezioni Rete/Sistema.</summary>
 public partial class MainWindow
 {
     private CardBoard? _trafficCards;
 
     private void SetupCardMoving()
     {
-        _trafficCards = new CardBoard(_settings, _layout, "traffic", TrafficBoardHost, 3,
+        _trafficCards = new CardBoard(_settings, "NavTraffic", TrafficBoardHost, 3,
             ("total", "Traffico totale", CardOf(TotalChart)),
             ("programs", "Per programma", CardOf(ProgramsChart)),
             ("top", "Totale per programma", CardOf(TopChart)),
             ("connections", "Connessioni attive", CardOf(ConnCountChart)),
             ("blocked", "Tentativi bloccati", CardOf(BlockedChart)));
-        TrafficLayoutSlot.Content = _trafficCards.CreateButton();
     }
 
     /// <summary>Rete · Grafici: connessioni attive e tentativi bloccati nell'intervallo scelto per il traffico.</summary>
@@ -95,7 +94,7 @@ public partial class MainWindow
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiDown), metric: Metric.Download);
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiPeak), UiParts.WarnColor);
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiTop), metric: Metric.Memory);
-        // Scheda di apertura scelta nelle Preferenze (all'inizio Rete · Panoramica). Se cade in una sezione nascosta
+        // Scheda di apertura scelta in Impostazioni (all'inizio Rete · Panoramica). Se cade in una sezione nascosta
         // (scelta al primo avvio o in Impostazioni) si apre la prima sezione visibile, o La mia pagina.
         SetupHiddenSections();
         if (_settings.StartPage == StartPageChoice.MyPageNav) StartPageChoice.ShowStartingMyPage(_settings);

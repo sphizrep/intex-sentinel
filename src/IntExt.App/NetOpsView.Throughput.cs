@@ -107,7 +107,7 @@ public sealed partial class NetOpsView
         var help = Caption("Sull'altro PC: InteX › Strumenti › Throughput › «Ricevi test» (lo trovi con «Cerca InteX in casa»), oppure «iperf3 -s» " +
                            "da un terminale. Il test misura la rete tra i due PC: router, cavi e Wi-Fi di casa, non la linea Internet.", wrap: true);
         help.Margin = new Thickness(0, 8, 0, 0);
-        var peerCard = Card(Stack(new StackPanel { Children = { row1, row2, _tpFoundNote, help } }, Header("Con chi")));
+        var peerCard = Card(Stack(new StackPanel { Children = { row1, row2, _tpFoundNote, help } }, Header("Con chi"))).CardId("speed.peer");
 
         // ---- Ricevi test ----
         var rxButton = _rxButton;
@@ -117,7 +117,7 @@ public sealed partial class NetOpsView
         var rxNote = Caption("Questo PC fa da server per un altro InteX o per «iperf3 -c»: ascolta sulla porta 5201 (TCP e UDP) solo finché resta acceso, " +
                              "solo dalla rete di casa, una prova alla volta. Si spegne da solo dopo la prova o dopo 5 minuti.", wrap: true);
         rxNote.Margin = new Thickness(0, 4, 0, 0);
-        var rxCard = Card(Stack(new StackPanel { Children = { rxNote, _rxCode, _rxStatus, _rxIdle, _rxPlain } }, Header("Ricevi test", null, rxButton)));
+        var rxCard = Card(Stack(new StackPanel { Children = { rxNote, _rxCode, _rxStatus, _rxIdle, _rxPlain } }, Header("Ricevi test", null, rxButton))).CardId("speed.receive");
         _rxTimer.Tick += (_, _) => UpdateReceiver();
         IsVisibleChanged += (_, _) =>
         {
@@ -142,7 +142,7 @@ public sealed partial class NetOpsView
         _tpClearCompare = Button("Svuota confronto", ClearCompare);
         _tpClearCompare.Visibility = Visibility.Collapsed;
         _tpClearCompare.ToolTip = "Toglie tutti i test dal confronto: il grafico torna a mostrare solo la prova in corso o l'ultimo test aperto.";
-        var chartCard = Card(Stack(_tpChart, Header("Velocità durante la prova", _tpChartCaption, _tpClearCompare), _tpResult));
+        var chartCard = Card(Stack(_tpChart, Header("Velocità durante la prova", _tpChartCaption, _tpClearCompare), _tpResult)).CardId("speed.chart");
 
         // ---- Storico ----
         _tpSpan.Changed += _ => ReloadThroughputHistory();
@@ -150,15 +150,15 @@ public sealed partial class NetOpsView
         historyTop.Children.Add(Header("Storico dei test verso questo indirizzo", null));
         _tpSpan.Margin = new Thickness(0, 4, 0, 6);
         historyTop.Children.Add(_tpSpan);
-        // Il grafico riempie il riquadro (1.1.1): allungando il riquadro in Modalità modifica, il grafico cresce.
+        // Il grafico riempie il riquadro (1.1.1): allungando il riquadro in «Personalizza», il grafico cresce.
         var historyBody = new DockPanel();
         DockPanel.SetDock(historyTop, Dock.Top);
         DockPanel.SetDock(_tpHistoryCaption, Dock.Bottom);
         historyBody.Children.Add(historyTop);
         historyBody.Children.Add(_tpHistoryCaption);
         historyBody.Children.Add(_tpHistory);
-        var historyCard = Card(historyBody);
-        historyCard.ToolTip = "Un punto per test verso l'indirizzo scritto in alto (linea: media; fascia: dal secondo più lento al più veloce).";
+        var historyCard = Card(historyBody).CardId("speed.history");
+        Note(historyCard, "Un punto per test verso l'indirizzo scritto in alto (linea: media; fascia: dal secondo più lento al più veloce).");
 
         _tpGrid.Columns.Add(CompareColumn());
         _tpGrid.Columns.Add(TableCells.Text("Quando", nameof(ThroughputRow.TimeText), nameof(ThroughputRow.Time), new DataGridLength(120)));
@@ -218,7 +218,7 @@ public sealed partial class NetOpsView
             items.Add(_tpSetup.SelectAllMenuItem());
         };
         var tableCard = Card(Stack(_tpGrid, Header("Test verso questo indirizzo",
-            Caption("doppio clic: i secondi di quel test nel grafico · tasto destro › Confronta: più test insieme (Ctrl+clic per sceglierne tanti)"))));
+            Caption("doppio clic: i secondi di quel test nel grafico · tasto destro › Confronta: più test insieme (Ctrl+clic per sceglierne tanti)")))).CardId("speed.tests");
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });

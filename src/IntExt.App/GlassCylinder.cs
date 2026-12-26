@@ -74,7 +74,7 @@ public sealed class GlassCylinder : Canvas
         {
             Key = LookKey,
             Series = [("Usato", ChartLooks.ColorOf(LookKey, "Usato", _base))],
-            Hide = false, Styles = false, AveragePeak = false, Grid = false, LineWidth = false,
+            Hide = false, Styles = false, AveragePeak = false, Grid = false,
         });
     }
 

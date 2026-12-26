@@ -66,7 +66,7 @@ public sealed class NetControlView : UserControl
         blockRight.Children.Add(_blockSearch);
         blockRight.Children.Add(Button("Blocca un programma…", async () => await BlockAsync(null), accent: true));
         var blockCard = Card(Stack(_blockGrid, Header("Programmi bloccati", _blockCount, blockRight),
-            Caption("Programmi interi bloccati nel Firewall di Windows (regole \"IntExtMonitor – Programma …\"). Tasto destro per sbloccare.", wrap: true)));
+            Caption("Programmi interi bloccati nel Firewall di Windows (regole \"IntExtMonitor – Programma …\"). Tasto destro per sbloccare.", wrap: true))).CardId("blocked");
 
         // ---- Quote ----
         _quotaGrid.Columns.Add(TableCells.Named("Quota", nameof(QuotaRow.Target), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -92,7 +92,7 @@ public sealed class NetControlView : UserControl
         quotaRight.Children.Add(Button("Nuova quota…", async () => await EditQuotaAsync(null), accent: true));
         var quotaCard = Card(Stack(_quotaGrid, Header("Quote di traffico", _quotaCount, quotaRight),
             Caption("Limiti di traffico (inviati + ricevuti) per programma o per tutto il PC. Avviso all'80% e al superamento; " +
-                    "il blocco solo se l'hai scelto per quella quota. Doppio clic per modificare.", wrap: true)));
+                    "il blocco solo se l'hai scelto per quella quota. Doppio clic per modificare.", wrap: true))).CardId("quotas");
 
         // ---- Programmi in rete (Programmi nuovi in rete, 1.1.0) ----
         _knownGrid.Columns.Add(TableCells.Named("Programma", nameof(KnownProgramRow.Program), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -112,7 +112,7 @@ public sealed class NetControlView : UserControl
         knownRight.Children.Add(new ColumnFilterButton(_knownTable, "netcontrol-programs", compact: true) { Margin = new Thickness(0, 0, 6, 0) });
         knownRight.Children.Add(_knownSearch);
         _knownState.Margin = new Thickness(0, 4, 0, 0);
-        var knownCard = Card(Stack(_knownGrid, Header("Programmi in rete", _knownCount, knownRight), _knownState));
+        var knownCard = Card(Stack(_knownGrid, Header("Programmi in rete", _knownCount, knownRight), _knownState)).CardId("programs");
 
         // ---- Avvisi delle quote ----
         TableSetup.ApplyLook(_eventGrid);
@@ -120,7 +120,7 @@ public sealed class NetControlView : UserControl
         _eventGrid.Columns.Add(new DataGridTextColumn { Header = "Avviso", Binding = new Binding(nameof(QuotaEventRow.Title)), Width = new DataGridLength(260) });
         _eventGrid.Columns.Add(new DataGridTextColumn { Header = "Dettagli", Binding = new Binding(nameof(QuotaEventRow.Text)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
         _eventGrid.IsReadOnly = true;
-        var eventCard = Card(Stack(_eventGrid, Header("Avvisi delle quote", Caption("registrati dal servizio, anche a finestra chiusa"))));
+        var eventCard = Card(Stack(_eventGrid, Header("Avvisi delle quote", Caption("registrati dal servizio, anche a finestra chiusa")))).CardId("alerts");
 
         // ---- Riepilogo ----
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };

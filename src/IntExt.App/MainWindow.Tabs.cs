@@ -240,6 +240,7 @@ public partial class MainWindow
                 CrashLog.Write("Ritorno della pagina " + label + " nella finestra principale", ex);
                 RebuildPage(page, tab);
             }
+            UpdateCustomizeButton();
         };
         if (under is { } point)
         {
@@ -250,6 +251,7 @@ public partial class MainWindow
         }
         WatchDragBack(window, label, () => ReturnPage(name));
         _detached[name] = window;
+        UpdateCustomizeButton(); // una pagina in una finestra a parte non si personalizza da qui
         window.Show();
         if (under is not null) KeepDragging(window);
     }
@@ -267,6 +269,7 @@ public partial class MainWindow
             CrashLog.Write("Chiusura della finestra a parte " + name, ex);
         }
         if (_detached.Remove(name) && DetachablePage(name) is { } page && FindName(name) is RadioButton tab) RebuildPage(page, tab);
+        UpdateCustomizeButton();
     }
 
     /// <summary>Ultima risorsa: la pagina si svuota e si ricrea da capo (subito, se la sua scheda è quella aperta).</summary>

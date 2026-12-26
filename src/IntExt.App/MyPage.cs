@@ -36,8 +36,12 @@ public sealed class MyWidget
     /// <summary>Altezza libera in pixel trascinando il bordo in basso; 0 = automatica (quanto serve al contenuto).</summary>
     public double Height { get; set; }
 
-    /// <summary>Colonne occupate su 12.</summary>
-    public int Span => Columns is >= 2 and <= 12 ? Columns : Size switch { "S" => 3, "L" => 6, "XL" => 12, _ => 4 };
+    /// <summary>Colonne occupate su 12. Si calcolano da misura e larghezza libera: nel file delle impostazioni non vanno.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int Span => Columns is >= 2 and <= 12 ? Columns : SpanOf(Size);
+
+    /// <summary>Colonne di una misura con nome ("S", "M", "L", "XL").</summary>
+    public static int SpanOf(string size) => size switch { "S" => 3, "L" => 6, "XL" => 12, _ => 4 };
 
     /// <summary>Grafici: secondi mostrati e stile ("Line", "Area", "Bars").</summary>
     public int RangeSeconds { get; set; } = 3600;
@@ -91,6 +95,7 @@ public static class MyPage
             // Prima volta: i valori scelti nella versione precedente restano, sotto le mini-panoramiche.
             var first = new MyPageSet { Name = "La mia pagina", Widgets = DefaultWidgets() };
             first.Widgets.AddRange(settings.Pins.Select(p => new MyWidget { Kind = "value", Ref = p, Size = "S" }));
+            settings.Pins.Clear();
             settings.MyPages.Add(first);
             settings.MyPageActive = 0;
             settings.Save();
@@ -194,7 +199,7 @@ public static class MyPage
         ChangedEvent.Handlers?.Invoke();
     }
 
-    /// <summary>Salva senza ricostruire la pagina (opzioni che il riquadro applica da sé).</summary>
+    /// <summary>Salva senza ricostruire la pagina (opzioni che il riquadro applica da sé; posto e misure cambiati in «Personalizza»).</summary>
     public static void SaveQuietly() => _settings?.Save();
 
     /// <summary>
@@ -293,20 +298,6 @@ public static class MyPage
     public static void Remove(MyWidget widget)
     {
         if (Active is not { } page || !page.Widgets.Remove(widget)) return;
-        Save();
-    }
-
-    /// <summary>Sposta un riquadro al posto dato (trascinamento) o di un passo.</summary>
-    public static void Move(MyWidget widget, int to)
-    {
-        if (Active is not { } page) return;
-        var list = page.Widgets;
-        var from = list.IndexOf(widget);
-        if (from < 0) return;
-        to = Math.Clamp(to, 0, list.Count - 1);
-        if (to == from) return;
-        list.RemoveAt(from);
-        list.Insert(to, widget);
         Save();
     }
 

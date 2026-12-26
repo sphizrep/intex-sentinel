@@ -9,12 +9,12 @@ namespace IntExt.App;
 /// <summary>
 /// Pulsante "Filtri colonne" per una tabella collegata con <see cref="TableSetup"/>: apre un riquadro con una riga
 /// per ogni colonna e tre caselle, Mostra solo / Escludi / Evidenzia, in cui scrivere uno o più valori separati
-/// da virgola. I filtri valgono subito, si sommano alla ricerca e vengono ricordati (UiSettings.ColumnFilters).
+/// da virgola. I filtri valgono subito, si sommano alla ricerca e restano finché non li si toglie
+/// (UiSettings.ColumnFilters): per questo, con un filtro attivo, il pulsante si colora e ne dice il numero.
 /// </summary>
 /// <remarks>
 /// Riusabile su qualsiasi tabella: <c>new ColumnFilterButton(table, "nome-tabella")</c> e metterlo nell'intestazione.
-/// Le colonne sono quelle della griglia che hanno un'intestazione di testo. Il pulsante (e i suoi filtri) si spegne se nelle
-/// Preferenze la scheda a cui appartiene la tabella ha "Filtri per colonna" disattivato (vedi <see cref="Preferences.FilterSwitch"/>).
+/// Le colonne sono quelle della griglia che hanno un'intestazione di testo.
 /// </remarks>
 public sealed class ColumnFilterButton : Button
 {
@@ -30,12 +30,6 @@ public sealed class ColumnFilterButton : Button
     {
         ["RemoteAddress"] = "Destination", ["Sent"] = "Traffic", ["Received"] = "Traffic",
     };
-
-    /// <summary>Avvisa i pulsanti che un interruttore "Filtri per colonna" delle Preferenze è cambiato.</summary>
-    private static readonly ScopedEvent<Action> SwitchedEvent = new();
-    public static event Action? Switched { add => SwitchedEvent.Add(value); remove => SwitchedEvent.Remove(value); }
-
-    public static void RaiseSwitched() => SwitchedEvent.Handlers?.Invoke();
 
     /// <param name="compact">Solo l'icona (con il numero di filtri attivi): per le intestazioni strette.</param>
     public ColumnFilterButton(TableSetup table, string key, UiSettings? settings = null, bool compact = false)
@@ -63,44 +57,33 @@ public sealed class ColumnFilterButton : Button
         if (compact) Padding = new Thickness(8, 4, 8, 4);
         Click += (_, _) => Open();
         Apply();
-        // Interruttore nelle Preferenze: vale subito su tutte le tabelle della scheda.
-        Loaded += (_, _) => { Switched -= OnSwitched; Switched += OnSwitched; Apply(); };
-        Unloaded += (_, _) => Switched -= OnSwitched;
     }
-
-    private void OnSwitched() => Dispatcher.InvokeAsync(Apply);
-
-    /// <summary>False se nelle Preferenze i filtri per colonna di questa scheda sono spenti.</summary>
-    public bool IsOn => Preferences.FiltersOn(_settings, _key);
 
     private void Apply()
     {
-        if (!IsOn)
-        {
-            // Spenti: la tabella si mostra intera e il pulsante sparisce; i filtri scritti restano per quando si riaccendono.
-            if (_popup is { IsOpen: true }) _popup.IsOpen = false;
-            _table.SetColumnRules([]);
-            Visibility = Visibility.Collapsed;
-            return;
-        }
-        Visibility = Visibility.Visible;
         _table.SetColumnRules(_rules);
         var active = _table.ActiveColumnFilters;
+        var count = active == 0 ? "" : active == 1 ? ": 1 attivo" : $": {active} attivi";
+        var content = new StackPanel { Orientation = Orientation.Horizontal };
         if (_compact)
         {
             var icon = new TextBlock { Text = "\uE71C", VerticalAlignment = VerticalAlignment.Center };
             icon.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
-            var content = new StackPanel { Orientation = Orientation.Horizontal };
             content.Children.Add(icon);
             if (active > 0) content.Children.Add(new TextBlock { Text = active.ToString(), Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-            Content = content;
-            ToolTip = (active == 0 ? "Filtri per colonna" : active == 1 ? "Filtri per colonna: 1 attivo" : $"Filtri per colonna: {active} attivi") +
-                      "\nMostra solo, escludi o evidenzia le righe con certi valori in una colonna";
+            ToolTip = "Filtri per colonna" + count + "\nMostra solo, escludi o evidenzia le righe con certi valori in una colonna";
         }
         else
         {
-            Content = active == 0 ? "Filtri colonne" : active == 1 ? "Filtri colonne: 1 attivo" : $"Filtri colonne: {active} attivi";
+            content.Children.Add(new TextBlock { Text = "Filtri colonne" + count, VerticalAlignment = VerticalAlignment.Center });
         }
+        // Un filtro resta anche dopo aver chiuso l'app: il pulsante colorato ricorda che la tabella non mostra tutto.
+        foreach (var text in content.Children.OfType<TextBlock>())
+            if (active > 0) text.SetResourceReference(TextBlock.ForegroundProperty, "AppAccentBrush");
+        if (active > 0) SetResourceReference(BorderBrushProperty, "AppAccentBrush");
+        else ClearValue(BorderBrushProperty);
+        Content = content;
+        System.Windows.Automation.AutomationProperties.SetName(this, "Filtri per colonna" + count);
         FontWeight = active == 0 ? FontWeights.Normal : FontWeights.SemiBold;
     }
 
@@ -123,7 +106,6 @@ public sealed class ColumnFilterButton : Button
     private void Open()
     {
         if (_popup is { IsOpen: true }) { _popup.IsOpen = false; return; }
-        if (!IsOn) return;
         // Il clic sul pulsante a riquadro aperto lo ha appena chiuso (clic fuori dal riquadro): non va riaperto.
         if ((DateTime.UtcNow - _closedAt).TotalMilliseconds < 250) return;
 

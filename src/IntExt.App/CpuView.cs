@@ -9,7 +9,7 @@ namespace IntExt.App;
 
 /// <summary>
 /// Componenti · Processore: uso nel tempo, ogni processore logico, frequenza, temperature, NPU (acceleratore di IA)
-/// e i dati del processore. Riquadri spostabili come in Risorse (trascina, Layout, tasto destro).
+/// e i dati del processore. I riquadri si sistemano in «Personalizza», come in Risorse.
 /// </summary>
 public sealed class CpuView : UserControl
 {
@@ -28,7 +28,7 @@ public sealed class CpuView : UserControl
     private int _range;
     private CardBoard? _board;
 
-    public CpuView(UiSettings settings, LayoutStore layout, SensorMonitor? sensors)
+    public CpuView(UiSettings settings, SensorMonitor? sensors)
     {
         _settings = settings;
         _sensors = sensors;
@@ -42,15 +42,15 @@ public sealed class CpuView : UserControl
         _npu.Chart.Percent = true;
         _npu.Chart.FaintAxes = true;
         _npu.RingCaption = "in uso";
-        _npu.ToolTip = "NPU: acceleratore di intelligenza artificiale del processore (es. Intel AI Boost). " +
-                       "La usano Windows e alcune app per effetti video, sottotitoli, riconoscimento… Uso letto come in Gestione attività.";
+        _npu.Note = "NPU: acceleratore di intelligenza artificiale del processore (es. Intel AI Boost). " +
+                    "La usano Windows e alcune app per effetti video, sottotitoli, riconoscimento… Uso letto come in Gestione attività.";
         _frequency.Format = v => (v / 1000).ToString("0.00", It) + " GHz";
         _temps.Format = v => DisplayUnits.Temp(v);
 
         var coresCard = Card(Stack(_cores, Header("Processori logici", _coresCaption)));
-        coresCard.ToolTip = "Uso di ogni processore logico negli ultimi 60 secondi, come la vista «Processori logici» di Gestione attività.";
+        Note(coresCard, "Uso di ogni processore logico negli ultimi 60 secondi, come la vista «Processori logici» di Gestione attività.");
         var frequencyCard = Card(Stack(_frequency, Header("Frequenza", _frequencyCaption)));
-        frequencyCard.ToolTip = "Frequenza attuale: frequenza base × prestazioni del processore (come Gestione attività). Sale col turbo, scende a riposo.";
+        Note(frequencyCard, "Frequenza attuale: frequenza base × prestazioni del processore (come Gestione attività). Sale col turbo, scende a riposo.");
         var tempsCard = Card(Stack(_temps, Header("Temperature", _tempsCaption)));
         _info.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _info.ColumnDefinitions.Add(new ColumnDefinition());
@@ -59,10 +59,7 @@ public sealed class CpuView : UserControl
         var infoCard = Card(Stack(new ScrollViewer { Content = _info, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Header("Dati del processore")));
 
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal };
-        var layoutSlot = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-        DockPanel.SetDock(layoutSlot, Dock.Right);
-        bar.Children.Add(layoutSlot);
         var ranges = Inset(rangeBar);
         ranges.HorizontalAlignment = HorizontalAlignment.Left;
         bar.Children.Add(ranges);
@@ -88,8 +85,7 @@ public sealed class CpuView : UserControl
                 _settings.Save();
                 Refresh();
             });
-            _board = new CardBoard(settings, layout, "components.cpu", host, 2, cards);
-            layoutSlot.Content = _board.CreateButton();
+            _board = new CardBoard(settings, "NavCpu", host, 2, cards);
         };
 
         SystemPanel.Shared.Updated += () => { if (IsVisible) Refresh(); };

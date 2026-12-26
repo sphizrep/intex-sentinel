@@ -68,7 +68,6 @@ public partial class MetricCard : UserControl
             SecondaryLabel.Text = secondaryName;
         }
         else LegendBlock.Visibility = Visibility.Collapsed;
-        ToolTip = "Trascina la scheda sopra un'altra per scambiarle di posto · tasto destro per colore, tipo di grafico e altre opzioni";
         ApplyColors();
     }
 
@@ -90,11 +89,16 @@ public partial class MetricCard : UserControl
             chart.MinHeight = Math.Max(chart.MinHeight, 70);
             panel.Children.Insert(index, chart);
         }
-        ToolTip = "Trascina la scheda sopra un'altra per scambiarle di posto · passa sul grafico per i valori di ogni linea · tasto destro per colori e opzioni";
         ApplyColors();
     }
 
     public string Detail { set => DetailText.Text = value; }
+
+    /// <summary>
+    /// Spiegazione della scheda (per esempio come è stimato il consumo): compare passando sulla riga del titolo, mai sopra
+    /// il grafico, dove coprirebbe i valori. La scheda intera non ha suggerimenti: fuori da «Personalizza» sta ferma.
+    /// </summary>
+    public string? Note { set => UiParts.NoteOnRow(TitleRow, value); }
 
     /// <summary>Modello del componente accanto al titolo (vuoto o null = nascosto); il testo intero è nel suggerimento.</summary>
     public string? Model

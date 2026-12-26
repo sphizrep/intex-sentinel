@@ -12,7 +12,7 @@ public static class ByteFormat
     private static readonly string[] IecUnits = ["B", "KiB", "MiB", "GiB", "TiB"];
     private static readonly string[] BitUnits = ["bit/s", "kbit/s", "Mbit/s", "Gbit/s", "Tbit/s"];
 
-    /// <summary>Unità scelta nelle Preferenze (vale per tutta l'app).</summary>
+    /// <summary>Unità scelta in Impostazioni › Generale (vale per tutta l'app).</summary>
     public static ByteUnits Units { get; set; } = ByteUnits.Binary;
 
     /// <summary>Velocità in bit al secondo (Mbit/s, come gli operatori) invece che in byte al secondo.</summary>

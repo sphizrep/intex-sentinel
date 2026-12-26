@@ -4,7 +4,7 @@ using IntExt.Core;
 namespace IntExt.App;
 
 /// <summary>
-/// Unità e orari come li ha scelti l'utente (Preferenze › Generale o tasto destro › Questa pagina): byte in base 1024 o 1000,
+/// Unità e orari come li ha scelti l'utente (Impostazioni › Generale o tasto destro › Unità e orari): byte in base 1024 o 1000,
 /// velocità in byte o bit al secondo, temperature in °C o °F, orari con la data o "oggi / ieri". Valgono in tutta l'app.
 /// </summary>
 public static class DisplayUnits

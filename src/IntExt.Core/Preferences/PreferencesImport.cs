@@ -3,13 +3,13 @@ using System.Text.Json.Nodes;
 namespace IntExt.Core.Preferences;
 
 /// <summary>
-/// Importazione delle preferenze da un file (che può arrivare da un'altra persona): prima si dice che cosa cambia, e ciò che
+/// «Carica da file» delle impostazioni (il file può arrivare da un'altra persona): prima si dice che cosa cambia, e ciò che
 /// decide quando l'app avvisa (indirizzi esclusi, soglie, avvisi del Wi-Fi) entra solo se l'utente lo chiede apposta.
-/// Lavora sul JSON delle impostazioni.
+/// Lavora sul JSON delle impostazioni, già portato allo schema attuale (<see cref="SettingsMigration"/>).
 /// </summary>
 public static class PreferencesImport
 {
-    /// <summary>Un file di preferenze vero pesa pochi KB.</summary>
+    /// <summary>Un file di impostazioni vero pesa pochi KB.</summary>
     public const int MaxBytes = 4 << 20;
 
     /// <param name="Protective">Decide quando l'app avvisa: si importa solo con la spunta.</param>
@@ -31,15 +31,15 @@ public static class PreferencesImport
         ["Theme"] = "Tema e colori", ["MetricColors"] = "Tema e colori", ["ChartColors"] = "Tema e colori", ["SensorColors"] = "Tema e colori",
         ["Charts"] = "Aspetto dei grafici", ["ChartLineWidth"] = "Aspetto dei grafici", ["SensorChart"] = "Aspetto dei grafici", ["SensorChartStyle"] = "Aspetto dei grafici", ["HistoryChartStyle"] = "Aspetto dei grafici",
         ["HiddenTabs"] = "Sezioni e schede nascoste", ["HiddenSections"] = "Sezioni e schede nascoste",
-        ["Boards"] = "Disposizione delle pagine", ["Layout"] = "Disposizione delle pagine", ["PageEdits"] = "Disposizione delle pagine",
-        ["TabOrder"] = "Disposizione delle pagine", ["TabNames"] = "Disposizione delle pagine", ["TabNameOrigins"] = "Disposizione delle pagine", ["AutoLayout"] = "Disposizione delle pagine",
+        ["Layout"] = "Disposizione delle pagine", ["PageEdits"] = "Disposizione delle pagine",
+        ["TabOrder"] = "Disposizione delle pagine", ["TabNames"] = "Disposizione delle pagine", ["TabNameOrigins"] = "Disposizione delle pagine",
         ["MyPages"] = "La mia pagina", ["MyPageActive"] = "La mia pagina", ["Pins"] = "La mia pagina", ["TrayPanelItems"] = "Pannello dell'icona",
         ["StartPage"] = "Scheda all'apertura", ["Shortcuts"] = "Scorciatoie da tastiera", ["Accessibility"] = "Accessibilità",
         ["ColumnFilters"] = "Tabelle: filtri, ordine e colonne", ["TableSorts"] = "Tabelle: filtri, ordine e colonne", ["TableColumns"] = "Tabelle: filtri, ordine e colonne",
         ["HiddenStates"] = "Tabelle: filtri, ordine e colonne", ["TableRefreshSeconds"] = "Tabelle: filtri, ordine e colonne",
         ["Highlighted"] = "Indirizzi evidenziati", ["FollowedApps"] = "App seguite",
         ["ByteUnits"] = "Unità di misura e orari", ["RatesInBits"] = "Unità di misura e orari", ["TemperatureUnit"] = "Unità di misura e orari", ["TimeStyle"] = "Unità di misura e orari",
-        ["Toggles"] = "Opzioni delle schede", ["Choices"] = "Opzioni delle schede", ["Defaults"] = "Predefinite delle schede",
+        ["Toggles"] = "Opzioni delle schede", ["Choices"] = "Opzioni delle schede",
     };
 
     /// <summary>Che cosa cambierebbe, senza ripetizioni: prima le voci normali, poi quelle che riguardano gli avvisi.</summary>
@@ -57,12 +57,12 @@ public static class PreferencesImport
             if (Same(full[key], current[key])) continue;
             changes.Add(new Change(key == "ExcludedAddresses" ? $"{label}: da {Count(current[key])} a {Count(full[key])}" : label, true));
         }
-        if (!Same(full["Toggles"], plain["Toggles"]) || !Same(full["Defaults"], plain["Defaults"])) changes.Add(new Change(WifiAlerts, true));
+        if (!Same(full["Toggles"], plain["Toggles"])) changes.Add(new Change(WifiAlerts, true));
         return changes.Distinct().OrderBy(c => c.Protective).ToList();
     }
 
     /// <summary>
-    /// Le impostazioni dopo l'importazione. Le voci che il file non contiene restano come sono; con
+    /// Le impostazioni dopo il caricamento. Le voci che il file non contiene restano come sono; con
     /// <paramref name="protective"/> falso restano quelle attuali anche per esclusioni, soglie e avvisi del Wi-Fi.
     /// </summary>
     public static JsonObject Merge(JsonObject current, JsonObject imported, IReadOnlyCollection<string> never, bool protective)
@@ -74,38 +74,22 @@ public static class PreferencesImport
             if (never.Contains(key) || !current.TryGetPropertyValue(key, out var mine) || value is null && mine is not null) continue;
             if (!protective && ProtectiveLabels.ContainsKey(key)) continue;
             var copy = value?.DeepClone();
-            if (!protective && key == "Toggles") Keep(copy as JsonObject, mine as JsonObject, "");
-            if (!protective && key == "Defaults") KeepDefaults(copy as JsonObject, mine as JsonObject);
+            if (!protective && key == "Toggles") KeepWifiAlerts(copy as JsonObject, mine as JsonObject);
             result[key] = copy;
         }
         return result;
     }
 
-    private static void KeepDefaults(JsonObject? imported, JsonObject? current)
-    {
-        if (imported is null) return;
-        foreach (var section in imported.Select(p => p.Key).ToList())
-            Keep(imported[section] as JsonObject, current?[section] as JsonObject, "Toggles/");
-        // Una scheda che nel file manca perderebbe le proprie scelte sugli avvisi: si riportano quelle attuali.
-        foreach (var (section, node) in current ?? [])
-        {
-            if (imported.ContainsKey(section) || node is not JsonObject mine) continue;
-            var kept = new JsonObject();
-            Keep(kept, mine, "Toggles/");
-            if (kept.Count > 0) imported[section] = kept;
-        }
-    }
-
     /// <summary>Riporta in <paramref name="target"/> le scelte attuali sugli avvisi del Wi-Fi.</summary>
-    private static void Keep(JsonObject? target, JsonObject? current, string prefix)
+    private static void KeepWifiAlerts(JsonObject? target, JsonObject? current)
     {
         if (target is null) return;
-        foreach (var key in target.Select(p => p.Key).Where(k => IsWifiAlert(k, prefix)).ToList()) target.Remove(key);
+        foreach (var key in target.Select(p => p.Key).Where(IsWifiAlert).ToList()) target.Remove(key);
         foreach (var (key, value) in current ?? [])
-            if (IsWifiAlert(key, prefix)) target[key] = value?.DeepClone();
+            if (IsWifiAlert(key)) target[key] = value?.DeepClone();
     }
 
-    private static bool IsWifiAlert(string key, string prefix) => key == prefix + "wifi.enabled" || key.StartsWith(prefix + "wifi.alert.", StringComparison.Ordinal);
+    private static bool IsWifiAlert(string key) => key == "wifi.enabled" || key.StartsWith("wifi.alert.", StringComparison.Ordinal);
 
     private static bool Same(JsonNode? a, JsonNode? b) => JsonNode.DeepEquals(a, b);
 

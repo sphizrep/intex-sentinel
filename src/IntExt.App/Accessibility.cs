@@ -5,7 +5,7 @@ using System.Windows.Shapes;
 
 namespace IntExt.App;
 
-/// <summary>Scelte di accessibilità (UiSettings.Accessibility): valgono subito e restano salvate, fuori dalle predefinite.</summary>
+/// <summary>Scelte di accessibilità (UiSettings.Accessibility): valgono subito e restano salvate.</summary>
 public sealed class AccessibilitySettings
 {
     /// <summary>Dimensione di testo e interfaccia: 0,9 – 1,5 (1 = 100 %).</summary>

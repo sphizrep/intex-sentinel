@@ -73,7 +73,7 @@ public sealed record PowerSlice(long Time, int Minutes, double WattsSum, double 
 
 /// <summary>
 /// Scritture sul disco di un minuto (o un'ora) divise per tipo, in byte. Minutes = minuti con l'ascolto attivo.
-/// Solo con lo storico delle scritture acceso (Impostazioni o Preferenze).
+/// Solo con lo storico delle scritture acceso (Impostazioni › Generale).
 /// </summary>
 public sealed record WriteSplitSlice(long Time, int Minutes, long TemporaryBytes, long PermanentBytes, long UnknownBytes);
 

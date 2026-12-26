@@ -21,8 +21,7 @@ public partial class MainWindow
         menu.Items.Add(Check("Animazioni ridotte", Accessibility.ReducedMotion, on => Accessibility.Change(a => a.Motion = on ? "reduced" : "full")));
         menu.Items.Add(Check("Forme accanto ai colori", o.Shapes, on => Accessibility.Change(a => a.Shapes = on)));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Quick("Tutte le opzioni di accessibilità…", () =>
-            new PreferencesWindow(this, _settings, "accessibility").ShowDialog(), null, true));
+        menu.Items.Add(Quick("Tutte le opzioni di accessibilità…", () => ShowSettings(SettingsView.Section.Accessibility), null, true));
         menu.IsOpen = true;
     }
 

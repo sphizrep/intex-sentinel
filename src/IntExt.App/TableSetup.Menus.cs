@@ -19,8 +19,9 @@ public sealed class TableColumnState
 }
 
 /// <summary>
-/// Menu A sulle tabelle: tasto destro sull'intestazione (ordina, colonne mostrate, sposta, larghezza) e le fasce
-/// comuni aggiunte al menu delle righe di ogni pagina (copia, aspetto della tabella, preferenze).
+/// Menu del tasto destro sulle tabelle. Sull'intestazione: ordina, colonne mostrate, sposta, larghezza, ripristina le
+/// colonne. Su una riga: le azioni della pagina su quella riga più le copie comuni; le colonne si scelgono solo
+/// dall'intestazione, così il menu di una riga parla della riga.
 /// </summary>
 public sealed partial class TableSetup
 {
@@ -39,7 +40,7 @@ public sealed partial class TableSetup
         // Prima dei gestori delle pagine (anche se segnano l'evento come gestito): così l'intestazione ha il suo menu.
         _grid.AddHandler(FrameworkElement.ContextMenuOpeningEvent, new ContextMenuEventHandler(OnMenuOpening), true);
         _grid.ColumnReordered += (_, _) => SaveColumnState();
-        // Tabelle senza menu proprio: hanno comunque copia, colonne e preferenze.
+        // Tabelle senza menu proprio: hanno comunque copia e colonne.
         _grid.ContextMenu ??= new ContextMenu();
     }
 
@@ -91,10 +92,6 @@ public sealed partial class TableSetup
         if (item is ProgramRow program && rows.Count <= 1)
             Add(menu, MyPage.MenuItemFor("program:" + program.Program, program.Program));
 
-        var look = MenuGrammar.Sub("Aspetto di questa tabella", MenuBand.Look);
-        FillColumnItems(look);
-        Add(menu, look);
-        AddPreferences(menu);
         MenuGrammar.Normalize(menu);
     }
 
@@ -102,12 +99,6 @@ public sealed partial class TableSetup
     {
         item.Tag = CommonTag;
         menu.Items.Add(item);
-    }
-
-    private static void AddPreferences(ItemsControl menu)
-    {
-        if (Application.Current?.MainWindow is MainWindow main)
-            Add(menu, MenuGrammar.Item(MenuGrammar.PreferencesHeader, main.OpenPreferences, MenuBand.Customize, Shortcuts.MenuText("preferences")));
     }
 
     // ---------------- Menu dell'intestazione ----------------
@@ -136,18 +127,8 @@ public sealed partial class TableSetup
         menu.Items.Add(MenuGrammar.Item("Adatta la larghezza al contenuto", () => column.Width = new DataGridLength(1, DataGridLengthUnitType.Auto), MenuBand.Look));
         menu.Items.Add(new Separator());
         menu.Items.Add(ResetColumnsItem());
-        AddPreferences(menu);
         MenuGrammar.Normalize(menu);
         menu.IsOpen = true;
-    }
-
-    /// <summary>Voci "Colonne mostrate" e "Ripristina colonne" per il sottomenu "Aspetto di questa tabella".</summary>
-    private void FillColumnItems(MenuItem root)
-    {
-        var columns = new MenuItem { Header = "Colonne mostrate" };
-        FillColumnChecks(columns);
-        root.Items.Add(columns);
-        root.Items.Add(ResetColumnsItem());
     }
 
     private void FillColumnChecks(MenuItem root)

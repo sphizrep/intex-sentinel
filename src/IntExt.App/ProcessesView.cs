@@ -77,7 +77,7 @@ public sealed class ProcessesView : UserControl
         _status.Margin = new Thickness(0, 6, 0, 0);
         _status.Text = Hint;
         _grid.Margin = new Thickness(0, 10, 0, 0);
-        var card = Card(Stack(_grid, header, _status));
+        var card = Card(Stack(_grid, header, _status)).CardId("processes");
 
         Content = Stack(card, kpis);
 

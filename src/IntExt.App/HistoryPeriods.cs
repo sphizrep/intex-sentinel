@@ -6,7 +6,7 @@ namespace IntExt.App;
 /// <summary>
 /// Scelta tra intervalli reali (1 settimana = ultimi 7 giorni, predefinita) e periodi di calendario (settimana da lunedì…),
 /// uguale in tutti gli storici: Rete · Storico, Sistema · Storico, finestre di un programma o di un'app, Mappa, Router,
-/// latenza del Net-Ops. Si cambia da Impostazioni › Generale o col tasto destro su un grafico di storico; le pagine aperte
+/// latenza del Net-Ops. Si cambia da Impostazioni › Generale o dalla casella accanto ai periodi di ogni storico; le pagine aperte
 /// ascoltano <see cref="Changed"/> e ricaricano dal periodo che arriva ad adesso.
 /// </summary>
 public static class HistoryPeriods
@@ -23,7 +23,7 @@ public static class HistoryPeriods
                                       "Spento: periodi di calendario (oggi, la settimana da lunedì, il mese dal giorno 1). Vale per tutti gli storici di Rete e Sistema, " +
                                       "compresi Mappa, Router e latenza del Net-Ops.";
 
-    /// <summary>Riprende la scelta dalle impostazioni (all'apertura della finestra e dopo un'importazione delle preferenze).</summary>
+    /// <summary>Riprende la scelta dalle impostazioni (all'apertura della finestra).</summary>
     public static void Apply(UiSettings settings)
     {
         if (HistorySpans.Rolling == settings.HistoryRealPeriods) return;
@@ -46,7 +46,7 @@ public static class HistoryPeriods
 
     /// <summary>
     /// Casella «Intervalli reali» da mettere accanto ai periodi (1 giorno, 1 settimana…) di ogni storico, con lo stesso
-    /// testo di aiuto. È la stessa scelta di Impostazioni › Generale e del tasto destro: cambiandola altrove si aggiorna.
+    /// testo di aiuto. È la stessa scelta di Impostazioni › Generale: cambiandola altrove si aggiorna.
     /// </summary>
     public static CheckBox Toggle(string text = "Intervalli reali", bool indent = true)
     {
@@ -64,19 +64,5 @@ public static class HistoryPeriods
         box.Loaded += (_, _) => { Changed -= sync; Changed += sync; box.IsChecked = Real; };
         box.Unloaded += (_, _) => Changed -= sync;
         return box;
-    }
-
-    /// <summary>Voce del tasto destro dei grafici di storico.</summary>
-    public static MenuItem MenuItem()
-    {
-        var item = new MenuItem
-        {
-            Header = "Intervalli reali (1 settimana = ultimi 7 giorni)",
-            IsCheckable = true,
-            IsChecked = Real,
-            ToolTip = SettingHelp,
-        };
-        item.Click += (_, _) => Set(item.IsChecked);
-        return item;
     }
 }

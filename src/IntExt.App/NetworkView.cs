@@ -66,7 +66,7 @@ public sealed class NetworkView : UserControl
         var refresh = Button("Aggiorna", async () => await LoadAsync());
         var rulesCard = Card("Regole del firewall attive", UiParts.Inline(new ColumnFilterButton(rulesTable, "network-rules", _settings, compact: true), refresh),
             Caption("Regole del Firewall di Windows create da InteX Sentinel (gruppo IntExtMonitor), lette dal firewall in questo momento: indirizzi e programmi bloccati. Tasto destro su una regola per sbloccare."),
-            _rulesInfo, _rules);
+            _rulesInfo, _rules).CardId("rules");
         Grid.SetRow(rulesCard, 0);
         left.Children.Add(rulesCard);
 
@@ -76,7 +76,7 @@ public sealed class NetworkView : UserControl
         _manual.Columns.Add(Text("Aggiunto il", nameof(MainWindow.ManualRow.AddedText), 110));
         var manualCard = Card("Blacklist manuale", Button("Gestisci…", openBlacklist),
             Caption("Indirizzi che hai aggiunto a mano: generano un alert come le liste pubbliche. Si aggiungono e tolgono da Protezione › Liste."),
-            _manual);
+            _manual).CardId("manual");
         Grid.SetRow(manualCard, 2);
         left.Children.Add(manualCard);
         grid.Children.Add(left);
@@ -102,7 +102,7 @@ public sealed class NetworkView : UserControl
         line.Children.Add(Label("Mbit/s"));
         var settingsCard = Card("Avvisi sul traffico", Button("Soglie consigliate", ResetThresholds),
             Caption("Ricevi una notifica quando il traffico resta sopra una soglia. Le soglie sul totale usano la velocità della tua linea (quella del contratto o di uno speed test): se è 0 restano spente."),
-            line, _lineWarning, _thresholds);
+            line, _lineWarning, _thresholds).CardId("thresholds");
         Grid.SetRow(settingsCard, 0);
         right.Children.Add(settingsCard);
 
@@ -112,7 +112,7 @@ public sealed class NetworkView : UserControl
         recent.Columns.Add(Text("Avviso", nameof(TrafficAlertRow.Title), 200));
         recent.Columns.Add(Text("Dettagli", nameof(TrafficAlertRow.Text), new DataGridLength(1, DataGridLengthUnitType.Star)));
         recent.ItemsSource = alerts?.Recent;
-        var recentCard = Card("Avvisi recenti", null, Caption("Dall'avvio dell'app."), recent);
+        var recentCard = Card("Avvisi recenti", null, Caption("Dall'avvio dell'app."), recent).CardId("alerts");
         Grid.SetRow(recentCard, 2);
         right.Children.Add(recentCard);
 

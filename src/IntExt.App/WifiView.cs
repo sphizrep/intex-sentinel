@@ -46,7 +46,8 @@ public sealed class WifiView : UserControl
     private readonly TextBlock _apCaption = Caption("");
     private readonly StackPanel _events = new();
     private readonly StackPanel _networks = new();
-    private readonly ContentControl _consentHost = new() { Focusable = false };
+    // Il riquadro del permesso si ricostruisce a ogni lettura: per «Personalizza» il riquadro è il suo posto, che resta.
+    private readonly ContentControl _consentHost = new ContentControl { Focusable = false }.CardId("consent", "Permesso «Posizione» di Windows");
     private readonly FrameworkElement _connectedPart;
     private readonly Border _emptyCard;
     private readonly TextBlock _emptyTitle = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
@@ -111,13 +112,13 @@ public sealed class WifiView : UserControl
         }
         _chart.NowLabel = "ora";
         _stats.Margin = new Thickness(0, 6, 0, 0);
-        var chartCard = Card(Stack(_chart, Header("Storico del segnale", _chartCaption, ranges), _stats));
+        var chartCard = Card(Stack(_chart, Header("Storico del segnale", _chartCaption, ranges), _stats)).CardId("signal");
         DockPanel.SetDock(_stats, Dock.Bottom);
         chartCard.Margin = new Thickness(0, 0, 0, 12);
 
         // ---- Access point della rete ----
         var apCard = Card(Stack(new ScrollViewer { Content = _apList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 220 },
-            Header("Access point visti su questa rete", _apCaption)));
+            Header("Access point visti su questa rete", _apCaption))).CardId("accessPoints");
 
         var left = new StackPanel();
         left.Children.Add(hero);
@@ -135,15 +136,15 @@ public sealed class WifiView : UserControl
         _emptyText.HorizontalAlignment = HorizontalAlignment.Center;
         _emptyText.Margin = new Thickness(0, 6, 0, 0);
         emptyStack.Children.Add(_emptyText);
-        _emptyCard = Card(emptyStack);
+        _emptyCard = Card(emptyStack).CardId("empty");
         _emptyCard.MinHeight = 240;
         _emptyCard.Margin = new Thickness(0, 0, 0, 12);
 
         // ---- Colonna destra: eventi, reti conosciute, privacy, opzioni ----
         var right = new StackPanel();
         right.Children.Add(Card(Stack(new ScrollViewer { Content = _events, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 330 },
-            Header("Eventi del Wi-Fi"))));
-        var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute", Caption("tasto destro: dimentica, avvisi"))));
+            Header("Eventi del Wi-Fi"))).CardId("events"));
+        var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute", Caption("tasto destro: dimentica, avvisi")))).CardId("networks");
         networksCard.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(networksCard);
         var privacy = Caption("Tutto viene letto dalla scheda Wi-Fi del PC tramite Windows. Nessuna informazione esce dal PC, " +
@@ -161,6 +162,7 @@ public sealed class WifiView : UserControl
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360) });
         var leftHost = new StackPanel();
         leftHost.Children.Add(_wired.Card);
+        _consentHost.ShowCard(false); // finché la prima lettura non dice che serve
         leftHost.Children.Add(_consentHost);
         leftHost.Children.Add(_emptyCard);
         leftHost.Children.Add(_connectedPart);
@@ -288,7 +290,7 @@ public sealed class WifiView : UserControl
     private void ShowEmptyState()
     {
         var connected = WifiMonitor.Enabled && _wifi.Last is { Connected: true };
-        _emptyCard.Visibility = connected || _wired.HasData ? Visibility.Collapsed : Visibility.Visible;
+        _emptyCard.ShowCard(!connected && !_wired.HasData);
     }
 
     private void ReloadConnected(WifiReading r)
@@ -535,6 +537,7 @@ public sealed class WifiView : UserControl
             _ => "Permesso Posizione: si saprà al primo collegamento Wi-Fi",
         };
         var needs = WifiMonitor.Enabled && r is { Connected: true, Detailed: false } && _wifi.Consent != LocationConsent.Granted;
+        _consentHost.ShowCard(needs);
         if (!needs)
         {
             _consentHost.Content = null;
@@ -666,7 +669,7 @@ public sealed class WifiView : UserControl
                            "gli interruttori spengono solo le notifiche (gli eventi restano registrati).", wrap: true);
         note.Margin = new Thickness(0, 6, 0, 0);
         body.Children.Add(note);
-        return Card(body);
+        return Card(body).CardId("options");
     }
 
     private static CheckBox Toggle(string key, bool fallback, string text, string tip, Action? after = null)

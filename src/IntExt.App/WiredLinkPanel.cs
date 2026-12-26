@@ -74,9 +74,9 @@ public sealed class WiredLinkPanel
         var note = Caption("Letto dalla scheda di rete tramite Windows ogni 3 secondi con questa pagina aperta: nulla esce dal PC.", wrap: true);
         note.Margin = new Thickness(0, 10, 0, 0);
         body.Children.Add(note);
-        Card = UiParts.Card(body);
+        Card = UiParts.Card(body).CardId("wired", "Collegamento via cavo");
         Card.Margin = new Thickness(0, 0, 0, 12);
-        Card.Visibility = Visibility.Collapsed;
+        Card.ShowCard(false);
 
         UiScope.Track(_timer);
         _timer.Tick += (_, _) => _ = RefreshAsync();
@@ -96,7 +96,7 @@ public sealed class WiredLinkPanel
         if (adapterName is null || !visible)
         {
             _timer.Stop();
-            if (adapterName is null) { HasData = false; Card.Visibility = Visibility.Collapsed; }
+            if (adapterName is null) { HasData = false; Card.ShowCard(false); }
             return;
         }
         if (!_timer.IsEnabled)
@@ -125,7 +125,7 @@ public sealed class WiredLinkPanel
         }
         if (!string.Equals(name, _adapterName, StringComparison.OrdinalIgnoreCase)) return;
         HasData = link is not null;
-        Card.Visibility = HasData ? Visibility.Visible : Visibility.Collapsed;
+        Card.ShowCard(HasData);
         if (link is not null) Show(link);
         Read?.Invoke();
     }

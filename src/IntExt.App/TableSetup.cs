@@ -166,7 +166,7 @@ public sealed partial class TableSetup
 
     /// <summary>
     /// Ricorda la colonna e il verso scelti con un clic sull'intestazione (UiSettings.TableSorts[key]) e li ripristina
-    /// alla creazione della tabella; così l'ordinamento entra anche nelle Preferenze.
+    /// alla creazione della tabella.
     /// </summary>
     public TableSetup Remember(string key)
     {

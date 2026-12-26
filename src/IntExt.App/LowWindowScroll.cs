@@ -32,22 +32,61 @@ internal sealed class LowWindowScroll : ScrollViewer
 
     public double MinPageHeight { get; }
 
-    /// <summary>La pagina contiene righe della Modalità modifica (<see cref="RowsPanel"/>): il minimo si calcola anche se la pagina non lo chiedeva.</summary>
-    private bool _rowsFloor;
+    /// <summary>
+    /// Pannelli a righe (<see cref="RowsPanel"/>) che la pagina contiene adesso: finché ce n'è uno il minimo si calcola
+    /// anche se la pagina non lo chiedeva; tolte le righe la pagina torna a misurarsi come prima.
+    /// </summary>
+    private int _rowsPanels;
 
-    /// <summary>Chiamato da un <see cref="RowsPanel"/> appena entra nella pagina: la cornice che lo contiene ne rispetta il minimo e scorre.</summary>
-    public static void MeasureFloorFor(DependencyObject element)
+    /// <summary>True se la pagina può diventare più alta della finestra, per rispettare i suoi minimi.</summary>
+    private bool MeasuresFloor => _inner.Child is FloorStack || _measureFloor || _rowsPanels > 0;
+
+    /// <summary>
+    /// Un <see cref="RowsPanel"/> è entrato nella pagina: la cornice che lo contiene (null se la pagina non ne ha) da
+    /// adesso ne rispetta il minimo e scorre. Il pannello la tiene, per <see cref="RowsLeft"/> e <see cref="FloorChanged"/>.
+    /// </summary>
+    public static LowWindowScroll? RowsEntered(Visual panel)
     {
-        for (var e = VisualTreeHelper.GetParent(element); e is not null; e = VisualTreeHelper.GetParent(e))
+        for (var e = VisualTreeHelper.GetParent(panel); e is not null; e = VisualTreeHelper.GetParent(e))
             if (e is LowWindowScroll scroll)
             {
-                if (!scroll._rowsFloor)
-                {
-                    scroll._rowsFloor = true;
-                    scroll._inner.InvalidateMeasure();
-                }
-                return;
+                scroll._rowsPanels++;
+                scroll.Recount(VisualTreeHelper.GetParent(panel));
+                return scroll;
             }
+        return null;
+    }
+
+    /// <summary>Il pannello a righe è uscito dalla pagina: <paramref name="from"/> è dove stava.</summary>
+    public void RowsLeft(DependencyObject? from)
+    {
+        _rowsPanels = Math.Max(0, _rowsPanels - 1);
+        Recount(from);
+    }
+
+    /// <summary>
+    /// Alle righe serve un'altezza diversa da prima, di più o di meno: la cornice rifà i conti. Senza, una riga
+    /// allungata oltre la finestra restava tagliata (il pannello non può chiedere più dello spazio che ha, quindi nessuno
+    /// si accorgeva di niente), e una pagina tornata corta restava alta, finché non cambiava la finestra.
+    /// </summary>
+    public void FloorChanged(Visual panel) => Recount(VisualTreeHelper.GetParent(panel));
+
+    /// <summary>
+    /// Fa rimisurare tutto quello che sta fra un elemento e la cornice, lui compreso: chi sta in mezzo può tenere da
+    /// parte il suo minimo dall'ultima misura (una <see cref="FloorStack"/>), e la cornice lo leggerebbe vecchio. Chi è
+    /// già a metà della sua misura non viene toccato: sta per leggere i numeri nuovi da sé.
+    /// </summary>
+    private void Recount(DependencyObject? from)
+    {
+        var chain = new List<UIElement>();
+        for (var e = from; e is not null; e = VisualTreeHelper.GetParent(e))
+        {
+            if (e is UIElement element) chain.Add(element);
+            if (!ReferenceEquals(e, _inner)) continue;
+            foreach (var c in chain) c.InvalidateMeasure();
+            return;
+        }
+        _inner.InvalidateMeasure();
     }
 
     /// <summary>La pagina dentro la cornice.</summary>
@@ -77,7 +116,7 @@ internal sealed class LowWindowScroll : ScrollViewer
             var viewport = double.IsInfinity(owner._viewport) ? owner.ActualHeight : owner._viewport;
             var height = Math.Max(viewport, owner.MinPageHeight);
             Child.Measure(new Size(available.Width, height));
-            if ((Child is FloorStack || owner._measureFloor || owner._rowsFloor) && FloorStack.FloorOf(Child) is var need && need > height + 0.5)
+            if (owner.MeasuresFloor && FloorStack.FloorOf(Child) is var need && need > height + 0.5)
             {
                 height = need;
                 Child.Measure(new Size(available.Width, height));

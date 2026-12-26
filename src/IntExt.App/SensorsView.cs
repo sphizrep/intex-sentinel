@@ -47,7 +47,7 @@ public sealed class SensorsView : UserControl
     private List<string> _selected;
     private int _range;
 
-    public SensorsView(UiSettings settings, LayoutStore layout, SensorMonitor? monitor)
+    public SensorsView(UiSettings settings, SensorMonitor? monitor)
     {
         _settings = settings;
         _monitor = monitor;
@@ -56,10 +56,10 @@ public sealed class SensorsView : UserControl
 
         // ---- Riepilogo in alto ----
         var kpis = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 12) };
-        kpis.Children.Add(Kpi("CPU", _cpu));
-        kpis.Children.Add(Kpi("GPU", _gpu));
-        kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName));
-        kpis.Children.Add(Kpi("Ventole", _fans, last: true));
+        kpis.Children.Add(Kpi("CPU", _cpu).CardId("kpi.cpu"));
+        kpis.Children.Add(Kpi("GPU", _gpu).CardId("kpi.gpu"));
+        kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName).CardId("kpi.hottest"));
+        kpis.Children.Add(Kpi("Ventole", _fans, last: true).CardId("kpi.fans"));
         UiParts.Decorate((Border)kpis.Children[0], MotifKind.Grid, metric: Metric.Cpu);
         UiParts.Decorate((Border)kpis.Children[1], MotifKind.Hexagons, metric: Metric.Memory);
         UiParts.Decorate((Border)kpis.Children[2], MotifKind.Triangles, UiParts.WarnColor);
@@ -104,7 +104,7 @@ public sealed class SensorsView : UserControl
         AddHeader(columns, 4, "Massimo", HorizontalAlignment.Right);
 
         var scroll = new ScrollViewer { Content = _groups, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        var listCard = Card(Stack(Dock.Top, scroll, listHeader, listCaption, columns));
+        var listCard = Card(Stack(Dock.Top, scroll, listHeader, listCaption, columns)).CardId("list");
 
         // ---- Grafico ----
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -144,7 +144,7 @@ public sealed class SensorsView : UserControl
         var chartTools = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         chartTools.Children.Add(styles);
         chartTools.Children.Add(colorHint);
-        // Tasto destro sul grafico: colori dei sensori (come dalla lista), tipo, media e picco, griglia, spessore.
+        // Tasto destro sul grafico: colori dei sensori (come dalla lista), tipo, media e picco, griglia.
         _chart.LookKey = "sensors";
         _chart.AllowHide = false; // i sensori nel grafico si scelgono dalla lista
         _chart.ColorSource = name =>
@@ -159,7 +159,7 @@ public sealed class SensorsView : UserControl
             FillColorMenu(menu, key);
             menu.IsOpen = true;
         };
-        var chartCard = Card(Stack(Dock.Top, _chart, chartHeader, chartTools));
+        var chartCard = Card(Stack(Dock.Top, _chart, chartHeader, chartTools)).CardId("chart");
 
         // ---- Soglie e avvisi ----
         var reset = new Button { Content = "Soglie consigliate", Padding = new Thickness(10, 3, 10, 3), VerticalAlignment = VerticalAlignment.Center };
@@ -185,23 +185,21 @@ public sealed class SensorsView : UserControl
         rulesBody.Children.Add(recentTitle);
         rulesBody.Children.Add(_recent);
         var rulesScroll = new ScrollViewer { Content = rulesBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        var rulesCard = Card(Stack(Dock.Top, rulesScroll, rulesHeader, rulesCaption));
+        var rulesCard = Card(Stack(Dock.Top, rulesScroll, rulesHeader, rulesCaption)).CardId("rules");
 
-        // ---- Disposizione: lista a sinistra, grafico e soglie a destra, con divisori trascinabili ----
+        // ---- Disposizione: lista a sinistra, grafico e soglie a destra (le misure si cambiano in «Personalizza») ----
         var right = new Grid();
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.2, GridUnitType.Star), MinHeight = 150 });
-        right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(RowsPanel.Gap) });
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 130 });
         Place(right, chartCard, 0, 0);
-        Place(right, Splitter("HSplitter"), 1, 0);
         Place(right, rulesCard, 2, 0);
 
         var main = new Grid();
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star), MinWidth = 320 });
-        main.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(RowsPanel.Gap) });
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 320 });
         Place(main, listCard, 0, 0);
-        Place(main, Splitter("VSplitter"), 0, 1);
         Place(main, right, 0, 2);
 
         Content = Stack(Dock.Top, main, kpis, _banner);
@@ -217,8 +215,6 @@ public sealed class SensorsView : UserControl
                 _settings.Save();
                 UpdateChart();
             });
-            layout.Track(main, "sensors.columns", columns: true);
-            layout.Track(right, "sensors.rows", columns: false);
         };
 
         BuildRules();
@@ -604,13 +600,6 @@ public sealed class SensorsView : UserControl
         Grid.SetRow(element, row);
         Grid.SetColumn(element, column);
         grid.Children.Add(element);
-    }
-
-    private static GridSplitter Splitter(string style)
-    {
-        var s = new GridSplitter();
-        s.SetResourceReference(StyleProperty, style);
-        return s;
     }
 
     /// <summary>DockPanel con gli elementi "docked" in alto e l'ultimo (fill) che riempie il resto.</summary>

@@ -76,6 +76,11 @@ public sealed class ConnectionMapView : Grid
     private StackPanel _periodBar = null!;
     private bool _onlyBlacklist;
     private bool _showBlocked = GeoStore.ShowBlocked;
+    private readonly CheckBox _animate = new()
+    {
+        Content = "Linee in movimento", IsChecked = GeoStore.Animate, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
+        ToolTip = "Accesa: le linee verso le destinazioni scorrono. Spenta: linee piene e ferme.\nSi fermano comunque quando la pagina non è a schermo.",
+    };
     private bool _byCity = true;
     private string? _selectedCountry;
     private string? _selectedCity;
@@ -201,8 +206,15 @@ public sealed class ConnectionMapView : Grid
         var zoomReset = Button("Adatta", () => _scene.Zoom = 1);
         zoomReset.ToolTip = "Torna alla vista intera";
         bar.Children.Add(Group("Vista", Segments("mapView", [("Planisfero", "Mappa piana del mondo"), ("Globo", "Globo da ruotare trascinando")],
-            0, i => _scene.Globe = i == 1), zoomOut, _zoomText, zoomIn, zoomReset));
+            0, i => _scene.Globe = i == 1), zoomOut, _zoomText, zoomIn, zoomReset, AnimateCheck()));
         return bar;
+    }
+
+    /// <summary>«Linee in movimento»: i flussi animati della mappa; spente, linee piene e ferme.</summary>
+    private CheckBox AnimateCheck()
+    {
+        _animate.Click += (_, _) => GeoStore.Animate = _animate.IsChecked == true;
+        return _animate;
     }
 
     /// <summary>«Minacce bloccate»: destinazioni Bloccate nelle Vagliate, sulla mappa anche senza traffico nel periodo.</summary>
@@ -403,6 +415,7 @@ public sealed class ConnectionMapView : Grid
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(OnGeoChanged); return; }
         _scene.Animate = GeoStore.Animate;
+        _animate.IsChecked = GeoStore.Animate; // la stessa scelta in ogni mappa aperta
         Refresh();
     }
 

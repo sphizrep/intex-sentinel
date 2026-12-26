@@ -268,10 +268,14 @@ public partial class App : Application
         panel.Show();
     }
 
-    internal void ShowDashboard()
+    internal void ShowDashboard() => OpenDashboard(unlocked: false, prepare: null);
+
+    /// <param name="unlocked">True se a chiedere è la dashboard stessa, già sbloccata, che si ricostruisce: il PIN non va richiesto.</param>
+    /// <param name="prepare">Sulla finestra appena creata, prima di mostrarla (posizione, pagina da aprire).</param>
+    private void OpenDashboard(bool unlocked, Action<MainWindow>? prepare)
     {
-        if (_model is null || _unlocking) return;
-        if (_dashboard is not { IsVisible: true })
+        if (_model is null || _unlocking || _rebuilding) return;
+        if (!unlocked && _dashboard is not { IsVisible: true })
         {
             // La dashboard era chiusa: se c'è un PIN va chiesto prima di mostrarla.
             _unlocking = true;
@@ -298,7 +302,8 @@ public partial class App : Application
                 throw;
             }
             _dashboard.Closed += OnDashboardClosed;
-            if (_lastNav is { } nav) _dashboard.OpenNav(nav); // riaperta sulla pagina dove era stata chiusa
+            if (prepare is not null) prepare(_dashboard);
+            else if (_lastNav is { } nav) _dashboard.OpenNav(nav); // riaperta sulla pagina dove era stata chiusa
         }
         _dashboard.Show();
         if (_dashboard.WindowState == WindowState.Minimized)
@@ -367,7 +372,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Chiude e riapre l'app (per applicare subito le Preferenze). Il servizio di monitoraggio non si ferma.
+    /// Chiude e riapre l'app (dopo aver caricato le impostazioni da un file). Il servizio di monitoraggio non si ferma.
     /// La nuova istanza aspetta che questa sia uscita prima di partire.
     /// </summary>
     internal void Restart()
@@ -394,6 +399,97 @@ public partial class App : Application
         }
         _notifier?.Dispose();
         Shutdown();
+    }
+
+    /// <summary>
+    /// Cambia le impostazioni a dashboard chiusa e poi riavvia l'app (caricamento delle impostazioni da un file): nessuna
+    /// pagina aperta può riscrivere sopra il suo stato di prima, e pagine, grafici e avvisi ripartono dalle impostazioni nuove.
+    /// </summary>
+    internal void RestartAfter(Action change)
+    {
+        // Dopo il gestore del clic che ha chiesto il cambio: quel pulsante sta nella finestra che si chiude.
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_dashboard is { } window)
+            {
+                window.AllowClose = true;
+                window.Close();
+            }
+            try
+            {
+                change();
+            }
+            catch (Exception ex)
+            {
+                CrashLog.Write("Impostazioni non cambiate", ex);
+                MessageBox.Show("Non sono riuscito a cambiare le impostazioni: sono rimaste quelle di prima.\n" + ex.Message,
+                    "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+                ShowDashboard();
+                return;
+            }
+            Restart();
+        });
+    }
+
+    /// <summary>True mentre <see cref="RebuildDashboard"/> ha chiuso la dashboard e sta per riaprirla: nel frattempo non se ne apre un'altra.</summary>
+    private bool _rebuilding;
+
+    /// <summary>Tra la chiusura e la riapertura: la finestra chiusa finisce i lavori in coda e stacca le sue pagine (vedi <see cref="UiScope"/>).</summary>
+    private static readonly TimeSpan RebuildPause = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>
+    /// Chiude la dashboard, cambia le impostazioni e la riapre subito nello stesso posto, senza richiedere il PIN (a
+    /// chiedere è la dashboard stessa, già sbloccata). Serve a «Ripristina tutte le pagine»: ogni pagina si ricostruisce
+    /// dalle impostazioni nuove e nessuna pagina aperta può riscrivere sopra il suo stato di prima.
+    /// </summary>
+    /// <param name="reopened">Sulla finestra nuova, prima di mostrarla, se il cambio è riuscito.</param>
+    internal void RebuildDashboard(Action change, Action<MainWindow> reopened) =>
+        // Dopo il gestore del clic che ha chiesto il cambio: quel pulsante sta nella finestra che si chiude.
+        Dispatcher.BeginInvoke(() => Rebuild(change, reopened));
+
+    private async void Rebuild(Action change, Action<MainWindow> reopened)
+    {
+        if (_dashboard is not { } window || _rebuilding || _exiting) return;
+        _rebuilding = true;
+        var state = window.WindowState;
+        var bounds = window.RestoreBounds;
+        var done = false;
+        try
+        {
+            window.AllowClose = true;
+            window.Close();
+            if (_dashboard is not null)
+            {
+                // La finestra non si è chiusa: non si tocca nulla, e la X torna a comportarsi come prima.
+                window.AllowClose = false;
+                return;
+            }
+            await Task.Delay(RebuildPause);
+            change();
+            done = true;
+        }
+        catch (Exception ex)
+        {
+            CrashLog.Write("Impostazioni non cambiate", ex);
+            MessageBox.Show("Non sono riuscito a cambiare le impostazioni: sono rimaste quelle di prima.\n" + ex.Message,
+                "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _rebuilding = false;
+        }
+        if (_exiting) return;
+        OpenDashboard(unlocked: true, now =>
+        {
+            if (!bounds.IsEmpty)
+            {
+                now.WindowStartupLocation = WindowStartupLocation.Manual;
+                (now.Left, now.Top, now.Width, now.Height) = (bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+            }
+            if (state == WindowState.Maximized) now.WindowState = WindowState.Maximized;
+            if (done) reopened(now);
+            else if (_lastNav is { } nav) now.OpenNav(nav);
+        });
     }
 
     private bool _exiting;

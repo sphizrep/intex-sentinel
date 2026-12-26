@@ -426,7 +426,7 @@ public sealed class LineChart : FrameworkElement
                 _ => _shown.Count <= 2,
             };
             var alpha = (byte)(style == HistoryChartStyle.Area ? (_shown.Count <= 2 ? 0x60 : 0x38) : 0x40);
-            var width = look.Width();
+            var width = ChartLook.LineWidth();
             foreach (var s in _shown)
             {
                 if (s.Values.Length < 2) continue;
@@ -663,7 +663,7 @@ public sealed class BarChart : FrameworkElement
         {
             Key = LookKey,
             Series = [(SentName, SentColor), (ReceivedName, ReceivedColor)],
-            Styles = false, AveragePeak = false, Grid = false, LineWidth = false, Legend = true, Values = true,
+            Styles = false, AveragePeak = false, Grid = false, Legend = true, Values = true,
         });
     }
 

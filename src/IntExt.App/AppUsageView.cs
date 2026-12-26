@@ -39,7 +39,7 @@ public sealed class AppUsageView : UserControl
     private readonly TableSetup _table;
     private CardBoard? _cards;
 
-    public AppUsageView(AppUsageMonitor? monitor, UiSettings settings, LayoutStore layout)
+    public AppUsageView(AppUsageMonitor? monitor, UiSettings settings)
     {
         _monitor = monitor;
         _settings = settings;
@@ -47,7 +47,7 @@ public sealed class AppUsageView : UserControl
         SetLooks();
         _rows = new RowSync<AppUsage, AppRow>(a => a.Key, a => new AppRow(a, IsFollowed(a.Key)), (r, a) => r.Update(a, IsFollowed(a.Key)), paced: true);
 
-        // ---- Intestazione: titolo, quante app, intervallo, Layout ----
+        // ---- Intestazione: titolo, quante app, intervallo ----
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(right, Dock.Right);
         var topN = new ComboBox { MinWidth = 120, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
@@ -63,8 +63,6 @@ public sealed class AppUsageView : UserControl
         right.Children.Add(topN);
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         right.Children.Add(rangeBar);
-        var layoutSlot = new ContentControl { Focusable = false, VerticalAlignment = VerticalAlignment.Center };
-        right.Children.Insert(0, layoutSlot);
 
         var header = new DockPanel { Margin = new Thickness(2, 0, 0, 12) };
         header.Children.Add(right);
@@ -124,8 +122,7 @@ public sealed class AppUsageView : UserControl
                 _settings.Save();
                 Refresh();
             });
-            _cards = new CardBoard(settings, layout, "appcharts", host, 2, cards);
-            layoutSlot.Content = _cards.CreateButton();
+            _cards = new CardBoard(settings, "NavApps", host, 2, cards);
         };
 
         if (monitor is not null) monitor.Updated += () => { if (IsVisible) Refresh(); };

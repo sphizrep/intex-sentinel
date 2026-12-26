@@ -20,6 +20,13 @@ collega a Internet solo per ciò che chiedi tu ([elenco completo](#collegamenti-
 In alto a destra ci sono lo stato della protezione, gli **Avvisi** e le **Impostazioni**. Le sezioni che non interessano si
 possono nascondere: la protezione continua lo stesso. Tutorial e glossario sono in *Impostazioni › Guida e glossario*.
 
+Le pagine si sistemano con il pulsante **Personalizza** (Ctrl+E): prendi un riquadro e lo trascini dove vuoi, ne cambi
+larghezza e altezza dai bordi, lo nascondi con la ×. Fuori da «Personalizza» la pagina sta ferma. Nelle due Panoramiche e
+in Collegamento i riquadri si possono solo nascondere. Quello che cambi resta com'è da una sessione all'altra: disposizione
+delle pagine, colonne, ordinamenti e filtri delle tabelle, aspetto dei grafici, intervalli. In *Impostazioni › Generale*
+puoi salvare tutte le scelte in un file, per esempio per portarle su un altro PC, e riportare le pagine come appena
+installate.
+
 ## Installare
 
 1. Scarica `InteXSentinel-Setup-<versione>.exe` dalla pagina **Releases** di questo repository e aprilo.
@@ -187,6 +194,9 @@ Per segnalare un problema di sicurezza: [SECURITY.md](SECURITY.md).
 | `%LOCALAPPDATA%\IntExtMonitor` | impostazioni, avvisi, rete di casa, Wi-Fi, router, prove di rete, database ASN e geografico, `crash.log` | il tuo utente |
 
 Gli storici di traffico e risorse durano 90 giorni in partenza; la durata si cambia nell'app.
+
+Quando un aggiornamento cambia il formato delle impostazioni, accanto a `settings.json` resta una copia di com'erano prima
+(`settings.backup-v<numero>.json`).
 
 ## Limiti da conoscere
 

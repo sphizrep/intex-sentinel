@@ -72,7 +72,7 @@ public sealed class DnsLookupCard
         };
         _verdict.Margin = new Thickness(0, 6, 0, 0);
 
-        // Risultati che riempiono il riquadro: allungandolo (divisore sotto la riga) la tabella si allunga con lui.
+        // Risultati che riempiono il riquadro: allungandolo (bordo basso, in «Personalizza») la tabella si allunga con lui.
         var results = new DockPanel();
         var close = Button("Chiudi i risultati", Collapse);
         close.HorizontalAlignment = HorizontalAlignment.Left;
@@ -91,7 +91,7 @@ public sealed class DnsLookupCard
         bar.Children.Add(_query);
         _servers.Margin = new Thickness(0, 2, 0, 0);
 
-        Card = UiParts.Card(Stack(_results, Header("DNS", Caption("da nome a indirizzi e viceversa, con il DNS di Windows")), _servers, bar));
+        Card = UiParts.Card(Stack(_results, Header("DNS", Caption("da nome a indirizzi e viceversa, con il DNS di Windows")), _servers, bar)).CardId("dns");
     }
 
     /// <summary>Server DNS e DHCP in uso sulla scheda di rete (dalla Sentinella).</summary>

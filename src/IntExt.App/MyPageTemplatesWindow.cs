@@ -85,13 +85,13 @@ internal sealed class MyPageTemplatesWindow : Window
     {
         var grid = new Grid { MinHeight = 150, VerticalAlignment = VerticalAlignment.Top };
         for (var c = 0; c < MyPageView.Columns; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
-        int row = 0, col = 0;
-        foreach (var w in template.Widgets())
+        var widgets = template.Widgets();
+        var places = IntExt.Core.TileFlow.Arrange(widgets.Select(w => w.Span).ToList(), MyPageView.Columns);
+        for (var i = 0; i < widgets.Count; i++)
         {
-            var span = Math.Clamp(w.Span, 1, MyPageView.Columns);
-            if (col + span > MyPageView.Columns) { row++; col = 0; }
+            var (row, col, span) = places[i];
             while (grid.RowDefinitions.Count <= row) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var label = new TextBlock { Text = MyPage.ShortName(w), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis };
+            var label = new TextBlock { Text = MyPage.ShortName(widgets[i]), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis };
             label.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
             var cell = new Border { Margin = new Thickness(2), Padding = new Thickness(7, 6, 7, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = label };
             cell.SetResourceReference(Border.BackgroundProperty, "AppInsetBrush");
@@ -100,8 +100,6 @@ internal sealed class MyPageTemplatesWindow : Window
             Grid.SetColumn(cell, col);
             Grid.SetColumnSpan(cell, span);
             grid.Children.Add(cell);
-            col += span;
-            if (col >= MyPageView.Columns) { row++; col = 0; }
         }
         return grid;
     }

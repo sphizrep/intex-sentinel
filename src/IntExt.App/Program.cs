@@ -76,7 +76,7 @@ public static partial class Program
             return test.Run();
         }
 
-        // Usato dalla build di prova (CI, non su main): foto delle pagine in Modalità modifica con righe e colonne.
+        // Usato dalla build di prova (CI, non su main): foto delle pagine in «Personalizza», prima e dopo aver spostato i riquadri.
         if (args.Length == 2 && args[0] == SelfTestLayoutSwitch)
         {
             AttachConsole(AttachParentProcess);
@@ -96,7 +96,7 @@ public static partial class Program
             return test.Run();
         }
 
-        // Riavvio chiesto dalle Preferenze: si aspetta che l'istanza precedente sia uscita.
+        // Riavvio dopo aver caricato le impostazioni da un file: si aspetta che l'istanza precedente sia uscita.
         if (args.Contains(RestartSwitch)) SingleInstance.WaitForExit(TimeSpan.FromSeconds(15));
 
         CrashLog.Install();
@@ -213,13 +213,13 @@ public static partial class Program
     /// <summary>Argomento nascosto per la build: --self-test-reopen (apertura e chiusura ripetute della dashboard).</summary>
     public const string SelfTestReopenSwitch = "--self-test-reopen";
 
-    /// <summary>Argomento nascosto per la build di prova: --self-test-layout cartella (foto delle righe in Modalità modifica).</summary>
+    /// <summary>Argomento nascosto per la build di prova: --self-test-layout cartella (foto delle pagine in «Personalizza»).</summary>
     public const string SelfTestLayoutSwitch = "--self-test-layout";
 
     /// <summary>Argomento nascosto per la build: --self-test-tutorials cartella (ogni passo dei tutorial ha il suo elemento).</summary>
     public const string SelfTestTutorialsSwitch = "--self-test-tutorials";
 
-    /// <summary>Argomento nascosto del riavvio dalle Preferenze.</summary>
+    /// <summary>Argomento nascosto del riavvio (dopo «Carica da file» in Impostazioni).</summary>
     public const string RestartSwitch = "--restart";
 
     /// <summary>Argomento nascosto per la build: --verify-signature &lt;file&gt;.</summary>

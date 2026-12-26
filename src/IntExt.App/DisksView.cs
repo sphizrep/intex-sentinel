@@ -31,7 +31,8 @@ public sealed class DisksView : UserControl
     /// Pulizia in fondo alla pagina, richiudibile (0.23.1: niente più sotto-schede «Spazio e salute / Pulizia», scelta
     /// dell'utente). Chiusa all'apertura; il riquadro «Si può liberare» la apre e la porta in vista.
     /// </summary>
-    private readonly Expander _cleanupExpander = new() { Header = "Pulizia · file temporanei, cache e Cestino", IsExpanded = false, Margin = new Thickness(0, 10, 0, 0) };
+    private readonly Expander _cleanupExpander = new Expander { Header = "Pulizia · file temporanei, cache e Cestino", IsExpanded = false, Margin = new Thickness(0, 10, 0, 0) }
+        .CardId("cleanup", "Pulizia");
     private readonly FrameworkElement _spacePanel, _healthPanel, _cleanupPanel;
 
     private readonly TextBlock _kpiFree = Big(), _kpiFull = Big(), _kpiHealth = Big(), _kpiClean = Big();
@@ -272,7 +273,8 @@ public sealed class DisksView : UserControl
         var top = new StackPanel();
         top.Children.Add(_volumes);
         top.Children.Add(_spaceStatus);
-        return Stack(_scanCard, top);
+        // Volumi e analisi sono un riquadro solo per «Personalizza»: i volumi sono il modo di far partire l'analisi.
+        return Stack(_scanCard, top).CardId("space", "Analisi dello spazio");
     }
 
     /// <summary>
@@ -469,12 +471,12 @@ public sealed class DisksView : UserControl
                                 "Il controllo si ripete ogni 30 minuti mentre l'app è aperta, anche con la dashboard chiusa. " +
                                 "Gli avvisi sulla temperatura in tempo reale restano nella pagina Sensori.";
         form.Children.Add(_thresholdStatus);
-        var formCard = Card(form);
+        var formCard = Card(form).CardId("thresholds");
 
         _alerts.ItemsSource = _monitor.Recent;
         _alerts.ItemTemplate = AlertTemplate();
         var alertsCard = Card(Stack(new ScrollViewer { Content = _alerts, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 320 },
-            Title("Avvisi recenti"), Caption("Da quando l'app è aperta.")));
+            Title("Avvisi recenti"), Caption("Da quando l'app è aperta."))).CardId("alerts");
         alertsCard.Margin = new Thickness(0, 12, 0, 0);
 
         var side = new DockPanel { Width = 330, Margin = new Thickness(12, 0, 0, 0) };
@@ -492,7 +494,9 @@ public sealed class DisksView : UserControl
         _ioToggle.Margin = new Thickness(16, 0, 0, 0);
         _ioToggle.VerticalAlignment = VerticalAlignment.Center;
         tools.Children.Add(_ioToggle);
-        var main = new StackPanel();
+        // I riquadri dei dischi nascono e spariscono a ogni lettura: per «Personalizza» il riquadro è questa colonna
+        // intera, con il suo stato e i suoi pulsanti, che resta sempre la stessa.
+        var main = new StackPanel().CardId("disks", "Dischi");
         main.Children.Add(_healthStatus);
         main.Children.Add(tools);
         main.Children.Add(_diskCards);
@@ -692,7 +696,7 @@ public sealed class DisksView : UserControl
     private DiskActivityDto? _ioLast, _ioPrev;
     private bool _ioWatching, _ioBusy;
 
-    /// <summary>Spunta «App che leggono e scrivono su ogni disco» (Preferenze: Toggles), spenta all'inizio (1.0.1).</summary>
+    /// <summary>Spunta «App che leggono e scrivono su ogni disco» (UiSettings.Toggles), spenta all'inizio (1.0.1).</summary>
     public const string IoToggleKey = "disks.appIo";
 
     private readonly CheckBox _ioToggle = new()

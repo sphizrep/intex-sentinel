@@ -78,7 +78,7 @@ public sealed class HistoryView : UserControl
         kpis.Children.Add(At(Kpi("Picco", _kpiPeak, _kpiPeakDetail, last: true, motif: MotifKind.Triangles, motifColor: WarnColor), 0, 3));
 
         // ---- Grafico ----
-        var chartCard = Card(Stack(_chart, Header("Traffico nel periodo", _chartCaption, ChartControls())));
+        var chartCard = Card(Stack(_chart, Header("Traffico nel periodo", _chartCaption, ChartControls()))).CardId("chart");
         chartCard.Margin = new Thickness(0, 0, 0, 12);
 
         // ---- Tabelle ----
@@ -116,8 +116,8 @@ public sealed class HistoryView : UserControl
 
         var programCard = Card(Stack(_programGrid, Header("Per programma", _programCount, Inline(ProgramGrouping.Toggle("history-programs", () => { if (_report is { } r) Show(r); }),
                 new ColumnFilterButton(_programTable, "history-programs", compact: true), _programSearch)),
-            Caption("Doppio clic su un programma: la sua finestra con il traffico e le destinazioni. Tasto destro › Mostra solo: filtra questa pagina.", wrap: true)));
-        var destCard = Card(Stack(_destGrid, Header("Per destinazione", _destCount, Inline(new ColumnFilterButton(_destTable, "history-destinations", compact: true), _destSearch))));
+            Caption("Doppio clic su un programma: la sua finestra con il traffico e le destinazioni. Tasto destro › Mostra solo: filtra questa pagina.", wrap: true))).CardId("programs");
+        var destCard = Card(Stack(_destGrid, Header("Per destinazione", _destCount, Inline(new ColumnFilterButton(_destTable, "history-destinations", compact: true), _destSearch)))).CardId("destinations");
         var tables = new Grid();
         tables.ColumnDefinitions.Add(new ColumnDefinition());
         tables.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
@@ -402,7 +402,6 @@ public sealed class HistoryChart : FrameworkElement
             Series = [(SentName, UpColor), (ReceivedName, DownColor)],
             PageStyle = _style,
             PageHasStyleButtons = true,
-            HistoryPeriods = true,
         });
         ThemeManager.Changed += InvalidateVisual;
         MouseMove += (_, e) => SetHover(IndexAt(e.GetPosition(this).X));
@@ -533,7 +532,7 @@ public sealed class HistoryChart : FrameworkElement
                 var points = new List<Point>(_buckets.Count);
                 for (var i = 0; i < _buckets.Count; i++) points.Add(new Point(Left + (i + 0.5) * slot, Y(value(_buckets[i]))));
                 if (area) dc.DrawGeometry(ChartShapes.Fade(color, 0x70), null, ChartShapes.Line(points, baseline));
-                ChartShapes.GlowLine(dc, ChartShapes.Line(points), color, look.Width());
+                ChartShapes.GlowLine(dc, ChartShapes.Line(points), color, IntExt.Core.Charts.ChartLook.LineWidth());
                 // Pallini sui punti quando sono pochi (settimana) o sul punto sotto il mouse.
                 var dot = ChartShapes.Solid(color);
                 var ring = ChartShapes.Pen(ChartShapes.CardBrush(this), 2);

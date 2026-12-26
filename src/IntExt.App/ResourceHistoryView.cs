@@ -46,7 +46,7 @@ public sealed class ResourceHistoryView : UserControl
     private CardBoard? _board;
     private readonly HistoryViewState _view = new("resView");
 
-    public ResourceHistoryView(DashboardModel model, UiSettings settings, LayoutStore layout)
+    public ResourceHistoryView(DashboardModel model, UiSettings settings)
     {
         _model = model;
 
@@ -76,8 +76,6 @@ public sealed class ResourceHistoryView : UserControl
         foreach (var c in new[] { _cpu, _memory, _disk, _net, _power, _writes, _gpu }) _view.Attach(c);
         _view.Changed += async () => await LoadAsync();
         bar.Children.Add(Button("Esporta CSV…", Export));
-        var layoutSlot = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
-        bar.Children.Add(layoutSlot);
 
         // ---- Riepilogo ----
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
@@ -87,22 +85,22 @@ public sealed class ResourceHistoryView : UserControl
         kpis.Children.Add(At(Kpi("Disco", _kpiDisk, _kpiDiskDetail, motif: MotifKind.Rings, motifMetric: Metric.Disk), 0, 2));
         kpis.Children.Add(At(Kpi("Rete", _kpiNet, _kpiNetDetail, last: true, motif: MotifKind.Waves, motifMetric: Metric.Download), 0, 3));
 
-        // ---- Grafici: riquadri spostabili come nelle altre pagine di grafici (trascina, Layout, tasto destro) ----
+        // ---- Grafici: riquadri come nelle altre pagine di grafici (si sistemano in «Personalizza») ----
         var cpuCard = Card(Stack(_cpu, Header("CPU", _cpuCaption)));
         var memoryCard = Card(Stack(_memory, Header("Memoria", _memoryCaption)));
         var diskCard = Card(Stack(_disk, Header("Disco", _diskCaption)));
         var netCard = Card(Stack(_net, Header("Rete", _netCaption)));
         // Consumo stimato (somma dei sensori di potenza) e scritture temporanee/permanenti.
         var powerCard = Card(Stack(_power, Header("Consumo stimato", _powerCaption)));
-        powerCard.ToolTip = SystemView.PowerNote;
+        Note(powerCard, SystemView.PowerNote);
         var gpuCard = Card(Stack(_gpu, Header("GPU", _gpuCaption)));
-        gpuCard.ToolTip = "Utilizzo della scheda video più usata in ogni istante, come in Gestione attività (l'NPU non è compresa).\n" +
-                          "Registrato dal servizio dalla 0.18 in poi: i periodi precedenti restano vuoti.";
+        Note(gpuCard, "Utilizzo della scheda video più usata in ogni istante, come in Gestione attività (l'NPU non è compresa).\n" +
+                      "Registrato dal servizio dalla 0.18 in poi: i periodi precedenti restano vuoti.");
         var writesCard = Card(Stack(_writes, Header("Scritture su disco", _writesCaption)));
-        writesCard.ToolTip = "Temporanee: cartelle temporanee, cache di browser e app, file di paging e di ibernazione.\n" +
-                             "Permanenti: tutto il resto (documenti, programmi, impostazioni, database…).\n" +
-                             "Non classificate: file di cui Windows non ha dato il nome (aperti prima dell'ascolto) e dati interni del disco.\n\n" +
-                             "Si accende in Impostazioni o in Preferenze › Storico.";
+        Note(writesCard, "Temporanee: cartelle temporanee, cache di browser e app, file di paging e di ibernazione.\n" +
+                         "Permanenti: tutto il resto (documenti, programmi, impostazioni, database…).\n" +
+                         "Non classificate: file di cui Windows non ha dato il nome (aperti prima dell'ascolto) e dati interni del disco.\n\n" +
+                         "Si accende in Impostazioni › Generale.");
 
         // ---- Tabella delle app ----
         _grid.Columns.Add(TableCells.Named("App", nameof(ResourceAppRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -174,8 +172,7 @@ public sealed class ResourceHistoryView : UserControl
         Loaded += (_, _) =>
         {
             if (_board is not null) return;
-            _board = new CardBoard(settings, layout, "syshistory", host, 2, cards);
-            layoutSlot.Content = _board.CreateButton();
+            _board = new CardBoard(settings, "NavSysHistory", host, 2, cards);
         };
 
         IsVisibleChanged += async (_, _) =>
@@ -433,7 +430,7 @@ public sealed class ResourceHistoryView : UserControl
         ], span);
         var state = r.WriteSplit switch
         {
-            null or { Enabled: false } => "spento: si accende in Impostazioni o in Preferenze › Storico (piccolo costo continuo di CPU)",
+            null or { Enabled: false } => "spento: si accende in Impostazioni › Generale (piccolo costo continuo di CPU)",
             { Running: false, Problem: { } p } => $"acceso, ma l'ascolto non gira: {p}",
             _ => null,
         };

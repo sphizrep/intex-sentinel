@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace IntExt.App;
@@ -202,10 +203,48 @@ internal static class UiParts
         return row;
     }
 
+    /// <summary>Segna la riga del titolo di un riquadro: è lì che <see cref="Note"/> mette la spiegazione.</summary>
+    private static readonly DependencyProperty TitleRowProperty =
+        DependencyProperty.RegisterAttached("TitleRow", typeof(bool), typeof(UiParts), new PropertyMetadata(false));
+
+    /// <summary>
+    /// Spiegazione di un riquadro: compare passando sulla riga del titolo e mai sopra il contenuto, perché sopra un grafico
+    /// ne coprirebbe una parte e si sovrapporrebbe ai valori sotto il puntatore. Sul titolo il puntatore diventa quello
+    /// dell'aiuto, per far capire che lì c'è qualcosa da leggere. Un riquadro senza riga del titolo la mostra dappertutto.
+    /// </summary>
+    public static void Note(FrameworkElement card, string text)
+    {
+        if (TitleRow(card) is { } row) NoteOnRow(row, text);
+        else card.ToolTip = text;
+    }
+
+    /// <summary>La spiegazione sulla riga del titolo: una sola per tutta la riga, col puntatore dell'aiuto sulle scritte.</summary>
+    public static void NoteOnRow(Panel row, string? text)
+    {
+        row.ToolTip = string.IsNullOrEmpty(text) ? null : text;
+        // Trasparente e non vuoto: così la riga risponde al puntatore anche negli spazi tra una scritta e l'altra.
+        row.Background ??= Brushes.Transparent;
+        foreach (var label in row.Children.OfType<TextBlock>()) label.Cursor = row.ToolTip is null ? null : Cursors.Help;
+    }
+
+    private static Panel? TitleRow(DependencyObject card)
+    {
+        var queue = new Queue<DependencyObject>();
+        queue.Enqueue(card);
+        while (queue.Count > 0)
+        {
+            var node = queue.Dequeue();
+            if (node is Panel panel && (bool)panel.GetValue(TitleRowProperty)) return panel;
+            foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>()) queue.Enqueue(child);
+        }
+        return null;
+    }
+
     /// <summary>Intestazione di una scheda: titolo a sinistra, didascalia accanto, eventuale elemento a destra.</summary>
     public static DockPanel Header(string title, TextBlock? caption = null, UIElement? right = null)
     {
         var header = new DockPanel();
+        header.SetValue(TitleRowProperty, true);
         if (right is not null)
         {
             DockPanel.SetDock(right, Dock.Right);
@@ -267,13 +306,6 @@ internal static class UiParts
         Grid.SetRow(element, row);
         Grid.SetColumn(element, column);
         return element;
-    }
-
-    public static GridSplitter Splitter(bool vertical)
-    {
-        var s = new GridSplitter();
-        s.SetResourceReference(FrameworkElement.StyleProperty, vertical ? "VSplitter" : "HSplitter");
-        return s;
     }
 
     /// <summary>Pallino colorato + testo, per le righe degli elenchi di avvisi.</summary>

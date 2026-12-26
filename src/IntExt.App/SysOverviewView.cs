@@ -169,11 +169,11 @@ public sealed class SysOverviewView : UserControl
 
         var listCard = UiParts.Card(UiParts.Stack(
             new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 10, 0, 0) },
-            UiParts.Header("Avvisi", UiParts.Caption("prima ciò che è oltre soglia adesso, poi gli avvisi dal più recente"))));
+            UiParts.Header("Avvisi", UiParts.Caption("prima ciò che è oltre soglia adesso, poi gli avvisi dal più recente")))).CardId("alerts");
 
         var componentsCard = UiParts.Card(UiParts.Stack(
             new ScrollViewer { Content = _components, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) },
-            UiParts.Header("Temperature per componente", _componentsCaption, UiParts.Button("Apri i grafici", () => open(Target.Charts)))));
+            UiParts.Header("Temperature per componente", _componentsCaption, UiParts.Button("Apri i grafici", () => open(Target.Charts))))).CardId("components");
 
         var main = new Grid();
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star), MinWidth = 320 });

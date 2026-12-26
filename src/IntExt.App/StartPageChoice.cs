@@ -1,6 +1,4 @@
-using System.Text.Json.Nodes;
 using System.Windows.Controls;
-using IntExt.Core.Preferences;
 
 namespace IntExt.App;
 
@@ -14,16 +12,12 @@ public static class StartPageChoice
     private const string Header = "Rendi pagina iniziale";
     private const string First = "NavNetOverview";
 
-    private static PreferenceSection General => Preferences.Sections.First(s => s.Id == "general");
-
     /// <summary>Scheda che si apre all'avvio (nome del pulsante «Nav…»).</summary>
-    public static string Current(UiSettings settings) => NavAliases.Resolve(
-        Preferences.DefaultValue(settings, General, "StartPage") is JsonValue value && value.TryGetValue<string>(out var saved) ? saved : First);
+    public static string Current(UiSettings settings) => NavAliases.Resolve(settings.StartPage ?? First);
 
     /// <summary>Sceglie la scheda iniziale; <paramref name="page"/> è la pagina personale da aprire (null = l'ultima mostrata).</summary>
     public static void Set(UiSettings settings, string nav, MyPageSet? page = null)
     {
-        Preferences.SetDefault(settings, General, "StartPage", JsonValue.Create(nav));
         settings.StartPage = nav;
         foreach (var p in settings.MyPages) p.OpenAtStart = ReferenceEquals(p, page);
         settings.Save();
