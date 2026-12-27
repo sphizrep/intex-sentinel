@@ -121,6 +121,7 @@ internal sealed class DiskMapView : UserControl
         _scene.OpenChanged += async () =>
         {
             ShowCrumbs();
+            ShowDetails();
             if (_scene.Open is { } open) await FillAsync(open);
         };
         _scene.Entered += EnterItem;
@@ -437,7 +438,7 @@ internal sealed class DiskMapView : UserControl
 
         var scanned = _scan is { } s && item.Volume is { } v && IsRoot(v, s.Root) ? _scan : null;
         var running = scanned?.State == DiskScanState.Running;
-        _enter.Visibility = Show(item.Children.Count > 0 && !item.IsDisk);
+        _enter.Visibility = Show(item.Children.Count > 0 && !item.IsDisk && item != _scene.Open);
         _analyze.Visibility = Show(item.IsPart && CanScan(item) && !running);
         _analyze.Content = item.Children.Count > 0 ? "Analizza di nuovo" : "Analizza e mostra le cartelle";
         _stop.Visibility = Show(running && item.IsPart);

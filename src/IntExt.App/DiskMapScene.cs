@@ -738,7 +738,7 @@ internal sealed class DiskMapScene : FrameworkElement
                 var edge = r / outer;
                 var light = new RadialGradientBrush(
                 [
-                    new GradientStop(Alpha(color, 0), edge * 0.95), new GradientStop(Alpha(color, glow), edge * 0.96),
+                    new GradientStop(Alpha(color, 0), Math.Max(0, edge - 1 / outer)), new GradientStop(Alpha(color, glow), edge),
                     new GradientStop(Alpha(color, glow * 0.3), edge + (1 - edge) * 0.4), new GradientStop(Alpha(color, 0), 1),
                 ]);
                 light.Freeze();
@@ -751,8 +751,10 @@ internal sealed class DiskMapScene : FrameworkElement
             dc.DrawEllipse(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.6 + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree), at, Math.Max(1, r - 0.5), Math.Max(1, r - 0.5));
         }
         dc.Pop();
-        if (opened > 0.5 && (at - Middle).Length < r) open = item;
-        _labels.Add((item, at, r, opacity, opened));
+        // Si è «dentro» la sfera che riempie la vista, non in una più piccola che capita al centro.
+        if (opened > 0.5 && (at - Middle).Length < r && r > 0.36 * Math.Min(2 * Middle.X, h)) open = item;
+        // Le scritte arrivano per ultime: a metà dissolvenza si leggerebbero sopra quella di chi le contiene.
+        _labels.Add((item, at, r, Ease(opacity, 0.4, 0.95), opened));
         if (opened > 0)
             foreach (var c in item.Children)
                 DrawBall(dc, c, new Point(at.X + c.AtX * r, at.Y + c.AtY * r), c.AtRadius * r, opacity * opened, ref open);
@@ -848,7 +850,7 @@ internal sealed class DiskMapScene : FrameworkElement
 
     private void DrawLabel(DrawingContext dc, DiskMapItem item, Point at, double r, double opacity, double opened)
     {
-        if (item.IsFolder && r < 20 || r < 3) return;
+        if (item.IsFolder && r < 20 || r < 3 || opacity < 0.03) return;
         var closed = 1 - Ease(opened, 0.1, 0.5);
         if (closed > 0.03) Lines(dc, item, at.X, r >= 44 ? null : at.Y + r + 4, at.Y, r, opacity * closed, whole: false);
         if (opened > 0.45)

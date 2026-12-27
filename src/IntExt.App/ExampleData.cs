@@ -291,6 +291,7 @@ internal static class ExampleData
                 new("Video", 142 * gb, 1_930), new("Immagini", 88 * gb, 61_200), new("Download", 41 * gb, 870),
                 new("Documenti", 25 * gb, 338_100),
             ]
+            : first && path.Length > 0 ? [new("Esempio", 6 * gb, 1_100), new("Altro", 2 * gb, 140)]
             : first
             ?
             [
