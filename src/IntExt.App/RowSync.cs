@@ -63,6 +63,35 @@ public sealed class RowSync<TDto, TRow>
         Merge(items, DateTime.UtcNow);
     }
 
+    /// <summary>
+    /// Svuota la tabella subito, senza attenuare nulla: i dati che arrivano dopo sono un altro elenco (un altro volume,
+    /// un'altra cartella), non un aggiornamento di questo. <c>Apply([])</c> non basta: le righe "dal vivo" resterebbero
+    /// attenuate fino a un Apply successivo, che in una tabella riempita una volta sola non arriva mai.
+    /// </summary>
+    public void Clear()
+    {
+        _pending = null;
+        _applied = null;
+        _byKey.Clear();
+        _new.Clear();
+        _gone.Clear();
+        Rows.Clear();
+    }
+
+    /// <summary>
+    /// I dati non cambieranno più (un'analisi finita, un elenco caricato una volta): le righe sparite escono subito e il
+    /// segno di "nuova" si toglie, invece di aspettare un Apply che non arriverà.
+    /// </summary>
+    public void Settle()
+    {
+        foreach (var key in _new.Keys)
+            if (_byKey.TryGetValue(key, out var row) && row is LiveRow live) live.IsNew = false;
+        _new.Clear();
+        foreach (var key in _gone.Keys)
+            if (_byKey.Remove(key, out var row)) Rows.Remove(row);
+        _gone.Clear();
+    }
+
     private void Merge(IEnumerable<TDto> items, DateTime now)
     {
         _applied = now;

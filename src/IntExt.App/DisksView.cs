@@ -189,6 +189,8 @@ public sealed class DisksView : UserControl
     private Border _scanCard = null!;
     private ColumnFilterButton _largeFilter = null!;
     private string _scanRelPath = "";
+    /// <summary>Volume delle righe a schermo ("" finché non è arrivata un'analisi).</summary>
+    private string _scanRoot = "";
     private long _scanPathBytes;
 
     private DockPanel BuildSpace()
@@ -347,17 +349,21 @@ public sealed class DisksView : UserControl
             ShowResult(response);
             return;
         }
+        // Un altro volume: le tre tabelle ripartono vuote. Con Apply([]) le righe dell'analisi di prima restavano
+        // attenuate sotto il titolo di quella nuova, e per sempre se il volume era piccolo e finiva subito (1.3.0).
         _scanRelPath = "";
-        _folderRows.Apply([], force: true);
-        _extRows.Apply([], force: true);
-        _largeRows.Apply([], force: true);
+        _scanAsk++;
+        _folderRows.Clear();
+        _extRows.Clear();
+        _largeRows.Clear();
         await LoadScanAsync();
     }
 
     private async Task NavigateAsync(string relPath)
     {
         _scanRelPath = relPath;
-        _folderRows.Apply([], force: true); // cartella diversa: righe nuove, non aggiornamenti
+        _scanAsk++;
+        _folderRows.Clear(); // cartella diversa: righe nuove, non aggiornamenti
         await LoadScanAsync();
     }
 
@@ -368,6 +374,8 @@ public sealed class DisksView : UserControl
     }
 
     private bool _loadingScan;
+    /// <summary>Cresce a ogni richiesta dell'utente (un altro volume, un'altra cartella): una risposta partita prima è vecchia.</summary>
+    private int _scanAsk;
     private bool _scanSeenRunning;
     private int _scanFailures;
     private const int MaxScanFailures = 30; // 30 tentativi ogni 2 secondi = un minuto
@@ -378,7 +386,15 @@ public sealed class DisksView : UserControl
         _loadingScan = true;
         try
         {
-            var response = await _monitor.SendAsync(new IpcRequest(IpcRequestKind.GetDiskScan, Text: _scanRelPath));
+            // Se mentre si aspettava la risposta l'utente ha chiesto altro, quella risposta riguarda la cartella di prima:
+            // si richiede, invece di rimetterla nella tabella appena svuotata (e di perdere il doppio clic).
+            IpcResponse? response;
+            int asked;
+            do
+            {
+                asked = _scanAsk;
+                response = await _monitor.SendAsync(new IpcRequest(IpcRequestKind.GetDiskScan, Text: _scanRelPath));
+            } while (asked != _scanAsk);
             if (response is not { Ok: true, DiskScan: { } scan })
             {
                 // Un'analisi in corso non si abbandona per una risposta mancata (PC molto occupato, servizio che si riavvia):
@@ -400,6 +416,14 @@ public sealed class DisksView : UserControl
                 return;
             }
             _scanFailures = 0;
+            if (!string.Equals(scan.Root, _scanRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                // Un volume diverso da quello a schermo (analisi partita mentre la pagina era chiusa): tabelle vuote anche qui.
+                _scanRoot = scan.Root;
+                _folderRows.Clear();
+                _extRows.Clear();
+                _largeRows.Clear();
+            }
             _scanRelPath = scan.Path;
             _scanPathBytes = scan.PathBytes;
             _folderRows.Apply(scan.Children);
@@ -410,6 +434,13 @@ public sealed class DisksView : UserControl
             _scanUp.IsEnabled = scan.Path.Length > 0;
 
             var running = scan.State == DiskScanState.Running;
+            if (!running)
+            {
+                // Analisi ferma: non arriveranno altri dati a far uscire le righe sparite nell'ultimo passaggio.
+                _folderRows.Settle();
+                _extRows.Settle();
+                _largeRows.Settle();
+            }
             _scanSeenRunning = running;
             _scanStop.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
             var elapsed = (scan.FinishedAt ?? DateTimeOffset.Now) - scan.StartedAt;
