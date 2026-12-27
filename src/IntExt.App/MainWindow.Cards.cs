@@ -92,6 +92,15 @@ public partial class MainWindow
         // con il motivo geometrico). Il valore è avvolto dall'alone (AddGlow), quindi la voce si cerca risalendo i genitori.
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiUp), metric: Metric.Upload);
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiDown), metric: Metric.Download);
+        // I due numeri hanno il colore del loro puntino: quello di inviati e ricevuti nella tavolozza scelta, come nei
+        // grafici sotto. Fino alla 1.3.0 erano azzurro e verde fissi, anche con una tavolozza dove gli inviati sono rosa.
+        void PaintRates()
+        {
+            KpiUp.Foreground = ChartShapes.Solid(ThemeManager.ColorOf(Metric.Upload));
+            KpiDown.Foreground = ChartShapes.Solid(ThemeManager.ColorOf(Metric.Download));
+        }
+        PaintRates();
+        ThemeManager.Changed += PaintRates;
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiPeak), UiParts.WarnColor);
         UiParts.AddBeacon(UiParts.KpiCellOf(KpiTop), metric: Metric.Memory);
         // Scheda di apertura scelta in Impostazioni (all'inizio Rete · Panoramica). Se cade in una sezione nascosta

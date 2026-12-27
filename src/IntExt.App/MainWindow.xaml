@@ -576,13 +576,13 @@
                     <Border Style="{StaticResource KpiCell}">
                         <StackPanel>
                             <TextBlock Text="Upload adesso" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
-                            <TextBlock x:Name="KpiUp" Text="—" Style="{StaticResource BigValue}" Foreground="#FF3B82F6" />
+                            <TextBlock x:Name="KpiUp" Text="—" Style="{StaticResource BigValue}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCell}">
                         <StackPanel>
                             <TextBlock Text="Download adesso" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
-                            <TextBlock x:Name="KpiDown" Text="—" Style="{StaticResource BigValue}" Foreground="#FF10B981" />
+                            <TextBlock x:Name="KpiDown" Text="—" Style="{StaticResource BigValue}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCell}">
