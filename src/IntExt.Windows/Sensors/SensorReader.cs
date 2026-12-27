@@ -130,7 +130,14 @@ public sealed class SensorReader : IDisposable
                 _ => null,
             };
             if (kind is null || sensor.Value is null) continue;
-            list.Add(new SensorDto(hardware.Name, hardware.HardwareType.ToString(), sensor.Name, kind, sensor.Value, sensor.Min, sensor.Max));
+            var reading = new SensorDto(hardware.Name, hardware.HardwareType.ToString(), sensor.Name, kind, sensor.Value, sensor.Min, sensor.Max);
+            if (SensorGroups.MinIsStuck(reading))
+            {
+                // Lo zero della prima lettura di un disco non è una temperatura: il minimo riparte dalla prossima lettura vera.
+                sensor.ResetMin();
+                reading = reading with { Min = null };
+            }
+            list.Add(reading);
         }
         foreach (var sub in hardware.SubHardware) Collect(sub, list, power);
     }

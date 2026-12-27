@@ -511,7 +511,8 @@ public sealed partial class NetOpsView : UserControl
     /// <summary>Che cosa uscirà dal PC lanciando lo strumento: si scrive sotto il bersaglio prima di premere Avvia.</summary>
     private void UpdateScope()
     {
-        if (_tool is null) { _scope.Text = ""; return; }
+        // La ricerca DNS ha la sua casella dentro il riquadro: questa riga parlerebbe dell'elenco della casella nascosta.
+        if (_tool is null or NetTool.Dns) { _scope.Text = ""; return; }
         if (_tool == NetTool.Rir)
         {
             var rir = RirQueryTarget.Parse(_target.Text, out var rirError);

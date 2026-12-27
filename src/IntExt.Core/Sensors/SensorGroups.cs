@@ -116,6 +116,14 @@ public static partial class SensorGroups
         _ => v >= 0,
     };
 
+    /// <summary>
+    /// Il minimo di una temperatura è rimasto fermo a una lettura senza senso (zero o meno)? Alcuni dischi danno zero alla
+    /// prima lettura, o mentre dormono, e quello zero restava come minimo per sempre («0,0 °C» in Sensori, 1.3.0). Conta
+    /// solo con una lettura vera in corso; soglie e margini restano fuori: per un margine, zero vuol dire limite raggiunto.
+    /// </summary>
+    public static bool MinIsStuck(SensorDto s) =>
+        s.Kind == Temperature && !IsThreshold(s) && !IsMargin(s) && s.Min is <= 0 && s.Value is > 0;
+
     private const string CpuPackage = "CPU Package";
     private const string CoreMax = "Core Max";
     private const string CoreAverage = "Core Average";

@@ -369,8 +369,12 @@ public sealed class ResourceHistoryView : UserControl
             _kpiDisk.Text = on.Count == 0 ? "—" : Pct(Avg(p => p.DiskAvg));
             var read = on.Sum(p => p.ReadPerSecond * p.Minutes * 60);
             var written = on.Sum(p => p.WritePerSecond * p.Minutes * 60);
+            // La divisione fra temporanei e permanenti si conta solo mentre la sua opzione è accesa: fra parentesi accanto
+            // al totale va solo se copre tutto il periodo registrato. Accesa da poco, «14 GB scritti (temporanei 157 MB,
+            // permanenti 148 MB)» sembrava una somma che non torna (1.3.0); i numeri parziali restano sotto il loro grafico.
+            var splitCovers = on.All(p => p.TemporaryWritePerSecond is not null);
             _kpiDiskDetail.Text = on.Count == 0 ? "" : $"{ByteFormat.Format((long)read)} letti · {ByteFormat.Format((long)written)} scritti" +
-                (r.TemporaryWriteBytes is { } tw && r.PermanentWriteBytes is { } pw ? $" (temporanei {ByteFormat.Format(tw)}, permanenti {ByteFormat.Format(pw)})" : "");
+                (splitCovers && r.TemporaryWriteBytes is { } tw && r.PermanentWriteBytes is { } pw ? $" (temporanei {ByteFormat.Format(tw)}, permanenti {ByteFormat.Format(pw)})" : "");
             var received = on.Sum(p => p.ReceivedPerSecond * p.Minutes * 60);
             var sent = on.Sum(p => p.SentPerSecond * p.Minutes * 60);
             _kpiNet.Text = on.Count == 0 ? "—" : ByteFormat.Format((long)(received + sent));
@@ -440,8 +444,11 @@ public sealed class ResourceHistoryView : UserControl
         {
             var unk = r.UnknownWriteBytes ?? 0;
             var total = Math.Max(1, tmp + perm + unk);
+            // Se nel periodo l'opzione non è stata sempre accesa questi numeri sono più piccoli delle scritture totali: lo dice.
+            var partial = r.Points.Any(p => p.Minutes > 0 && p.TemporaryWritePerSecond is null);
             _writesCaption.Text = $"temporanee {ByteFormat.Format(tmp)} ({100.0 * tmp / total:0}%) · permanenti {ByteFormat.Format(perm)} ({100.0 * perm / total:0}%)" +
                                   (unk > 0 ? $" · non classificate {ByteFormat.Format(unk)}" : "") +
+                                  (partial ? " · contate solo con l'opzione accesa" : "") +
                                   (r.AppPoints is null ? "" : " · di tutto il PC") +
                                   (state is null ? "" : " · " + state);
         }

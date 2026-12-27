@@ -9,6 +9,21 @@ public class SensorTests
         new(hardware, type, name, kind, value, null, null);
 
     [Theory]
+    [InlineData("Temperature", 38f, 0f, true)]      // disco: prima lettura a zero rimasta come minimo
+    [InlineData("Temperature", 38f, -1f, true)]
+    [InlineData("Temperature", 38f, 31f, false)]    // minimo vero
+    [InlineData("Temperature", 38f, null, false)]   // minimo non ancora noto
+    [InlineData("Temperature", 0f, 0f, false)]      // sonda scollegata o disco che dorme: non c'è una lettura vera
+    [InlineData("Core #1 Distance to TjMax", 40f, 0f, false)] // margine: zero vuol dire limite raggiunto, è un dato
+    [InlineData("Warning Temperature", 70f, 0f, false)]       // soglia del produttore, non è una lettura
+    public void A_zero_left_as_minimum_temperature_is_not_kept(string name, float value, float? min, bool stuck) =>
+        Assert.Equal(stuck, SensorGroups.MinIsStuck(new SensorDto("Disco", "Storage", name, "Temperatura", value, min, 45)));
+
+    [Fact]
+    public void Only_temperatures_can_have_a_stuck_minimum() =>
+        Assert.False(SensorGroups.MinIsStuck(new SensorDto("Scheda madre", "SuperIO", "Fan #1", "Ventola", 900, 0, 1500)));
+
+    [Theory]
     [InlineData("Cpu", "Temperatura", "CPU")]
     [InlineData("GpuNvidia", "Temperatura", "GPU")]
     [InlineData("GpuAmd", "Ventola", "GPU")]

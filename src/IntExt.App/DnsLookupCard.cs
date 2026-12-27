@@ -49,6 +49,9 @@ public sealed class DnsLookupCard
             e.Handled = true;
             _ = SearchAsync();
         };
+        // A casella vuota «Cerca» resta spento, come negli altri strumenti: acceso invitava a una ricerca che non parte.
+        _query.TextChanged += (_, _) => UpdateSearch();
+        UpdateSearch();
 
         _grid.Columns.Add(TableCells.Text("Tipo", nameof(DnsRow.Kind), nameof(DnsRow.Kind), new DataGridLength(120)));
         _grid.Columns.Add(TableCells.Text("Valore", nameof(DnsRow.Value), nameof(DnsRow.ValueOrder), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
@@ -110,6 +113,8 @@ public sealed class DnsLookupCard
         _ = SearchAsync();
     }
 
+    private void UpdateSearch() => _search.IsEnabled = _running is null && !string.IsNullOrWhiteSpace(_query.Text);
+
     private void Collapse()
     {
         _running?.Cancel();
@@ -131,7 +136,7 @@ public sealed class DnsLookupCard
         }
         using var cts = new CancellationTokenSource();
         _running = cts;
-        _search.IsEnabled = false;
+        UpdateSearch();
         _verdict.Text = $"Domanda al DNS di Windows per {target.Text}…";
         try
         {
@@ -182,7 +187,7 @@ public sealed class DnsLookupCard
         finally
         {
             _running = null;
-            _search.IsEnabled = true;
+            UpdateSearch();
         }
     }
 }
