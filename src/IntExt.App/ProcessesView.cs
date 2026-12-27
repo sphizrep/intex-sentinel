@@ -219,7 +219,7 @@ public sealed class ProcessesView : UserControl
     {
         var editable = dtos.Count(d => SkipReason(d) is null);
         menu.Items.Add(MenuGrammar.Header($"{dtos.Count} processi selezionati" + (editable < dtos.Count ? $" ({Counted.Of(dtos.Count - editable, "protetto, verrà saltato", "protetti, verranno saltati")})" : "")));
-        menu.Items.Add(MenuGrammar.Plain(editable == 1 ? "Termina il processo non protetto" : $"Termina i {editable} processi", async () => await KillManyAsync(dtos, tree: false), editable > 0));
+        menu.Items.Add(MenuGrammar.Plain(editable == 1 ? "Termina il processo non protetto" : $"Termina {Counted.The(editable)} {editable} processi", async () => await KillManyAsync(dtos, tree: false), editable > 0));
         menu.Items.Add(MenuGrammar.Plain("Termina gli alberi (anche i processi figli)", async () => await KillManyAsync(dtos, tree: true), editable > 0));
         var priority = new MenuItem { Header = "Priorità di tutti", IsEnabled = editable > 0 };
         foreach (var p in ProcessPriorities.Selectable.Reverse())

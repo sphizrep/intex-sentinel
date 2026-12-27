@@ -498,7 +498,7 @@ public sealed class LanView : UserControl
         if (count == 0) return;
         var answer = MessageBox.Show(Window.GetWindow(this)!,
             (count == 1 ? "Segnare come conosciuto l'unico dispositivo di questa rete non ancora riconosciuto?\n\n"
-                : $"Segnare come conosciuti tutti i {count} dispositivi di questa rete non ancora riconosciuti?\n\n") +
+                : $"Segnare come conosciuti tutti {IntExt.Core.Counted.The(count)} {count} dispositivi di questa rete non ancora riconosciuti?\n\n") +
             (count == 1 ? "Fallo solo se è tuo" : "Fallo solo se sono tutti tuoi") + ": da quel momento riceverai un avviso solo per i dispositivi che compaiono dopo.",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;

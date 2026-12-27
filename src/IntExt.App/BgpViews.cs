@@ -257,7 +257,7 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
         _caption.Text = $"{s.Prefix} · {IntExt.Core.Counted.Of(s.Peers, "percorso", "percorsi")}, {s.DistinctPaths:N0} {IntExt.Core.Counted.Word(s.DistinctPaths, "diverso", "diversi")} · {IntExt.Core.Counted.Of(s.Collectors.Count, "collettore", "collettori")}";
         var kept = s.Paths.Sum(p => p.Peers);
         _more.Text = s.DistinctPaths > s.Paths.Count
-            ? $"Mostrati i {s.Paths.Count} percorsi più visti; altri {s.DistinctPaths - s.Paths.Count:N0} ({BgpLook.Routers(Math.Max(0, s.Peers - kept))}) non sono in elenco."
+            ? $"Mostrati {IntExt.Core.Counted.The(s.Paths.Count)} {s.Paths.Count} percorsi più visti; altri {s.DistinctPaths - s.Paths.Count:N0} ({BgpLook.Routers(Math.Max(0, s.Peers - kept))}) non sono in elenco."
             : "";
         _more.Visibility = _more.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         var (shortest, average, transits) = BgpRoutes.Stats(s);
@@ -492,7 +492,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         _caption.Text = $"{s.Prefix} · lo spessore dei rami è il numero di router che vedono passare di lì il percorso";
         var traced = _tree.Edges.Any(e => e.FromTrace);
         _hint.Text = "Passa il mouse su una rete per vedere i suoi percorsi fino all'origine; un clic la scrive nella ricerca (parte solo se premi «Cerca»). " +
-                     "Tasto destro: Salva immagine." + (s.Peers > kept ? $" Calcolato sui {s.Paths.Count} percorsi più visti ({kept:N0} router su {s.Peers:N0})." : "") +
+                     "Tasto destro: Salva immagine." + (s.Peers > kept ? $" Calcolato {IntExt.Core.Counted.OnThe(s.Paths.Count)} {s.Paths.Count} percorsi più visti ({kept:N0} router su {s.Peers:N0})." : "") +
                      (Operator is not null ? " In arancione il percorso che arriva al tuo operatore" + (traced
                          ? ", che prosegue fino all'origine; tratteggiati i passaggi visti solo dal tuo traceroute (nessun punto di osservazione pubblico li ha in tabella: è normale, non un errore)."
                          : ".") : "");

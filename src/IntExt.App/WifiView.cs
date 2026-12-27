@@ -544,7 +544,8 @@ public sealed class WifiView : UserControl
             _events.Children.Add(row);
         }
         if (recent.Count <= EventsShort) return;
-        var more = Button(_allEvents ? $"Mostra solo gli ultimi {EventsShort}" : $"Mostra tutti i {recent.Count} eventi", () =>
+        // Il numero sta fra parentesi: «tutti i 11 eventi» e «tutti i 8 eventi» erano sbagliati (gli 11, gli 8).
+        var more = Button(_allEvents ? $"Mostra solo gli ultimi {EventsShort}" : $"Mostra tutti gli eventi ({recent.Count})", () =>
         {
             _allEvents = !_allEvents;
             ReloadEvents();

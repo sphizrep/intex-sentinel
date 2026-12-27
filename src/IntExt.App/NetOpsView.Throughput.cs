@@ -207,7 +207,9 @@ public sealed partial class NetOpsView
             {
                 var usable = selected.Where(r => HasSeconds(r.Entry)).Select(r => r.Entry).ToList();
                 var inCompare = selected.Where(r => IsCompared(r.Entry)).Select(r => r.Entry).ToList();
-                items.Add(MenuGrammar.Plain(usable.Count == selected.Count ? $"Confronta i {usable.Count} test selezionati" : $"Confronta i {usable.Count} test selezionati con i secondi salvati",
+                items.Add(MenuGrammar.Plain(usable.Count == selected.Count
+                        ? $"Confronta {IntExt.Core.Counted.The(usable.Count)} {usable.Count} test selezionati"
+                        : $"Confronta {IntExt.Core.Counted.The(usable.Count)} {usable.Count} test selezionati con i secondi salvati",
                     () => SetCompared(usable, true), usable.Count > 0));
                 items.Add(MenuGrammar.Plain("Togli i selezionati dal confronto", () => SetCompared(inCompare, false), inCompare.Count > 0));
             }
