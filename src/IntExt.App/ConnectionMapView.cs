@@ -139,8 +139,8 @@ public sealed class ConnectionMapView : Grid
         _scene.Animate = GeoStore.Animate;
         _scene.PlaceClicked += place => SelectCountry(place?.Country, place?.City);
         _scene.CountryClicked += country => SelectCountry(country is not null && _summary.Countries.Any(c => c.Country == country) ? country : null);
-        _scene.ZoomChanged += z => _zoomText.Text = (z * 100).ToString("0", CultureInfo.CurrentCulture) + " %";
-        _zoomText.Text = "100 %";
+        _scene.ZoomChanged += z => _zoomText.Text = (z * 100).ToString("0", CultureInfo.CurrentCulture) + "%";
+        _zoomText.Text = "100%";
 
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

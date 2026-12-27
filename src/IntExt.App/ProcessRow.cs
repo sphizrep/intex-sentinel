@@ -20,11 +20,11 @@ public sealed class ProcessRow(ProcessDto dto) : LiveRow, ISearchable
     public string? Path => _dto.Path;
 
     public double Cpu => _dto.CpuPercent;
-    public string CpuText => _dto.CpuPercent < 0.05 ? "0" : _dto.CpuPercent.ToString(_dto.CpuPercent < 10 ? "0.0" : "0", It) + " %";
+    public string CpuText => _dto.CpuPercent < 0.05 ? "0" : _dto.CpuPercent.ToString(_dto.CpuPercent < 10 ? "0.0" : "0", It) + "%";
 
     /// <summary>GPU del processo come in Gestione attività: il motore più occupato della scheda video che usa di più.</summary>
     public double Gpu => GpuPanel.Shared.ProcessUsage(_dto.ProcessId);
-    public string GpuText => Gpu < 0.05 ? "0" : Gpu.ToString(Gpu < 10 ? "0.0" : "0", It) + " %";
+    public string GpuText => Gpu < 0.05 ? "0" : Gpu.ToString(Gpu < 10 ? "0.0" : "0", It) + "%";
 
     public long Memory => _dto.PrivateBytes;
     public string MemoryText => ByteFormat.Format(_dto.PrivateBytes);

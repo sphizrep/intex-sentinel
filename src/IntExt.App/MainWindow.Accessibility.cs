@@ -15,7 +15,7 @@ public partial class MainWindow
         menu.Items.Add(size);
         menu.Items.Add(Quick("Testo più grande", () => Accessibility.Zoom(1), Shortcuts.MenuText("zoom.in"), o.TextScale < Accessibility.MaxScale));
         menu.Items.Add(Quick("Testo più piccolo", () => Accessibility.Zoom(-1), Shortcuts.MenuText("zoom.out"), o.TextScale > Accessibility.MinScale));
-        menu.Items.Add(Quick("Dimensione normale (100 %)", () => Accessibility.Zoom(0), Shortcuts.MenuText("zoom.reset"), Math.Abs(o.TextScale - 1) > 0.01));
+        menu.Items.Add(Quick("Dimensione normale (100%)", () => Accessibility.Zoom(0), Shortcuts.MenuText("zoom.reset"), Math.Abs(o.TextScale - 1) > 0.01));
         menu.Items.Add(new Separator());
         menu.Items.Add(Check("Alto contrasto", Accessibility.HighContrast, on => Accessibility.Change(a => a.Contrast = on ? "high" : "normal")));
         menu.Items.Add(Check("Animazioni ridotte", Accessibility.ReducedMotion, on => Accessibility.Change(a => a.Motion = on ? "reduced" : "full")));

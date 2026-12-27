@@ -21,7 +21,7 @@ public static class Shortcuts
         new("edit", "Personalizza la pagina aperta", "Ctrl+E"),
         new("zoom.in", "Testo più grande", "Ctrl+OemPlus"),
         new("zoom.out", "Testo più piccolo", "Ctrl+OemMinus"),
-        new("zoom.reset", "Testo al 100 %", "Ctrl+D0"),
+        new("zoom.reset", "Testo al 100%", "Ctrl+D0"),
         // I numeri seguono l'ordine della barra in alto (fino alla 1.3.0 erano Rete, Sistema, Strumenti, Rete di casa,
         // La mia pagina). Gli identificativi restano quelli di sempre, così chi ha scelto altri tasti li ritrova.
         new("section.5", "Vai a La mia pagina", "Ctrl+D1"),

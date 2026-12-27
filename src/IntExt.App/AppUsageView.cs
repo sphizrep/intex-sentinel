@@ -26,7 +26,7 @@ public sealed class AppUsageView : UserControl
     private readonly TextBlock _subtitle = UiParts.Caption("");
     private int _range;
 
-    private readonly LineChart _cpu = Chart(v => v.ToString("0", It) + " %", bytes: false);
+    private readonly LineChart _cpu = Chart(v => v.ToString("0", It) + "%", bytes: false);
     private readonly LineChart _memory = Chart(v => ByteFormat.Format((long)v), bytes: true);
     private readonly LineChart _disk = Chart(v => ByteFormat.Format((long)v) + "/s", bytes: true);
     private readonly LineChart _net = Chart(v => ByteFormat.Format((long)v) + "/s", bytes: true);
@@ -182,7 +182,7 @@ public sealed class AppUsageView : UserControl
                    : $" · ultimi {span}, disponibili finora {MetricChart.Span(Math.Max(1, history.SecondsCollected))}" +
                      (history.SeededSeconds > 0 ? " (le app più attive anche dallo storico salvato)" : ""));
 
-        Plot(_cpu, _cpuNow, UsageMetric.Cpu, followed, v => v.ToString("0.#", It) + " %");
+        Plot(_cpu, _cpuNow, UsageMetric.Cpu, followed, v => v.ToString("0.#", It) + "%");
         Plot(_memory, _memoryNow, UsageMetric.Memory, followed, v => ByteFormat.Format((long)v));
         Plot(_disk, _diskNow, UsageMetric.Disk, followed, v => ByteFormat.Rate(v));
         Plot(_net, _netNow, UsageMetric.Network, followed, v => ByteFormat.Rate(v));
@@ -300,7 +300,7 @@ public sealed class AppRow(AppUsage app, bool followed) : LiveRow, ISearchable
     public string FollowedText => Followed ? "★" : "";
 
     public double Cpu => _app.Cpu;
-    public string CpuText => _app.Cpu < 0.05 ? "0" : _app.Cpu.ToString(_app.Cpu < 10 ? "0.0" : "0", It) + " %";
+    public string CpuText => _app.Cpu < 0.05 ? "0" : _app.Cpu.ToString(_app.Cpu < 10 ? "0.0" : "0", It) + "%";
     public double Memory => _app.Memory;
     public string MemoryText => ByteFormat.Format((long)_app.Memory);
     public double Disk => _app.Disk;

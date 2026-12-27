@@ -29,7 +29,7 @@ public partial class SystemView : UserControl
     private readonly LineChart _temps = SensorChart(v => DisplayUnits.Temp(v));
     private readonly LineChart _fans = SensorChart(v => v.ToString("N0", It) + " RPM");
     private readonly LineChart _power = SensorChart(v => v.ToString("0", It) + " W");
-    private readonly LineChart _battery = SensorChart(v => v.ToString("0", It) + " %");
+    private readonly LineChart _battery = SensorChart(v => v.ToString("0", It) + "%");
     private bool _laptop;
 
     /// <summary>Spiegazione del "Consumo stimato", ripetuta dove compare.</summary>

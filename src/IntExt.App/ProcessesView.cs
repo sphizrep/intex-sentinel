@@ -148,9 +148,9 @@ public sealed class ProcessesView : UserControl
     {
         // Il processo "CPU inutilizzata" (PID 0) misura il tempo libero della CPU: non va sommato.
         var busy = data.Processes.Where(p => p.ProcessId != 0).ToList();
-        _cpu.Text = busy.Sum(p => p.CpuPercent).ToString("0", It) + " %";
+        _cpu.Text = busy.Sum(p => p.CpuPercent).ToString("0", It) + "%";
         var top = busy.MaxBy(p => p.CpuPercent);
-        _cpuDetail.Text = top is { CpuPercent: > 0.5 } ? $"il più attivo: {top.Name} ({top.CpuPercent:0} %)" : Counted.Of(data.LogicalProcessors, "processore logico", "processori logici");
+        _cpuDetail.Text = top is { CpuPercent: > 0.5 } ? $"il più attivo: {top.Name} ({top.CpuPercent:0}%)" : Counted.Of(data.LogicalProcessors, "processore logico", "processori logici");
         _memory.Text = ByteFormat.Format(busy.Sum(p => p.PrivateBytes));
         var heavy = busy.MaxBy(p => p.PrivateBytes);
         _memoryDetail.Text = heavy is null ? "" : $"il più pesante: {heavy.Name} ({ByteFormat.Format(heavy.PrivateBytes)})";

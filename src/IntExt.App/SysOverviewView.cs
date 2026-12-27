@@ -301,7 +301,7 @@ public sealed class SysOverviewView : UserControl
             }
             var top = data.Processes.Where(p => p.ProcessId != 0).MaxBy(p => p.CpuPercent);
             _topProcess.Text = top is null ? "—"
-                : $"{top.Name} · CPU {top.CpuPercent.ToString("0", It)} % · RAM {ByteFormat.Format(top.WorkingSet)}";
+                : $"{top.Name} · CPU {top.CpuPercent.ToString("0", It)}% · RAM {ByteFormat.Format(top.WorkingSet)}";
         }
         catch (Exception ex)
         {
@@ -382,9 +382,9 @@ public sealed class SysOverviewView : UserControl
         var lastAlert = _sensors?.Recent.Where(a => a.Time >= since).MaxBy(a => a.Time);
         _board.Alarm = lastAlert is not null;
         _heroAlarm.Text = lastAlert is null ? "" : "▲ " + lastAlert.Title;
-        _heroCpu.Text = s.CpuPercent.ToString("0", It) + " %";
-        _heroCaption.Text = $"RAM {memory.ToString("0", It)} %" + (gpuTemp is null ? "" : " · GPU " + Degrees(gpuTemp))
-            + $" · disco {s.DiskActivePercent.ToString("0", It)} %";
+        _heroCpu.Text = s.CpuPercent.ToString("0", It) + "%";
+        _heroCaption.Text = $"RAM {memory.ToString("0", It)}%" + (gpuTemp is null ? "" : " · GPU " + Degrees(gpuTemp))
+            + $" · disco {s.DiskActivePercent.ToString("0", It)}%";
         var hot = new[] { cpuTemp, gpuTemp, diskTemp }.Where(t => t is not null).Max();
         _heroRight.Text = string.Join("\n", new[]
         {
@@ -470,12 +470,12 @@ public sealed class SysOverviewView : UserControl
 
     private static void Percent(TextBlock target, double value, Metric metric)
     {
-        target.Text = value.ToString("0", It) + " %";
+        target.Text = value.ToString("0", It) + "%";
         target.Foreground = value >= 90 ? UiParts.AlertBrush : ChartShapes.Solid(ThemeManager.ColorOf(metric));
     }
 
     private static string Average(MetricHistory history) =>
-        history.Stats(300) is { } stats ? $"media {stats.Average.ToString("0", It)} % · picco {stats.Max.ToString("0", It)} % (5 min)" : "";
+        history.Stats(300) is { } stats ? $"media {stats.Average.ToString("0", It)}% · picco {stats.Max.ToString("0", It)}% (5 min)" : "";
 
     private void RenderSensors()
     {

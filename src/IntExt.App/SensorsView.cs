@@ -740,7 +740,7 @@ public sealed class SensorsView : UserControl
         {
             SensorGroups.Temperature => DisplayUnits.Temp(x, "0.0"),
             SensorGroups.Fan => x.ToString("0", It) + " RPM",
-            _ => x.ToString("0", It) + " %",
+            _ => x.ToString("0", It) + "%",
         };
     }
 }

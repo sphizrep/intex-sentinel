@@ -326,7 +326,7 @@ public static class MyPage
 
     private static double[] Trend(MetricHistory history) => history.Range(120, 60).Values;
 
-    private static string Percent(double v) => $"{v:0} %";
+    private static string Percent(double v) => $"{v:0}%";
 
     /// <summary>L'elemento con questo id, o null se non esiste più (sensore sparito, programma mai visto).</summary>
     public static PinSource? Resolve(string id)

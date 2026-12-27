@@ -319,7 +319,7 @@ public sealed class DisksView : UserControl
             if (v.UsedFraction >= 0.9)
                 info.Children.Add(new TextBlock
                 {
-                    Text = "Quasi pieno: con meno del 10 % libero un SSD rallenta molto.", FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                    Text = "Quasi pieno: con meno del 10% libero un SSD rallenta molto.", FontSize = 12, TextWrapping = TextWrapping.Wrap,
                     Foreground = ChartShapes.Solid(Color.FromRgb(0xFF, 0xB2, 0x7A)), Margin = new Thickness(0, 0, 0, 6),
                 });
             var root = v.Root;

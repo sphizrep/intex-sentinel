@@ -21,7 +21,7 @@ public sealed class GpuProcessRow(GpuProcess item) : LiveRow, ISearchable
     public string Name => _item.Name;
     public int Pid => _item.Pid;
     public double Usage => _item.Usage;
-    public string UsageText => _item.Usage.ToString(_item.Usage < 10 ? "0.0" : "0", It) + " %";
+    public string UsageText => _item.Usage.ToString(_item.Usage < 10 ? "0.0" : "0", It) + "%";
     public string SearchText => $"{Name} {Pid}";
 
     public void Update(GpuProcess item)

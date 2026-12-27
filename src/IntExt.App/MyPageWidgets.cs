@@ -87,7 +87,7 @@ public abstract class MyTile : IDisposable
     /// <summary>Come scrivere i valori di una linea secondo la sua unità (etichette degli assi e dettaglio).</summary>
     protected static Func<double, string> FormatOf(SeriesUnit unit) => unit switch
     {
-        SeriesUnit.Percent => v => $"{v:0} %",
+        SeriesUnit.Percent => v => $"{v:0}%",
         SeriesUnit.Rate => v => ByteFormat.Rate(v),
         SeriesUnit.Temperature => v => DisplayUnits.Temp(v),
         SeriesUnit.Rpm => v => $"{v:0} RPM",
