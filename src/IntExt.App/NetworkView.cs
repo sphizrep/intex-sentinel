@@ -167,7 +167,7 @@ public sealed class NetworkView : UserControl
     private async Task UnblockProgramAsync(string path)
     {
         var name = IntExt.Core.NetControl.ProgramRules.FileName(path);
-        if (MessageBox.Show(Window.GetWindow(this)!, $"Sbloccare {name}?\n\nIl servizio toglie dal Firewall di Windows le regole \"IntExtMonitor – Programma {name} …\".",
+        if (MessageBox.Show(Window.GetWindow(this)!, $"Sbloccare {name}?\n\nIl servizio toglie dal Firewall di Windows le regole «IntExtMonitor – Programma {name} …».",
                 "Sblocca programma", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.UnblockProgram, Text: path));
         if (response is not { Ok: true })
@@ -229,9 +229,9 @@ public sealed class NetworkView : UserControl
         var noDown = _settings.Line.DownloadMbps <= 0;
         var noUp = _settings.Line.UploadMbps <= 0;
         _lineWarning.Text = noDown && noUp
-            ? "Velocità della linea non indicata: gli avvisi \"Upload totale\" e \"Download totale\" sono spenti. Scrivila nelle due caselle qui sopra."
-            : noDown ? "Velocità in download non indicata: l'avviso \"Download totale\" è spento. Scrivila nella casella qui sopra."
-            : noUp ? "Velocità in upload non indicata: l'avviso \"Upload totale\" è spento. Scrivila nella casella qui sopra."
+            ? "Velocità della linea non indicata: gli avvisi «Upload totale» e «Download totale» sono spenti. Scrivila nelle due caselle qui sopra."
+            : noDown ? "Velocità in download non indicata: l'avviso «Download totale» è spento. Scrivila nella casella qui sopra."
+            : noUp ? "Velocità in upload non indicata: l'avviso «Upload totale» è spento. Scrivila nella casella qui sopra."
             : "";
         _lineWarning.Visibility = _lineWarning.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }

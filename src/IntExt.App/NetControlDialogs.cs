@@ -27,9 +27,9 @@ internal static class NetControlDialogs
         var inbound = new RadioButton { Content = "Solo in entrata: nessuno dalla rete può collegarsi al programma", Margin = new Thickness(0, 4, 0, 0) };
         var both = new RadioButton { Content = "In uscita e in entrata", Margin = new Thickness(0, 4, 0, 0) };
         var explain = Note(
-            "Cosa cambia nel Firewall di Windows: il servizio di InteX Sentinel crea una regola \"Blocca\" per ogni direzione scelta, " +
+            "Cosa cambia nel Firewall di Windows: il servizio di InteX Sentinel crea una regola «Blocca» per ogni direzione scelta, " +
             "valida solo per questo programma (il suo percorso), per tutti i profili di rete e tutti i protocolli, nel gruppo IntExtMonitor " +
-            "con nome \"IntExtMonitor – Programma <nome> (uscita|entrata)\". Le connessioni TCP già aperte dal programma vengono chiuse.\n" +
+            "con nome «IntExtMonitor – Programma <nome> (uscita|entrata)». Le connessioni TCP già aperte dal programma vengono chiuse.\n" +
             "Le regole restano anche ad app chiusa e dopo il riavvio; si tolgono con Sblocca in Rete › Protezione › Programmi e quote " +
             "(o da Rete · Gestione) e vengono rimosse se disinstalli l'app.");
         var panel = new StackPanel();
@@ -87,7 +87,7 @@ internal static class NetControlDialogs
         };
         var enabled = new CheckBox { Content = "Quota attiva", IsChecked = quota?.Enabled ?? true, Margin = new Thickness(0, 6, 0, 0) };
         var blockNote = Note(
-            "Con il blocco, al superamento il servizio crea nel Firewall di Windows le regole \"Blocca\" in uscita e in entrata per quel programma " +
+            "Con il blocco, al superamento il servizio crea nel Firewall di Windows le regole «Blocca» in uscita e in entrata per quel programma " +
             "(gruppo IntExtMonitor, come il blocco manuale) e le toglie da solo quando inizia il periodo successivo: mezzanotte, lunedì o il primo del mese. " +
             "Puoi sbloccarlo prima con Sblocca. Senza blocco ricevi solo un avviso all'80% e al superamento.");
         void Sync()

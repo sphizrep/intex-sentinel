@@ -113,7 +113,7 @@ public sealed class LanScanWindow : Window
                 break;
             case LanScanStep.Identify:
                 _bar.IsIndeterminate = true;
-                _detail.Text = "Domanda \"come ti presenti?\" a tutta la rete di casa (mDNS e SSDP, pochi secondi): " +
+                _detail.Text = "Domanda «come ti presenti?» a tutta la rete di casa (mDNS e SSDP, pochi secondi): " +
                                "stampanti, TV, decoder e altoparlanti rispondono con tipo e modello.";
                 break;
             case LanScanStep.Done:

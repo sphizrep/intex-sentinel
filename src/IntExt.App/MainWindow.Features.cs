@@ -300,9 +300,9 @@ public partial class MainWindow
                       BulkText.List(rows.Select(r => r.Host.Length > 0 ? $"{r.Address} ({r.Host})" : r.Address)) + "\n\n" +
                       (block
                           ? "Per ogni indirizzo il servizio di InteX Sentinel (amministratore) crea due regole del Firewall di Windows, " +
-                            "in entrata e in uscita, chiamate \"IntExtMonitor – Blocca <indirizzo>\": è lo stesso blocco del pulsante Blocca, ripetuto per ognuna."
+                            "in entrata e in uscita, chiamate «IntExtMonitor – Blocca <indirizzo>»: è lo stesso blocco del pulsante Blocca, ripetuto per ognuna."
                           : "Per ogni indirizzo il servizio di InteX Sentinel (amministratore) rimuove le regole del Firewall di Windows " +
-                            "\"IntExtMonitor – Blocca <indirizzo>\" che aveva creato. Alla prossima connessione verso questi indirizzi l'alert ricomparirà.") +
+                            "«IntExtMonitor – Blocca <indirizzo>» che aveva creato. Alla prossima connessione verso questi indirizzi l'alert ricomparirà.") +
                       "\n\nPuoi cambiare idea in ogni momento dalla lista Vagliate.";
         var answer = MessageBox.Show(this, message, block ? "Blocca destinazioni" : "Sblocca destinazioni",
             MessageBoxButton.YesNo, block ? MessageBoxImage.Question : MessageBoxImage.Warning, MessageBoxResult.No);

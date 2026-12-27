@@ -41,7 +41,7 @@ public static class ProtectedProcesses
     {
         if (processId is 0 or 4) return $"{name} è un processo del kernel di Windows: non si può chiudere né modificare.";
         if (ownProcessIds.Contains(processId))
-            return "È InteX Sentinel stesso: per chiuderlo usa \"Esci\" dal menu dell'icona.";
+            return "È InteX Sentinel stesso: per chiuderlo usa «Esci» dal menu dell'icona.";
         if (CriticalNames.Contains(name) && (path is null || IsDirectlyIn(path, systemDirectory)))
             return $"{name} è un processo critico di Windows: chiuderlo o cambiarne la priorità può bloccare o riavviare il PC.";
         if (SecurityNames.Contains(name) && (path is null || (trustedDirectories ?? [systemDirectory]).Any(d => IsUnder(path, d))))

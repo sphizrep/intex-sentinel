@@ -128,12 +128,12 @@ public sealed class DisksView : UserControl
     {
         var data = _monitor.Latest;
         _spaceStatus.Text = _monitor.Error ?? (data is null ? "Lettura dei volumi…" :
-            $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. \"Analizza\" conta cartelle e file del volume: legge solo nomi e dimensioni.");
+            $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. «Analizza» conta cartelle e file del volume: legge solo nomi e dimensioni.");
         _healthStatus.Text = _monitor.Error is { } error
             ? "I dati dei dischi non sono arrivati: " + error + "\nI dati SMART li legge il servizio di InteX Sentinel (installato con l'app, " +
-              "ha già i permessi di amministratore). Controlla in Sistema · Avvio e servizi che \"InteX Sentinel\" sia in esecuzione, poi premi \"Rileggi i dischi\"."
+              "ha già i permessi di amministratore). Controlla in Sistema · Avvio e servizi che «InteX Sentinel» sia in esecuzione, poi premi «Rileggi i dischi»."
             : data is null ? "Lettura dei dischi in corso…"
-            : $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. Ogni disco ha il suo \"libretto\" SMART: ore di accensione, temperatura, usura, " +
+            : $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. Ogni disco ha il suo «libretto» SMART: ore di accensione, temperatura, usura, " +
               "settori danneggiati ed errori. Da questi l'app dà un giudizio e ti avvisa se peggiora.";
         if (_monitor.Error is null) _healthStatus.ClearValue(TextBlock.ForegroundProperty);
         else _healthStatus.Foreground = WarnBrush;
@@ -264,7 +264,7 @@ public sealed class DisksView : UserControl
         lists.Children.Add(At(Stack(_largeGrid, Header("", Caption("File più grandi (tutto il volume) · tasto destro per aprirne la cartella"), _largeFilter)), 2, 2));
         lists.Margin = new Thickness(0, 10, 0, 0);
         _scanStatus.Margin = new Thickness(0, 6, 0, 0);
-        _scanStatus.Text = "Scegli \"Analizza\" su un volume: il servizio conta cartelle e file, anche quelli di sistema. Non apre i file e non cancella nulla.";
+        _scanStatus.Text = "Scegli «Analizza» su un volume: il servizio conta cartelle e file, anche quelli di sistema. Non apre i file e non cancella nulla.";
         _scanCard = Card(Stack(lists, header, _scanStatus));
         _scanCard.Margin = new Thickness(0, 12, 0, 0);
 
@@ -824,7 +824,7 @@ public sealed class DisksView : UserControl
         }
         io.Children.Add(grid);
         if (disk.Apps.Any(a => a.Name.StartsWith("Sistema", StringComparison.Ordinal)))
-            io.Children.Add(Caption("\"Sistema\" sono letture e scritture che Windows fa per conto suo (file di paging, indicizzazione, cache) " +
+            io.Children.Add(Caption("«Sistema» sono letture e scritture che Windows fa per conto suo (file di paging, indicizzazione, cache) " +
                                     "o che non si possono attribuire a un programma.", wrap: true));
     }
 
@@ -890,7 +890,7 @@ public sealed class DisksView : UserControl
         buttons.Children.Add(_previewButton);
         buttons.Children.Add(_cleanButton);
         _cleanupStatus.Text = "Scegli le categorie e premi Anteprima: vedrai quanti file e quanto spazio, senza cancellare nulla. " +
-                              "Poi \"Pulisci\" chiede conferma e cancella solo i file dell'anteprima che non sono cambiati nel frattempo. " +
+                              "Poi «Pulisci» chiede conferma e cancella solo i file dell'anteprima che non sono cambiati nel frattempo. " +
                               "I file eliminati non vanno nel Cestino.";
         var left = new StackPanel();
         left.Children.Add(Title("Cosa pulire"));

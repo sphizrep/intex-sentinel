@@ -103,7 +103,7 @@ public sealed class SentinelPanel
 
         var note = Caption("La sentinella usa quello che Windows sa già (tabella ARP, impostazioni della scheda di rete): nessun pacchetto in più, " +
                            "nessun dato fuori dal PC, nessun permesso di amministratore. Router, indirizzi contesi, DNS e DHCP si sorvegliano solo " +
-                           "sulle reti confermate come di casa. Ogni situazione avvisa una volta; tasto destro → \"È normale, non avvisarmi più\".", wrap: true);
+                           "sulle reti confermate come di casa. Ogni situazione avvisa una volta; tasto destro → «È normale, non avvisarmi più».", wrap: true);
         note.Margin = new Thickness(0, 6, 0, 0);
         Card = UiParts.Card(Stack(_grid, Header("Sentinella della rete", _count, right), kpis, options, note));
     }
@@ -215,7 +215,7 @@ public sealed class SentinelPanel
     {
         var answer = MessageBox.Show(Window.GetWindow(_grid)!,
             (events.Count == 1 ? "Togliere questa voce dal registro?" : $"Togliere {events.Count} voci dal registro?") +
-            "\n\nLe scelte \"È normale\" restano valide. Una situazione da vagliare ancora presente verrà segnalata di nuovo.",
+            "\n\nLe scelte «È normale» restano valide. Una situazione da vagliare ancora presente verrà segnalata di nuovo.",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         foreach (var x in events) _monitor.Sentinel.Remove(x);

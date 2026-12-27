@@ -24,7 +24,7 @@ public sealed class ProgramBlockRow(ProgramBlockDto dto, Func<string, string?> q
     public string CreatedText => _dto.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
 
     public string ToolTipText => _dto.InFirewall
-        ? $"{_dto.Path}\nRegole: \"{ProgramRules.RuleName(_dto.Path, true)}\" e \"…(entrata)\" nel gruppo IntExtMonitor"
+        ? $"{_dto.Path}\nRegole: «{ProgramRules.RuleName(_dto.Path, true)}» e «…(entrata)» nel gruppo IntExtMonitor"
         : $"{_dto.Path}\nLe regole non sono più nel Firewall di Windows (forse tolte a mano): il programma NON è bloccato. " +
           "Tasto destro → Blocca di nuovo, oppure Sblocca per togliere la voce.";
 

@@ -284,7 +284,7 @@ public sealed class StartupView : UserControl
     }
 
     private const string MultiHint =
-        "Ctrl+clic, Maiusc+clic o Ctrl+A (\"Seleziona tutti\") per sceglierne più di uno: il tasto destro agisce allora su tutti, saltando quelli protetti.";
+        "Ctrl+clic, Maiusc+clic o Ctrl+A («Seleziona tutti») per sceglierne più di uno: il tasto destro agisce allora su tutti, saltando quelli protetti.";
 
     private static string StartupName(StartupEntryDto d) => StartupLocations.DisplayName(d.Location, d.Name);
 
@@ -336,7 +336,7 @@ public sealed class StartupView : UserControl
             StartupLocation.Packaged => (enable ? "segnata come attiva" : "segnata come disattivata dall'utente") + ", come fa il Task Manager per le app dello Store",
             _ => enable ? "segnata come attiva in StartupApproved" : "segnata come disattivata in StartupApproved, come fa il Task Manager",
         };
-        var message = $"{(enable ? "Attivare" : "Disattivare")} all'avvio \"{StartupLocations.DisplayName(dto.Location, dto.Name)}\"?\n\n" +
+        var message = $"{(enable ? "Attivare" : "Disattivare")} all'avvio «{StartupLocations.DisplayName(dto.Location, dto.Name)}»?\n\n" +
                       $"La voce verrà {what}. Niente viene cancellato: si può {(enable ? "disattivare" : "riattivare")} in ogni momento." +
                       (StartupLocations.IsMachineWide(dto.Location) ? "\n\nVale per tutti gli utenti del PC: la modifica la fa il servizio di InteX Sentinel (amministratore)." : "") +
                       (enable ? "" : "\n\nIl programma non verrà chiuso adesso: semplicemente non partirà al prossimo accesso.") +
@@ -533,7 +533,7 @@ public sealed class StartupView : UserControl
         if (action != ServiceAction.Start)
         {
             var dependents = ProtectedServices.RunningDependents(dto, all);
-            var message = $"{(action == ServiceAction.Stop ? "Arrestare" : "Riavviare")} \"{dto.DisplayName}\" ({dto.Name})?\n\n" +
+            var message = $"{(action == ServiceAction.Stop ? "Arrestare" : "Riavviare")} «{dto.DisplayName}» ({dto.Name})?\n\n" +
                           (dependents.Count > 0
                               ? $"Verranno arrestati anche i servizi che dipendono da questo:\n{string.Join("\n", dependents.Take(12).Select(d => "• " + d.DisplayName))}" +
                                 (dependents.Count > 12 ? $"\n… e altri {dependents.Count - 12}" : "") +
@@ -553,7 +553,7 @@ public sealed class StartupView : UserControl
     private async Task SetStartModeAsync(ServiceDto dto, ServiceStartMode mode)
     {
         if (mode == dto.StartMode) return;
-        var message = $"Cambiare il tipo di avvio di \"{dto.DisplayName}\" da {ServiceLabels.Label(dto.StartMode)} a {ServiceLabels.Label(mode)}?\n\n" +
+        var message = $"Cambiare il tipo di avvio di «{dto.DisplayName}» da {ServiceLabels.Label(dto.StartMode)} a {ServiceLabels.Label(mode)}?\n\n" +
                       (mode == ServiceStartMode.Disabled
                           ? "Un servizio disabilitato non parte più, nemmeno se un programma o Windows ne ha bisogno. " +
                             "Se qualcosa smette di funzionare, rimetti il tipo di avvio precedente.\n\n"

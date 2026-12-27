@@ -52,7 +52,7 @@ public static class DiskHealthRules
             Add(DiskHealthLevel.Critical, $"Spazio di riserva {spare}% sotto la soglia del produttore ({spareMin}%).");
 
         foreach (var a in smart.Attributes.Where(a => a.Failing))
-            Add(DiskHealthLevel.Critical, $"\"{a.Name}\" ({a.Id}) è a {a.Value}, sotto la soglia del produttore ({a.Threshold}): il disco prevede un guasto.");
+            Add(DiskHealthLevel.Critical, $"«{a.Name}» ({a.Id}) è a {a.Value}, sotto la soglia del produttore ({a.Threshold}): il disco prevede un guasto.");
 
         if (smart.WearPercent is { } wear)
         {

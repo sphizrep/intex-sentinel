@@ -167,7 +167,7 @@ public sealed class ProcessesView : UserControl
 
     private const string Hint =
         "Tasto destro su un processo per terminarlo, cambiarne la priorità, vederne le connessioni o aprirne la cartella. " +
-        "Ctrl+clic o Maiusc+clic per sceglierne più di uno, Ctrl+A (o \"Seleziona tutti\") per tutti quelli visibili: " +
+        "Ctrl+clic o Maiusc+clic per sceglierne più di uno, Ctrl+A (o «Seleziona tutti») per tutti quelli visibili: " +
         "il tasto destro agisce allora su tutti insieme, saltando i processi protetti.";
 
     private void UpdateCount() => _count.Text = _table.Counted("processo", "processi") + _table.Note;

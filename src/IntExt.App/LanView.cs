@@ -30,8 +30,8 @@ public sealed class LanView : UserControl
     private readonly CheckBox _notify = new() { Content = "Avvisami dei dispositivi nuovi", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
     private readonly CheckBox _auto = new() { Content = "Scansione ogni 15 minuti", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
         ToolTip = "Un ping a ogni indirizzo della rete di casa ogni 15 minuti, per vedere anche i dispositivi che non parlano con questo PC.\n" +
-                  "Vale solo per le reti che hai confermato come tue premendo \"Scansiona ora\" (mai su reti di ufficio, hotel o Wi-Fi pubblici).\n" +
-                  "Spenta: l'app legge solo la tabella ARP di Windows (i dispositivi con cui il PC ha già parlato) e scansiona quando premi \"Scansiona ora\"." };
+                  "Vale solo per le reti che hai confermato come tue premendo «Scansiona ora» (mai su reti di ufficio, hotel o Wi-Fi pubblici).\n" +
+                  "Spenta: l'app legge solo la tabella ARP di Windows (i dispositivi con cui il PC ha già parlato) e scansiona quando premi «Scansiona ora»." };
     private readonly Button _scan, _untrust;
     private readonly TableSetup _table;
     private readonly CheckBox _showIpv6 = new() { Content = "Mostra IPv6", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
@@ -163,7 +163,7 @@ public sealed class LanView : UserControl
         knownRight.Children.Add(new ColumnFilterButton(_knownTable, "lan-known") { Margin = new Thickness(0, 0, 8, 0) });
         knownRight.Children.Add(_knownSearch);
         var knownNote = Caption("Tutti i dispositivi che hai segnato come conosciuti, in ogni rete, anche quelli spenti da tempo. " +
-                                "\"Ultima connessione nota\" è l'ultima volta che l'app li ha visti in rete. Doppio clic per la scheda del dispositivo. " +
+                                "«Ultima connessione nota» è l'ultima volta che l'app li ha visti in rete. Doppio clic per la scheda del dispositivo. " +
                                 "Ctrl+clic, Maiusc+clic o Ctrl+A per sceglierne più di uno e agire su tutti con il tasto destro.", wrap: true);
         knownNote.Margin = new Thickness(0, 6, 0, 0);
         _knownCard = Card(Stack(_knownGrid, Header("Dispositivi conosciuti", _knownCount, knownRight), knownNote)).CardId("known");
@@ -408,7 +408,7 @@ public sealed class LanView : UserControl
         if (plan.Todo.Count == 0) return;
         var answer = MessageBox.Show(Window.GetWindow(this)!,
             $"Dimenticare {IntExt.Core.Counted.Of(plan.Todo.Count, "dispositivo", "dispositivi")}?\n\n" + BulkText.List(plan.Todo.Select(NameOf)) + BulkText.SkippedNote(plan) +
-            "\n\nSpariscono nomi e stato \"conosciuto\". Quelli ancora in rete ricompariranno alla prossima scansione come nuovi, con un avviso.",
+            "\n\nSpariscono nomi e stato «conosciuto». Quelli ancora in rete ricompariranno alla prossima scansione come nuovi, con un avviso.",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.OK) return;
         foreach (var d in plan.Todo) _monitor.Book.Forget(d);
@@ -464,7 +464,7 @@ public sealed class LanView : UserControl
         var answer = MessageBox.Show(Window.GetWindow(this)!,
             $"{LanDeviceBook.DisplayName(device, LanMonitor.VendorOf(device))} ({device.Mac}) e " +
             $"{LanDeviceBook.DisplayName(other, LanMonitor.VendorOf(other))} ({other.Mac}) sono lo stesso dispositivo?\n\n" +
-            "Diventano una sola riga con il MAC visto più di recente; il nome e lo stato \"conosciuto\" vengono mantenuti, " +
+            "Diventano una sola riga con il MAC visto più di recente; il nome e lo stato «conosciuto» vengono mantenuti, " +
             "il MAC più vecchio resta tra quelli usati in passato.",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
@@ -476,7 +476,7 @@ public sealed class LanView : UserControl
     {
         var answer = MessageBox.Show(Window.GetWindow(this)!,
             $"Dimenticare {LanDeviceBook.DisplayName(device, LanMonitor.VendorOf(device))} ({device.Ip})?\n\n" +
-            "Spariscono nome e stato \"conosciuto\". Se il dispositivo è ancora in rete ricomparirà alla prossima scansione come nuovo, con un avviso.",
+            "Spariscono nome e stato «conosciuto». Se il dispositivo è ancora in rete ricomparirà alla prossima scansione come nuovo, con un avviso.",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         _monitor.Book.Forget(device);

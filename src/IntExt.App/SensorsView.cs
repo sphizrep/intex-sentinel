@@ -71,7 +71,7 @@ public sealed class SensorsView : UserControl
             {
                 TextWrapping = TextWrapping.Wrap,
                 Text = "Driver PawnIO non installato: vedi solo GPU e dischi. Per CPU, scheda madre e ventole riapri " +
-                       "l'installer di InteX Sentinel (anche quello della versione attuale) e spunta \"Installa il driver PawnIO\".",
+                       "l'installer di InteX Sentinel (anche quello della versione attuale) e spunta «Installa il driver PawnIO».",
             },
             Padding = new Thickness(14, 10, 14, 10),
             CornerRadius = new CornerRadius(10),
@@ -425,7 +425,7 @@ public sealed class SensorsView : UserControl
         var sensor = SensorGroups.UniqueKeys(s.Sensors).FirstOrDefault(k => k.Key == key).Sensor;
         if (sensor is null || SensorGroups.IsThreshold(sensor)) return false;
         menu.Items.Clear();
-        menu.Items.Add(MenuGrammar.Header($"Colore di \"{sensor.Name}\" nel grafico"));
+        menu.Items.Add(MenuGrammar.Header($"Colore di «{sensor.Name}» nel grafico"));
         var custom = _settings.SensorColors.ContainsKey(key);
         foreach (var item in ColorMenu.Items(ColorOf(key), custom, c => SetColor(key, c), "Colore automatico"))
             menu.Items.Add(item);

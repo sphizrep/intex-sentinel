@@ -198,7 +198,7 @@ public sealed class RouterMonitor : IDisposable
         if (!_lan.CurrentTrusted)
         {
             Status = "Questa rete non è confermata come rete di casa: il router non viene interrogato. " +
-                     "Conferma la rete con \"Scansiona ora\" nella scheda Rete attuale.";
+                     "Conferma la rete con «Scansiona ora» nella scheda Rete attuale.";
             Network = network;
             _triedKey = null;
             _updatedEvent.Handlers?.Invoke();
@@ -230,8 +230,8 @@ public sealed class RouterMonitor : IDisposable
                 : !Watch.UpnpSilent(network, gateway.ToString())
                     ? $"Il router {gateway} non ha risposto alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm:ss}; riprovo tra un minuto (può essere in riavvio)."
                 : Current?.LastOkAt is { } ok && DateTimeOffset.Now - ok < RouterWatch.RebootWindow
-                    ? $"Il router {gateway} non risponde più alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo ogni 10 minuti per un'ora (può essere in riavvio), poi solo all'avvio dell'app, se cambia la rete o con \"Aggiorna ora\"."
-                    : $"Il router {gateway} non risponde alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo all'avvio dell'app, se cambia la rete o con \"Aggiorna ora\".";
+                    ? $"Il router {gateway} non risponde più alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo ogni 10 minuti per un'ora (può essere in riavvio), poi solo all'avvio dell'app, se cambia la rete o con «Aggiorna ora»."
+                    : $"Il router {gateway} non risponde alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo all'avvio dell'app, se cambia la rete o con «Aggiorna ora».";
             foreach (var e in raised) _raisedEvent.Handlers?.Invoke(e);
         }
         catch (OperationCanceledException)

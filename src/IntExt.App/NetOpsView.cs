@@ -72,7 +72,7 @@ public sealed partial class NetOpsView : UserControl
         ToolTip = "Ripete il percorso un giro al secondo e mostra le perdite di ogni passaggio: dice se un problema è in casa, dall'operatore o più avanti." };
     private readonly ComboBox _mtrRounds = Choice(("10 giri", 10), ("30 giri", 30), ("100 giri", 100));
     private readonly CheckBox _traceNames = new() { Content = "Nomi dei passaggi", IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
-        ToolTip = "Chiede al DNS di Windows il nome di ogni router del percorso (es. \"ae1.milano.operatore.net\"): aiuta a capire dove si è.\n" +
+        ToolTip = "Chiede al DNS di Windows il nome di ogni router del percorso (es. «ae1.milano.operatore.net»): aiuta a capire dove si è.\n" +
                   "Spenta: solo indirizzi, nessuna domanda in più." };
     private readonly ObservableCollection<HopRow> _hopRows = new();
     private readonly DataGrid _hopGrid = new();

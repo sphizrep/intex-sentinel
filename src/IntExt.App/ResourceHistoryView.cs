@@ -131,7 +131,7 @@ public sealed class ResourceHistoryView : UserControl
         };
         var appsCard = Card(Stack(_grid, Header("App che hanno consumato di più", _appCount, Inline(new ColumnFilterButton(_table, "sys-history-apps"), _search)),
             Caption("Ogni minuto il servizio salva le app più pesanti per CPU, memoria, disco e rete (fino a 25). " +
-                    "\"Letti\" e \"Scritti\" contano tutte le letture e scritture dell'app, anche quelle servite dalla cache di Windows. " +
+                    "«Letti» e «Scritti» contano tutte le letture e scritture dell'app, anche quelle servite dalla cache di Windows. " +
                     "Doppio clic su un'app: la sua finestra con i grafici. Tasto destro › Mostra solo: filtra questa pagina.", wrap: true)));
 
         // ---- Conservazione ----

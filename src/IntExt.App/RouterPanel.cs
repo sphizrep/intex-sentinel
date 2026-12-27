@@ -58,8 +58,8 @@ public sealed class RouterPanel
     private const string NoUpnpNote =
         "Il router non risponde a UPnP: tenerlo spento è la scelta più prudente (con UPnP acceso ogni dispositivo di casa può aprire porte verso Internet). " +
         "Senza UPnP il router non dice IP pubblico, stato della linea, traffico di casa e porte aperte: qui resta quello che il PC sa da solo. " +
-        "Il tempo di risposta si misura con un ping al router solo quando premi \"Aggiorna ora\"; la linea si deduce dal traffico del PC, senza prove verso Internet; " +
-        "l'IP pubblico si legge solo con \"Leggi IP pubblico\" (una richiesta HTTPS a Cloudflare 1.1.1.1, nessun dato del PC inviato).";
+        "Il tempo di risposta si misura con un ping al router solo quando premi «Aggiorna ora»; la linea si deduce dal traffico del PC, senza prove verso Internet; " +
+        "l'IP pubblico si legge solo con «Leggi IP pubblico» (una richiesta HTTPS a Cloudflare 1.1.1.1, nessun dato del PC inviato).";
     private readonly Button _readIp;
 
     public Border Card { get; }
@@ -152,12 +152,12 @@ public sealed class RouterPanel
             toolTip: "Se il router è presente nella rete di casa (dalla tabella dei vicini di Windows, nessuna prova in più) e la sua marca,\n" +
                      "ricavata dalla prima parte del suo indirizzo fisico (MAC)."), 0, 0));
         _smallKpis.Children.Add(At(Kpi("Tempo di risposta", _rtt, _rttDetail, motifMetric: Metric.Download,
-            toolTip: "Quanto ci mette il router a rispondere a un ping, misurato solo quando premi \"Aggiorna ora\" (un pacchetto, resta in casa)."), 0, 1));
+            toolTip: "Quanto ci mette il router a rispondere a un ping, misurato solo quando premi «Aggiorna ora» (un pacchetto, resta in casa)."), 0, 1));
         _smallKpis.Children.Add(At(Kpi("Linea Internet", _lineGuess, _lineGuessDetail, motifColor: GoodColor,
             toolTip: "Dedotta dal traffico del PC: se arrivano byte da indirizzi di Internet, la linea funziona. Nessuna prova verso l'esterno.\n" +
-                     "\"Da\" conta da quando il traffico è continuo, al massimo da quando l'app è aperta. Il router senza UPnP non dice da quanto è collegato."), 0, 2));
+                     "«Da» conta da quando il traffico è continuo, al massimo da quando l'app è aperta. Il router senza UPnP non dice da quanto è collegato."), 0, 2));
         var ipKpi = Kpi("IP pubblico", _ipManual, _ipManualDetail, last: true, motifMetric: Metric.Memory,
-            toolTip: "L'indirizzo con cui la casa esce su Internet. Il router senza UPnP non lo dice: lo legge, solo quando premi \"Leggi IP pubblico\",\n" +
+            toolTip: "L'indirizzo con cui la casa esce su Internet. Il router senza UPnP non lo dice: lo legge, solo quando premi «Leggi IP pubblico»,\n" +
                      "una richiesta HTTPS a Cloudflare (1.1.1.1). Nessun dato del PC viene inviato.\n" +
                      "Doppio clic: le letture precedenti (solo quelle fatte a mano, ultimi 90 giorni), anche in Strumenti › Registro.");
         // Doppio clic: mini finestra con l'archivio delle letture manuali.
@@ -173,7 +173,7 @@ public sealed class RouterPanel
         var options = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         options.Children.Add(Option("Sorveglia il router",
             "Una lettura UPnP al minuto (porte ogni 5 minuti), solo domande di lettura, solo verso il router e solo sulle reti confermate come di casa.\n" +
-            "Se il router non risponde a UPnP non si riprova al minuto: solo all'avvio dell'app, se cambia la rete o con \"Aggiorna ora\".\n" +
+            "Se il router non risponde a UPnP non si riprova al minuto: solo all'avvio dell'app, se cambia la rete o con «Aggiorna ora».\n" +
             "Spenta: nessuna domanda UPnP al router.",
             () => data.Enabled, v => { data.Enabled = v; if (v) _ = _router.RefreshAsync(); }));
         var upnpOnly = new WrapPanel();
@@ -197,7 +197,7 @@ public sealed class RouterPanel
         var note = _note;
         var upnpNote = ("Il router si interroga con UPnP, solo domande di lettura e solo verso il suo indirizzo nella rete di casa: nessun dato fuori dal PC, " +
                            "nessun permesso di amministratore, nulla viene cambiato nel router. Le porte aperte si segnalano soltanto: per chiuderle usa il " +
-                           "pannello del router o spegni UPnP sul dispositivo. Tasto destro su una porta → \"È normale, non avvisarmi più\".");
+                           "pannello del router o spegni UPnP sul dispositivo. Tasto destro su una porta → «È normale, non avvisarmi più».");
         _upnpNote = upnpNote;
         note.Margin = new Thickness(0, 6, 0, 0);
 
@@ -253,7 +253,7 @@ public sealed class RouterPanel
         else
         {
             _rtt.Text = "—";
-            _rttDetail.Text = "premi \"Aggiorna ora\" per misurarlo";
+            _rttDetail.Text = "premi «Aggiorna ora» per misurarlo";
         }
 
         var activity = _router.Activity;
@@ -284,7 +284,7 @@ public sealed class RouterPanel
         _ipManual.Text = _router.ReadingPublicIp ? "Lettura…" : manual.Item1 ?? "—";
         _ipManualDetail.Text = _router.PublicIpError ?? (manual.Item2 is { } readAt
             ? "letto il " + readAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.CurrentCulture) + " da Cloudflare 1.1.1.1"
-            : "premi \"Leggi IP pubblico\" (solo su richiesta)");
+            : "premi «Leggi IP pubblico» (solo su richiesta)");
     }
 
     private static CheckBox Check(string text, string tip) =>

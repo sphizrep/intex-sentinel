@@ -15,7 +15,7 @@ public static class UpdateLaunchError
     public const int BlockedByPolicy = 1260;  // ERROR_ACCESS_DISABLED_BY_POLICY
     public const int AppControlBlocked = 4551; // ERROR_SYSTEM_INTEGRITY_POLICY_VIOLATION (Smart App Control / WDAC)
 
-    private const string Manual = " L'installer è già scaricato e verificato: con \"Mostra l'installer scaricato\" puoi avviarlo a mano " +
+    private const string Manual = " L'installer è già scaricato e verificato: con «Mostra l'installer scaricato» puoi avviarlo a mano " +
                                   "con un doppio clic.";
 
     /// <summary>
@@ -36,7 +36,7 @@ public static class UpdateLaunchError
         var reason = code switch
         {
             Cancelled => "Installazione annullata: alla richiesta di Windows per il permesso di amministratore è stato risposto " +
-                         "\"No\" (o la finestra è stata chiusa). Puoi riprovare quando vuoi.",
+                         "«No» (o la finestra è stata chiusa). Puoi riprovare quando vuoi.",
             VirusInfected or VirusDeleted => "L'antivirus ha bloccato l'avvio dell'installer.",
             BlockedByPolicy or AppControlBlocked => "Un criterio di Windows (per esempio Smart App Control) ha bloccato l'avvio dell'installer.",
             AccessDenied => "Windows ha negato l'avvio dell'installer (accesso negato): spesso è l'antivirus.",

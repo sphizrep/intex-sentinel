@@ -66,7 +66,7 @@ public sealed class NetControlView : UserControl
         blockRight.Children.Add(_blockSearch);
         blockRight.Children.Add(Button("Blocca un programma…", async () => await BlockAsync(null), accent: true));
         var blockCard = Card(Stack(_blockGrid, Header("Programmi bloccati", _blockCount, blockRight),
-            Caption("Programmi interi bloccati nel Firewall di Windows (regole \"IntExtMonitor – Programma …\"). Tasto destro per sbloccare.", wrap: true))).CardId("blocked");
+            Caption("Programmi interi bloccati nel Firewall di Windows (regole «IntExtMonitor – Programma …»). Tasto destro per sbloccare.", wrap: true))).CardId("blocked");
 
         // ---- Quote ----
         _quotaGrid.Columns.Add(TableCells.Named("Quota", nameof(QuotaRow.Target), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -211,7 +211,7 @@ public sealed class NetControlView : UserControl
         _kpiHistory.Text = ByteFormat.Format(data.DatabaseBytes);
         _kpiHistoryDetail.Text = data.HistoryProblem is { } p ? "non disponibile: " + p : $"conservato {data.RetentionDays} giorni · apri i report";
         _status.Text = $"Aggiornato alle {DateTime.Now:HH:mm:ss}, ogni 10 secondi mentre la pagina è aperta. " +
-                       "Regole, quote e storico restano attivi anche a finestra chiusa, finché il servizio è in esecuzione (cioè fino a \"Esci\").";
+                       "Regole, quote e storico restano attivi anche a finestra chiusa, finché il servizio è in esecuzione (cioè fino a «Esci»).";
         UpdateCounts();
     }
 
@@ -249,7 +249,7 @@ public sealed class NetControlView : UserControl
         else
             menu.Items.Add(MenuGrammar.Plain($"Sblocca {name}…", async () =>
             {
-                if (!NetControlDialogs.Confirm(Owner, $"Sbloccare {name}?\n\nIl servizio toglie dal Firewall di Windows le regole \"IntExtMonitor – Programma {name} …\" " +
+                if (!NetControlDialogs.Confirm(Owner, $"Sbloccare {name}?\n\nIl servizio toglie dal Firewall di Windows le regole «IntExtMonitor – Programma {name} …» " +
                                                       "e il programma potrà di nuovo usare la rete.", "Sblocca programma")) return;
                 NetControlDialogs.ShowResult(Owner, await _model.SendAsync(new IpcRequest(IpcRequestKind.UnblockProgram, Text: dto.Path)));
                 await LoadAsync();
@@ -305,7 +305,7 @@ public sealed class NetControlView : UserControl
 
     private async Task UnblockAsync(ProgramBlockDto dto)
     {
-        var message = $"Sbloccare {dto.FileName}?\n\nIl servizio toglie dal Firewall di Windows le regole \"IntExtMonitor – Programma {dto.FileName} …\" " +
+        var message = $"Sbloccare {dto.FileName}?\n\nIl servizio toglie dal Firewall di Windows le regole «IntExtMonitor – Programma {dto.FileName} …» " +
                       "e il programma potrà di nuovo usare la rete." +
                       (dto.QuotaId is not null ? "\n\nIl blocco l'aveva creato una quota: la quota resta, ma per questo periodo non bloccherà di nuovo." : "");
         if (!NetControlDialogs.Confirm(Owner, message, "Sblocca programma")) return;
@@ -327,7 +327,7 @@ public sealed class NetControlView : UserControl
         }));
         menu.Items.Add(MenuGrammar.Plain("Elimina", async () =>
         {
-            var message = $"Eliminare la quota \"{q.Target}, {QuotaPeriods.Label(q.Period).ToLowerInvariant()}\"?" +
+            var message = $"Eliminare la quota «{q.Target}, {QuotaPeriods.Label(q.Period).ToLowerInvariant()}»?" +
                           (row.Dto.Blocked ? $"\n\nIl blocco che aveva creato su {q.Target} viene tolto dal Firewall di Windows." : "");
             if (!NetControlDialogs.Confirm(Owner, message, "Elimina quota")) return;
             NetControlDialogs.ShowResult(Owner, await _model.SendAsync(new IpcRequest(IpcRequestKind.DeleteQuota, Text: q.Id)));

@@ -314,7 +314,7 @@ public sealed class NetworkSentinel(SentinelData data)
                         Kind = SentinelKind.NewNetwork, Status = SentinelStatus.Info, NetworkId = id, Network = input.Subnet,
                         Title = "Il PC è entrato in una rete mai vista",
                         Text = $"Rete {input.Subnet}, router {input.GatewayIp} ({id}), collegamento {input.Link.KindText}. " +
-                               "Se è la tua rete di casa confermala con \"Scansiona ora\" nella pagina Rete di casa.",
+                               "Se è la tua rete di casa confermala con «Scansiona ora» nella pagina Rete di casa.",
                     }, now, Data.NotifyNewNetwork);
             }
             net.Subnet = input.Subnet;
