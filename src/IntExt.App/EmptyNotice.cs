@@ -19,6 +19,27 @@ internal sealed class EmptyNotice : StackPanel
         set { if (_first is not null && _first.Text != value) _first.Text = value; }
     }
 
+    /// <summary>
+    /// Senza il disegno e in alto a sinistra, come la prima riga di un elenco: per le zone che hanno già un disegno dietro
+    /// (il logo in filigrana delle Panoramiche), dove la costellazione al centro gli finirebbe sopra.
+    /// </summary>
+    public bool Plain
+    {
+        init
+        {
+            if (!value) return;
+            Children.RemoveAt(0);
+            HorizontalAlignment = HorizontalAlignment.Left;
+            VerticalAlignment = VerticalAlignment.Top;
+            Margin = new Thickness(0, 4, 0, 0);
+            foreach (var line in Children.OfType<TextBlock>())
+            {
+                line.HorizontalAlignment = HorizontalAlignment.Left;
+                line.TextAlignment = TextAlignment.Left;
+            }
+        }
+    }
+
     public EmptyNotice(string title, params string[] details)
     {
         HorizontalAlignment = HorizontalAlignment.Center;

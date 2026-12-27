@@ -124,11 +124,11 @@ public sealed class SysOverviewView : UserControl
     private readonly StackPanel _list = new();
     private readonly StackPanel _components = new();
     // Vista classica, riquadri senza niente da elencare: lo stesso stato vuoto delle tabelle, al centro del riquadro,
-    // invece di una riga di testo in alto e il resto bianco (revisione della 1.3.0: «metà pagina vuota»).
+    // invece di una riga di testo in alto e il resto bianco (revisione della 1.3.0: «metà pagina vuota»). Quello delle
+    // temperature è senza disegno e in alto: dietro di lui c'è già il logo in filigrana, e la costellazione gli finiva sopra.
     private readonly EmptyNotice _listEmpty = new("Nessun avviso", "Tutti i sensori sono sotto le soglie da quando l'app è aperta.")
         { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-    private readonly EmptyNotice _componentsEmpty = new("Nessuna temperatura", "")
-        { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+    private readonly EmptyNotice _componentsEmpty = new("Nessuna temperatura", "") { Plain = true, Visibility = Visibility.Collapsed };
     private readonly TextBlock _componentsCaption = UiParts.Caption("");
     private string _signature = "?";
 
