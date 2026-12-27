@@ -69,6 +69,7 @@ public static class IperfWire
         var o = new JsonObject();
         if (r.Udp) o["udp"] = true; else o["tcp"] = true;
         o["omit"] = 0;
+        if (int.TryParse(Environment.GetEnvironmentVariable("INTEX_WINDOW"), out var win) && win > 0) o["window"] = win;
         o["time"] = r.Seconds;
         o["num"] = 0;
         o["blockcount"] = 0;
