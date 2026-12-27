@@ -696,12 +696,16 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <!-- Una scheda per lista: voci, aggiornamento e comportamento dello scudo (MainWindow.Shield.cs) -->
+                            <!-- Una scheda per lista: voci, aggiornamento e comportamento dello scudo (MainWindow.Shield.cs).
+                                 Accanto al nome c'è il puntino degli altri riquadri: fino alla 1.3.0 qui restava l'ultimo disegno
+                                 d'angolo dell'app (un esagono), che passava dietro il nome e il sottotitolo. -->
                             <Border Style="{StaticResource Card}" Margin="0,0,12,0" ToolTip="{Binding Tip}">
                                 <Grid>
-                                    <local:Motif Kind="Hexagons" Margin="-16,-14" />
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
+                                        <DockPanel>
+                                            <local:BeaconDot DockPanel.Dock="Left" />
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
                                         <TextBlock Text="{Binding CategoryText}" Style="{StaticResource Caption}" HorizontalAlignment="Left" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding RangesText}" Style="{StaticResource BigValue}" />
                                         <DockPanel>
