@@ -247,6 +247,7 @@ public sealed class DisksView : UserControl
         _scanPath.Margin = new Thickness(10, 0, 10, 0);
         _scanPath.VerticalAlignment = VerticalAlignment.Center;
         _scanTitle.VerticalAlignment = VerticalAlignment.Center;
+        header.Children.Add(UiParts.TitleDot());
         header.Children.Add(_scanTitle);
         header.Children.Add(_scanPath);
 

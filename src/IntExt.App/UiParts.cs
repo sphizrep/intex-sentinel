@@ -240,7 +240,6 @@ internal static class UiParts
         return null;
     }
 
-    /// <summary>Intestazione di una scheda: titolo a sinistra, didascalia accanto, eventuale elemento a destra.</summary>
     /// <summary>Il punto luminoso dei titoli, già agganciato a sinistra: per le intestazioni costruite a mano.</summary>
     public static FrameworkElement TitleDot()
     {
@@ -249,6 +248,7 @@ internal static class UiParts
         return dot;
     }
 
+    /// <summary>Intestazione di una scheda: titolo a sinistra, didascalia accanto, eventuale elemento a destra.</summary>
     public static DockPanel Header(string title, TextBlock? caption = null, UIElement? right = null)
     {
         var header = new DockPanel();
