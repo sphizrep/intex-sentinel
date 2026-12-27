@@ -84,7 +84,7 @@ public sealed class SentinelPanel
 
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 10) };
         for (var i = 0; i < 5; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        kpis.Children.Add(At(Kpi("Collegamento", _link, _linkDetail, motifMetric: Metric.Download,
+        kpis.Children.Add(At(Kpi("Collegamento", _link, TwoLines(_linkDetail), motifMetric: Metric.Download,
             toolTip: "Come esce il PC: cavo (Ethernet), Wi-Fi o rete mobile, più l'eventuale VPN. Letto dalle impostazioni di rete di Windows.\n" +
                      "In Wi-Fi anche nome della rete, segnale, banda e protezione. Clic: Rete di casa › Collegamento.",
             click: () => WifiMonitor.OpenPage(_link)), 0, 0));

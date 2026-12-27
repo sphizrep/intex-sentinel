@@ -192,7 +192,7 @@ public sealed class LanView : UserControl
         kpis.Children.Add(At(Kpi("Dispositivi ricordati", _kpiTotal, _kpiTotalDetail, motif: MotifKind.Hexagons, motifMetric: Metric.Memory,
             toolTip: "Clic: l'elenco dei dispositivi conosciuti, con nome e ultima connessione.",
             click: () => _tabKnown.IsChecked = true), 0, 2));
-        kpis.Children.Add(At(Kpi("Collegamento", _kpiNetwork, _kpiNetworkDetail, motif: MotifKind.Grid, motifMetric: Metric.Download,
+        kpis.Children.Add(At(Kpi("Collegamento", _kpiNetwork, TwoLines(_kpiNetworkDetail), motif: MotifKind.Grid, motifMetric: Metric.Download,
             toolTip: "Come è collegato il PC (cavo, Wi-Fi, VPN) e a quale rete. Clic: Rete di casa › Sentinella e router.",
             click: _openSentinel), 0, 3));
         kpis.Children.Add(At(Kpi("Sentinella", _kpiSentinel, _kpiSentinelDetail, last: true, motifColor: GoodColor,

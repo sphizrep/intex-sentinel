@@ -68,6 +68,29 @@ internal static class UiParts
     }
 
     /// <summary>
+    /// La riga sotto il valore di un riepilogo su due righe, invece che tagliata con «…» dopo la prima (revisione della
+    /// 1.3.0: sotto «Collegamento» si leggeva «… · questo PC 1…»). Il posto delle due righe è sempre tenuto: questi testi
+    /// cambiano mentre si guarda la pagina e, passando da una riga a due, sposterebbero tutto quello che sta sotto.
+    /// Va usata solo per i testi che di norma non stanno in una riga; oltre le due righe resta «…».
+    /// </summary>
+    public static TextBlock TwoLines(TextBlock detail)
+    {
+        detail.TextWrapping = TextWrapping.Wrap;
+        detail.TextTrimming = TextTrimming.CharacterEllipsis;
+        detail.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        void Fit()
+        {
+            // Altezza di riga fissa (un terzo più del carattere, come quella naturale): le due righe misurano sempre uguale.
+            var line = Math.Round(detail.FontSize * 4 / 3);
+            detail.LineHeight = line;
+            detail.MinHeight = detail.MaxHeight = line * 2;
+        }
+        Fit();
+        detail.Loaded += (_, _) => Fit(); // la misura del carattere arriva con lo stile, quando la scritta entra nella pagina
+        return detail;
+    }
+
+    /// <summary>
     /// Mette il puntino colorato davanti all'etichetta di un riepilogo già costruito (es. definito nello XAML):
     /// la voce è un Border il cui figlio è uno StackPanel che comincia con l'etichetta. Se la forma è diversa non fa nulla.
     /// </summary>

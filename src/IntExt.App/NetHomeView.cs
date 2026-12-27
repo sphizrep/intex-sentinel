@@ -56,7 +56,7 @@ public sealed class NetHomeView : Grid
         Children.Add(_warning);
 
         var kpis = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 10) };
-        kpis.Children.Add(Kpi("Connessioni attive", _connections, _connectionsDetail, click: () => open(Target.Connections), motifMetric: Metric.Cpu,
+        kpis.Children.Add(Kpi("Connessioni attive", _connections, TwoLines(_connectionsDetail), click: () => open(Target.Connections), motifMetric: Metric.Cpu,
             toolTip: "Connessioni verso altri computer adesso (escluse le porte solo in ascolto). Clic: Rete › Connessioni."));
         kpis.Children.Add(Kpi("Traffico adesso", _traffic, _trafficDetail, click: () => open(Target.Connections), motifMetric: Metric.Download,
             toolTip: "Ricevuti e inviati in questo secondo da tutti i programmi."));
