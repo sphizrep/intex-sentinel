@@ -68,7 +68,7 @@ public sealed class CpuView : UserControl
 
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {
-            ("usage", "Uso del processore", _usage),
+            ("usage", "Processore", _usage),
             ("cores", "Processori logici", coresCard),
             ("npu", "NPU", _npu),
             ("temps", "Temperature", tempsCard),

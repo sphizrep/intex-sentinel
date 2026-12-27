@@ -102,11 +102,11 @@ public sealed class AppUsageView : UserControl
 
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {
-            ("cpu", "CPU per app", ChartCard("CPU", _cpuNow, _cpu)),
-            ("memory", "Memoria per app", ChartCard("Memoria", _memoryNow, _memory)),
-            ("disk", "Disco per app", ChartCard("Disco", _diskNow, _disk)),
-            ("net", "Rete per app", ChartCard("Rete", _netNow, _net)),
-            ("apps", "Tabella delle app", appsCard),
+            ("cpu", "CPU", ChartCard("CPU", _cpuNow, _cpu)),
+            ("memory", "Memoria", ChartCard("Memoria", _memoryNow, _memory)),
+            ("disk", "Disco", ChartCard("Disco", _diskNow, _disk)),
+            ("net", "Rete", ChartCard("Rete", _netNow, _net)),
+            ("apps", "Applicazioni", appsCard),
         };
         var host = new Grid();
         Content = UiParts.Stack(host, header);

@@ -268,8 +268,9 @@ public sealed class DisksView : UserControl
         _scanCard = Card(Stack(lists, header, _scanStatus));
         _scanCard.Margin = new Thickness(0, 12, 0, 0);
 
-        _volumes.Margin = new Thickness(0, 0, 0, 0);
-        _spaceStatus.Margin = new Thickness(0, 0, 0, 8);
+        // Rientrati come il testo dentro i riquadri veri: senza, in «Personalizza» la cornice passava sulla prima lettera.
+        _volumes.Margin = new Thickness(8, 6, 8, 0);
+        _spaceStatus.Margin = new Thickness(8, 6, 8, 8);
         var top = new StackPanel();
         top.Children.Add(_volumes);
         top.Children.Add(_spaceStatus);
@@ -487,8 +488,9 @@ public sealed class DisksView : UserControl
         var refresh = Button("Rileggi i dischi", async () => await _monitor.PollAsync());
         refresh.HorizontalAlignment = HorizontalAlignment.Left;
         refresh.Margin = new Thickness(0, 0, 0, 10);
-        _healthStatus.Margin = new Thickness(0, 0, 0, 10);
-        var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        // Rientrati come il testo dentro i riquadri veri: senza, in «Personalizza» la cornice passava sulla prima lettera.
+        _healthStatus.Margin = new Thickness(8, 6, 8, 10);
+        var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 10) };
         refresh.Margin = new Thickness(0);
         tools.Children.Add(refresh);
         _ioToggle.Margin = new Thickness(16, 0, 0, 0);

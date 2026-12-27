@@ -320,6 +320,9 @@ public sealed partial class NetOpsView : UserControl
         // Prova del router e IP pubblico non sono strumenti di questa pagina (Rete di casa › Router): si mostra il registro.
         if (tool is NetTool.Router or NetTool.PublicIp) tool = null;
         SwapTargetFor(tool);
+        // Gli strumenti condividono la stessa pagina che scorre: ognuno si apre dall'inizio, non dal punto in cui era
+        // rimasto quello di prima (il Registro si apriva a metà, senza il suo titolo).
+        if (_tool != tool && Content is ScrollViewer scroll) scroll.ScrollToTop();
         _tool = tool;
         UpdatePair(tool);
         _pingPanel.Visibility = Vis(tool == NetTool.Ping);

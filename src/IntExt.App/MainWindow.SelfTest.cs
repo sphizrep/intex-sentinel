@@ -407,14 +407,19 @@ public partial class MainWindow
                 // Sul suo riquadro la linguetta si appoggia per due punti (il bordo della cornice): di più vuol dire coprirlo.
                 if (!over.IsEmpty && over.Width > 1 && over.Height > 2.5) wrong.Add($"LINGUETTA DI «{key}» SOPRA «{other}» PER {over.Height:0} PUNTI");
             }
-            if (tab.Top < pageBox.Top - 0.5) wrong.Add($"LINGUETTA DI «{key}» FUORI DALLA PAGINA IN ALTO");
-            // Dentro una pagina che scorre: sopra l'inizio del contenuto non si arriva nemmeno scorrendo.
+            // Dentro una pagina che scorre: sopra l'inizio del contenuto non si arriva nemmeno scorrendo. Una linguetta
+            // sopra il bordo della pagina è un difetto solo se la pagina è all'inizio: più giù è soltanto fuori vista.
+            var scrolled = false;
             for (DependencyObject? e = card.Region.Element; e is not null; e = VisualTreeHelper.GetParent(e))
-                if (e is ScrollContentPresenter { Content: UIElement content })
+            {
+                if (e is ScrollViewer { VerticalOffset: > 0.5 }) scrolled = true;
+                if (e is ScrollContentPresenter { Content: UIElement content } && card.TabBox(content) is { } inside && inside.Top < -0.5)
                 {
-                    if (card.TabBox(content) is { } inside && inside.Top < -0.5) wrong.Add($"LINGUETTA DI «{key}» TAGLIATA IN CIMA ({-inside.Top:0} PUNTI)");
+                    wrong.Add($"LINGUETTA DI «{key}» TAGLIATA IN CIMA ({-inside.Top:0} PUNTI)");
                     break;
                 }
+            }
+            if (!scrolled && tab.Top < pageBox.Top - 0.5) wrong.Add($"LINGUETTA DI «{key}» FUORI DALLA PAGINA IN ALTO");
         }
         var bar = $"barra: «{EditPageName()}» · «{EditHint()}»" +
                   (_hiddenStrip is { Visibility: Visibility.Visible } ? "" : " · senza la lista dei nascosti") +

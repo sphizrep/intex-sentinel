@@ -241,10 +241,17 @@ public partial class MainWindow
     private string? _focusAfterRefresh;
     private bool _focusFirstCard;
 
+    /// <summary>«Personalizza» è partito dal livello essenziale di Connessioni: all'uscita la pagina torna lì.</summary>
+    private bool _editFromEssential;
+
     private void StartEdit()
     {
         if (!CanCustomize() || CurrentPage() is not { } page || CurrentNav() is not { } nav) return;
-        if (nav == nameof(NavConnections)) ShowConnectionsFull(); // si sistemano i riquadri della pagina completa (1.2.5)
+        if (nav == nameof(NavConnections))
+        {
+            _editFromEssential = _connectionsEssential;
+            ShowConnectionsFull(); // si sistemano i riquadri della pagina completa (1.2.5)
+        }
         if (page is ContentControl { Content: MyPageView my })
         {
             // I riquadri personali: posto, misure e presenza li tiene La mia pagina, che salva da sola a ogni cambio.
@@ -304,6 +311,12 @@ public partial class MainWindow
             if (_editPage is { } page) ApplySaved(page, _editNav);
             _editPage = null;
             _editNav = null;
+        }
+        if (_editFromEssential)
+        {
+            _editFromEssential = false;
+            // Si sistemava la pagina completa, ma la scelta salvata è l'essenziale: finito, si torna a quella.
+            if (_settings.Toggles.GetValueOrDefault(EssentialToggle)) ShowConnectionsLevel(essential: true, remember: false);
         }
         if (hadKeyboard && CustomizeButton.IsVisible) CustomizeButton.Focus();
     }

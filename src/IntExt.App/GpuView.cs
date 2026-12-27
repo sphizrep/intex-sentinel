@@ -100,7 +100,7 @@ public sealed class GpuView : UserControl
 
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {
-            ("usage", "Uso della GPU", _usage),
+            ("usage", "GPU", _usage),
             ("engines", "Motori", enginesCard),
             ("memory", "Memoria della GPU", memoryCard),
             ("sensors", "Temperature e ventole", sensorCard),
