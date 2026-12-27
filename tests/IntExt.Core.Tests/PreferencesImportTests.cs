@@ -43,6 +43,16 @@ public class PreferencesImportTests
     }
 
     [Fact]
+    public void A_file_turns_the_update_notice_off_only_with_the_checkbox()
+    {
+        var current = Json("""{ "CheckUpdatesAtStart": true }""");
+        var file = Json("""{ "CheckUpdatesAtStart": false }""");
+        Assert.True((bool)PreferencesImport.Merge(current, file, Never, protective: false)["CheckUpdatesAtStart"]!);
+        Assert.False((bool)PreferencesImport.Merge(current, file, Never, protective: true)["CheckUpdatesAtStart"]!);
+        Assert.Equal([new PreferencesImport.Change("Avviso degli aggiornamenti all'avvio", true)], PreferencesImport.Compare(current, file, Never));
+    }
+
+    [Fact]
     public void Null_does_not_replace_a_list_and_missing_entries_stay()
     {
         var merged = PreferencesImport.Merge(Current(), Json("""{ "ExcludedAddresses": null, "StartPage": "NavLan" }"""), Never, protective: true);
