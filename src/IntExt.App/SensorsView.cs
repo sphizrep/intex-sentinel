@@ -45,6 +45,15 @@ public sealed class SensorsView : UserControl
     private readonly StackPanel _rules = new();
     private readonly StackPanel _recent = new();
 
+    /// <summary>Altezza minima del riquadro del grafico: titolo, scelte e un grafico che si legge.</summary>
+    private const double ChartFloor = 250;
+
+    /// <summary>
+    /// Avvisi recenti mostrati sotto le soglie. Il riquadro è alto quanto il suo contenuto, quindi l'elenco non può
+    /// crescere senza fine: gli altri si leggono nel centro avvisi, dove finiscono tutti.
+    /// </summary>
+    private const int RecentShown = 6;
+
     private readonly Dictionary<string, SensorLine> _lines = new();
     private readonly Dictionary<string, TextBlock> _summaries = new();
     private readonly Dictionary<string, string> _legendKeys = new(); // nome nella legenda → chiave del sensore
@@ -195,14 +204,18 @@ public sealed class SensorsView : UserControl
         rulesBody.Children.Add(_rules);
         rulesBody.Children.Add(recentTitle);
         rulesBody.Children.Add(_recent);
-        var rulesScroll = new ScrollViewer { Content = rulesBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        // La barra di scorrimento serve solo se in «Personalizza» si dà al riquadro meno altezza di quella che gli serve.
+        var rulesScroll = new FullHeightScroll(rulesBody);
         var rulesCard = Card(Stack(Dock.Top, rulesScroll, rulesHeader, rulesCaption)).CardId("rules");
 
         // ---- Disposizione: lista a sinistra, grafico e soglie a destra (le misure si cambiano in «Personalizza») ----
+        // Le soglie hanno l'altezza che serve loro, senza scorrere dentro il riquadro: fino alla 1.3.0 si dividevano lo
+        // spazio col grafico e sul portatile restavano in una finestrella di 150 px. Il grafico prende il resto, mai meno
+        // di quanto serve per leggerlo; se la finestra è più bassa scorre la pagina intera.
         var right = new Grid();
-        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.2, GridUnitType.Star), MinHeight = 150 });
+        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = ChartFloor });
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(RowsPanel.Gap) });
-        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 130 });
+        right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Place(right, chartCard, 0, 0);
         Place(right, rulesCard, 2, 0);
 
@@ -534,7 +547,7 @@ public sealed class SensorsView : UserControl
             _recent.Children.Add(none);
             return;
         }
-        foreach (var alert in _monitor.Recent.Take(30))
+        foreach (var alert in _monitor.Recent.Take(RecentShown))
         {
             var text = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
             var time = new Run(alert.TimeText + "  ");
@@ -543,6 +556,12 @@ public sealed class SensorsView : UserControl
             text.Inlines.Add(new Run(alert.Title) { FontWeight = FontWeights.SemiBold });
             text.Inlines.Add(new Run("  " + alert.Text));
             _recent.Children.Add(text);
+        }
+        if (_monitor.Recent.Count > RecentShown)
+        {
+            var more = Caption($"{IntExt.Core.Counted.Of(_monitor.Recent.Count - RecentShown, "altro avviso", "altri avvisi")} nel centro avvisi (pulsante «Avvisi» in alto).");
+            more.HorizontalAlignment = HorizontalAlignment.Left;
+            _recent.Children.Add(more);
         }
     }
 

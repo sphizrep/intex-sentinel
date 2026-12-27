@@ -80,7 +80,8 @@ internal sealed class FloorStack : Panel
     /// Altezza minima di un elemento già misurato, margine compreso: tabelle almeno <see cref="TableFloor"/>, un riquadro
     /// (Border) quella del suo contenuto, un DockPanel le parti agganciate sopra/sotto più il minimo di chi riempie, una
     /// griglia senza righe (strumenti sovrapposti o tabelle affiancate) il più alto dei figli visibili, una griglia a righe la
-    /// somma delle righe (<see cref="RowsFloor"/>), una pagina quello che contiene; altrimenti MinHeight.
+    /// somma delle righe (<see cref="RowsFloor"/>), una pagina quello che contiene, una zona che scorre solo per necessità
+    /// (<see cref="FullHeightScroll"/>) tutto il suo contenuto; altrimenti MinHeight.
     /// </summary>
     public static double FloorOf(UIElement? e)
     {
@@ -98,6 +99,8 @@ internal sealed class FloorStack : Panel
             StackPanel { Orientation: Orientation.Vertical } sp when sp.Children.OfType<RowsPanel>().Any() =>
                 sp.Children.OfType<UIElement>().Sum(c => c.Visibility == Visibility.Collapsed ? 0 : c.DesiredSize.Height),
             DataGrid => TableFloor,
+            // Una zona che scorre solo per necessità: le serve l'altezza di tutto il suo contenuto.
+            FullHeightScroll s => s.ContentHeight,
             Border b => FloorOf(b.Child) + b.Padding.Top + b.Padding.Bottom + b.BorderThickness.Top + b.BorderThickness.Bottom,
             Decorator d => FloorOf(d.Child),
             DockPanel d => DockFloor(d),

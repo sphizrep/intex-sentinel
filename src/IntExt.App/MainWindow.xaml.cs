@@ -192,7 +192,8 @@ public partial class MainWindow : Window
         SystemPage.Visibility = NavSystem.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         // Sensori si stringe da sola e non chiede un minimo; la cornice serve quando in «Personalizza» le si danno righe
         // che nella finestra non stanno: allora scorre, come le altre pagine (prima il fondo restava tagliato).
-        Show(SensorsPage, NavSensors, () => new LowWindowScroll(new SensorsView(_settings, app?.Sensors), 0));
+        // «Soglie e avvisi» ha l'altezza delle sue righe: se col grafico non ci sta, scorre la pagina e non il riquadro.
+        Show(SensorsPage, NavSensors, () => new LowWindowScroll(new SensorsView(_settings, app?.Sensors), 0, measureFloor: true));
         // Le pagine di grafici non hanno una cornice attorno: i loro riquadri hanno già un'altezza minima e scorrono da sé
         // (CardBoard), con i comandi della pagina fermi in alto. La cornice, che fino alla 1.2.8 dava a queste pagine
         // un'altezza minima, adesso in una finestra bassa farebbe comparire due barre di scorrimento, una accanto all'altra.
