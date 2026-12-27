@@ -30,7 +30,8 @@ public sealed class NetHomeView : Grid
     private readonly StackPanel _heavy = new();
     private readonly StackPanel _recent = new();
     private string _mapSummary = "";
-    private string _heavySignature = "", _recentSignature = "";
+    // Null finché l'elenco non è stato disegnato una volta: anche quello vuoto ha la sua riga («Nessun avviso…»).
+    private string? _heavySignature, _recentSignature;
 
     public ConnectionMapView Map { get; }
 
@@ -175,7 +176,7 @@ public sealed class NetHomeView : Grid
             .Select(g => (g.Key.Program, g.Key.Destination, Rate: g.Sum(t => t.Rate)))
             .OrderByDescending(t => t.Rate).Take(3).ToList();
         // Si ridisegna solo se cambia l'elenco (non a ogni secondo per un valore che oscilla di pochi byte).
-        var signature = string.Join("|", rows.Select(r => $"{r.Program}>{r.Destination}>{ByteFormat.Format((long)r.Rate)}"));
+        var signature = counters + "|" + string.Join("|", rows.Select(r => $"{r.Program}>{r.Destination}>{ByteFormat.Format((long)r.Rate)}"));
         if (signature == _heavySignature) return;
         _heavySignature = signature;
         _heavy.Children.Clear();
