@@ -136,7 +136,8 @@ public sealed class WiredLinkPanel
         if (_first is null) { _first = l.Counters; _firstAt = now; }
         var recent = l.Counters.Since(_first);
         var minutes = Math.Max(0, (now - _firstAt).TotalMinutes);
-        var since = minutes < 1 ? "da pochi secondi" : minutes < 60 ? $"negli ultimi {minutes:0} min" : $"nelle ultime {minutes / 60:0.#} ore";
+        var hours = (minutes / 60).ToString("0.#");
+        var since = minutes < 1 ? "da pochi secondi" : minutes < 60 ? $"negli ultimi {minutes:0} min" : hours == "1" ? "nell'ultima ora" : $"nelle ultime {hours} ore";
 
         _title.Text = "Cavo (Ethernet)";
         _adapter.Text = string.Join(" · ", new[] { "Scheda " + l.Name, l.Description, l.Mac }.Where(s => !string.IsNullOrEmpty(s)));

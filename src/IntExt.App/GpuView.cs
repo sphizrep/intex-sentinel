@@ -75,7 +75,7 @@ public sealed class GpuView : UserControl
         _grid.Columns.Add(new DataGridTextColumn { Header = "PID", Binding = new System.Windows.Data.Binding(nameof(GpuProcessRow.Pid)), Width = new DataGridLength(70), SortMemberPath = nameof(GpuProcessRow.Pid) });
         _grid.Columns.Add(TableCells.Bar("GPU", nameof(GpuProcessRow.UsageText), nameof(GpuProcessRow.Usage), new DataGridLength(140), 100));
         _table = new TableSetup(_grid, _rows.Rows, null, nameof(GpuProcessRow.Usage), ListSortDirection.Descending).Remember("gpu-processes");
-        _table.CountChanged += () => _processCount.Text = _table.CountText + " programmi";
+        _table.CountChanged += () => _processCount.Text = _table.Counted("programma", "programmi");
 
         var enginesCard = Card(Stack(_engines, Header("Motori", _enginesCaption)));
         Note(enginesCard, "Ogni tipo di motore della scheda: 3D (giochi, interfaccia), Copia (trasferimenti di memoria), Decodifica e Codifica video " +

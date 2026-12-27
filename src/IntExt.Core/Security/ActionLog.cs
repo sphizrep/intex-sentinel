@@ -41,7 +41,7 @@ public static class ActionDescriber
             IpcRequestKind.Shutdown => ("InteX chiuso con «Esci»", "Servizio di InteX Sentinel"),
             IpcRequestKind.AddManualEntry => ("Voce aggiunta alla blacklist", r.Address),
             IpcRequestKind.RemoveManualEntry => ("Voce tolta dalla blacklist", r.Address),
-            IpcRequestKind.ImportManualEntries => ("Blacklist importata", $"{r.Lines?.Count ?? 0} righe"),
+            IpcRequestKind.ImportManualEntries => ("Blacklist importata", Counted.Of(r.Lines?.Count ?? 0, "riga", "righe")),
             IpcRequestKind.SetListPolicy => ("Comportamento di una lista cambiato",
                 $"{(r.Text is { } id ? listName?.Invoke(id) ?? id : "?")}: {ModeLabel(r.Mode)}, blocco preventivo {(r.Enabled ? "acceso" : "spento")}"),
             IpcRequestKind.KillProcess => (r.Tree ? "Processo chiuso con i suoi figli" : "Processo chiuso", process),

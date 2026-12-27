@@ -247,7 +247,7 @@ public sealed class LanMonitor : IDisposable
             Status = !Book.IsTrusted(network)
                 ? $"Rete {lan.Description} ({lan.Name}) non ancora confermata come rete di casa: l'app legge solo la tabella ARP di Windows, " +
                   "senza scansioni né avvisi. Se sei autorizzato a scansionarla premi «Scansiona ora»."
-                : $"Rete {lan.Description} ({lan.Name}) · {online} dispositivi accesi · " +
+                : $"Rete {lan.Description} ({lan.Name}) · {IntExt.Core.Counted.Of(online, "dispositivo acceso", "dispositivi accesi")} · " +
                   (Book.NetworkState(network)?.LastSweepEnd is { } end ? $"ultima scansione completa alle {end:HH:mm}" : "scansione completa in corso") +
                   (LastMerge is { } note ? "\n" + note : "");
             if (sweep)

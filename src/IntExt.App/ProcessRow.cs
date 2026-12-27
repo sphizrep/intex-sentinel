@@ -54,7 +54,7 @@ public sealed class ProcessRow(ProcessDto dto) : LiveRow, ISearchable
             $"Memoria privata {ByteFormat.Format(_dto.PrivateBytes)} · in uso (working set) {ByteFormat.Format(_dto.WorkingSet)}",
             $"GPU {GpuText}",
             $"Disco: lettura {ByteFormat.Rate(_dto.DiskReadPerSecond)} · scrittura {ByteFormat.Rate(_dto.DiskWritePerSecond)}",
-            $"Rete: invio {ByteFormat.Rate(_dto.NetSentPerSecond)} · ricezione {ByteFormat.Rate(_dto.NetReceivedPerSecond)} · {_dto.Connections} connessioni",
+            $"Rete: invio {ByteFormat.Rate(_dto.NetSentPerSecond)} · ricezione {ByteFormat.Rate(_dto.NetReceivedPerSecond)} · {Counted.Of(_dto.Connections, "connessione", "connessioni")}",
             $"{_dto.Threads} thread · {_dto.Handles} handle · priorità {PriorityText}",
             _dto.ProtectedReason is { } r ? "Protetto: " + r : null,
         }.Where(s => s is not null));

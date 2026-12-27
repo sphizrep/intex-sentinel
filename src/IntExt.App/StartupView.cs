@@ -233,8 +233,8 @@ public sealed class StartupView : UserControl
     {
         // Chiamata anche durante la costruzione (un filtro per colonna salvato riapplica la prima tabella
         // quando la seconda non esiste ancora): le tabelle possono essere ancora null.
-        if (_startupTable is not null) _startupCount.Text = _startupTable.CountText + " voci" + _startupTable.Note;
-        if (_serviceTable is not null) _serviceCount.Text = _serviceTable.CountText + " servizi" + _serviceTable.Note;
+        if (_startupTable is not null) _startupCount.Text = _startupTable.Counted("voce", "voci") + _startupTable.Note;
+        if (_serviceTable is not null) _serviceCount.Text = _serviceTable.Counted("servizio", "servizi") + _serviceTable.Note;
 
         var entries = _startupRows.Rows.Select(r => r.Dto).ToList();
         if (entries.Count > 0)
@@ -242,7 +242,7 @@ public sealed class StartupView : UserControl
             var visible = entries.Where(e => !e.IsWindows).ToList();
             _kpiStartup.Text = visible.Count(e => e.Enabled && e.Location != StartupLocation.Task).ToString();
             var disabled = visible.Count(e => !e.Enabled);
-            _kpiStartupDetail.Text = disabled == 0 ? "nessuna voce disattivata" : $"{disabled} disattivate · si possono riattivare";
+            _kpiStartupDetail.Text = disabled == 0 ? "nessuna voce disattivata" : $"{IntExt.Core.Counted.Of(disabled, "disattivata · si può riattivare", "disattivate · si possono riattivare")}";
             var tasks = visible.Where(e => e.Location == StartupLocation.Task).ToList();
             _kpiTasks.Text = tasks.Count(t => t.Enabled).ToString();
             _kpiTasksDetail.Text = $"più {entries.Count(e => e.IsWindows)} attività di Windows, protette";

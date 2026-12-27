@@ -119,17 +119,17 @@ public sealed class DashboardModel : IDisposable
     {
         var time = $"aggiornato alle {s.Time.LocalDateTime:HH:mm:ss}";
         if (!ServiceConnected && ServiceClient.ServerRefusal is { } refusal)
-            return $"{s.Connections.Count} connessioni · ATTENZIONE: un altro programma ha preso il posto del servizio ({refusal}); " +
+            return $"{IntExt.Core.Counted.Of(s.Connections.Count, "connessione", "connessioni")} · ATTENZIONE: un altro programma ha preso il posto del servizio ({refusal}); " +
                    $"l'app non gli si collega: niente blacklist, byte e nomi host. Riavvia il PC e, se si ripete, controlla i programmi avviati di recente · {time}";
         if (!ServiceConnected)
-            return $"{s.Connections.Count} connessioni · servizio non in esecuzione: niente blacklist, byte e nomi host · {time}";
+            return $"{IntExt.Core.Counted.Of(s.Connections.Count, "connessione", "connessioni")} · servizio non in esecuzione: niente blacklist, byte e nomi host · {time}";
         var lists = s.Blacklists.Count == 0
             ? "nessuna lista"
             : string.Join(", ", s.Blacklists.Select(b => $"{b.Name} {(b.Ranges > 0 ? b.Ranges.ToString("N0") : "non scaricata")}"));
         var traffic = s.TrafficCountersAvailable
             ? $"byte attivi (eventi di rete: {s.EtwEventCount:N0}, di cui UDP {s.EtwUdpEventCount:N0}; grezzi {s.EtwRawEventCount:N0}; fonte {s.EtwSource ?? "?"}{(s.EtwUdpEventCount == 0 && s.EtwDiagnostics is { } d ? "; " + d : "")})"
             : "byte non disponibili (servizio senza privilegi)";
-        return $"{s.Connections.Count} connessioni · servizio attivo, {traffic} · liste: {lists} · {time}";
+        return $"{IntExt.Core.Counted.Of(s.Connections.Count, "connessione", "connessioni")} · servizio attivo, {traffic} · liste: {lists} · {time}";
     }
 
     public void Dispose()

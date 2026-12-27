@@ -250,7 +250,7 @@ public sealed class HistoryView : UserControl
         _destTable.Refresh();
 
         _kpiTotal.Text = ByteFormat.Format(total);
-        _kpiTotalDetail.Text = $"{report.Programs.Count} programmi · {report.Destinations.Count} destinazioni";
+        _kpiTotalDetail.Text = $"{Counted.Of(report.Programs.Count, "programma", "programmi")} · {Counted.Of(report.Destinations.Count, "destinazione", "destinazioni")}";
         _kpiSent.Text = ByteFormat.Format(report.Sent);
         _kpiSentDetail.Text = total == 0 ? "" : $"{100.0 * report.Sent / total:0}% del totale";
         _kpiReceived.Text = ByteFormat.Format(report.Received);
@@ -273,8 +273,8 @@ public sealed class HistoryView : UserControl
 
     private void UpdateCounts()
     {
-        _programCount.Text = _programTable.CountText + " programmi";
-        _destCount.Text = _destTable.CountText + " destinazioni";
+        _programCount.Text = _programTable.Counted("programma", "programmi");
+        _destCount.Text = _destTable.Counted("destinazione", "destinazioni");
     }
 
     // Un gruppo di programmi omonimi (o uno senza percorso) si filtra per nome: prende tutte le copie.

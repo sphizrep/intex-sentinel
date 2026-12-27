@@ -170,7 +170,7 @@ public sealed class CpuView : UserControl
         _cores.RangeSeconds = _range;
         _cores.Show(items);
         var cores = panel.PhysicalCores;
-        _coresCaption.Text = (cores is { } c ? $"{c} core fisici · " : "") + $"{d.Logical.Count} processori logici · ultimi 60 s";
+        _coresCaption.Text = (cores is { } c ? $"{Counted.Of(c, "core fisico", "core fisici")} · " : "") + $"{Counted.Of(d.Logical.Count, "processore logico", "processori logici")} · ultimi 60 s";
         Info("Core fisici", cores?.ToString(It));
         Info("Frequenza base", d.BaseFrequencyMhz > 0 ? Ghz(d.BaseFrequencyMhz) : null);
         Info("Frequenza attuale", d.FrequencyMhz > 0 ? Ghz(d.FrequencyMhz) : null);

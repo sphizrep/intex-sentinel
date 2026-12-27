@@ -288,7 +288,7 @@ public sealed class RouterWatch(RouterData data)
             var parts = new List<string>();
             if (r.ExternalIp is { } ip) parts.Add("IP pubblico " + ip + (ScopeNote(ip) is { } n ? " (" + n + ")" : ""));
             if (r.LineStatus is { } s) parts.Add("linea " + StatusText(s) + (r.LineUptime is { } up ? " da " + Duration(up) : ""));
-            if (r.MappingsReadable) parts.Add(r.Mappings.Count == 0 ? "nessuna porta aperta verso Internet" : $"{r.Mappings.Count} porte aperte verso Internet");
+            if (r.MappingsReadable) parts.Add(r.Mappings.Count == 0 ? "nessuna porta aperta verso Internet" : Counted.Of(r.Mappings.Count, "porta aperta", "porte aperte") + " verso Internet");
             Add(net, now, RouterEventKind.FirstReading, RouterEventStatus.Info, "Prima lettura del router" + ((net.Model ?? net.Name) is { } m ? " " + m : ""),
                 parts.Count > 0 ? string.Join(" · ", parts) : "Il router risponde a UPnP ma non dichiara IP pubblico, stato della linea né porte.",
                 null, false, raised);

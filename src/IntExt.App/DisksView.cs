@@ -147,7 +147,7 @@ public sealed class DisksView : UserControl
 
         var total = data.Volumes.Where(v => v.DriveType == "Locale").ToList();
         _kpiFree.Text = ByteFormat.Format(total.Sum(v => v.FreeBytes));
-        _kpiFreeDetail.Text = $"su {ByteFormat.Format(total.Sum(v => v.TotalBytes))} in {total.Count} volumi locali";
+        _kpiFreeDetail.Text = $"su {ByteFormat.Format(total.Sum(v => v.TotalBytes))} in {Counted.Of(total.Count, "volume locale", "volumi locali")}";
         if (data.Volumes.MaxBy(v => v.UsedFraction) is { } full)
         {
             _kpiFull.Text = $"{full.Root.TrimEnd('\\')} {full.UsedFraction:P0}";
@@ -160,7 +160,7 @@ public sealed class DisksView : UserControl
         var worst = known.Count > 0 ? known.Max() : DiskHealthLevel.Unknown;
         _kpiHealth.Text = DiskHealthRules.Label(worst);
         _kpiHealth.Foreground = LevelBrush(worst);
-        _kpiHealthDetail.Text = $"{data.Disks.Count} dischi · {levels.Count(l => l == DiskHealthLevel.Good)} buoni" +
+        _kpiHealthDetail.Text = $"{Counted.Of(data.Disks.Count, "disco", "dischi")} · {Counted.Of(levels.Count(l => l == DiskHealthLevel.Good), "buono", "buoni")}" +
                                 (levels.Count(l => l == DiskHealthLevel.Unknown) is var u and > 0 ? $" · {u} senza dati SMART" : "");
     }
 
@@ -409,9 +409,9 @@ public sealed class DisksView : UserControl
             _scanSeenRunning = running;
             _scanStop.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
             var elapsed = (scan.FinishedAt ?? DateTimeOffset.Now) - scan.StartedAt;
-            var counted = $"{scan.Files:N0} file in {scan.Folders:N0} cartelle, {ByteFormat.Format(scan.Bytes)}";
-            var notes = (scan.Inaccessible > 0 ? $" · {scan.Inaccessible:N0} cartelle non leggibili" : "") +
-                        (scan.LinksSkipped > 0 ? $" · {scan.LinksSkipped:N0} collegamenti non seguiti" : "");
+            var counted = $"{scan.Files:N0} file in {Counted.Of(scan.Folders, "cartella", "cartelle")}, {ByteFormat.Format(scan.Bytes)}";
+            var notes = (scan.Inaccessible > 0 ? $" · {Counted.Of(scan.Inaccessible, "cartella non leggibile", "cartelle non leggibili")}" : "") +
+                        (scan.LinksSkipped > 0 ? $" · {Counted.Of(scan.LinksSkipped, "collegamento non seguito", "collegamenti non seguiti")}" : "");
             _scanStatus.Text = scan.State switch
             {
                 DiskScanState.Running => $"Analisi in corso ({elapsed:mm\\:ss}): {counted}{notes}. I numeri crescono mentre procede; va piano di proposito per lasciare il disco libero agli altri programmi.",
@@ -1007,8 +1007,8 @@ public sealed class DisksView : UserControl
             _kpiClean.Text = ByteFormat.Format(bytes);
             _kpiCleanDetail.Text = $"{files:N0} file nelle categorie scelte";
             var notes = new List<string>();
-            if (previews.Sum(p => p.LinksSkipped) is var links and > 0) notes.Add($"{links:N0} collegamenti o junction non seguiti");
-            if (previews.Sum(p => p.Inaccessible) is var blocked and > 0) notes.Add($"{blocked:N0} cartelle non leggibili saltate");
+            if (previews.Sum(p => p.LinksSkipped) is var links and > 0) notes.Add(Counted.Of(links, "collegamento o junction non seguito", "collegamenti o junction non seguiti"));
+            if (previews.Sum(p => p.Inaccessible) is var blocked and > 0) notes.Add(Counted.Of(blocked, "cartella non leggibile saltata", "cartelle non leggibili saltate"));
             if (previews.Any(p => p.Truncated)) notes.Add("anteprima limitata a 200.000 file per categoria: ripeti la pulizia dopo");
             _cleanupStatus.Text = $"Anteprima: {files:N0} file, {ByteFormat.Format(bytes)} da liberare." +
                                   (notes.Count > 0 ? " Note: " + string.Join("; ", notes) + "." : "") +
@@ -1083,10 +1083,10 @@ public sealed class DisksView : UserControl
         _cleanupGrid.ItemsSource = null;
         _kpiClean.Text = "–";
         _kpiCleanDetail.Text = $"liberati {ByteFormat.Format(freed)} poco fa";
-        _cleanupStatus.Text = $"Pulizia finita: {deleted:N0} file eliminati, {ByteFormat.Format(freed)} liberati." +
-                              (inUse > 0 ? $" {inUse:N0} file erano in uso o protetti e sono rimasti." : "") +
-                              (changed > 0 ? $" {changed:N0} file erano cambiati dopo l'anteprima e non sono stati toccati." : "") +
-                              (failed > 0 ? $" {failed:N0} file non si sono potuti eliminare." : "") +
+        _cleanupStatus.Text = $"Pulizia finita: {deleted:N0} file {Counted.Word(deleted, "eliminato", "eliminati")}, {ByteFormat.Format(freed)} liberati." +
+                              (inUse > 0 ? $" {inUse:N0} file {Counted.Word(inUse, "era in uso o protetto ed è rimasto", "erano in uso o protetti e sono rimasti")}." : "") +
+                              (changed > 0 ? $" {changed:N0} file {Counted.Word(changed, "era cambiato dopo l'anteprima e non è stato toccato", "erano cambiati dopo l'anteprima e non sono stati toccati")}." : "") +
+                              (failed > 0 ? $" {failed:N0} file non si {Counted.Word(failed, "è potuto", "sono potuti")} eliminare." : "") +
                               (problems.Count > 0 ? "\n" + string.Join("\n", problems) : "");
         await _monitor.PollAsync();
     }

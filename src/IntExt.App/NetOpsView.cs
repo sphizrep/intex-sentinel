@@ -757,7 +757,7 @@ public sealed partial class NetOpsView : UserControl
         ];
         var lossy = history.Count(e => e.LossPercent is >= 10);
         _pingHistoryCaption.Text = history.Count == 0 ? target
-            : $"{target} · {history.Count} prove, una per punto" + (lossy > 0 ? $" · {lossy} con molte perdite" : "");
+            : $"{target} · {Counted.Of(history.Count, "prova", "prove")}, una per punto" + (lossy > 0 ? $" · {lossy} con molte perdite" : "");
     }
 
     // ================= Traceroute =================
@@ -857,7 +857,7 @@ public sealed partial class NetOpsView : UserControl
         var loss = RouteVerdict.LossStart(hops);
         // Latenza della destinazione finale (se ha risposto) per il grafico della latenza storica.
         var destination = hops.FirstOrDefault(h => h.IsDestination)?.Stats;
-        Record(NetTool.Trace, target.Text, $"{hops.Count} passaggi" + (reached ? "" : ", destinazione muta") + (loss is { } l ? $", perdite dal passaggio {l}" : ""),
+        Record(NetTool.Trace, target.Text, Counted.Of(hops.Count, "passaggio", "passaggi") + (reached ? "" : ", destinazione muta") + (loss is { } l ? $", perdite dal passaggio {l}" : ""),
             reached && loss is null, mtr ? $"MTR {done} giri" : "traceroute", destination, hops, ip);
         _status.Text = (cancel.IsCancellationRequested ? "Fermato. " : "Finito. ") + verdict;
     }
@@ -952,11 +952,11 @@ public sealed partial class NetOpsView : UserControl
         await Dispatcher.InvokeAsync(() => { }); // le ultime righe arrivate
         var risky = _portRows.Where(r => r.IsRisky).Select(r => $"{r.Port} {r.Service}").ToList();
         _portVerdict.Text = (open.Count == 0 ? "Nessuna porta aperta tra quelle provate: il dispositivo non offre servizi, oppure li protegge con un suo firewall."
-                                             : $"{open.Count} porte aperte su {checkedCount:N0} provate.") +
+                                             : $"{Counted.Of(open.Count, "porta aperta", "porte aperte")} su {checkedCount:N0} provate.") +
                             (risky.Count > 0 ? $" Da controllare: {string.Join(", ", risky)} (servizi che di solito andrebbero spenti)." : "");
-        Record(NetTool.Ports, target.Text, open.Count == 0 ? "nessuna porta aperta" : $"{open.Count} aperte: " + string.Join(", ", open.OrderBy(o => o.Port).Take(8).Select(o => o.Port)) + (open.Count > 8 ? "…" : ""),
+        Record(NetTool.Ports, target.Text, open.Count == 0 ? "nessuna porta aperta" : $"{open.Count} {Counted.Word(open.Count, "aperta", "aperte")}: " + string.Join(", ", open.OrderBy(o => o.Port).Take(8).Select(o => o.Port)) + (open.Count > 8 ? "…" : ""),
             risky.Count == 0, depth == PortScanDepth.Full ? "completa" : "rapida");
-        _status.Text = (cancel.IsCancellationRequested ? "Fermata. " : "Finita. ") + $"{checkedCount:N0} porte provate.";
+        _status.Text = (cancel.IsCancellationRequested ? "Fermata. " : "Finita. ") + Counted.Of(checkedCount, "porta provata", "porte provate") + ".";
     }
 
     // ================= Rete (ASN) nel traceroute =================
@@ -1010,7 +1010,7 @@ public sealed partial class NetOpsView : UserControl
         if (_hopRows.Count == 0) return;
         var segments = AsnPath.Summarize(_hopRows.Select(r => (r.Ttl, r.Hop.Address, r.Asn)));
         if (segments.Count == 0) return;
-        var label = Caption($"PERCORSO PER RETE · {AsnPath.Networks(segments)} reti   ");
+        var label = Caption($"PERCORSO PER RETE · {Counted.Of(AsnPath.Networks(segments), "rete", "reti")}   ");
         label.VerticalAlignment = VerticalAlignment.Center;
         _asnPath.Children.Add(label);
         for (var i = 0; i < segments.Count; i++)
@@ -1143,7 +1143,7 @@ public sealed partial class NetOpsView : UserControl
         _logGrid.Columns.Add(TableCells.Text("Passaggi", nameof(NetOpsLogRow.HopsText), nameof(NetOpsLogRow.HopsOrder), new DataGridLength(75)));
         _logGrid.Columns.Add(TableCells.Text("Esito", nameof(NetOpsLogRow.Summary), nameof(NetOpsLogRow.Summary), new DataGridLength(1.6, DataGridLengthUnitType.Star)));
         _logTable = new TableSetup(_logGrid, _logRows, _logSearch, nameof(NetOpsLogRow.Time), ListSortDirection.Descending).AllowMultiSelect().Remember("netops-log");
-        _logTable.CountChanged += () => _logCount.Text = _logTable.CountText + " prove" + _logTable.Note;
+        _logTable.CountChanged += () => _logCount.Text = _logTable.Counted("prova", "prove") + _logTable.Note;
         TableSetup.StyleRows(_logGrid, nameof(NetOpsLogRow.Hint), nameof(NetOpsLogRow.Bad), WarnBrush);
         _logGrid.Margin = new Thickness(0, 10, 0, 0);
         // Doppio clic: una mini finestra separata del bersaglio, come per le connessioni (latenza storica con il periodo e
@@ -1225,7 +1225,7 @@ public sealed partial class NetOpsView : UserControl
         _logRows.Clear();
         foreach (var e in _log.Entries) _logRows.Add(new NetOpsLogRow(e));
         _logTable.Refresh();
-        _logCount.Text = _logTable.CountText + " prove";
+        _logCount.Text = _logTable.Counted("prova", "prove");
         FillLatencyTargets();
     }
 
@@ -1239,7 +1239,7 @@ public sealed partial class NetOpsView : UserControl
     {
         var current = prefer ?? (_latencyTarget.SelectedItem as LatencyChoice)?.Target;
         var since = LatencySince(DateTimeOffset.Now);
-        var choices = _log.LatencyTargets(since).Select(t => new LatencyChoice(t.Target, $"{t.Target} · {t.Count} prove")).ToList();
+        var choices = _log.LatencyTargets(since).Select(t => new LatencyChoice(t.Target, $"{t.Target} · {Counted.Of(t.Count, "prova", "prove")}")).ToList();
         _latencyTarget.ItemsSource = choices;
         _latencyTarget.SelectedItem = choices.FirstOrDefault(c => string.Equals(c.Target, current, StringComparison.OrdinalIgnoreCase)) ?? choices.FirstOrDefault();
         if (choices.Count == 0) ReloadLatency();
@@ -1322,7 +1322,7 @@ public sealed partial class NetOpsView : UserControl
     private void ClearLog()
     {
         if (_log.Entries.Count == 0) return;
-        var answer = MessageBox.Show(Window.GetWindow(this)!, $"Cancellare le {_log.Entries.Count} prove del registro e gli indirizzi usati di recente?",
+        var answer = MessageBox.Show(Window.GetWindow(this)!, (_log.Entries.Count == 1 ? "Cancellare l'unica prova del registro" : $"Cancellare le {_log.Entries.Count} prove del registro") + " e gli indirizzi usati di recente?",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         _log.Clear();

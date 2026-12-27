@@ -313,8 +313,8 @@ public sealed class LanView : UserControl
 
     private void UpdateCount()
     {
-        _count.Text = _table.CountText + " dispositivi" + _table.Note;
-        if (_knownTable is not null) _knownCount.Text = _knownTable.CountText + " dispositivi" + _knownTable.Note;
+        _count.Text = _table.Counted("dispositivo", "dispositivi") + _table.Note;
+        if (_knownTable is not null) _knownCount.Text = _knownTable.Counted("dispositivo", "dispositivi") + _knownTable.Note;
     }
 
     // ---------------- Menu ----------------
@@ -372,7 +372,7 @@ public sealed class LanView : UserControl
     {
         var unknown = devices.Count(d => !d.Known && !d.IsSelf);
         var known = devices.Count(d => d.Known && !d.IsSelf);
-        menu.Items.Add(MenuGrammar.Header($"{devices.Count} dispositivi selezionati"));
+        menu.Items.Add(MenuGrammar.Header(IntExt.Core.Counted.Of(devices.Count, "dispositivo selezionato", "dispositivi selezionati")));
         menu.Items.Add(MenuGrammar.Plain(unknown > 0 ? $"Segna come conosciuti ({unknown})" : "Segna come conosciuti (lo sono già)",
             () => SetKnownMany(devices, true), unknown > 0));
         menu.Items.Add(MenuGrammar.Plain(known > 0 ? $"Segna come non conosciuti ({known})" : "Segna come non conosciuti (nessuno è conosciuto)",
@@ -391,7 +391,7 @@ public sealed class LanView : UserControl
         if (plan.Todo.Count == 0) return;
         var skipped = BulkPlan<LanDevice>.Of(devices, NameOf, SkipReason);
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            $"Segnare come {(known ? "conosciuti" : "non conosciuti")} {plan.Todo.Count} dispositivi?\n\n" +
+            $"Segnare come {(known ? "" : "non ")}{IntExt.Core.Counted.Word(plan.Todo.Count, "conosciuto", "conosciuti")} {IntExt.Core.Counted.Of(plan.Todo.Count, "dispositivo", "dispositivi")}?\n\n" +
             BulkText.List(plan.Todo.Select(NameOf)) + BulkText.SkippedNote(skipped) +
             (known
                 ? "\n\nFallo solo se sono tuoi: non riceverai più avvisi per questi dispositivi."
@@ -407,7 +407,7 @@ public sealed class LanView : UserControl
         var plan = BulkPlan<LanDevice>.Of(devices, NameOf, SkipReason);
         if (plan.Todo.Count == 0) return;
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            $"Dimenticare {plan.Todo.Count} dispositivi?\n\n" + BulkText.List(plan.Todo.Select(NameOf)) + BulkText.SkippedNote(plan) +
+            $"Dimenticare {IntExt.Core.Counted.Of(plan.Todo.Count, "dispositivo", "dispositivi")}?\n\n" + BulkText.List(plan.Todo.Select(NameOf)) + BulkText.SkippedNote(plan) +
             "\n\nSpariscono nomi e stato \"conosciuto\". Quelli ancora in rete ricompariranno alla prossima scansione come nuovi, con un avviso.",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.OK) return;
@@ -497,8 +497,9 @@ public sealed class LanView : UserControl
         var count = _monitor.Book.Devices.Count(d => !d.Known && d.Network == _monitor.CurrentNetwork);
         if (count == 0) return;
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            $"Segnare come conosciuti tutti i {count} dispositivi di questa rete non ancora riconosciuti?\n\n" +
-            "Fallo solo se sono tutti tuoi: da quel momento riceverai un avviso solo per i dispositivi che compaiono dopo.",
+            (count == 1 ? "Segnare come conosciuto l'unico dispositivo di questa rete non ancora riconosciuto?\n\n"
+                : $"Segnare come conosciuti tutti i {count} dispositivi di questa rete non ancora riconosciuti?\n\n") +
+            (count == 1 ? "Fallo solo se è tuo" : "Fallo solo se sono tutti tuoi") + ": da quel momento riceverai un avviso solo per i dispositivi che compaiono dopo.",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         _monitor.Book.MarkAllKnown(_monitor.CurrentNetwork);

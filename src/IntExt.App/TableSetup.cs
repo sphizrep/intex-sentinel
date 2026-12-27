@@ -501,6 +501,9 @@ public sealed partial class TableSetup
     /// <summary>"12" oppure "3 di 12" quando ricerca o filtri nascondono delle righe.</summary>
     public string CountText => _view.Count == _all.Count ? _all.Count.ToString("N0") : $"{_view.Count:N0} di {_all.Count:N0}";
 
+    /// <summary>Il conteggio con il suo nome: «12 programmi», «3 di 12 programmi», «1 programma» (il nome segue il totale).</summary>
+    public string Counted(string one, string many) => CountText + " " + IntExt.Core.Counted.Word(_all.Count, one, many);
+
     /// <summary>
     /// La tabella si riempie solo dopo un pulsante (Ping, Traceroute, Analizza…): vuota dice «Premi «<paramref name="button"/>» per iniziare»
     /// invece di «Niente da segnalare» e non mostra le righe in caricamento.

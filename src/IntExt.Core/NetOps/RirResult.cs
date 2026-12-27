@@ -90,7 +90,7 @@ public sealed class RirResult
             if (Kind != RirQueryKind.Asn && Prefix is { } p && p != Query) parts.Add(p);
             if (Rir is { } r) parts.Add(r + (Country is { } c ? " " + c : ""));
             if (RpkiStatus is { } rpki) parts.Add("RPKI " + RpkiText(rpki));
-            if (Kind == RirQueryKind.Asn && PrefixesV4 + PrefixesV6 > 0) parts.Add($"{PrefixesV4 + PrefixesV6:N0} prefissi");
+            if (Kind == RirQueryKind.Asn && PrefixesV4 + PrefixesV6 > 0) parts.Add(Counted.Of(PrefixesV4 + PrefixesV6, "prefisso", "prefissi"));
             return parts.Count == 0 ? "nessun dato trovato" : string.Join(" · ", parts);
         }
     }

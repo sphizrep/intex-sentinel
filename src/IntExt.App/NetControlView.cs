@@ -263,10 +263,10 @@ public sealed class NetControlView : UserControl
 
     private void UpdateCounts()
     {
-        if (_knownTable is not null) _knownCount.Text = _knownTable.CountText + " programmi";
+        if (_knownTable is not null) _knownCount.Text = _knownTable.Counted("programma", "programmi");
         // Come in Avvio e servizi: un filtro salvato può chiamarla prima che esista la seconda tabella.
-        if (_blockTable is not null) _blockCount.Text = _blockTable.CountText + " programmi";
-        if (_quotaTable is not null) _quotaCount.Text = _quotaTable.CountText + " quote";
+        if (_blockTable is not null) _blockCount.Text = _blockTable.Counted("programma", "programmi");
+        if (_quotaTable is not null) _quotaCount.Text = _quotaTable.Counted("quota", "quote");
     }
 
     // ---------------- Azioni ----------------

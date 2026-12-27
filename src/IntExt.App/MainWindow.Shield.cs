@@ -352,7 +352,7 @@ public partial class MainWindow
 
         public string RangesText => _dto is null ? "" :
             _mode == ListMode.Off && _dto.Ranges == 0 ? "spenta"
-            : _dto.Ranges > 0 ? $"{_dto.Ranges:N0} {(_dto.Kind == BlacklistKind.Domain ? "domini" : "voci")}"
+            : _dto.Ranges > 0 ? _dto.Kind == BlacklistKind.Domain ? IntExt.Core.Counted.Of(_dto.Ranges, "dominio", "domini") : IntExt.Core.Counted.Of(_dto.Ranges, "voce", "voci")
             : _dto.Id == ManualBlacklist.Id ? "vuota" : "non scaricata";
 
         private bool _updatingLocal;
@@ -403,7 +403,7 @@ public partial class MainWindow
         public string PreventiveText => _dto is null || !_preventive ? "" :
             _dto.PreventiveProblem is { } p ? $"⚠ {p}"
             : Kind == BlacklistKind.Domain ? "attivo: blocca al primo nome risolto"
-            : _dto.PreventiveRules > 0 ? $"attivo: {_dto.PreventiveRules} regole nel firewall" : "in applicazione…";
+            : _dto.PreventiveRules > 0 ? $"attivo: {IntExt.Core.Counted.Of(_dto.PreventiveRules, "regola", "regole")} nel firewall" : "in applicazione…";
 
         public string Tip => _dto?.Description is { Length: > 0 } d ? d : Name;
 

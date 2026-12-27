@@ -80,7 +80,7 @@ public sealed class RouterPanel
         _portGrid.Columns.Add(TableCells.Text("Prima volta", nameof(RouterPortRow.FirstSeenText), nameof(RouterPortRow.FirstSeen), new DataGridLength(120)));
         _portTable = new TableSetup(_portGrid, _portRows.Rows, _portSearch, nameof(RouterPortRow.StatusOrder), ListSortDirection.Ascending).AllowMultiSelect().Remember("router-ports");
         _portTable.SetExtraFilter(o => _closed.IsChecked == true || o is RouterPortRow { Port.Present: true }, nameof(RouterPortRow.StatusOrder));
-        _portTable.CountChanged += () => _portCount.Text = _portTable.CountText + " porte" + _portTable.Note;
+        _portTable.CountChanged += () => _portCount.Text = _portTable.Counted("porta", "porte") + _portTable.Note;
         TableSetup.StyleRows(_portGrid, nameof(RouterPortRow.ToolTipText), nameof(RouterPortRow.IsToReview), WarnBrush);
         _portGrid.ContextMenu = new ContextMenu();
         _portGrid.ContextMenuOpening += OnPortMenu;
@@ -100,7 +100,7 @@ public sealed class RouterPanel
         _eventGrid.Columns.Add(TableCells.Named("Che cosa", nameof(RouterEventRow.Title), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
         _eventGrid.Columns.Add(TableCells.Text("Dettaglio", nameof(RouterEventRow.Text), nameof(RouterEventRow.Text), new DataGridLength(1.6, DataGridLengthUnitType.Star)));
         _eventTable = new TableSetup(_eventGrid, _eventRows.Rows, _eventSearch, nameof(RouterEventRow.At), ListSortDirection.Descending).AllowMultiSelect().Remember("router-log");
-        _eventTable.CountChanged += () => _eventCount.Text = _eventTable.CountText + " voci" + _eventTable.Note;
+        _eventTable.CountChanged += () => _eventCount.Text = _eventTable.Counted("voce", "voci") + _eventTable.Note;
         TableSetup.StyleRows(_eventGrid, nameof(RouterEventRow.ToolTipText), nameof(RouterEventRow.IsToReview), WarnBrush);
         _eventGrid.ContextMenu = new ContextMenu();
         _eventGrid.ContextMenuOpening += OnEventMenu;
@@ -368,11 +368,11 @@ public sealed class RouterPanel
 
         _portRows.Apply(net?.Ports.ToList() ?? [], force: true);
         _portTable.Refresh();
-        _portCount.Text = _portTable.CountText + " porte" + _portTable.Note;
+        _portCount.Text = _portTable.Counted("porta", "porte") + _portTable.Note;
         var events = _router.Watch.Data.Events.Where(e => net is null || e.NetworkId == net.Id).ToList();
         _eventRows.Apply(events, force: true);
         _eventTable.Refresh();
-        _eventCount.Text = _eventTable.CountText + " voci" + _eventTable.Note;
+        _eventCount.Text = _eventTable.Counted("voce", "voci") + _eventTable.Note;
         ReloadChart();
     }
 

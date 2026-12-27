@@ -456,7 +456,7 @@ public sealed class OverviewTile : MyTile
         var now = DateTimeOffset.Now;
         var here = lan.Book.Devices.Where(d => !d.IsSelf && (lan.CurrentNetwork is null || d.Network == lan.CurrentNetwork)).ToList();
         var online = here.Count(d => lan.Book.IsOnline(d, now));
-        Set(0, online.ToString(CultureInfo.CurrentCulture), $"su {here.Count} conosciuti in questa rete");
+        Set(0, online.ToString(CultureInfo.CurrentCulture), $"su {Counted.Of(here.Count, "conosciuto", "conosciuti")} in questa rete");
         var today = here.Where(d => d.FirstSeen.ToLocalTime().Date == now.Date).ToList();
         Set(1, today.Count.ToString(CultureInfo.CurrentCulture),
             today.Count == 0 ? "nessun dispositivo nuovo" : string.Join(", ", today.Take(2).Select(d => LanDeviceBook.DisplayName(d, LanMonitor.VendorOf(d)))),

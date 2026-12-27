@@ -199,8 +199,8 @@ public partial class MainWindow
         var traffic = app.TrafficAlerts?.Recent.Count(a => a.Time > _trafficSeen) ?? 0;
         var sensors = app.Sensors?.Recent.Count(a => a.Time > _sensorsSeen) ?? 0;
         SetBadge(NetBadge, NetBadgeText, pending + traffic,
-            $"{pending} da vagliare · {traffic} avvisi di traffico nuovi");
-        SetBadge(SysBadge, SysBadgeText, sensors, $"{sensors} avvisi dei sensori nuovi");
+            $"{pending} da vagliare · {IntExt.Core.Counted.Of(traffic, "avviso di traffico nuovo", "avvisi di traffico nuovi")}");
+        SetBadge(SysBadge, SysBadgeText, sensors, IntExt.Core.Counted.Of(sensors, "avviso dei sensori nuovo", "avvisi dei sensori nuovi"));
         UpdateAlertsButton(pending);
     }
 
@@ -216,7 +216,7 @@ public partial class MainWindow
             _settings.Save();
         }
         var fresh = AlertLog.Shared.CountSince(_settings.AlertsSeenAt);
-        AlertsButtonText.Text = pending > 0 ? $"Avvisi · {pending} da vagliare" : fresh > 0 ? $"Avvisi · {(fresh > 99 ? "99+" : fresh)} nuovi" : "Avvisi";
+        AlertsButtonText.Text = pending > 0 ? $"Avvisi · {pending} da vagliare" : fresh > 0 ? $"Avvisi · {(fresh > 99 ? "99+" : fresh)} {IntExt.Core.Counted.Word(fresh, "nuovo", "nuovi")}" : "Avvisi";
         System.Windows.Automation.AutomationProperties.SetName(AlertsButton, AlertsButtonText.Text); // anche quando resta solo l'icona
         if (pending > 0)
         {
@@ -228,8 +228,8 @@ public partial class MainWindow
             AlertsButton.ClearValue(BackgroundProperty);
             AlertsButtonIcon.ClearValue(TextBlock.ForegroundProperty);
         }
-        AlertsButton.ToolTip = (pending > 0 ? $"{pending} destinazioni in blacklist aspettano Blocca o Consenti.\n" : "") +
-                               (fresh > 0 ? $"{fresh} avvisi arrivati dall'ultima volta che hai aperto il centro avvisi.\n" : "") +
+        AlertsButton.ToolTip = (pending > 0 ? $"{IntExt.Core.Counted.Of(pending, "destinazione in blacklist aspetta", "destinazioni in blacklist aspettano")} Blocca o Consenti.\n" : "") +
+                               (fresh > 0 ? $"{IntExt.Core.Counted.Of(fresh, "avviso arrivato", "avvisi arrivati")} dall'ultima volta che hai aperto il centro avvisi.\n" : "") +
                                "Centro avvisi: blacklist, traffico, quote, sensori, dischi, rete di casa e Wi-Fi, salvati sul PC per 90 giorni.";
     }
 

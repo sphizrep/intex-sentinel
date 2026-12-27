@@ -241,7 +241,7 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
             var repeats = g.Path.Length - hops.Length;
             var mine = local.OperatorAsn is { } op && hops.Contains(op);
             var note = (mine ? "il tuo operatore" : "") + (mine && repeats > 0 ? " · " : "") +
-                       (repeats > 0 ? g.OriginRepeats() > 1 && g.OriginRepeats() - 1 == repeats ? $"origine ripetuta {g.OriginRepeats()} volte" : $"{repeats} ripetizioni (prepending)" : "");
+                       (repeats > 0 ? g.OriginRepeats() > 1 && g.OriginRepeats() - 1 == repeats ? $"origine ripetuta {g.OriginRepeats()} volte" : $"{IntExt.Core.Counted.Of(repeats, "ripetizione", "ripetizioni")} (prepending)" : "");
             var collectors = string.Join(", ", g.Seen.Take(3).Select(x => s.Collectors.GetValueOrDefault(x.Rrc) ?? x.Rrc));
             return new PathLine(BgpLook.Chips(g.Path, s, local.OperatorAsn), string.Join(' ', g.Path), hops.Length, g.Peers, BgpLook.Routers(g.Peers),
                 6 + 70.0 * g.Peers / total, $"{g.Seen.Count} · {collectors}" + (g.Seen.Count > 3 ? "…" : ""), g.Seen.Count, BgpLook.Ago(g.LastChange),
@@ -254,14 +254,14 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
             BgpLook.Chips(c.Top.Path, s, local.OperatorAsn), string.Join(' ', c.Top.Path), c.Top,
             $"{c.Rrc} {c.Place} " + string.Join(' ', c.Top.Path.Distinct().Select(s.Label)))).ToList();
 
-        _caption.Text = $"{s.Prefix} · {s.Peers:N0} percorsi, {s.DistinctPaths:N0} diversi · {s.Collectors.Count} collettori";
+        _caption.Text = $"{s.Prefix} · {IntExt.Core.Counted.Of(s.Peers, "percorso", "percorsi")}, {s.DistinctPaths:N0} {IntExt.Core.Counted.Word(s.DistinctPaths, "diverso", "diversi")} · {IntExt.Core.Counted.Of(s.Collectors.Count, "collettore", "collettori")}";
         var kept = s.Paths.Sum(p => p.Peers);
         _more.Text = s.DistinctPaths > s.Paths.Count
             ? $"Mostrati i {s.Paths.Count} percorsi più visti; altri {s.DistinctPaths - s.Paths.Count:N0} ({BgpLook.Routers(Math.Max(0, s.Peers - kept))}) non sono in elenco."
             : "";
         _more.Visibility = _more.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         var (shortest, average, transits) = BgpRoutes.Stats(s);
-        _stats.Text = $"Percorso più corto: {shortest} salti · lunghezza media: {average:0.0} salti · reti accanto all'origine: {transits}. " +
+        _stats.Text = $"Percorso più corto: {IntExt.Core.Counted.Of(shortest, "salto", "salti")} · lunghezza media: {average:0.0} salti · reti accanto all'origine: {transits}. " +
                       "Doppio clic su un ASN: lo scrive nella ricerca. Tasto destro: copia ed esportazione CSV." +
                       (local.OperatorAsn is null ? " Il tuo operatore non è evidenziato: serve un traceroute o una lettura dell'IP pubblico con «Ricerca ASN» accesa." : "");
         _search.Box.Text = "";
@@ -688,7 +688,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
     private static string NodeTip(BgpTreeNode node, BgpSnapshot s)
     {
         if (node.Asn is not { } asn)
-            return $"{node.Networks:N0} reti meno viste a {node.Level} salti dall'origine, insieme: {BgpLook.Routers(node.Peers)}.";
+            return $"{IntExt.Core.Counted.Of(node.Networks, "rete meno vista", "reti meno viste")} a {IntExt.Core.Counted.Of(node.Level, "salto", "salti")} dall'origine, insieme: {BgpLook.Routers(node.Peers)}.";
         if (node.FromTrace)
             return $"{s.Label(asn)}\nVista dal tuo traceroute verso questo prefisso. Nessun punto di osservazione pubblico (collettore RIPE) ha in tabella " +
                    "un percorso che passa da questa rete: è normale, i collettori vedono solo le reti che parlano con loro.\nClic: scrive l'ASN nella ricerca.";
@@ -696,7 +696,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         var lines = through.Take(5).Select(p => $"  {string.Join(' ', p.Path)}   ({BgpLook.Routers(p.Peers)})");
         return $"{s.Label(asn)}\n{BgpLook.Routers(node.Peers)} vedono passare di qui il percorso" +
                (node.Level == 0 ? " (origine del prefisso)." : ".") + "\n" + string.Join('\n', lines) +
-               (through.Count > 5 ? $"\n  … e altri {through.Count - 5} percorsi" : "") + "\nClic: scrive l'ASN nella ricerca.";
+               (through.Count > 5 ? $"\n  … e {IntExt.Core.Counted.Word(through.Count - 5, "un altro percorso", $"altri {through.Count - 5} percorsi")}" : "") + "\nClic: scrive l'ASN nella ricerca.";
     }
 
     // ---- Confronto con il traceroute ----
@@ -706,7 +706,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         _compare.Children.Clear();
         if (_snapshot is not { } s) return;
         var trace = _local.Trace;
-        var caption = Caption(trace is null ? "" : $"ultimo verso {trace.Target}: {BgpLook.Ago(trace.Time)}, {trace.Hops ?? trace.HopDetails?.Count ?? 0} passaggi (preso dal Registro, nessuna nuova prova)");
+        var caption = Caption(trace is null ? "" : $"ultimo verso {trace.Target}: {BgpLook.Ago(trace.Time)}, {IntExt.Core.Counted.Of(trace.Hops ?? trace.HopDetails?.Count ?? 0, "passaggio", "passaggi")} (preso dal Registro, nessuna nuova prova)");
         _compare.Children.Add(Header("Confronto con il tuo traceroute", caption));
         if (trace is null)
         {

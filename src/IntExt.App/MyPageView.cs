@@ -197,7 +197,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         var owner = Window.GetWindow(this);
         if (owner is null || index >= MyPage.Pages.Count) return;
         var page = MyPage.Pages[index];
-        if (NetControlDialogs.Confirm(owner, $"Eliminare la pagina «{page.Name}» con i suoi {page.Widgets.Count} riquadri?\nLe altre pagine restano come sono.",
+        if (NetControlDialogs.Confirm(owner, $"Eliminare la pagina «{page.Name}» ({Counted.Of(page.Widgets.Count, "riquadro", "riquadri")})?\nLe altre pagine restano come sono.",
                 "Elimina pagina"))
             MyPage.DeletePage(index);
     }

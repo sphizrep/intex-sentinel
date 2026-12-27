@@ -407,7 +407,9 @@ public sealed class ResourceHistoryView : UserControl
         ShowWrites(r, c, starts, span);
 
         if (!_retention.IsKeyboardFocusWithin) _retention.Text = r.RetentionDays.ToString(It);
-        var covered = r.RecordedMinutes >= 60 ? $"{r.RecordedMinutes / 60.0:0.#} ore registrate nel periodo" : $"{r.RecordedMinutes} minuti registrati nel periodo";
+        var covered = r.RecordedMinutes == 60 ? "1 ora registrata nel periodo"
+            : r.RecordedMinutes > 60 ? $"{r.RecordedMinutes / 60.0:0.#} ore registrate nel periodo"
+            : Counted.Of(r.RecordedMinutes, "minuto registrato", "minuti registrati") + " nel periodo";
         _status.Text = $"{covered}. Database {ByteFormat.Format(r.DatabaseBytes)}" +
                        (r.Oldest is { } o ? $", dati dal {o.ToLocalTime():dd/MM/yyyy}" : ", ancora vuoto") +
                        $". Un dato al minuto per {r.MinuteDays} giorni, poi uno all'ora. Salvato solo su questo PC " +

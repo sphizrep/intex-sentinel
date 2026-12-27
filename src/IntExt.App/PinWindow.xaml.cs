@@ -141,7 +141,7 @@ public partial class PinWindow : Window
     private async Task WaitIfNeededAsync()
     {
         if (PinAttempts.Shared.Wait is not { Ticks: > 0 } wait) return;
-        ShowError($"Troppi PIN errati. Attendi {Math.Ceiling(wait.TotalSeconds):0} secondi prima di riprovare.");
+        ShowError($"Troppi PIN errati. Attendi {IntExt.Core.Counted.Of((long)Math.Ceiling(wait.TotalSeconds), "secondo", "secondi")} prima di riprovare.");
         OkButton.IsEnabled = false;
         await Task.Delay(wait);
         OkButton.IsEnabled = true;

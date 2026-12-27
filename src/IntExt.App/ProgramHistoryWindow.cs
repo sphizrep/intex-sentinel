@@ -60,7 +60,7 @@ public sealed class ProgramHistoryWindow : Window
         _grid.Columns.Add(TextColumn("Ricevuti", nameof(HistoryTotalRow.Received), new DataGridLength(85), nameof(HistoryTotalRow.ReceivedBytes)));
         _grid.Columns.Add(HistoryTotalRow.TotalColumn());
         var table = new TableSetup(_grid, _rows, null, nameof(HistoryTotalRow.Total), ListSortDirection.Descending, ownView: true);
-        table.CountChanged += () => _count.Text = table.CountText + " destinazioni";
+        table.CountChanged += () => _count.Text = table.Counted("destinazione", "destinazioni");
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += (_, e) =>
         {

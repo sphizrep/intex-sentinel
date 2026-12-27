@@ -51,7 +51,7 @@ public sealed class SentinelPanel
         _grid.Columns.Add(TableCells.Text("Volte", nameof(SentinelRow.Count), nameof(SentinelRow.Count), new DataGridLength(60)));
         _table = new TableSetup(_grid, _rows.Rows, _search, nameof(SentinelRow.LastAt), ListSortDirection.Descending).AllowMultiSelect().Remember("sentinel");
         _table.SetExtraFilter(o => _onlyReview.IsChecked != true || o is SentinelRow { IsToReview: true }, nameof(SentinelRow.StatusOrder));
-        _table.CountChanged += () => _count.Text = _table.CountText + " voci" + _table.Note;
+        _table.CountChanged += () => _count.Text = _table.Counted("voce", "voci") + _table.Note;
         TableSetup.StyleRows(_grid, nameof(SentinelRow.ToolTipText), nameof(SentinelRow.IsToReview), WarnBrush);
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += OnMenu;
@@ -142,7 +142,7 @@ public sealed class SentinelPanel
         var s = _monitor.Sentinel;
         _rows.Apply(s.Data.Events.ToList(), force: true);
         _table.Refresh();
-        _count.Text = _table.CountText + " voci" + _table.Note;
+        _count.Text = _table.Counted("voce", "voci") + _table.Note;
 
         var link = s.Link;
         _link.Text = link.KindText;

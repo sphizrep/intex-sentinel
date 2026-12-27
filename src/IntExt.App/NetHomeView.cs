@@ -119,7 +119,7 @@ public sealed class NetHomeView : Grid
         var active = s.Connections.Where(c => IntExt.Core.Connections.RemoteAddresses.HasDestination(c.RemoteAddress)).ToList();
         _connections.Text = active.Count.ToString("N0");
         var programs = active.Select(c => c.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        _connectionsDetail.Text = $"{programs:N0} programmi" + (_mapSummary.Length > 0 ? " · " + _mapSummary : "");
+        _connectionsDetail.Text = Counted.Of(programs, "programma", "programmi") + (_mapSummary.Length > 0 ? " · " + _mapSummary : "");
         _connectionsDetail.ToolTip = _connectionsDetail.Text;
 
         var down = _model.Rates.TotalReceived.ToArray();
@@ -141,7 +141,7 @@ public sealed class NetHomeView : Grid
         _blocked.Text = s.Vetted.Count(v => v.Status == VettedStatus.Blocked).ToString("N0");
         _blockedDetail.Text = s.BlockCounterProblem is { } problem
             ? $"conteggio non attivo: {problem}"
-            : $"{s.BlockedAttemptsLastDay:N0} tentativi fermati in 24 ore · Apri Protezione";
+            : $"{Counted.Of(s.BlockedAttemptsLastDay, "tentativo fermato", "tentativi fermati")} in 24 ore · Apri Protezione";
         _blockedDetail.ToolTip = _blockedDetail.Text;
 
         _warning.Visibility = s.ShieldWarning is null ? Visibility.Collapsed : Visibility.Visible;

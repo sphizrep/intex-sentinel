@@ -173,7 +173,7 @@ public sealed class AppUsageView : UserControl
         var span = MetricChart.Span(_range);
         var followed = _settings.FollowedApps.Where(history.Contains).ToList();
         _subtitle.Text = _monitor.Error
-            ?? (followed.Count > 0 ? $"{followed.Count} app seguite" : $"le {_settings.AppChartsTopN} più attive di ogni risorsa") +
+            ?? (followed.Count > 0 ? Counted.Of(followed.Count, "app seguita", "app seguite") : $"le {_settings.AppChartsTopN} più attive di ogni risorsa") +
                (history.SecondsCollected >= _range
                    ? $" · ultimi {span}"
                    : $" · ultimi {span}, disponibili finora {MetricChart.Span(Math.Max(1, history.SecondsCollected))}" +

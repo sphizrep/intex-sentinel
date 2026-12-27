@@ -140,8 +140,9 @@ public sealed class NetworkView : UserControl
                 foreach (var r in list) _ruleRows.Add(new FirewallRuleRow(r));
                 _rulesInfo.Text = list.Count == 0
                     ? "Nessuna regola: non hai bloccato nessuna destinazione."
-                    : $"{list.Count} regole, {list.Where(r => r.Program is null).Select(r => FirewallRuleRow.CleanAddress(r.RemoteAddresses)).Distinct().Count()} indirizzi " +
-                      $"e {list.Where(r => r.Program is not null).Select(r => r.Program!.ToUpperInvariant()).Distinct().Count()} programmi bloccati.";
+                    : $"{Counted.Of(list.Count, "regola", "regole")}: " +
+                      Counted.Of(list.Where(r => r.Program is null).Select(r => FirewallRuleRow.CleanAddress(r.RemoteAddresses)).Distinct().Count(), "indirizzo bloccato", "indirizzi bloccati") + " e " +
+                      Counted.Of(list.Where(r => r.Program is not null).Select(r => r.Program!.ToUpperInvariant()).Distinct().Count(), "programma bloccato", "programmi bloccati") + ".";
             }
             else
             {

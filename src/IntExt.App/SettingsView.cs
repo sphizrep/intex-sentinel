@@ -423,8 +423,8 @@ public sealed partial class SettingsView : UserControl
         var last = loaded.Select(b => b.LastUpdate).Where(t => t is not null).DefaultIfEmpty(null).Max();
         _listsState.Text = loaded.Count == 0
             ? "Nessuna lista scaricata: l'app non può riconoscere le destinazioni pericolose finché non premi «Aggiorna»."
-            : $"{loaded.Count} liste sul PC · {loaded.Sum(b => (long)b.Ranges):N0} voci · ultimo aggiornamento {(last is { } t ? DisplayUnits.WhenPhrase(t) : "sconosciuto")}" +
-              (last is { } l && DateTimeOffset.Now - l > TimeSpan.FromDays(7) ? " · più di 7 giorni fa: conviene aggiornarle" : "");
+            : $"{IntExt.Core.Counted.Of(loaded.Count, "lista", "liste")} sul PC · {IntExt.Core.Counted.Of(loaded.Sum(b => (long)b.Ranges), "voce", "voci")} · ultimo aggiornamento {(last is { } t ? DisplayUnits.WhenPhrase(t) : "sconosciuto")}" +
+              (last is { } l && DateTimeOffset.Now - l > TimeSpan.FromDays(7) ? " · più di 7 giorni fa: conviene aggiornare" : "");
     }
 
     private async Task UpdateListsAsync()

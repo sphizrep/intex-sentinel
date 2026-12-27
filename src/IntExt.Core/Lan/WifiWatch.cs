@@ -595,8 +595,8 @@ public sealed class WifiWatch
         return a != 0 && b != 0 && a != b ? $", {BandName(old.FrequencyMhz, old.Channel)} → {BandName(to.FrequencyMhz, to.Channel)}" : "";
     }
 
-    public static string Duration(TimeSpan t) => t.TotalMinutes < 1 ? $"{Math.Max(1, (int)t.TotalSeconds)} secondi"
-        : t.TotalHours < 1 ? $"{(int)t.TotalMinutes} minuti" : $"{(int)t.TotalHours} h {t.Minutes} min";
+    public static string Duration(TimeSpan t) => t.TotalMinutes < 1 ? Counted.Of(Math.Max(1, (int)t.TotalSeconds), "secondo", "secondi")
+        : t.TotalHours < 1 ? Counted.Of((int)t.TotalMinutes, "minuto", "minuti") : $"{(int)t.TotalHours} h {t.Minutes} min";
 
     // ---------------- Interno ----------------
 

@@ -80,7 +80,7 @@ public partial class MainWindow
             nameof(ConnectionRow.State));
 
         var hiddenStates = _settings.HiddenStates.Count;
-        StatesButtonText.Text = hiddenStates == 0 ? "Stati: tutti" : $"Stati: {hiddenStates} nascosti";
+        StatesButtonText.Text = hiddenStates == 0 ? "Stati: tutti" : $"Stati: {IntExt.Core.Counted.Of(hiddenStates, "nascosto", "nascosti")}";
         var total = _settings.ExcludedAddresses.Count;
         var active = _settings.ExcludedAddresses.Count(x => x.Enabled);
         ExclusionsButtonText.Text = total == 0 ? "Indirizzi esclusi: nessuno"
@@ -249,9 +249,10 @@ public partial class MainWindow
     private void ConnectionsMenu(ContextMenu menu, IReadOnlyList<ConnectionRow> rows)
     {
         var addresses = rows.Select(r => r.RemoteAddress).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        menu.Items.Add(MenuGrammar.Header($"{rows.Count} connessioni selezionate ({addresses.Count} indirizzi)"));
+        menu.Items.Add(MenuGrammar.Header($"{rows.Count} connessioni selezionate ({IntExt.Core.Counted.Of(addresses.Count, "indirizzo", "indirizzi")})"));
         var allHighlighted = addresses.All(_highlighted.Contains);
-        menu.Items.Add(Item(allHighlighted ? "Togli l'evidenziazione da questi indirizzi" : "Evidenzia le connessioni verso questi indirizzi", () =>
+        menu.Items.Add(Item(allHighlighted ? IntExt.Core.Counted.Word(addresses.Count, "Togli l'evidenziazione da questo indirizzo", "Togli l'evidenziazione da questi indirizzi")
+            : IntExt.Core.Counted.Word(addresses.Count, "Evidenzia le connessioni verso questo indirizzo", "Evidenzia le connessioni verso questi indirizzi"), () =>
         {
             foreach (var ip in addresses)
                 if (allHighlighted) _highlighted.Remove(ip); else _highlighted.Add(ip);
@@ -265,7 +266,7 @@ public partial class MainWindow
             foreach (var r in rows) _hiddenKeys.Add(r.Key);
             ApplyConnectionFilter();
         }));
-        menu.Items.Add(Item($"Escludi questi {addresses.Count} indirizzi dalla tabella", () => AddExclusions(string.Join(",", addresses))));
+        menu.Items.Add(Item(addresses.Count == 1 ? "Escludi questo indirizzo dalla tabella" : $"Escludi questi {addresses.Count} indirizzi dalla tabella", () => AddExclusions(string.Join(",", addresses))));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Copia gli indirizzi", () => QuickActions.Copy(string.Join(Environment.NewLine, addresses))).In(MenuBand.Copy));
         if (_connectionsTable is { } table) menu.Items.Add(table.SelectAllMenuItem());
@@ -292,7 +293,7 @@ public partial class MainWindow
     {
         if (rows.Count == 0) return;
         var block = kind == IpcRequestKind.Block;
-        var message = $"{(block ? "Bloccare" : "Sbloccare")} {rows.Count} destinazioni?\n\n" +
+        var message = $"{(block ? "Bloccare" : "Sbloccare")} {IntExt.Core.Counted.Of(rows.Count, "destinazione", "destinazioni")}?\n\n" +
                       BulkText.List(rows.Select(r => r.Host.Length > 0 ? $"{r.Address} ({r.Host})" : r.Address)) + "\n\n" +
                       (block
                           ? "Per ogni indirizzo il servizio di InteX Sentinel (amministratore) crea due regole del Firewall di Windows, " +
