@@ -437,14 +437,18 @@ public partial class App
         }
         try
         {
-            window.OpenNav("NavOpsWifi");
+            // Le Panoramiche: i tre elenchi a destra della mappa si nascondono (anche tutti: la mappa resta), non si spostano.
+            window.OpenNav("NavNetOverview");
             await Task.Delay(900);
             var report = window.SelfTestEnterEdit();
             await Task.Delay(500);
-            Console.WriteLine($"Pagina dove i riquadri si possono solo nascondere (Collegamento): {report} · {window.SelfTestCardsAccounted()} · " +
-                              $"nascondi e rimetti: {window.SelfTestHideAndRestore()}");
+            Console.WriteLine($"Pagina dove i riquadri si possono solo nascondere (Rete › Panoramica): {report} · {window.SelfTestCardsAccounted()} · " +
+                              $"{window.SelfTestTabs()} · nascondi e rimetti: {window.SelfTestHideAndRestore()}");
             if (window.SelfTestCardFrame() is { } card)
-                await ShootMenuAsync(window, card, dir, "86-menu-del-riquadro-NavOpsWifi", "un riquadro dove si può solo nascondere (Collegamento)");
+                await ShootMenuAsync(window, card, dir, "86-menu-del-riquadro-NavNetOverview", "un riquadro dove si può solo nascondere (Rete › Panoramica)");
+            Console.WriteLine($"  nascosti tutti e tre: {window.SelfTestHideEvery()}");
+            await Task.Delay(500);
+            Shot(window, dir, "86-panoramica-senza-elenchi", thumb: true);
             window.SelfTestFinish(save: false);
             await Task.Delay(300);
         }

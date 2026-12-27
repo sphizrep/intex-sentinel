@@ -20,9 +20,11 @@ collega a Internet solo per ciò che chiedi tu ([elenco completo](#collegamenti-
 In alto a destra ci sono lo stato della protezione, gli **Avvisi** e le **Impostazioni**. Le sezioni che non interessano si
 possono nascondere: la protezione continua lo stesso. Tutorial e glossario sono in *Impostazioni › Guida e glossario*.
 
-Le pagine si sistemano con il pulsante **Personalizza** (Ctrl+E): prendi un riquadro e lo trascini dove vuoi, ne cambi
-larghezza e altezza dai bordi, lo nascondi con la ×. Fuori da «Personalizza» la pagina sta ferma. Nelle due Panoramiche e
-in Collegamento i riquadri si possono solo nascondere. Quello che cambi resta com'è da una sessione all'altra: disposizione
+Le pagine si sistemano con il pulsante **Personalizza** (Ctrl+E): prendi un riquadro e lo trascini dove vuoi (vicino al
+bordo la pagina scorre da sola), ne cambi larghezza e altezza dai bordi, lo nascondi con la × che sta sulla linguetta con
+il suo nome, sopra il riquadro. Fuori da «Personalizza» la pagina sta ferma. Nelle due Panoramiche i riquadri si possono
+solo nascondere, e in Collegamento l'anello del segnale con i suoi valori resta fermo in cima. Quello che cambi resta com'è
+da una sessione all'altra: disposizione
 delle pagine, colonne, ordinamenti e filtri delle tabelle, aspetto dei grafici, intervalli. In *Impostazioni › Generale*
 puoi salvare tutte le scelte in un file, per esempio per portarle su un altro PC, e riportare le pagine come appena
 installate.

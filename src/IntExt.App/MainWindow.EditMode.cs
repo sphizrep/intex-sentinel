@@ -579,7 +579,7 @@ public partial class MainWindow
     /// L'ultimo riquadro a schermo non si nasconde: una pagina vuota non serve, e non si saprebbe come riaverla. Dei
     /// grafici di una pagina di grafici ne resta sempre almeno uno. La mia pagina può restare vuota: dice lei come riempirla.
     /// </summary>
-    private bool CanHide(PageRegion region) => _myPageEdit is not null ||
+    private bool CanHide(PageRegion region) => _myPageEdit is not null || PageCard.GetOptional(region.Element) ||
         _editRegions.Count(r => r.Element.IsVisible && (region.Board is null || ReferenceEquals(r.Board, region.Board))) > 1;
 
     /// <summary>Il riquadro si può spostare: sta nelle righe della pagina, oppure è un riquadro di La mia pagina.</summary>

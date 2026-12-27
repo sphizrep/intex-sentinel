@@ -49,7 +49,10 @@ public sealed class WifiView : UserControl
     private readonly StackPanel _networks = new();
     // Il riquadro del permesso si ricostruisce a ogni lettura: per «Personalizza» il riquadro è il suo posto, che resta.
     private readonly ContentControl _consentHost = new ContentControl { Focusable = false }.CardId("consent", "Permesso «Posizione» di Windows");
-    private readonly FrameworkElement _connectedPart;
+    // Con il Wi-Fi collegato: in cima l'anello del segnale e i valori, che restano fermi; sotto, fra gli altri riquadri
+    // della pagina, lo storico e gli access point.
+    private readonly FrameworkElement _connectedTop;
+    private readonly Border _chartCard, _apCard;
     private readonly Border _emptyCard;
     private readonly TextBlock _emptyTitle = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _emptyText = Caption("", wrap: true);
@@ -113,20 +116,20 @@ public sealed class WifiView : UserControl
         }
         _chart.NowLabel = "ora";
         _stats.Margin = new Thickness(0, 6, 0, 0);
-        var chartCard = Card(Stack(_chart, Header("Storico del segnale", _chartCaption, ranges), _stats)).CardId("signal");
+        _chartCard = Card(Stack(_chart, Header("Storico del segnale", _chartCaption, ranges), _stats)).CardId("signal");
         DockPanel.SetDock(_stats, Dock.Bottom);
-        chartCard.Margin = new Thickness(0, 0, 0, 12);
+        _chartCard.Margin = new Thickness(0, 0, 0, 12);
+        _chartCard.ShowCard(false); // finché la prima lettura non dice che il Wi-Fi è collegato
 
         // ---- Access point della rete ----
-        var apCard = Card(Stack(new ScrollViewer { Content = _apList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 220 },
+        _apCard = Card(Stack(new ScrollViewer { Content = _apList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 220 },
             Header("Access point visti su questa rete", _apCaption))).CardId("accessPoints");
+        _apCard.ShowCard(false);
 
-        var left = new StackPanel();
-        left.Children.Add(hero);
-        left.Children.Add(kpis);
-        left.Children.Add(chartCard);
-        left.Children.Add(apCard);
-        _connectedPart = left;
+        var top = new StackPanel { Visibility = Visibility.Collapsed };
+        top.Children.Add(hero);
+        top.Children.Add(kpis);
+        _connectedTop = top;
 
         // ---- Non collegato ----
         var emptyStack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 460 };
@@ -141,7 +144,7 @@ public sealed class WifiView : UserControl
         _emptyCard.MinHeight = 240;
         _emptyCard.Margin = new Thickness(0, 0, 0, 12);
 
-        // ---- Colonna destra: eventi, reti conosciute, privacy, opzioni ----
+        // ---- Colonna destra: eventi, reti conosciute, opzioni ----
         var right = new StackPanel();
         right.Children.Add(Card(Stack(new ScrollViewer { Content = _events, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 330 },
             Header("Eventi del Wi-Fi"))).CardId("events"));
@@ -152,23 +155,30 @@ public sealed class WifiView : UserControl
                               "nessuna scansione attiva, nessuna domanda al router, nessun permesso di amministratore.", wrap: true);
         privacy.Margin = new Thickness(0, 12, 0, 0);
         privacy.Foreground = GoodBrush;
-        right.Children.Add(privacy);
         var options = OptionsCard();
         options.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(options);
 
-        var body = new Grid();
-        body.ColumnDefinitions.Add(new ColumnDefinition());
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360) });
-        var leftHost = new StackPanel();
-        leftHost.Children.Add(_wired.Card);
+        // I riquadri, su due colonne finché non li si sposta. In questa griglia ci sono solo loro: così in «Personalizza»
+        // passano alle righe come nelle altre pagine (PageEditor.ShowRows mette le righe al posto della griglia, e lì non
+        // deve restare altro). L'anello con i valori sta sopra e la nota sotto, fuori dalla griglia: quelli restano fermi.
+        var cards = new Grid();
+        cards.ColumnDefinitions.Add(new ColumnDefinition());
+        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360) });
+        var left = new StackPanel();
+        left.Children.Add(_wired.Card);
         _consentHost.ShowCard(false); // finché la prima lettura non dice che serve
-        leftHost.Children.Add(_consentHost);
-        leftHost.Children.Add(_emptyCard);
-        leftHost.Children.Add(_connectedPart);
-        body.Children.Add(At(leftHost, 0, 0));
-        body.Children.Add(At(right, 0, 2));
+        left.Children.Add(_consentHost);
+        left.Children.Add(_emptyCard);
+        left.Children.Add(_chartCard);
+        left.Children.Add(_apCard);
+        cards.Children.Add(At(left, 0, 0));
+        cards.Children.Add(At(right, 0, 2));
+        var body = new StackPanel();
+        body.Children.Add(_connectedTop);
+        body.Children.Add(cards);
+        body.Children.Add(privacy);
 
         Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 6, 0) };
 
@@ -196,7 +206,7 @@ public sealed class WifiView : UserControl
         ShowLastMeasure();
         // Con le letture ogni 2 secondi si aggiornano subito segnale e grafico; elenchi ed eventi (con i loro menu del tasto
         // destro) solo ogni 10 secondi, così un menu aperto non viene chiuso a metà.
-        if (DateTime.UtcNow - _lastFull >= WifiMonitor.ReadEvery || _wifi.Last is not { Connected: true } || _connectedPart.Visibility != Visibility.Visible) Reload();
+        if (DateTime.UtcNow - _lastFull >= WifiMonitor.ReadEvery || _wifi.Last is not { Connected: true } || _connectedTop.Visibility != Visibility.Visible) Reload();
         else
         {
             ReloadConnected(_wifi.Last);
@@ -252,14 +262,16 @@ public sealed class WifiView : UserControl
         var watch = _wifi.Watch;
         var enabled = WifiMonitor.Enabled;
         var connected = enabled && r is { Connected: true };
-        _connectedPart.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
+        _connectedTop.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
+        _chartCard.ShowCard(connected);
+        _apCard.ShowCard(connected);
         var link = (Application.Current as App)?.Lan?.Sentinel.Link;
         _wired.Follow(link?.Kind == LinkKind.Ethernet ? link.Adapter : null, IsVisible);
         ShowEmptyState();
         if (!enabled)
         {
             _emptyTitle.Text = "Sorveglianza del Wi-Fi spenta";
-            _emptyText.Text = "L'interruttore «Sorveglia il Wi-Fi» nelle opzioni qui a destra è spento: la scheda Wi-Fi non viene letta.";
+            _emptyText.Text = "L'interruttore «Sorveglia il Wi-Fi», nel riquadro «Dettagli del Wi-Fi», è spento: la scheda Wi-Fi non viene letta.";
         }
         else if (r is null)
         {
@@ -275,7 +287,7 @@ public sealed class WifiView : UserControl
         {
             var cable = (Application.Current as App)?.Lan?.Sentinel.Link.Kind == LinkKind.Ethernet;
             _emptyTitle.Text = cable ? "Stai usando il cavo (Ethernet)" : "Il Wi-Fi non è collegato";
-            _emptyText.Text = "La scheda Wi-Fi non è collegata a una rete. Qui sotto restano lo storico e gli eventi dell'ultima rete Wi-Fi usata." +
+            _emptyText.Text = "La scheda Wi-Fi non è collegata a una rete. Restano gli eventi e l'elenco delle reti Wi-Fi conosciute." +
                               (watch.Data.LastSsid is { } last && watch.Data.LastConnectedAt is { } at
                                   ? $"\nUltima rete: {last} · {at.LocalDateTime:dd/MM HH:mm}" : "");
         }

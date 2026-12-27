@@ -215,8 +215,10 @@ public static partial class PageEditor
         var own = regions.Where(r => !r.InBoard).ToList();
         foreach (var r in own) SetHidden(r.Element, edit.Hidden.Contains(r.Key));
         // Almeno un riquadro resta sempre visibile: una disposizione che li nasconde tutti li mostra tutti. (In una pagina
-        // di grafici ci pensano i grafici; i riquadri di uno strumento non aperto adesso non contano.)
-        if (boards.Count == 0 && page.IsVisible && own.Any(r => MarkedHidden(r.Element)) && !own.Any(r => r.Element.IsVisible))
+        // di grafici ci pensano i grafici; i riquadri di uno strumento non aperto adesso non contano; e dove la pagina ha
+        // altro da mostrare, come la mappa di Rete › Panoramica, i riquadri possono mancare tutti: PageCard.Optional.)
+        if (boards.Count == 0 && page.IsVisible && own.Any(r => MarkedHidden(r.Element)) && !own.Any(r => r.Element.IsVisible) &&
+            !own.All(r => PageCard.GetOptional(r.Element)))
             foreach (var r in own) SetHidden(r.Element, false);
         foreach (var grid in own.Select(r => r.Element.Parent).OfType<Grid>().Distinct())
             FitDefinitions(grid);

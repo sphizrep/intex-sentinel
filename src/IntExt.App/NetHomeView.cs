@@ -70,14 +70,19 @@ public sealed class NetHomeView : Grid
         SetRow(Map, 2);
         Children.Add(Map);
 
-        var side = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-        side.Children.Add(SectionTitle("Più pesanti ora"));
-        side.Children.Add(_heavy);
-        var all = LinkButton("Tutte le connessioni", () => open(Target.Connections));
-        side.Children.Add(all);
-        side.Children.Add(SectionTitle("Ultimi avvisi"));
-        side.Children.Add(_recent);
-        side.Children.Add(LinkButton("Apri tutti gli avvisi", () => open(Target.Alerts)));
+        // I due elenchi della Panoramica stanno sopra i Paesi della mappa: sono tre riquadri che in «Personalizza» si
+        // possono nascondere (non spostare: le Panoramiche restano come sono). La mappa resta sempre.
+        var heavy = new StackPanel();
+        heavy.Children.Add(ConnectionMapView.SideTitle("Più pesanti ora"));
+        heavy.Children.Add(_heavy);
+        heavy.Children.Add(LinkButton("Tutte le connessioni", () => open(Target.Connections)));
+        var recent = new StackPanel();
+        recent.Children.Add(ConnectionMapView.SideTitle("Ultimi avvisi"));
+        recent.Children.Add(_recent);
+        recent.Children.Add(LinkButton("Apri tutti gli avvisi", () => open(Target.Alerts)));
+        var side = new StackPanel();
+        side.Children.Add(ConnectionMapView.SideBox(heavy, "heavy", "Più pesanti ora"));
+        side.Children.Add(ConnectionMapView.SideBox(recent, "alerts", "Ultimi avvisi"));
         Map.SideTop.Content = side;
 
         model.Updated += OnUpdated;
@@ -99,17 +104,11 @@ public sealed class NetHomeView : Grid
         if (IsVisible) RenderRecent();
     });
 
-    private static TextBlock SectionTitle(string text)
-    {
-        var t = new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
-        return t;
-    }
-
     private static Button LinkButton(string text, Action click)
     {
         var b = Button(text, click);
         b.HorizontalAlignment = HorizontalAlignment.Left;
-        b.Margin = new Thickness(0, 0, 0, 14);
+        b.Margin = new Thickness(0, 2, 0, 0); // lo spazio sotto lo dà il riquadro dell'elenco
         b.Padding = new Thickness(10, 3, 10, 3);
         return b;
     }

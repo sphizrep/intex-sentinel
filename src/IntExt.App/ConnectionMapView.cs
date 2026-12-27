@@ -37,6 +37,28 @@ public sealed class ConnectionMapView : Grid
     private readonly TextBlock _bannerText = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _bannerButtons = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _side = new();
+    // La colonna di destra, dall'alto: quello che ci mette la Panoramica (SideTop), i Paesi per traffico (un riquadro che
+    // in «Personalizza» si può nascondere) e le destinazioni in blacklist, che restano sempre.
+    private readonly StackPanel _countryList = new();
+    private readonly StackPanel _flagged = new() { Margin = new Thickness(SideBoxPadding, 0, SideBoxPadding, 0) };
+
+    /// <summary>Spazio ai lati degli elenchi della colonna di destra: lì passa la cornice di «Personalizza».</summary>
+    public const double SideBoxPadding = 8;
+
+    /// <summary>
+    /// Un elenco della colonna di destra come riquadro che si può nascondere in «Personalizza» (non spostare: la pagina
+    /// è una Panoramica). Può sparire anche se è l'ultimo: la mappa resta.
+    /// </summary>
+    /// <summary>Titolo di un elenco della colonna di destra: uguale per tutti e tre.</summary>
+    public static TextBlock SideTitle(string text) => new() { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+
+    public static Border SideBox(UIElement content, string id, string title)
+    {
+        var box = new Border { Child = content, Padding = new Thickness(SideBoxPadding, 4, SideBoxPadding, 8), Margin = new Thickness(0, 0, 0, 6) }.CardId(id, title);
+        PageCard.SetOptional(box, true);
+        return box;
+    }
+
     /// <summary>
     /// Mini-scheda del Paese in sovrimpressione sulla mappa: è l'unico posto del dettaglio (scelta dell'utente sulla 0.22.3,
     /// prima compariva anche nella colonna a destra). Si apre col clic su un Paese della mappa o dell'elenco a destra.
@@ -329,10 +351,13 @@ public sealed class ConnectionMapView : Grid
         return new ScrollViewer { Content = row, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
     }
 
+    /// <summary>Larghezza della colonna di destra, con gli elenchi.</summary>
+    private const double SideWidth = 340;
+
     private void BuildContent()
     {
         _content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 360 });
-        _content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
+        _content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SideWidth) });
         var left = new DockPanel();
         var legend = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         legend.Children.Add(LegendLine(MapColors.HeavyColor, 3, "I 3 luoghi con più traffico"));
@@ -360,12 +385,26 @@ public sealed class ConnectionMapView : Grid
         _overlay.MouseLeave += (_, _) => { if (_sidePending) BuildSide(); };
         left.Children.Add(mapArea);
         _content.Children.Add(left);
+        _side.Children.Add(SideBox(_countryList, "countries", "Paesi per traffico"));
+        _side.Children.Add(_flagged);
         var sideStack = new StackPanel();
         sideStack.Children.Add(SideTop);
         sideStack.Children.Add(_side);
-        var scroll = new ScrollViewer { Content = sideStack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(20, 0, 0, 0) };
+        // A destra resta il posto della barra di scorrimento: prima passava sopra i valori degli elenchi.
+        var scroll = new ScrollViewer
+        {
+            Content = sideStack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(20 - SideBoxPadding, 0, 0, 0),
+            Padding = new Thickness(0, 0, 6, 0),
+        };
         SetColumn(scroll, 1);
         _content.Children.Add(scroll);
+        // Con tutti gli elenchi nascosti (e nessuna destinazione in blacklist) la colonna si chiude e la mappa prende il posto.
+        var sideColumn = _content.ColumnDefinitions[1];
+        sideStack.SizeChanged += (_, e) =>
+        {
+            var empty = e.NewSize.Height < 1;
+            if (empty != (sideColumn.Width.Value == 0)) sideColumn.Width = new GridLength(empty ? 0 : SideWidth);
+        };
     }
 
     private static StackPanel LegendLine(Color color, double thickness, string text)
@@ -635,7 +674,7 @@ public sealed class ConnectionMapView : Grid
     /// <summary>Ridisegna la colonna di destra; durante un aggiornamento automatico aspetta se l'utente ci sta lavorando.</summary>
     private void RefreshSide()
     {
-        if (_side.IsMouseOver || _side.ContextMenu?.IsOpen == true || _side.Children.OfType<FrameworkElement>().Any(c => c.ContextMenu?.IsOpen == true)
+        if (_side.IsMouseOver || _side.ContextMenu?.IsOpen == true || _flagged.Children.OfType<FrameworkElement>().Any(c => c.ContextMenu?.IsOpen == true)
             || _overlay.IsMouseOver || _overlayBody.Children.OfType<FrameworkElement>().Any(c => c.ContextMenu?.IsOpen == true))
         {
             _sidePending = true;
@@ -647,7 +686,8 @@ public sealed class ConnectionMapView : Grid
     private void BuildSide()
     {
         _sidePending = false;
-        _side.Children.Clear();
+        _countryList.Children.Clear();
+        _flagged.Children.Clear();
         BuildCountryList();
         BuildBlacklist();
         _overlayBody.Children.Clear();
@@ -656,10 +696,10 @@ public sealed class ConnectionMapView : Grid
 
     private void BuildCountryList()
     {
-        _side.Children.Add(SectionCaption("Paesi per traffico"));
+        _countryList.Children.Add(SideTitle("Paesi per traffico"));
         if (_summary.Countries.Count == 0)
         {
-            _side.Children.Add(Caption(_flows.Count == 0 ? "Nessuna destinazione nel periodo scelto." : "Nessuna destinazione con una posizione nota.", wrap: true));
+            _countryList.Children.Add(Caption(_flows.Count == 0 ? "Nessuna destinazione nel periodo scelto." : "Nessuna destinazione con una posizione nota.", wrap: true));
             return;
         }
         var max = Math.Max(1, _summary.Countries.Max(c => c.Total));
@@ -694,10 +734,10 @@ public sealed class ConnectionMapView : Grid
             row.ToolTip = $"{GeoCountries.Name(c.Country)}: {c.Connections} connessioni verso {c.Destinations} indirizzi · ↓ {ByteFormat.Format(c.Received)} ↑ {ByteFormat.Format(c.Sent)}\nClic = mini-scheda sulla mappa con città e connessioni (di nuovo clic = chiudi)";
             var cc = c.Country;
             row.MouseLeftButtonUp += (_, _) => SelectCountry(_selectedCountry == cc ? null : cc);
-            _side.Children.Add(row);
+            _countryList.Children.Add(row);
         }
         if (_summary.Countries.Count > 14)
-            _side.Children.Add(Caption($"… e altri {_summary.Countries.Count - 14} Paesi (clic sulla mappa per vederli)", wrap: true));
+            _countryList.Children.Add(Caption($"… e altri {_summary.Countries.Count - 14} Paesi (clic sulla mappa per vederli)", wrap: true));
     }
 
     private void BuildCountryDetail(Panel target, string country)
@@ -853,10 +893,10 @@ public sealed class ConnectionMapView : Grid
         if (flagged.Count == 0) return;
         var line = new Border { Height = 1, Margin = new Thickness(0, 12, 0, 8) };
         line.SetResourceReference(Border.BackgroundProperty, "AppSectionLineBrush");
-        _side.Children.Add(line);
+        _flagged.Children.Add(line);
         var caption = SectionCaption(_showBlocked ? "In blacklist e bloccate sulla mappa" : "In blacklist sulla mappa");
         caption.Foreground = ChartShapes.Solid(AlertColor);
-        _side.Children.Add(caption);
+        _flagged.Children.Add(caption);
         foreach (var (place, flow) in flagged.Take(12))
         {
             var card = new Border
@@ -898,7 +938,7 @@ public sealed class ConnectionMapView : Grid
             body.Children.Add(buttons);
             card.Child = body;
             card.ContextMenu = FlowMenu(flow);
-            _side.Children.Add(card);
+            _flagged.Children.Add(card);
         }
     }
 
