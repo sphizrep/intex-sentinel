@@ -250,7 +250,8 @@ public sealed class HistoryView : UserControl
         _destTable.Refresh();
 
         _kpiTotal.Text = ByteFormat.Format(total);
-        _kpiTotalDetail.Text = $"{Counted.Of(report.Programs.Count, "programma", "programmi")} · {Counted.Of(report.Destinations.Count, "destinazione", "destinazioni")}";
+        // Le righe delle due tabelle qui sotto: i programmi omonimi raggruppati contano una volta, come nella tabella.
+        _kpiTotalDetail.Text = $"{Counted.Of(_programs.Count, "programma", "programmi")} · {Counted.Of(_destinations.Count, "destinazione", "destinazioni")}";
         _kpiSent.Text = ByteFormat.Format(report.Sent);
         _kpiSentDetail.Text = total == 0 ? "" : $"{100.0 * report.Sent / total:0}% del totale";
         _kpiReceived.Text = ByteFormat.Format(report.Received);

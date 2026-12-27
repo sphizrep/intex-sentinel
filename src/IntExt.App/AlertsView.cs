@@ -185,10 +185,12 @@ public sealed class AlertsView : UserControl
     private void BuildTypes(List<AlertEntry> entries)
     {
         _types.Children.Clear();
-        AddType(null, $"Tutti · {entries.Count}");
+        // I numeri contano le righe che la tabella mostrerebbe con quel filtro: gli avvisi uguali e vicini sono una riga sola.
+        // Prima contavano gli avvisi uno per uno, e «Tutti · 19» stava sopra una tabella da «18 avvisi».
+        AddType(null, $"Tutti · {AlertJournal.Grouped(entries).Count}");
         foreach (var c in Enum.GetValues<AlertCategory>())
         {
-            var count = entries.Count(e => e.Category == c);
+            var count = AlertJournal.Grouped(entries.Where(e => e.Category == c)).Count;
             if (c == AlertCategory.Confirmation && count == 0 && _category != c) continue; // quasi mai: solo quando serve
             AddType(c, $"{AlertLog.Label(c)} · {count}");
         }

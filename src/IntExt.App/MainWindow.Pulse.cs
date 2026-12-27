@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using IntExt.Core;
+using IntExt.Core.Connections;
 using IntExt.Core.Ipc;
 
 namespace IntExt.App;
@@ -32,12 +33,9 @@ public partial class MainWindow
     {
         if (_pulseConnections is null || _pulseDown is null || _pulseUp is null || _pulsePending is null) return;
 
-        var connections = s.Connections.Count;
-        var programs = s.Connections.Select(c => c.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        var destinations = s.Connections.Select(c => c.RemoteAddress).Where(a => a.Length > 0 && a != "*").Distinct().Count();
-        Push(_connectionsTrend, connections);
-        _pulseConnections.Set(connections.ToString("N0"), "", PulseConnections,
-            $"{Plural(programs, "programma", "programmi")} · {Plural(destinations, "destinazione", "destinazioni")}", _connectionsTrend.ToArray());
+        var counts = ConnectionCounts(s);
+        Push(_connectionsTrend, counts.Connections);
+        ShowConnectionCounts(counts);
 
         var rates = _model.Rates;
         var available = s.TrafficCountersAvailable && rates.SecondsCollected > 0;
@@ -52,6 +50,34 @@ public partial class MainWindow
         _pulsePending.Set(pending.Count.ToString("N0"), "alert",
             pending.Count > 0 ? UiParts.AlertColor : PulseCalm, detail, _pendingTrend.ToArray());
     }
+
+    /// <summary>
+    /// Nel livello essenziale i numeri in alto contano quello che mostra l'elenco sotto: le connessioni verso fuori dal PC e i
+    /// loro programmi. Prima contavano sempre anche ascolti e collegamenti interni, e sopra «2 programmi» si leggeva «4 programmi».
+    /// </summary>
+    private (int Connections, int Programs, int Destinations) ConnectionCounts(Snapshot s)
+    {
+        if (_connectionsEssential)
+        {
+            if (_essentialPrograms is { } list)
+                return (list.Sum(p => p.Connections), list.Count,
+                    list.SelectMany(p => p.Destinations).Select(d => d.Address).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            var outside = s.Connections.Where(EssentialConnections.IsOutside).ToList(); // pagina non a schermo: elenco non costruito
+            return (outside.Count, outside.Select(c => c.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+                outside.Select(c => c.RemoteAddress).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        }
+        return (s.Connections.Count,
+            s.Connections.Select(c => c.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
+            s.Connections.Select(c => c.RemoteAddress).Where(a => a.Length > 0 && a != "*").Distinct().Count());
+    }
+
+    private void ShowConnectionCounts((int Connections, int Programs, int Destinations) counts) =>
+        _pulseConnections?.Set(counts.Connections.ToString("N0"), "", PulseConnections,
+            $"{Counted.Of(counts.Programs, "programma", "programmi")} · {Counted.Of(counts.Destinations, "destinazione", "destinazioni")}",
+            _connectionsTrend.ToArray());
+
+    /// <summary>Solo i numeri delle connessioni, senza un nuovo punto nella linea: al cambio di livello o quando l'elenco è pronto.</summary>
+    private void RefreshConnectionCounts(Snapshot s) => ShowConnectionCounts(ConnectionCounts(s));
 
     private static void SetRate(PulseItem item, MetricHistory history, Color color, bool available)
     {
@@ -78,6 +104,4 @@ public partial class MainWindow
         trend.Enqueue(value);
         while (trend.Count > PulseSamples) trend.Dequeue();
     }
-
-    private static string Plural(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{n:N0} {many}";
 }
