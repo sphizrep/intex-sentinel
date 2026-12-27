@@ -229,7 +229,7 @@
             <RadioButton x:Name="NavSystem" GroupName="nav" Style="{StaticResource Tab}"
                          Content="Tutte le risorse" Checked="Nav_Checked" ToolTip="Tutti i grafici del PC: CPU, memoria, disco, rete, temperature e ventole" />
             <RadioButton x:Name="NavCpu" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Processore" Checked="Nav_Checked" ToolTip="Processore in dettaglio: ogni core, frequenza, temperatura e NPU (acceleratore di IA)" />
+                         Content="Processore" Checked="Nav_Checked" ToolTip="Processore in dettaglio: ogni core, frequenza, temperatura e, se il PC ce l'ha, la NPU (acceleratore di IA)" />
             <RadioButton x:Name="NavGpu" GroupName="nav" Style="{StaticResource Tab}"
                          Content="GPU" Checked="Nav_Checked" ToolTip="Schede video come in Gestione attività: uso per motore, memoria, temperatura, programmi che le usano" />
         </StackPanel>

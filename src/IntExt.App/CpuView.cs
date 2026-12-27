@@ -27,6 +27,7 @@ public sealed class CpuView : UserControl
     private readonly Dictionary<string, TextBlock> _infoValues = new();
     private int _range;
     private CardBoard? _board;
+    private bool _npuSeen;
 
     public CpuView(UiSettings settings, SensorMonitor? sensors)
     {
@@ -86,6 +87,7 @@ public sealed class CpuView : UserControl
                 Refresh();
             });
             _board = new CardBoard(settings, "NavCpu", host, 2, cards);
+            _board.SetPresent("npu", _npuSeen);
         };
 
         SystemPanel.Shared.Updated += () => { if (IsVisible) Refresh(); };
@@ -200,11 +202,17 @@ public sealed class CpuView : UserControl
     private void RefreshNpu()
     {
         var panel = GpuPanel.Shared;
+        // Il riquadro c'è solo sui PC che hanno una NPU (scelta dell'utente, 2026-12-27): compare alla prima lettura che
+        // la trova e da lì resta, anche se una lettura fallisce.
+        if (panel.Npu is not null && !_npuSeen)
+        {
+            _npuSeen = true;
+            _board?.SetPresent("npu", true);
+        }
         if (panel.Npu is not { } npu)
         {
             _npu.Model = null;
-            _npu.Detail = panel.Failure is { } f ? "Non disponibile: " + f
-                : panel.Last is null ? "lettura…" : "Nessuna NPU su questo PC (o il driver non ne espone l'uso)";
+            _npu.Detail = panel.Failure is { } f ? "Non disponibile: " + f : "La NPU non si legge più: il driver ha smesso di esporne l'uso";
             _npu.SetPrimary("—", "%");
             _npu.RingValue = -1;
             _npu.SetStats(("Media", "—"), ("Picco", "—"), ("Memoria", "—"));
