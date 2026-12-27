@@ -66,7 +66,8 @@ public sealed partial class NetOpsView : UserControl
     private FrameworkElement _pingPanel = null!;
 
     // ---- Traceroute ----
-    private readonly RadioButton _modeTrace = new() { Content = "Traceroute", GroupName = "traceMode", IsChecked = true, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
+    // «Una volta» e non «Traceroute»: la parola è già nella scelta fra Ping e Traceroute, un livello più su.
+    private readonly RadioButton _modeTrace = new() { Content = "Una volta", GroupName = "traceMode", IsChecked = true, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
         ToolTip = "Il percorso passo per passo: 3 prove per passaggio, come tracert." };
     private readonly RadioButton _modeMtr = new() { Content = "Ripetuto (MTR)", GroupName = "traceMode", Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center,
         ToolTip = "Ripete il percorso un giro al secondo e mostra le perdite di ogni passaggio: dice se un problema è in casa, dall'operatore o più avanti." };
@@ -87,7 +88,10 @@ public sealed partial class NetOpsView : UserControl
 
     // ---- RiR Query ----
     private readonly RirResultView _rirView = new();
-    private readonly TextBlock _rirNote = Caption("", wrap: true);
+    // Prima della prima ricerca: lo stesso stato vuoto delle tabelle che si riempiono con un pulsante, non una riga di testo.
+    private readonly EmptyNotice _rirNote = new("Premi «Cerca» per iniziare",
+        "Scrivi in alto un indirizzo, un prefisso o un ASN. Esempi: 8.8.8.8 · 1.1.1.0/24 · AS3269.",
+        "Dal traceroute: tasto destro su un passaggio → «Cerca in RiR Query». Dopo la ricerca scegli fra «Chi è», «Show route» (percorsi AS) e «Propagazione» (albero delle reti).");
     private FrameworkElement _rirPanel = null!;
 
     // ---- Porte ----
@@ -1049,9 +1053,6 @@ public sealed partial class NetOpsView : UserControl
 
     private void BuildRir()
     {
-        _rirNote.Margin = new Thickness(0, 0, 0, 10);
-        _rirNote.Text = "Nessuna ricerca ancora. Esempi: 8.8.8.8 · 1.1.1.0/24 · AS3269. Dal traceroute: tasto destro su un passaggio → «Cerca in RiR Query». " +
-                        "Dopo la ricerca scegli fra «Chi è», «Show route» (percorsi AS) e «Propagazione» (albero delle reti).";
         _rirView.Visibility = Visibility.Collapsed;
         _rirView.Prefill = text => { _target.Text = text; _status.Text = $"«{text}» scritto nella ricerca: premi «Cerca» per cercarlo."; };
         _rirView.Search = text =>

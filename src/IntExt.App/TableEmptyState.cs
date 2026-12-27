@@ -156,7 +156,7 @@ internal sealed class TableEmptyState : Adorner
     }
 
     /// <summary>Piccola costellazione: cinque stelle unite da linee sottili, quella centrale più luminosa.</summary>
-    private static void DrawConstellation(DrawingContext dc, Point c, Color color)
+    internal static void DrawConstellation(DrawingContext dc, Point c, Color color)
     {
         var stars = new[]
         {

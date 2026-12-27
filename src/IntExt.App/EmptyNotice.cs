@@ -1,0 +1,48 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace IntExt.App;
+
+/// <summary>
+/// Lo stato vuoto delle tabelle (<see cref="TableEmptyState"/>) per una zona che non è una tabella: la stessa piccola
+/// costellazione, un titolo e le righe sotto, al centro. Serve a RiR, BGP e DNS, che prima della prima ricerca mostrava
+/// una riga di testo al posto del disegno usato dalle tabelle vuote (revisione della 1.3.0).
+/// </summary>
+internal sealed class EmptyNotice : StackPanel
+{
+    public EmptyNotice(string title, params string[] details)
+    {
+        HorizontalAlignment = HorizontalAlignment.Center;
+        Margin = new Thickness(0, 30, 0, 30);
+        Children.Add(new Sky());
+        var head = new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 4) };
+        head.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+        Children.Add(head);
+        foreach (var detail in details)
+        {
+            var line = UiParts.Caption(detail, wrap: true);
+            line.HorizontalAlignment = HorizontalAlignment.Center;
+            line.TextAlignment = TextAlignment.Center;
+            line.MaxWidth = 640;
+            line.Margin = new Thickness(0, 0, 0, 3);
+            Children.Add(line);
+        }
+    }
+
+    /// <summary>La costellazione delle tabelle vuote, nel colore del tema.</summary>
+    private sealed class Sky : FrameworkElement
+    {
+        public Sky()
+        {
+            Width = 150;
+            Height = 58;
+            HorizontalAlignment = HorizontalAlignment.Center;
+            IsHitTestVisible = false;
+            ThemeManager.Changed += InvalidateVisual;
+        }
+
+        protected override void OnRender(DrawingContext dc) =>
+            TableEmptyState.DrawConstellation(dc, new Point(ActualWidth / 2 - 3, 26), ThemeManager.ColorOf(Metric.Cpu));
+    }
+}
