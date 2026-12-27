@@ -410,9 +410,12 @@ public sealed class LineChart : FrameworkElement
         (_axisMin, _axisMax) = ChartAxis.Range(look, banded, ByteScale ? ChartShapes.NiceBytes : ChartShapes.NiceDecimal, Maximum > 0 ? Maximum : null);
         var max = _axisMax;
         // Righe dell'asse: solo quelle che l'etichetta sa dire per intero, e non più di quante ne stanno nell'altezza.
-        var ticks = Compact ? [] : AxisTicks.Pick(_axisMin, max, Format, AxisTicks.Most(Math.Max(10, h - legendH - 22), AxisLabelHeight));
+        // Senza nemmeno un campione niente numeri sull'asse: la scala sarebbe inventata («1 °C» e «0 °C» accanto a
+        // «Nessuna temperatura del processore»). Resta la riga di base.
+        var measured = _shown.Any(s => s.Values.Length > 0);
+        var ticks = Compact || !measured ? [] : AxisTicks.Pick(_axisMin, max, Format, AxisTicks.Most(Math.Max(10, h - legendH - 22), AxisLabelHeight));
         var tickLabels = ticks.Select(t => ChartText.Make(this, t.Label, 11, fg)).ToList();
-        var yLabelW = Compact ? 0 : Math.Max(tickLabels.Max(l => l.Width), 40) + 6;
+        var yLabelW = Compact ? 0 : Math.Max(tickLabels.Select(l => l.Width).DefaultIfEmpty(0).Max(), 40) + 6;
         // Nei grafici piccoli senza assi la scala è una scritta sola («scala 100 °C»). Sta fuori dal grafico: sulla riga
         // della legenda se c'è posto, altrimenti in uno spazio suo sopra il grafico. Fino alla 1.3.0 era scritta dentro, in
         // alto a sinistra, e le linee le passavano sopra.
@@ -443,6 +446,7 @@ public sealed class LineChart : FrameworkElement
                 if (!look.HideGrid || i == 0) dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
                 dc.DrawText(tickLabels[i], new Point(plot.Left - tickLabels[i].Width - 6, y - tickLabels[i].Height / 2));
             }
+            if (!Compact && ticks.Count == 0) dc.DrawLine(gridPen, new Point(plot.Left, plot.Bottom), new Point(plot.Right, plot.Bottom));
             if (scale is not null)
             {
                 dc.PushOpacity(0.6);
@@ -541,12 +545,19 @@ public sealed class LineChart : FrameworkElement
         // Le righe sono quelle dei numeri, come nei grafici delle risorse: quante ne stanno nell'altezza, e solo le
         // divisioni che l'etichetta sa dire per intero (con un massimo di 1 °C usciva due volte «1 °C»). Fino alla 1.3.0
         // i numeri erano al più due, metà e cima, anche nei riquadri alti, che restavano con righe senza numero.
-        foreach (var tick in AxisTicks.Pick(_axisMin, max, Format, MetricChart.FaintLines(plot.Height)).Skip(1))
+        // Ogni numero sta appeso sotto la sua riga: con quello in cima sotto e gli altri sopra, i primi due finivano
+        // attaccati («100 MB/s» e «75 MB/s» come due righe di testo) e gli altri larghi.
+        // Senza nemmeno un campione la scala è inventata (un «1 °C» da solo sopra «Nessun sensore della scheda video»):
+        // niente numeri, restano i tempi.
+        IEnumerable<AxisTicks.Tick> ticks = _shown.Any(s => s.Values.Length > 0)
+            ? AxisTicks.Pick(_axisMin, max, Format, MetricChart.FaintLines(plot.Height)).Skip(1)
+            : [];
+        foreach (var tick in ticks)
         {
             var y = Math.Round(plot.Bottom - plot.Height * tick.Fraction) + 0.5;
             if (!hideGrid) dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
             var label = ChartText.Make(this, tick.Label, 9.5, fg);
-            var at = new Point(plot.Left + 2, tick.Fraction >= 1 ? y + 1 : y - label.Height);
+            var at = new Point(plot.Left + 2, y + 1);
             dc.DrawText(label, at);
             _axisLabels.Add(ChartShapes.LabelBox(at, label));
         }

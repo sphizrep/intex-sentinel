@@ -124,8 +124,8 @@ public sealed class MetricChart : FrameworkElement
         seconds < 120 ? $"{seconds} s" : seconds < 7200 ? $"{seconds / 60} min" : $"{seconds / 3600} h";
 
     /// <summary>
-    /// Quante divisioni dell'asse stanno in un grafico con i numeri scritti dentro (corpo 9,5): il numero in cima sta sotto
-    /// la sua riga e gli altri sopra la loro, quindi fra due righe servono due altezze di testo.
+    /// Quante divisioni dell'asse stanno in un grafico con i numeri scritti dentro (corpo 9,5): ogni numero sta appeso
+    /// sotto la sua riga, e fra due righe restano due altezze di testo, così i numeri non si toccano mai.
     /// </summary>
     internal static int FaintLines(double plotHeight) => Math.Clamp((int)(plotHeight / 27), 1, 5);
 
@@ -136,12 +136,15 @@ public sealed class MetricChart : FrameworkElement
     private void DrawFaintAxes(DrawingContext dc, Rect plot, IReadOnlyList<AxisTicks.Tick> ticks, Brush fg)
     {
         dc.PushOpacity(0.6);
+        // Ogni numero sta appeso sotto la sua riga (con quello in cima sotto e gli altri sopra, i primi due finivano
+        // attaccati); lo zero sta sopra la riga di base, e si scrive solo se fra lui e il numero sopra resta dell'aria.
+        var lowest = plot.Height * ticks.Where(t => t.Fraction > 0).Select(t => t.Fraction).DefaultIfEmpty(1).Min();
         foreach (var tick in ticks)
         {
-            if (tick.Fraction == 0 && plot.Height < 60) continue;
+            if (tick.Fraction == 0 && (plot.Height < 60 || lowest < 36)) continue;
             var y = plot.Bottom - plot.Height * tick.Fraction;
             var label = ChartText.Make(this, tick.Label, 9.5, fg);
-            var at = new Point(plot.Left + 2, tick.Fraction >= 1 ? y + 1 : y - label.Height);
+            var at = new Point(plot.Left + 2, tick.Fraction > 0 ? y + 1 : y - label.Height);
             dc.DrawText(label, at);
             _axisLabels.Add(ChartShapes.LabelBox(at, label));
         }
