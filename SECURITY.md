@@ -10,7 +10,8 @@ InteX Sentinel è un progetto personale: le risposte arrivano appena possibile, 
 
 ## Versioni corrette
 
-Le correzioni escono solo nell'ultima versione pubblicata. L'app la trova con *Impostazioni > Cerca aggiornamenti…*.
+Le correzioni escono solo nell'ultima versione pubblicata. All'avvio l'app avvisa se ce n'è una nuova;
+si può cercare anche con *Impostazioni > Aggiornamenti > Cerca aggiornamenti…*.
 
 ## Scaricare l'app
 

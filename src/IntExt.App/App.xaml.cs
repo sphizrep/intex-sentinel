@@ -39,6 +39,9 @@ public partial class App : Application
     internal NetworkHistory NetworkHistory { get; } = new();
     private bool _unlocking;
 
+    /// <summary>Scatta all'uscita: ferma il controllo degli aggiornamenti in attesa.</summary>
+    private readonly CancellationTokenSource _exit = new();
+
     /// <summary>True quando l'app parte con l'accesso a Windows: niente finestra all'avvio.</summary>
     public bool StartInTray { get; init; }
 
@@ -115,6 +118,17 @@ public partial class App : Application
         {
             ShowDashboard();
             _dashboard?.ShowActionLog();
+        });
+        // Versione nuova trovata all'avvio (StartupUpdateCheck, in fondo).
+        _notifier.OnOpenUpdate = () => Dispatcher.BeginInvoke(() =>
+        {
+            ShowDashboard();
+            if (_dashboard is { IsVisible: true } window) UpdateWindow.Open(window); // PIN non dato: niente
+        });
+        _notifier.OnSkipUpdate = version => Dispatcher.BeginInvoke(() =>
+        {
+            _settings.SkippedVersion = version;
+            _settings.Save();
         });
         _model.Updated += NetworkHistory.Add;
         // Sensori: storico per i grafici e avvisi sulle soglie, anche a dashboard chiusa.
@@ -229,8 +243,12 @@ public partial class App : Application
             Dispatcher.BeginInvoke(async () => await RunLayoutSelfTestAsync());
         else if (SelfTestTutorialsDir is not null)
             Dispatcher.BeginInvoke(async () => await RunTutorialsSelfTestAsync());
-        else if (!StartInTray)
-            Dispatcher.BeginInvoke(ShowDashboard);
+        else
+        {
+            if (!StartInTray) Dispatcher.BeginInvoke(ShowDashboard);
+            // Non durante i collaudi qui sopra: la build non deve contattare GitHub né ricevere avvisi.
+            _ = StartupUpdateCheck.RunAsync(_settings, release => _notifier.ShowUpdate(release, UpdateWindow.CurrentVersion()), _exit.Token);
+        }
     }
 
     private DateTime _lastErrorNotice = DateTime.MinValue;
@@ -550,6 +568,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _exit.Cancel();
         _tray?.Dispose();
         _model?.Dispose();
         Sensors?.Dispose();

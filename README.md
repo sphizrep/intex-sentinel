@@ -5,7 +5,8 @@ come malevolo e permette di bloccarlo. Tiene d'occhio anche la rete di casa e lo
 temperature, programmi all'avvio.
 
 Gira in sottofondo con un'icona nell'area di notifica. I dati restano sul PC: niente account, niente telemetria. L'app si
-collega a Internet solo per ciò che chiedi tu ([elenco completo](#collegamenti-a-internet)).
+collega a Internet solo per ciò che chiedi tu e per vedere se c'è una versione nuova, un controllo che si può spegnere
+([elenco completo](#collegamenti-a-internet)).
 
 ## Che cosa fa
 
@@ -170,7 +171,7 @@ anno, al massimo 20.000 righe. Chi è amministratore del PC può comunque modifi
 
 ### Collegamenti a Internet
 
-Nessuno di questi parte da solo, tranne il ping ripetuto se lo accendi.
+Da solo parte soltanto il controllo della versione nuova, finché non lo spegni, e il ping ripetuto se lo accendi.
 
 | Quando | Verso |
 |---|---|
@@ -179,15 +180,22 @@ Nessuno di questi parte da solo, tranne il ping ripetuto se lo accendi.
 | Aggiorni il database geografico | db-ip.com |
 | Cerchi in *RiR, BGP e DNS* | RIPE Stat e i server RDAP dei registri, che ricevono ciò che hai cercato; il DNS del PC per i nomi |
 | Premi *Leggi IP pubblico* | Cloudflare (`1.1.1.1`) |
-| Premi *Cerca aggiornamenti…* | GitHub, pagina Releases di questo repository |
+| Avvii l'app (al massimo una volta al giorno) o premi *Cerca aggiornamenti…* | GitHub, elenco delle versioni di questo repository, che riceve l'indirizzo IP del PC e la versione installata |
+| Premi *Scarica e installa* | GitHub, installer della versione nuova |
 | Premi *Verifica su VirusTotal* | il browser apre la pagina dell'impronta SHA-256; il file non viene caricato |
 | Lanci ping o traceroute | la destinazione che scegli |
 
 ### Aggiornamenti
 
-*Impostazioni › Aggiornamenti › Cerca aggiornamenti…* accetta solo installer pubblicati in questo repository. Ne controlla
-hash SHA-256 e firma, poi il servizio li ricontrolla in una cartella dove scrivono solo gli amministratori, e solo allora
-parte l'installazione. Non servono credenziali. Impostazioni, decisioni e storici restano.
+All'avvio, al massimo una volta al giorno, l'app guarda se in questo repository c'è una versione nuova. Se c'è, arriva una
+notifica con **Aggiorna…**, **Più tardi** (l'avviso torna un altro giorno) e **Salta questa versione** (torna solo con una
+successiva). Non scarica nulla da sola e senza rete non dice niente. Il controllo comincia dopo la guida al primo avvio e si
+spegne in *Impostazioni › Aggiornamenti › Avviso all'avvio*.
+
+**Aggiorna…** e *Impostazioni › Aggiornamenti › Cerca aggiornamenti…* aprono la stessa finestra, che accetta solo
+installer pubblicati in questo repository. Ne controlla hash SHA-256 e firma, poi il servizio li ricontrolla in una cartella
+dove scrivono solo gli amministratori, e solo allora parte l'installazione. Non servono credenziali. Impostazioni, decisioni
+e storici restano.
 
 Per segnalare un problema di sicurezza: [SECURITY.md](SECURITY.md).
 

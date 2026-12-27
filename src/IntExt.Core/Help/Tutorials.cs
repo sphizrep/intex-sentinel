@@ -240,7 +240,7 @@ public static class Tutorials
                 "Un codice facoltativo per aprire la dashboard. Le notifiche con Blocca e Consenti funzionano anche senza.",
                 Term: "PIN"),
             new("text:Aggiornamenti", "Aggiornamenti",
-                "L'app cerca una versione nuova solo quando premi «Cerca aggiornamenti…»."),
+                "All'avvio, al massimo una volta al giorno, l'app guarda se c'è una versione nuova e ti avvisa. Non scarica nulla da sola, e qui puoi spegnere l'avviso o cercare subito con «Cerca aggiornamenti…»."),
             new("text:Scorciatoie", "Scorciatoie",
                 "I tasti rapidi, per esempio Ctrl+E per personalizzare la pagina. Per cambiarne uno clicca i suoi tasti e premi la combinazione nuova."),
             new("text:Accessibilità", "Accessibilità",
