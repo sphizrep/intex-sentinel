@@ -22,11 +22,13 @@ public static class Shortcuts
         new("zoom.in", "Testo più grande", "Ctrl+OemPlus"),
         new("zoom.out", "Testo più piccolo", "Ctrl+OemMinus"),
         new("zoom.reset", "Testo al 100 %", "Ctrl+D0"),
-        new("section.1", "Vai a Rete", "Ctrl+D1"),
-        new("section.2", "Vai a Sistema", "Ctrl+D2"),
-        new("section.3", "Vai a Strumenti", "Ctrl+D3"),
-        new("section.4", "Vai a Rete di casa", "Ctrl+D4"),
-        new("section.5", "Vai a La mia pagina", "Ctrl+D5"),
+        // I numeri seguono l'ordine della barra in alto (fino alla 1.3.0 erano Rete, Sistema, Strumenti, Rete di casa,
+        // La mia pagina). Gli identificativi restano quelli di sempre, così chi ha scelto altri tasti li ritrova.
+        new("section.5", "Vai a La mia pagina", "Ctrl+D1"),
+        new("section.1", "Vai a Rete", "Ctrl+D2"),
+        new("section.4", "Vai a Rete di casa", "Ctrl+D3"),
+        new("section.2", "Vai a Sistema", "Ctrl+D4"),
+        new("section.3", "Vai a Strumenti", "Ctrl+D5"),
         new("alerts", "Apri il centro avvisi", "Ctrl+D6"),
         .. Enumerable.Range(1, 9).Select(n => new ShortcutAction($"tab.{n}", $"Vai alla scheda n. {n} della sezione", $"Alt+D{n}")),
         new("deselect", "Chiudi la ricerca o togli la selezione nella tabella", "Escape", Fixed: true),
@@ -36,9 +38,16 @@ public static class Shortcuts
     public static string GestureOf(UiSettings settings, ShortcutAction action) =>
         !action.Fixed && settings.Shortcuts.TryGetValue(action.Id, out var g) ? g : action.Default;
 
-    /// <summary>Azione (modificabile) con questi tasti, se c'è.</summary>
-    public static ShortcutAction? Find(UiSettings settings, string gesture) =>
-        gesture.Length == 0 ? null : Actions.FirstOrDefault(a => !a.Fixed && Same(GestureOf(settings, a), gesture));
+    /// <summary>
+    /// Azione (modificabile) con questi tasti, se c'è. Se due azioni hanno gli stessi tasti, perché un predefinito è
+    /// cambiato dopo che l'utente ne aveva scelto uno uguale per un'altra azione, vince quella scelta a mano.
+    /// </summary>
+    public static ShortcutAction? Find(UiSettings settings, string gesture)
+    {
+        if (gesture.Length == 0) return null;
+        var matches = Actions.Where(a => !a.Fixed && Same(GestureOf(settings, a), gesture)).ToList();
+        return matches.FirstOrDefault(a => settings.Shortcuts.ContainsKey(a.Id)) ?? matches.FirstOrDefault();
+    }
 
     /// <summary>Assegna i tasti a un'azione (null = torna ai predefiniti, "" = nessuna) e salva.</summary>
     public static void Set(UiSettings settings, ShortcutAction action, string? gesture)
