@@ -52,7 +52,9 @@ public sealed class AsnPanel
         var buttons = Inline(_update, _delete);
         buttons.Margin = new Thickness(0, 8, 0, 0);
         var body = new StackPanel();
-        body.Children.Add(Header("Database ASN", Caption("nomi delle reti nel traceroute"), _enabled));
+        var about = Caption("nomi delle reti nel traceroute");
+        about.TextTrimming = TextTrimming.CharacterEllipsis;
+        body.Children.Add(Header("Database ASN", about, _enabled));
         body.Children.Add(Caption("Ultimo aggiornamento"));
         body.Children.Add(_when);
         body.Children.Add(_age);

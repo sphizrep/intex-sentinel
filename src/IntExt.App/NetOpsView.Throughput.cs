@@ -96,7 +96,8 @@ public sealed partial class NetOpsView
             if (r.NeedsCode) { _tpCode.Focus(); _tpFoundNote.Text = $"Scrivi il codice di 6 cifre che vedi su {r.Name}."; }
             else { _tpCode.Text = ""; _tpFoundNote.Text = $"{r.Name} accetta prove senza codice."; }
         };
-        var row1 = new WrapPanel();
+        // Otto punti sotto il titolo: prima il pulsante gli stava attaccato, diversamente dal riquadro «Ricevi test».
+        var row1 = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         row1.Children.Add(find);
         row1.Children.Add(_tpFound);
         var row2 = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };

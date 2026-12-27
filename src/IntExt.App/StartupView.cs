@@ -242,7 +242,7 @@ public sealed class StartupView : UserControl
             var visible = entries.Where(e => !e.IsWindows).ToList();
             _kpiStartup.Text = visible.Count(e => e.Enabled && e.Location != StartupLocation.Task).ToString();
             var disabled = visible.Count(e => !e.Enabled);
-            _kpiStartupDetail.Text = disabled == 0 ? "nessuna voce disattivata" : $"{IntExt.Core.Counted.Of(disabled, "disattivata · si può riattivare", "disattivate · si possono riattivare")}";
+            _kpiStartupDetail.Text = disabled == 0 ? "nessuna voce disattivata" : $"{IntExt.Core.Counted.Of(disabled, "voce disattivata · si può riattivare", "voci disattivate · si possono riattivare")}";
             var tasks = visible.Where(e => e.Location == StartupLocation.Task).ToList();
             _kpiTasks.Text = tasks.Count(t => t.Enabled).ToString();
             _kpiTasksDetail.Text = $"più {entries.Count(e => e.IsWindows)} attività di Windows, protette";

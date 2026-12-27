@@ -55,12 +55,12 @@ public sealed partial class NetOpsView : UserControl
                   "e un pacchetto che non torna entro il tempo massimo scelto conta come perso. 100 ping in pochi secondi.\n" +
                   "Nota: alcuni router e server rispondono a pochi ping al secondo, quindi in modalità rapida qualche perdita può essere solo un loro limite." };
     /// <summary>Ping ripetuto ogni 5, 15 o 60 minuti verso il bersaglio scritto (come in La mia pagina; gira in <see cref="PingRepeat"/>).</summary>
-    private readonly ComboBox _pingRepeat = PingRepeat.Combo(PingRepeat.NetOpsMinutes, 140);
+    private readonly ComboBox _pingRepeat = PingRepeat.Combo(PingRepeat.NetOpsMinutes);
     private readonly ComboBox _pingTimeout = Choice(("attesa 1 s", 1000), ("attesa 500 ms", 500), ("attesa 250 ms", 250), ("attesa 100 ms", 100));
     private readonly ObservableCollection<PingRow> _pingRows = new();
     private readonly DataGrid _pingGrid = new();
     private readonly LineChart _pingChart = new() { LookKey = "netops.ping", ByteScale = false, EmptyText = "Premi «Avvia» per il primo ping", Height = 190 };
-    private readonly LineChart _pingHistory = new() { LookKey = "netops.history", ByteScale = false, EmptyText = "Nessuna prova precedente verso questo indirizzo", Height = 150 };
+    private readonly LineChart _pingHistory = new() { LookKey = "netops.history", ByteScale = false, EmptyText = "Nessuna prova precedente verso questo indirizzo", Height = 190 }; // alto come il grafico accanto
     private readonly TextBlock _pingStats = Caption("", wrap: true), _pingHistoryCaption = Caption("");
     private readonly List<double?> _pingReplies = new();
     private FrameworkElement _pingPanel = null!;

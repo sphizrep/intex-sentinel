@@ -25,7 +25,8 @@ public static class PingRepeat
                               "Spenta di base: il ping parte solo quando premi il pulsante. Ogni prova finisce nel Registro.";
 
     /// <summary>Scelta "Solo col pulsante / Ogni 5, 15, 60 minuti" con <paramref name="minutes"/> già selezionato.</summary>
-    public static ComboBox Combo(int minutes, double width = 130)
+    /// <remarks>Larga 160: a 130 e a 140 la prima voce, «Solo col pulsante», usciva tagliata.</remarks>
+    public static ComboBox Combo(int minutes, double width = 160)
     {
         var box = new ComboBox { Width = width, ToolTip = Tip, VerticalAlignment = VerticalAlignment.Center };
         foreach (var (label, m) in Choices) box.Items.Add(new ComboBoxItem { Content = label, Tag = m });

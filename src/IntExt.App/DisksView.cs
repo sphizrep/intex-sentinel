@@ -542,7 +542,8 @@ public sealed class DisksView : UserControl
         u.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(u, Dock.Right);
         DockPanel.SetDock(box, Dock.Right);
-        var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+        // A capo nella colonna stretta: prima la casella copriva la fine di «Temperatura: attenzione da».
+        var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
         row.Children.Add(u);
         row.Children.Add(box);
         row.Children.Add(l);

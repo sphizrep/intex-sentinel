@@ -68,7 +68,10 @@ public sealed class GeoPanel
         kind.Children.Add(_country);
         var body = new StackPanel();
         // L'interruttore a destra del titolo, come nel riquadro del database ASN.
-        body.Children.Add(Header("Database geografico", Caption("posizione delle destinazioni sulla mappa"), _enabled));
+        // Nella finestra stretta la frase accanto al titolo finisce con i puntini, invece di essere tagliata a metà.
+        var about = Caption("posizione delle destinazioni sulla mappa");
+        about.TextTrimming = TextTrimming.CharacterEllipsis;
+        body.Children.Add(Header("Database geografico", about, _enabled));
         body.Children.Add(kind);
         body.Children.Add(Caption("Ultimo aggiornamento"));
         body.Children.Add(_when);
