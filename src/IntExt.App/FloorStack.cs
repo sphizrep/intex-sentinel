@@ -18,6 +18,19 @@ internal sealed class FloorStack : Panel
     /// </summary>
     public const double TableFloor = 36 + 9 * 34 + 4;
 
+    /// <summary>
+    /// Righe sotto cui una tabella non scende quando la pagina decide se scorrere: nove, se non si dice altro. Un elenco
+    /// che per natura è corto (la blacklist scritta a mano, gli avvisi dall'avvio dell'app) ne chiede meno: con tre
+    /// tabelle da nove righe Firewall e soglie scorreva anche vuota. Oltre il minimo la tabella prende comunque lo
+    /// spazio che c'è, e se ha più righe scorre al suo interno come tutte.
+    /// </summary>
+    public static readonly DependencyProperty MinRowsProperty =
+        DependencyProperty.RegisterAttached("MinRows", typeof(int), typeof(FloorStack), new PropertyMetadata(9));
+
+    public static void SetMinRows(DataGrid table, int rows) => table.SetValue(MinRowsProperty, rows);
+
+    private static double TableFloorOf(DataGrid table) => 36 + Math.Max(1, (int)table.GetValue(MinRowsProperty)) * 34 + 4;
+
     public FloorStack(params UIElement[] children)
     {
         foreach (var c in children) Children.Add(c);
@@ -98,7 +111,7 @@ internal sealed class FloorStack : Panel
             // Si sommano loro, e non si legge l'altezza chiesta dalla colonna, che non supera mai lo spazio che ha avuto.
             StackPanel { Orientation: Orientation.Vertical } sp when sp.Children.OfType<RowsPanel>().Any() =>
                 sp.Children.OfType<UIElement>().Sum(c => c.Visibility == Visibility.Collapsed ? 0 : c.DesiredSize.Height),
-            DataGrid => TableFloor,
+            DataGrid table => TableFloorOf(table),
             // Una zona che scorre solo per necessità: le serve l'altezza di tutto il suo contenuto.
             FullHeightScroll s => s.ContentHeight,
             Border b => FloorOf(b.Child) + b.Padding.Top + b.Padding.Bottom + b.BorderThickness.Top + b.BorderThickness.Bottom,

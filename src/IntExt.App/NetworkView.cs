@@ -41,6 +41,9 @@ public sealed class NetworkView : UserControl
         left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
         left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
+        // Tre elenchi corti per natura: con il minimo di nove righe ciascuno la pagina scorreva anche vuota.
+        FloorStack.SetMinRows(_rules, 6);
+        FloorStack.SetMinRows(_manual, 4);
         TableSetup.ApplyLook(_rules);
         _rules.Columns.Add(Text("Regola", nameof(FirewallRuleRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _rules.Columns.Add(Text("Direzione", nameof(FirewallRuleRow.Direction), 85));
@@ -108,6 +111,7 @@ public sealed class NetworkView : UserControl
         right.Children.Add(settingsCard);
 
         var recent = new DataGrid();
+        FloorStack.SetMinRows(recent, 4);
         TableSetup.ApplyLook(recent);
         recent.Columns.Add(Text("Quando", nameof(TrafficAlertRow.TimeText), 110));
         recent.Columns.Add(Text("Avviso", nameof(TrafficAlertRow.Title), 200));
