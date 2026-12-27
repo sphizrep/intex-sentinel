@@ -75,6 +75,7 @@ public partial class App
                     await Task.Delay(700);
                     Shot(window, dir, name + "-b-personalizza", thumb: true);
                     var accounted = window.SelfTestCardsAccounted();
+                    var tabs = window.SelfTestTabs();
                     var grips = window.SelfTestGrips();
                     var hide = window.SelfTestHideAndRestore();
                     var change = window.SelfTestChangeRows();
@@ -87,7 +88,7 @@ public partial class App
                     window.SelfTestReset();
                     await Task.Delay(700);
                     Shot(window, dir, name + "-e-ripristinata");
-                    Console.WriteLine($"{name} ({label}): {report}\n  riquadri: {keys}\n  in «Personalizza»: {accounted}\n  bordi: {grips}\n" +
+                    Console.WriteLine($"{name} ({label}): {report}\n  riquadri: {keys}\n  in «Personalizza»: {accounted}\n  {tabs}\n  bordi: {grips}\n" +
                                       $"  nascondi e rimetti: {hide}\n  trascinati: {change}\n  salvata: {saved}\n  ripristinata: {window.SelfTestSaved(nav)}");
                 }
                 catch (Exception ex)

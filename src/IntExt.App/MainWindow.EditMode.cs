@@ -284,6 +284,7 @@ public partial class MainWindow
         var hadKeyboard = Keyboard.FocusedElement is RegionAdorner ||
             Keyboard.FocusedElement is DependencyObject focused &&
             (_editBanner is { } banner && IsOrInside(focused, banner) || _hiddenStrip is { } strip && IsOrInside(focused, strip));
+        ClearTabRoom();
         if (_myPageEdit is not null)
         {
             CancelRegionDrag();
@@ -324,7 +325,7 @@ public partial class MainWindow
         if (show) UpdateEditBanner();
     }
 
-    private TextBlock? _editBannerTitle;
+    private TextBlock? _editBannerTitle, _editBannerHint;
 
     private void BuildEditChrome()
     {
@@ -338,7 +339,7 @@ public partial class MainWindow
         DockPanel.SetDock(cancel, Dock.Right);
         var reset = _editResetButton = UiParts.Button("Ripristina la pagina", ResetEditedPage);
         reset.Margin = new Thickness(8, 0, 0, 0);
-        reset.ToolTip = "Rimette la pagina com'era all'inizio: tutti i riquadri visibili, al loro posto e con le loro misure";
+        ToolTipService.SetShowOnDisabled(reset, true); // il perché sta nel suggerimento (UpdateEditBanner)
         DockPanel.SetDock(reset, Dock.Right);
         var density = _editDensityButton = new Button
         {
@@ -361,11 +362,18 @@ public partial class MainWindow
         KeyboardNavigation.SetTabIndex(reset, EditTabBanner + 1);
         KeyboardNavigation.SetTabIndex(cancel, EditTabBanner + 2);
         KeyboardNavigation.SetTabIndex(done, EditTabBanner + 3);
-        _editBannerTitle = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        dock.Children.Add(_editBannerTitle);
+        // Due righe: sopra la pagina che si sta sistemando, sotto che cosa ci si può fare. Su una riga sola, accanto ai
+        // pulsanti, il suggerimento finiva tagliato dai puntini anche con la finestra larga.
+        _editBannerTitle = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis };
+        _editBannerHint = UiParts.Caption("", wrap: true);
+        _editBannerHint.Margin = new Thickness(21, 1, 0, 0); // sotto il nome, non sotto la matita
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(_editBannerTitle);
+        text.Children.Add(_editBannerHint);
+        dock.Children.Add(text);
         _editBanner = new Border
         {
-            Child = dock, Margin = new Thickness(20, 0, 20, 6), Padding = new Thickness(14, 8, 10, 8),
+            Child = dock, Margin = new Thickness(20, 0, 20, 6), Padding = new Thickness(14, 6, 10, 6),
             CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Visibility = Visibility.Collapsed,
         };
         _editBanner.SetResourceReference(Border.BorderBrushProperty, "AppAccentBrush");
@@ -400,21 +408,24 @@ public partial class MainWindow
         {
             _editBannerTitle.Inlines.Clear();
             _editBannerTitle.Inlines.Add(new Run("✎  Stai personalizzando "));
-            _editBannerTitle.Inlines.Add(new Run(PageLabel(_editNav)) { FontWeight = FontWeights.SemiBold });
-            var some = _editRegions.Any(r => r.Element.IsVisible);
-            _editBannerTitle.Inlines.Add(new Run(_myPageEdit is not null && some
-                ? "   trascina un riquadro per spostarlo · i bordi per ridimensionare · × per togliere"
-                : _rowsTargets.Count > 0
-                ? "   trascina un riquadro per spostarlo · i bordi per ridimensionare · × per nascondere"
-                : some ? "   in questa pagina i riquadri non si spostano: puoi nasconderli con la ×"
-                : "   in questa pagina non ci sono riquadri da spostare") { FontSize = 12 });
+            _editBannerTitle.Inlines.Add(new Run(EditPageName()) { FontWeight = FontWeights.SemiBold });
             _editBannerTitle.ToolTip = "Con la tastiera: Tab porta su un riquadro, Alt più una freccia lo sposta, Canc lo " +
                                        (_myPageEdit is null ? "nasconde." : "toglie.");
         }
+        if (_editBannerHint is not null) _editBannerHint.Text = EditHint();
         if (_editDensityButton is not null)
         {
             var name = PageEditor.DensityName(_editWorking.Density);
             _editDensityButton.ToolTip = $"Spazio tra le righe delle tabelle di questa pagina. Adesso: {char.ToLowerInvariant(name[0])}{name[1..]}.";
+        }
+        if (_editResetButton is not null)
+        {
+            // Su una pagina mai toccata non c'è niente a cui tornare: il pulsante lo dice invece di non fare nulla.
+            var changed = _myPageEdit is null && !_editWorking.IsEmpty;
+            _editResetButton.IsEnabled = changed;
+            _editResetButton.ToolTip = changed
+                ? "Rimette la pagina com'era all'inizio: tutti i riquadri visibili, al loro posto e con le loro misure"
+                : "La pagina è già com'era all'inizio";
         }
 
         if (_hiddenStripItems is null) return;
@@ -425,9 +436,10 @@ public partial class MainWindow
         var back = tiles is not null
             ? tiles.RemovedHere().Select(r => (r.Title, Restore: (Action)(() => RestoreTile(r.Key)))).ToList()
             : HiddenHere().Select(r => (r.Title, Restore: (Action)(() => ShowRegion(r, true)))).ToList();
-        // Una pagina senza riquadri (Avvisi, una pagina personale ancora vuota) non ha niente da nascondere né da rimettere.
+        // Una pagina senza riquadri a schermo (Avvisi, una pagina personale ancora vuota, RiR prima di una ricerca) non ha
+        // niente da nascondere: la lista serve solo se c'è qualcosa da rimetterci.
         if (_hiddenStrip is not null)
-            _hiddenStrip.Visibility = _editing && (back.Count > 0 || _editRegions.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
+            _hiddenStrip.Visibility = _editing && (back.Count > 0 || _editRegions.Any(r => r.Element.IsVisible)) ? Visibility.Visible : Visibility.Collapsed;
         if (back.Count == 0)
         {
             _hiddenStripItems.Children.Add(UiParts.Caption(tiles is null
@@ -444,6 +456,49 @@ public partial class MainWindow
             KeyboardNavigation.SetTabIndex(add, EditTabHidden);
             _hiddenStripItems.Children.Add(add);
         }
+    }
+
+    /// <summary>
+    /// Nome della pagina che si sta personalizzando, come si legge adesso sulle schede: la sezione, la scheda e, dove c'è, la
+    /// scheda della seconda riga, con i nomi che ha scelto l'utente («Sistema · Risorse · Tutte le risorse»). In La mia
+    /// pagina, la pagina personale aperta. Fino alla 1.3.0 la barra usava un elenco di nomi suo, che su tre pagine non
+    /// era quello scritto sulla scheda.
+    /// </summary>
+    private string EditPageName()
+    {
+        if (_editNav is null || FindName(_editNav) is not RadioButton tab) return PageLabel(_editNav);
+        var parts = new List<string>();
+        void Add(string? text)
+        {
+            if (!string.IsNullOrWhiteSpace(text) && (parts.Count == 0 || parts[^1] != text)) parts.Add(text);
+        }
+        Add(TabText(SectionOf(tab)));
+        Add(TabText(GroupOf(tab)));
+        Add(TabText(tab));
+        if (_myPageEdit is not null) Add(MyPage.Active?.Name);
+        return parts.Count > 0 ? string.Join(" · ", parts) : PageLabel(_editNav);
+    }
+
+    private static string? TabText(RadioButton? tab) =>
+        tab is null ? null : tab.Content as string ?? System.Windows.Automation.AutomationProperties.GetName(tab);
+
+    /// <summary>Che cosa si può fare qui, detto per la pagina com'è adesso: non promette gesti che in questa pagina non ci sono.</summary>
+    private string EditHint()
+    {
+        var shown = _editRegions.Where(r => r.Element.IsVisible).ToList();
+        if (_myPageEdit is not null)
+            return shown.Count > 0
+                ? "trascina un riquadro per spostarlo · i bordi per ridimensionare · × per togliere"
+                : "questa pagina è ancora vuota: i riquadri si aggiungono con «+ Aggiungi riquadro»";
+        if (shown.Count == 0)
+            return HiddenHere().Count > 0 ? "hai nascosto tutti i riquadri di questa pagina: li rimetti dalla lista in basso"
+                : _editRegions.Count > 0 ? "adesso la pagina non mostra riquadri da sistemare: compaiono quando ha qualcosa da mostrare"
+                : _editDensityButton is { Visibility: Visibility.Visible } ? "in questa pagina non ci sono riquadri: puoi scegliere lo spazio tra le righe della tabella"
+                : "in questa pagina non ci sono riquadri da sistemare";
+        if (!shown.Any(CanMove)) return "in questa pagina i riquadri non si spostano: puoi nasconderli con la ×";
+        return shown.Count == 1
+            ? "qui c'è un riquadro solo: dal bordo in basso ne cambi l'altezza"
+            : "trascina un riquadro per spostarlo · i bordi per ridimensionare · × per nascondere";
     }
 
     /// <summary>
@@ -530,6 +585,32 @@ public partial class MainWindow
     /// <summary>Il riquadro si può spostare: sta nelle righe della pagina, oppure è un riquadro di La mia pagina.</summary>
     private bool CanMove(PageRegion region) => _myPageEdit is not null || TargetOf(region) is not null;
 
+    /// <summary>Margini di prima dei riquadri a cui si è fatto posto per la linguetta (<see cref="GiveTabRoom"/>).</summary>
+    private readonly Dictionary<FrameworkElement, Thickness> _tabRoom = new();
+
+    /// <summary>
+    /// Un riquadro che non sta nelle righe (quelli delle Panoramiche, che si possono solo nascondere) non ha sopra lo spazio
+    /// della linguetta: finché si personalizza glielo si fa, spostandolo in giù di quel tanto. Nelle righe ci pensa il
+    /// pannello (<see cref="RowsPanel.TabRise"/>).
+    /// </summary>
+    private void GiveTabRoom(PageRegion region)
+    {
+        if (_myPageEdit is not null || CanMove(region) || _tabRoom.ContainsKey(region.Element)) return;
+        var margin = region.Element.Margin;
+        _tabRoom[region.Element] = margin;
+        region.Element.Margin = new Thickness(margin.Left, margin.Top + RowsPanel.TabRise, margin.Right, margin.Bottom);
+    }
+
+    /// <summary>
+    /// Ridà ai riquadri il margine che avevano. Va fatto prima di rimettere la pagina in righe o di toglierle: le righe si
+    /// ricordano il margine che un riquadro ha quando ci entra, e glielo ridanno quando ne esce.
+    /// </summary>
+    private void ClearTabRoom()
+    {
+        foreach (var (element, margin) in _tabRoom) element.Margin = margin;
+        _tabRoom.Clear();
+    }
+
     private void ClearEditOverlay()
     {
         foreach (var (adorner, layer) in _editAdorners)
@@ -555,6 +636,7 @@ public partial class MainWindow
             foreach (var region in _editRegions.Where(r => r.Element.IsVisible))
             {
                 if (AdornerLayer.GetAdornerLayer(region.Element) is not { } layer) continue;
+                GiveTabRoom(region);
                 var adorner = new RegionAdorner(region, this);
                 layer.Add(adorner);
                 _editAdorners.Add((adorner, layer));
@@ -571,15 +653,22 @@ public partial class MainWindow
 
     /// <summary>
     /// Cornice tratteggiata sopra un riquadro della pagina in «Personalizza»: il riquadro si prende da qualunque punto per
-    /// trascinarlo, in basso c'è il suo titolo e in alto la × che lo nasconde.
+    /// trascinarlo. Sul bordo alto sporge una linguetta con il suo nome e, a destra, la × che lo nasconde: stanno nello
+    /// spazio che si apre sopra il riquadro (<see cref="RowsPanel.TabRise"/>), così non coprono niente di quello che il
+    /// riquadro mostra (fino alla 1.3.0 il nome stava sopra l'ultima riga del contenuto e la × sopra i suoi pulsanti).
     /// </summary>
     private sealed class RegionAdorner : Adorner
     {
+        /// <summary>Altezza della linguetta: sta tutta sopra il riquadro e si appoggia sul bordo della cornice.</summary>
+        private const double TabHeight = RowsPanel.TabRise + 2;
+
         private readonly VisualCollection _visuals;
         private readonly Grid _root = new();
         private readonly Rectangle _frame;
         private readonly Rectangle _veil;
+        private readonly Grid? _tabs;
         private readonly MainWindow _owner;
+        private readonly double _rise;
         private bool _releasing, _clicking, _covered;
         public PageRegion Region { get; }
 
@@ -589,8 +678,10 @@ public partial class MainWindow
             _owner = owner;
             _visuals = new VisualCollection(this) { _root };
             var rows = owner.CanMove(region);
-            // In La mia pagina la × toglie il riquadro dalla pagina, e il riquadro ha già il suo titolo in vista.
+            // In La mia pagina la × toglie il riquadro dalla pagina, e il riquadro ha già il suo titolo in vista: niente
+            // linguetta, e la × resta nell'angolo, dove fuori da «Personalizza» c'è il pulsante «…» del riquadro.
             var tile = owner._myPageEdit is not null;
+            _rise = tile ? 0 : RowsPanel.TabRise;
 
             // Il riquadro si sceglie con Tab o con un clic: la cornice diventa piena, e i tasti (Alt+frecce, Canc) valgono per
             // lui. Resta scelto anche mentre è aperto il suo menu, che si prende la tastiera: così si vede di chi è il menu.
@@ -599,8 +690,17 @@ public partial class MainWindow
             GotFocus += (_, _) => SetChosen(IsFocused);
             LostFocus += (_, _) => SetChosen(IsFocused);
             // Con Tab la pagina scorre fino al riquadro scelto; con un clic no: il riquadro è già sotto il mouse, e se la
-            // pagina gli scorresse via da sotto sembrerebbe un trascinamento.
-            RequestBringIntoView += (_, e) => e.Handled |= _clicking;
+            // pagina gli scorresse via da sotto sembrerebbe un trascinamento. Con il riquadro deve restare a schermo anche
+            // la sua linguetta, che sta sopra di lui.
+            RequestBringIntoView += (_, e) =>
+            {
+                if (_clicking) e.Handled = true;
+                else if (_rise > 0 && ReferenceEquals(e.TargetObject, this))
+                {
+                    e.Handled = true;
+                    region.Element.BringIntoView(new Rect(0, -_rise, region.Element.ActualWidth, region.Element.ActualHeight + _rise));
+                }
+            };
             System.Windows.Automation.AutomationProperties.SetName(this, region.Title);
             System.Windows.Automation.AutomationProperties.SetHelpText(this, tile
                 ? "Alt più una freccia per spostarlo, Canc per toglierlo"
@@ -622,13 +722,17 @@ public partial class MainWindow
             };
 
             // Mentre lo si trascina il riquadro resta dov'è, sbiadito: un velo del colore della pagina sopra di lui.
-            _veil = new Rectangle { RadiusX = 8, RadiusY = 8, Opacity = 0.6, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+            _veil = new Rectangle
+            {
+                RadiusX = 8, RadiusY = 8, Opacity = 0.6, IsHitTestVisible = false, Visibility = Visibility.Collapsed,
+                Margin = new Thickness(0, _rise, 0, 0),
+            };
             _veil.SetResourceReference(Shape.FillProperty, "AppPageBrush");
             _root.Children.Add(_veil);
 
             _frame = new Rectangle
             {
-                StrokeThickness = 1.5, StrokeDashArray = [4, 3], RadiusX = 8, RadiusY = 8, Margin = new Thickness(2),
+                StrokeThickness = 1.5, StrokeDashArray = [4, 3], RadiusX = 8, RadiusY = 8, Margin = new Thickness(2, _rise + 2, 2, 2),
             };
             _frame.SetResourceReference(Shape.StrokeProperty, "AppAccentBrush");
             // I riquadri si spostano con le righe. Dove la pagina non ne ha (le Panoramiche, o una pagina che non si presta)
@@ -641,13 +745,16 @@ public partial class MainWindow
                 // Il riquadro parte solo dopo qualche pixel di movimento del mouse: un clic da solo non sposta niente. Si
                 // guarda il punto sullo schermo, così non conta se intanto la pagina è scorsa sotto il mouse.
                 Point? pressed = null;
-                _frame.MouseLeftButtonDown += (_, e) =>
+                // Lo stesso gesto parte dalla cornice e dalla linguetta con il nome: il mouse lo tiene sempre la cornice.
+                Action<MouseButtonEventArgs> press = e =>
                 {
                     Choose();
                     pressed = _frame.PointToScreen(e.GetPosition(_frame));
                     _frame.CaptureMouse();
                     e.Handled = true;
                 };
+                _press = press;
+                _frame.MouseLeftButtonDown += (_, e) => press(e);
                 _frame.MouseMove += (_, e) =>
                 {
                     if (!_frame.IsMouseCaptured || pressed is not { } start) return;
@@ -680,26 +787,62 @@ public partial class MainWindow
             }
             _root.Children.Add(_frame);
 
-            var title = new TextBlock { Text = (rows ? "⠿  " : "") + region.Title, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
-            var chip = new Border
-            {
-                Child = title, Padding = new Thickness(8, 2, 8, 2), CornerRadius = new CornerRadius(6),
-                // In basso a sinistra: in alto coprirebbe il titolo del riquadro (1.1.2).
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8, 0, 0, 8),
-                IsHitTestVisible = false, Opacity = 0.92,
-            };
-            chip.SetResourceReference(Border.BackgroundProperty, "AppActiveFillBrush");
-            if (!tile) _root.Children.Add(chip);
-
             var close = new Button
             {
-                Content = "×", Width = 26, Height = 26, Padding = new Thickness(0), FontSize = 14,
-                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 8, 0),
+                Content = "×", Padding = new Thickness(0),
                 ToolTip = tile
                     ? $"Togli «{region.Title}» dalla pagina (fino a «Fine» lo rimetti dalla lista in basso)"
                     : $"Nascondi «{region.Title}» (lo ritrovi in basso, fra i riquadri nascosti)",
                 IsTabStop = false, // con la tastiera c'è Canc sul riquadro: Tab passa da un riquadro all'altro senza fermarsi qui
             };
+            if (tile)
+            {
+                close.Width = close.Height = 26;
+                close.FontSize = 14;
+                close.HorizontalAlignment = HorizontalAlignment.Right;
+                close.VerticalAlignment = VerticalAlignment.Top;
+                close.Margin = new Thickness(0, 6, 8, 0);
+                _root.Children.Add(close);
+            }
+            else
+            {
+                // La linguetta: a sinistra il nome (da lì il riquadro si prende come dalla cornice), a destra la ×. Fra le
+                // due resta in vista il bordo tratteggiato. Un nome lungo su un riquadro stretto si accorcia con i puntini.
+                var title = new TextBlock
+                {
+                    Text = (rows ? "⠿  " : "") + region.Title, VerticalAlignment = VerticalAlignment.Center, FontSize = 11.5,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                };
+                var face = new Border
+                {
+                    Child = title, Padding = new Thickness(9, 0, 10, 0), CornerRadius = new CornerRadius(6, 6, 0, 0),
+                    BorderThickness = new Thickness(1, 1, 1, 0),
+                };
+                face.SetResourceReference(Border.BackgroundProperty, "AppActiveFillBrush");
+                face.SetResourceReference(Border.BorderBrushProperty, "AppAccentBrush");
+                // Sotto, il colore della pagina: il fondo della linguetta è trasparente a metà e senza si vedrebbe la pagina.
+                var chip = new Border { Child = face, CornerRadius = new CornerRadius(6, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+                chip.SetResourceReference(Border.BackgroundProperty, "AppPageBrush");
+                if (_press is { } press)
+                {
+                    chip.Cursor = Cursors.SizeAll;
+                    chip.MouseLeftButtonDown += (_, e) => press(e);
+                }
+                else chip.IsHitTestVisible = false;
+
+                close.Width = 26;
+                close.MinWidth = close.MinHeight = 0;
+                close.FontSize = 13;
+                close.Margin = new Thickness(8, 0, 0, 1);
+                Grid.SetColumn(close, 1);
+
+                _tabs = new Grid { Height = TabHeight, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(10, 0, 10, 0) };
+                _tabs.ColumnDefinitions.Add(new ColumnDefinition());
+                _tabs.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                _tabs.Children.Add(chip);
+                _tabs.Children.Add(close);
+                _root.Children.Add(_tabs);
+            }
             System.Windows.Automation.AutomationProperties.SetName(close, (tile ? "Togli " : "Nascondi ") + region.Title);
             if (!owner.CanHide(region))
             {
@@ -708,11 +851,26 @@ public partial class MainWindow
                 ToolTipService.SetShowOnDisabled(close, true);
             }
             close.Click += (_, _) => _owner.ShowRegion(Region, false);
-            _root.Children.Add(close);
         }
+
+        /// <summary>Il gesto che comincia un trascinamento (null dove il riquadro non si sposta).</summary>
+        private readonly Action<MouseButtonEventArgs>? _press;
 
         /// <summary>Il riquadro che si sta trascinando resta al suo posto, sbiadito, finché non lo si lascia.</summary>
         public void SetDragging(bool dragging) => _veil.Visibility = dragging ? Visibility.Visible : Visibility.Collapsed;
+
+        /// <summary>Dove sta la linguetta rispetto a un elemento (per il collaudo); null se il riquadro non ne ha.</summary>
+        internal Rect? TabBox(UIElement relativeTo) =>
+            _tabs is null || PresentationSource.FromVisual(_tabs) is null ? null : new Rect(_tabs.TranslatePoint(new Point(), relativeTo), _tabs.RenderSize);
+
+        /// <summary>
+        /// Mentre si trascina un riquadro le linguette spariscono: stanno negli spazi fra le righe, proprio dove passa la
+        /// linea che mostra dove cadrà.
+        /// </summary>
+        public void SetTabShown(bool shown)
+        {
+            if (_tabs is not null) _tabs.Visibility = shown ? Visibility.Visible : Visibility.Hidden;
+        }
 
         /// <summary>Tolta la cornice, Tab torna a entrare nel riquadro.</summary>
         public void Release()
@@ -751,15 +909,18 @@ public partial class MainWindow
         protected override int VisualChildrenCount => _visuals.Count;
         protected override Visual GetVisualChild(int index) => _visuals[index];
 
+        // La linguetta sta sopra il riquadro: il contenuto della cornice comincia più in alto di lui.
         protected override Size MeasureOverride(Size constraint)
         {
-            _root.Measure(AdornedElement.RenderSize);
-            return AdornedElement.RenderSize;
+            var size = AdornedElement.RenderSize;
+            _root.Measure(new Size(size.Width, size.Height + _rise));
+            return size;
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            _root.Arrange(new Rect(AdornedElement.RenderSize));
+            var size = AdornedElement.RenderSize;
+            _root.Arrange(new Rect(0, -_rise, size.Width, size.Height + _rise));
             return finalSize;
         }
     }

@@ -382,6 +382,68 @@ public partial class MainWindow
     }
 
     /// <summary>
+    /// Le linguette con il nome e la × e la barra in alto. Ogni linguetta deve stare sopra il suo riquadro senza coprirne
+    /// nessuno, e avere il suo spazio anche in cima alla pagina (quelle della prima riga non devono restare tagliate). Della
+    /// barra dice il nome della pagina e il suggerimento, che cambiano da pagina a pagina.
+    /// </summary>
+    internal string SelfTestTabs()
+    {
+        if (!_editing || _editPage is not { } page) return "fuori da «Personalizza»";
+        SelfTestSettle();
+        var cards = _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>().ToList();
+        Rect BoxOf(FrameworkElement e) => new(e.TranslatePoint(new Point(), this), e.RenderSize);
+        var boxes = cards.Select(c => (c.Region.Key, Box: BoxOf(c.Region.Element))).ToList();
+        var pageBox = BoxOf(page);
+        var wrong = new List<string>();
+        var tabs = 0;
+        foreach (var card in cards)
+        {
+            if (card.TabBox(this) is not { } tab) continue;
+            tabs++;
+            var key = card.Region.Key;
+            foreach (var (other, box) in boxes)
+            {
+                var over = Rect.Intersect(tab, box);
+                // Sul suo riquadro la linguetta si appoggia per due punti (il bordo della cornice): di più vuol dire coprirlo.
+                if (!over.IsEmpty && over.Width > 1 && over.Height > 2.5) wrong.Add($"LINGUETTA DI «{key}» SOPRA «{other}» PER {over.Height:0} PUNTI");
+            }
+            if (tab.Top < pageBox.Top - 0.5) wrong.Add($"LINGUETTA DI «{key}» FUORI DALLA PAGINA IN ALTO");
+            // Dentro una pagina che scorre: sopra l'inizio del contenuto non si arriva nemmeno scorrendo.
+            for (DependencyObject? e = card.Region.Element; e is not null; e = VisualTreeHelper.GetParent(e))
+                if (e is ScrollContentPresenter { Content: UIElement content })
+                {
+                    if (card.TabBox(content) is { } inside && inside.Top < -0.5) wrong.Add($"LINGUETTA DI «{key}» TAGLIATA IN CIMA ({-inside.Top:0} PUNTI)");
+                    break;
+                }
+        }
+        var bar = $"barra: «{EditPageName()}» · «{EditHint()}»" +
+                  (_hiddenStrip is { Visibility: Visibility.Visible } ? "" : " · senza la lista dei nascosti") +
+                  (_editResetButton is { IsVisible: true, IsEnabled: false } ? " · «Ripristina la pagina» spento" : "");
+        return (tabs == 0 ? "linguette: nessuna" : wrong.Count == 0 ? $"linguette: {tabs}, tutte sopra il loro riquadro" : $"linguette: {tabs} · " + string.Join("; ", wrong)) + "\n  " + bar;
+    }
+
+    /// <summary>
+    /// Nasconde con la × tutti i riquadri a schermo, uno dopo l'altro, finché la × lo permette: dove la pagina ha altro da
+    /// mostrare (la mappa di Rete › Panoramica) devono poter sparire tutti, e la lista in basso deve averli tutti.
+    /// </summary>
+    internal string SelfTestHideEvery()
+    {
+        if (!_editing) return "fuori da «Personalizza»";
+        var hidden = 0;
+        for (var i = 0; i < 12; i++)
+        {
+            SelfTestSettle();
+            if (CardOrder().FirstOrDefault(c => CanHide(c.Region)) is not { } card) break;
+            ShowRegion(card.Region, false);
+            hidden++;
+        }
+        SelfTestSettle();
+        var left = CardOrder().Count;
+        var listed = _hiddenStripItems?.Children.OfType<ButtonBase>().Count() ?? 0;
+        return $"{hidden} nascosti, {left} rimasti a schermo, {listed} nella lista · barra: «{EditHint()}»";
+    }
+
+    /// <summary>
     /// La promessa di «Personalizza»: ogni riquadro della vista aperta o è a schermo con la sua cornice, o sta nella lista
     /// dei riquadri nascosti. Dice quanti sono; quelli che la pagina non mostra adesso (un'altra vista, o dati che non ci
     /// sono) sono elencati a parte, e quelli che non tornano sono scritti in maiuscolo.

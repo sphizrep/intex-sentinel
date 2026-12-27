@@ -24,6 +24,11 @@ internal readonly record struct RowLine(int Row, int Line, double Top, double He
 internal sealed class RowsPanel : Panel
 {
     public const double Gap = 12;
+    /// <summary>
+    /// Spazio che in «Personalizza» si apre sopra ogni riga: ci sta la linguetta con il nome del riquadro e la ×, fuori
+    /// dal riquadro e fuori dal bordo che cambia l'altezza della riga sopra.
+    /// </summary>
+    public const double TabRise = 16;
     /// <summary>Larghezza media sotto cui i riquadri di una riga non scendono: in una finestra stretta vanno a capo.</summary>
     public const double MinColumnWidth = 280;
     /// <summary>Larghezza sotto cui un riquadro non scende per le proporzioni scelte, finché nella riga c'è posto.</summary>
@@ -64,7 +69,7 @@ internal sealed class RowsPanel : Panel
 
     /// <summary>
     /// In «Personalizza» sotto l'ultima riga resta lo spazio di un bordo: lì si prende per cambiarne l'altezza, come
-    /// fra due righe per le altre.
+    /// fra due righe per le altre. E sopra ogni riga si apre lo spazio delle linguette (<see cref="TabRise"/>).
     /// </summary>
     public bool Editing
     {
@@ -76,6 +81,9 @@ internal sealed class RowsPanel : Panel
             InvalidateMeasure();
         }
     }
+
+    /// <summary>Spazio fra una riga e la seguente, come sta a schermo adesso.</summary>
+    public double RowSpace => Gap + (_editing ? TabRise : 0);
 
     /// <summary>La cornice della pagina (se ne ha una): scorre quando alle righe serve più della finestra.</summary>
     private LowWindowScroll? _scroll;
@@ -221,9 +229,11 @@ internal sealed class RowsPanel : Panel
             }
         }
 
-        // 2) Spazio fisso: righe non flessibili, spazi fra le righe e, in «Personalizza», il bordo sotto l'ultima.
+        // 2) Spazio fisso: righe non flessibili, spazi fra le righe e, in «Personalizza», il bordo sotto l'ultima e
+        //    lo spazio delle linguette sopra ognuna.
         var edge = Editing && lines.Count > 0 ? Gap : 0;
-        var gaps = Math.Max(0, lines.Count - 1) * Gap;
+        var rise = Editing ? TabRise : 0;
+        var gaps = Math.Max(0, lines.Count - 1) * Gap + lines.Count * rise;
         var used = lines.Where(l => l.Kind != LineKind.Flex).Sum(l => l.Height) + gaps + edge;
         var flexLines = lines.Where(l => l.Kind == LineKind.Flex).ToList();
         NeededHeightSet(used + flexLines.Sum(l => l.Floor));
@@ -262,6 +272,7 @@ internal sealed class RowsPanel : Panel
         {
             var line = lines[l];
             var height = Math.Max(0, line.Height);
+            y += rise;
             double x = 0;
             for (var i = 0; i < line.Places.Count; i++)
             {
