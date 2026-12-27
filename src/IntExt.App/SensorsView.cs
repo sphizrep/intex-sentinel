@@ -432,12 +432,18 @@ public sealed class SensorsView : UserControl
         _chart.Series = series;
         _chart.InvalidateVisual();
 
+        // Finché lo storico è più corto dell'intervallo la didascalia lo dice in breve («raccolti 4 min su 5 min»): la
+        // frase lunga («ultimi 5 min · raccolti finora 4 min») finiva tagliata con i puntini proprio sull'unità, accanto
+        // ai pulsanti dell'intervallo. Per esteso sta nel suggerimento.
         var collected = _monitor.SecondsCollected;
+        var partial = shown.Count > 0 && collected < _range;
+        var soFar = MetricChart.Span(Math.Max(1, collected));
         _chartCaption.Text = shown.Count == 0
             ? "scegli uno o più sensori dalla lista"
-            : collected >= _range
-                ? $"{Plural(kind).ToLower(It)} · ultimi {span}"
-                : $"{Plural(kind).ToLower(It)} · ultimi {span} · raccolti finora {MetricChart.Span(Math.Max(1, collected))}";
+            : partial
+                ? $"{Plural(kind).ToLower(It)} · raccolti {soFar} su {span}"
+                : $"{Plural(kind).ToLower(It)} · ultimi {span}";
+        _chartCaption.ToolTip = partial ? $"Il grafico copre gli ultimi {span}: finora ne sono stati raccolti {soFar}." : null;
     }
 
     // ---------------- Colori e tipo di grafico ----------------
