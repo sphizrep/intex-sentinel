@@ -31,7 +31,7 @@ public sealed class LanDeviceWindow : Window
         Icon = owner.Icon;
         var vendor = LanMonitor.VendorOf(device);
         var display = LanDeviceBook.DisplayName(device, vendor);
-        Title = "Scheda del dispositivo – " + display;
+        Title = display + " · scheda del dispositivo";
         SetResourceReference(BackgroundProperty, "AppPageBrush");
         Width = 820;
         Height = 700;

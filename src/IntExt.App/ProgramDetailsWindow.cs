@@ -25,7 +25,7 @@ public sealed class ProgramDetailsWindow : Window
         _program = program;
         Owner = owner;
         Icon = owner.Icon;
-        Title = $"Programma – {program}";
+        Title = $"{program} · dettagli del programma";
         Width = 860;
         Height = 700;
         MinWidth = 560;

@@ -59,7 +59,7 @@ public sealed partial class NetOpsView : UserControl
     private readonly ComboBox _pingTimeout = Choice(("attesa 1 s", 1000), ("attesa 500 ms", 500), ("attesa 250 ms", 250), ("attesa 100 ms", 100));
     private readonly ObservableCollection<PingRow> _pingRows = new();
     private readonly DataGrid _pingGrid = new();
-    private readonly LineChart _pingChart = new() { LookKey = "netops.ping", ByteScale = false, EmptyText = "Premi Avvia per il primo ping", Height = 190 };
+    private readonly LineChart _pingChart = new() { LookKey = "netops.ping", ByteScale = false, EmptyText = "Premi «Avvia» per il primo ping", Height = 190 };
     private readonly LineChart _pingHistory = new() { LookKey = "netops.history", ByteScale = false, EmptyText = "Nessuna prova precedente verso questo indirizzo", Height = 150 };
     private readonly TextBlock _pingStats = Caption("", wrap: true), _pingHistoryCaption = Caption("");
     private readonly List<double?> _pingReplies = new();
@@ -120,9 +120,10 @@ public sealed partial class NetOpsView : UserControl
     private readonly DnsLookupCard _dns;
     private DockPanel _bar = null!;
     private Grid _kpis = null!;
-    private readonly ToggleButton _guide = new()
+    // Una casella, non un pulsante: da acceso il pulsante era verde pieno, l'unico della pagina, e sembrava un invito a premere.
+    private readonly ToggleButton _guide = new CheckBox
     {
-        Content = "Riepilogo e istruzioni", Padding = new Thickness(10, 3, 10, 3), VerticalAlignment = VerticalAlignment.Center, IsChecked = true,
+        Content = "Riepilogo e istruzioni", MinWidth = 0, VerticalAlignment = VerticalAlignment.Center, IsChecked = true,
         ToolTip = "Mostra o nasconde il riepilogo in alto e la spiegazione dello strumento.\nCon la finestra bassa si chiude da solo, per lasciare spazio ai risultati.",
     };
     private bool _guideTouched;
@@ -362,7 +363,7 @@ public sealed partial class NetOpsView : UserControl
                 _toolTitle.Text = "RiR, BGP e DNS";
                 _toolNote.Text = "Una sola ricerca per un indirizzo, un prefisso o una rete (ASN): chi lo possiede (titolare, registro, prefissi annunciati, vicini, " +
                                  "RPKI, storico), come è annunciato in Internet (show route con i percorsi AS) e da quali reti passa (propagazione), " +
-                                 "da RIPE Stat e dal server RDAP del registro. Si cerca solo quando premi Cerca o un comando che lo chiede («Show route» accanto a un prefisso, doppio clic su una pillola AS); ogni ricerca va nel Registro.";
+                                 "da RIPE Stat e dal server RDAP del registro. Si cerca solo quando premi «Cerca» o un comando che lo chiede («Show route» accanto a un prefisso, doppio clic su una pillola AS); ogni ricerca va nel Registro.";
                 break;
             case NetTool.Dns:
                 _toolTitle.Text = "RiR, BGP e DNS";
@@ -380,7 +381,7 @@ public sealed partial class NetOpsView : UserControl
                 break;
             case NetTool.Ports:
                 _toolTitle.Text = "Analisi delle porte";
-                _toolNote.Text = "Quali servizi ha accesi un dispositivo di casa (pagina web, cartelle condivise, desktop remoto, stampa...). Solo su richiesta e solo nella rete di casa.";
+                _toolNote.Text = "Quali servizi ha accesi un dispositivo di casa (pagina web, cartelle condivise, desktop remoto, stampa…). Solo su richiesta e solo nella rete di casa.";
                 _options.Children.Add(_portsQuick);
                 _options.Children.Add(_portsFull);
                 break;
@@ -1026,7 +1027,7 @@ public sealed partial class NetOpsView : UserControl
                 Text = seg.Label, Margin = new Thickness(0, 2, 0, 2), VerticalAlignment = VerticalAlignment.Center,
                 Tone = seg.Private ? Color.FromRgb(0x8A, 0x98, 0xAD) : seg.Asn is null ? WarnColor : Palette(seg.Asn.Value),
                 ToolTip = (seg.FirstTtl == seg.LastTtl ? $"Passaggio {seg.FirstTtl}" : $"Passaggi {seg.FirstTtl}–{seg.LastTtl}") +
-                          (seg.Asn is { } n ? $"\nDoppio clic: cerca AS{n} in RiR Query (solo se poi premi Cerca)." : ""),
+                          (seg.Asn is { } n ? $"\nDoppio clic: cerca AS{n} in RiR Query (solo se poi premi «Cerca»)." : ""),
             };
             if (seg.Asn is { } asn)
                 pill.MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) Launch(NetTool.Rir, $"AS{asn}", false); };
@@ -1048,7 +1049,7 @@ public sealed partial class NetOpsView : UserControl
         _rirNote.Text = "Nessuna ricerca ancora. Esempi: 8.8.8.8 · 1.1.1.0/24 · AS3269. Dal traceroute: tasto destro su un passaggio → «Cerca in RiR Query». " +
                         "Dopo la ricerca scegli fra «Chi è», «Show route» (percorsi AS) e «Propagazione» (albero delle reti).";
         _rirView.Visibility = Visibility.Collapsed;
-        _rirView.Prefill = text => { _target.Text = text; _status.Text = $"«{text}» scritto nella ricerca: premi Cerca per cercarlo."; };
+        _rirView.Prefill = text => { _target.Text = text; _status.Text = $"«{text}» scritto nella ricerca: premi «Cerca» per cercarlo."; };
         _rirView.Search = text =>
         {
             if (_running is not null) { _status.Text = "C'è già una prova in corso: aspetta che finisca, poi riprova."; return; }

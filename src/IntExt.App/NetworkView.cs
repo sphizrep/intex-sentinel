@@ -287,6 +287,8 @@ public sealed class NetworkView : UserControl
             DockPanel.SetDock(action, Dock.Right);
             header.Children.Add(action);
         }
+        // Il punto luminoso prima del titolo, come nei riquadri delle altre pagine.
+        header.Children.Add(UiParts.TitleDot());
         var titleText = new TextBlock { Text = title };
         titleText.SetResourceReference(StyleProperty, "CardTitle");
         header.Children.Add(titleText);

@@ -61,6 +61,9 @@ public partial class MainWindow : Window
             highlightPath: nameof(ConnectionRow.IsHighlighted));
         TableSetup.StyleRows(ProgramsGrid, nameof(ProgramRow.Hint));
         ProgramsGroupSlot.Content = ProgramGrouping.Toggle("programs", () => _ = _model.RefreshAsync());
+        ProgramsHeader.SizeChanged += (_, _) => FitProgramsHeader();
+        ProgramsGroupSlot.SizeChanged += (_, _) => FitProgramsHeader();
+        ProgramsColumnFilters.SizeChanged += (_, _) => FitProgramsHeader();
         TableSetup.StyleRows(AlertsGrid, nameof(AlertRow.ProgramPath));
         TableSetup.StyleRows(VettedGrid, nameof(VettedRow.Details), nameof(VettedRow.IsBlocked), AlertText);
 
@@ -103,6 +106,27 @@ public partial class MainWindow : Window
             new FirstRunWindow(this, _model, _settings).ShowDialog();
             OfferFirstTutorial();
         });
+    }
+
+    /// <summary>
+    /// Intestazione di «Traffico per programma», che sta nella colonna stretta: la ricerca si accorcia (da 150 fino a
+    /// 90) per lasciare al titolo tutto il suo spazio; solo sotto quella misura il titolo finisce con i puntini.
+    /// </summary>
+    private void FitProgramsHeader()
+    {
+        // La larghezza naturale del titolo si misura su una copia: misurare quello vero cambierebbe l'impaginazione in corso.
+        var probe = new TextBlock
+        {
+            Text = ProgramsTitle.Text, FontFamily = ProgramsTitle.FontFamily, FontSize = ProgramsTitle.FontSize,
+            FontWeight = ProgramsTitle.FontWeight, FontStretch = ProgramsTitle.FontStretch, FontStyle = ProgramsTitle.FontStyle,
+        };
+        probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var title = probe.DesiredSize.Width + ProgramsTitle.Margin.Left + ProgramsTitle.Margin.Right;
+        var others = ProgramsHeader.Children.OfType<FrameworkElement>()
+            .Where(e => !ReferenceEquals(e, ProgramsSearch) && !ReferenceEquals(e, ProgramsTitle))
+            .Sum(e => e.DesiredSize.Width);
+        var width = Math.Clamp(ProgramsHeader.ActualWidth - others - title - 6, 90, 150);
+        if (double.IsNaN(ProgramsSearch.Width) || Math.Abs(ProgramsSearch.Width - width) > 0.5) ProgramsSearch.Width = width;
     }
 
     private void AddTable(DataGrid grid, System.Collections.IList rows, SearchField search, string sortBy,

@@ -22,7 +22,7 @@ public sealed class DestinationDetailsWindow : Window
         _model = model;
         _address = address;
         Owner = owner;
-        Title = $"Dettagli – {address}";
+        Title = $"{address} · dettagli della destinazione";
         SetResourceReference(BackgroundProperty, "AppPageBrush"); // fondo della palette scelta
         Width = 760;
         Height = 680;

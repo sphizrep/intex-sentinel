@@ -87,6 +87,7 @@ public sealed class SensorsView : UserControl
         grouping.Children.Add(Segment("Per tipo", settings.SensorsByKind, () => SetGrouping(true)));
         var listHeader = new DockPanel();
         listHeader.Children.Add(grouping);
+        listHeader.Children.Add(UiParts.TitleDot());
         listHeader.Children.Add(Title("Temperature e ventole"));
         _status.Margin = new Thickness(10, 0, 10, 0);
         _status.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -111,6 +112,7 @@ public sealed class SensorsView : UserControl
         DockPanel.SetDock(rangeBar, Dock.Right);
         var chartHeader = new DockPanel();
         chartHeader.Children.Add(rangeBar);
+        chartHeader.Children.Add(UiParts.TitleDot());
         chartHeader.Children.Add(Title("Andamento"));
         _chartCaption.Margin = new Thickness(10, 0, 10, 0);
         _chartCaption.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -172,6 +174,7 @@ public sealed class SensorsView : UserControl
         DockPanel.SetDock(reset, Dock.Right);
         var rulesHeader = new DockPanel();
         rulesHeader.Children.Add(reset);
+        rulesHeader.Children.Add(UiParts.TitleDot());
         rulesHeader.Children.Add(Title("Soglie e avvisi"));
         var rulesCaption = Caption("Ricevi una notifica di Windows quando un sensore resta oltre la soglia per il tempo indicato, anche a dashboard chiusa. " +
                                    "Dopo un avviso, lo stesso sensore non avvisa di nuovo per 10 minuti.");

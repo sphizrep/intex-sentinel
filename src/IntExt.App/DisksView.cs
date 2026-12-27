@@ -448,7 +448,7 @@ public sealed class DisksView : UserControl
         _reallocCritical.Text = t.ReallocatedCriticalCount.ToString();
 
         var form = new StackPanel();
-        form.Children.Add(Title("Soglie degli avvisi"));
+        form.Children.Add(Header("Soglie degli avvisi"));
         form.Children.Add(FieldRow("Usura: attenzione da", _wearWarn, "%"));
         form.Children.Add(FieldRow("Usura: critico da", _wearCritical, "%"));
         form.Children.Add(FieldRow("Temperatura: attenzione da", _tempWarn, "°C"));
@@ -477,7 +477,7 @@ public sealed class DisksView : UserControl
         _alerts.ItemsSource = _monitor.Recent;
         _alerts.ItemTemplate = AlertTemplate();
         var alertsCard = Card(Stack(new ScrollViewer { Content = _alerts, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 320 },
-            Title("Avvisi recenti"), Caption("Da quando l'app è aperta."))).CardId("alerts");
+            Header("Avvisi recenti"), Caption("Da quando l'app è aperta."))).CardId("alerts");
         alertsCard.Margin = new Thickness(0, 12, 0, 0);
 
         var side = new DockPanel { Width = 330, Margin = new Thickness(12, 0, 0, 0) };
@@ -889,11 +889,11 @@ public sealed class DisksView : UserControl
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
         buttons.Children.Add(_previewButton);
         buttons.Children.Add(_cleanButton);
-        _cleanupStatus.Text = "Scegli le categorie e premi Anteprima: vedrai quanti file e quanto spazio, senza cancellare nulla. " +
+        _cleanupStatus.Text = "Scegli le categorie e premi «Anteprima»: vedrai quanti file e quanto spazio, senza cancellare nulla. " +
                               "Poi «Pulisci» chiede conferma e cancella solo i file dell'anteprima che non sono cambiati nel frattempo. " +
                               "I file eliminati non vanno nel Cestino.";
         var left = new StackPanel();
-        left.Children.Add(Title("Cosa pulire"));
+        left.Children.Add(Header("Cosa pulire"));
         left.Children.Add(new Border { Height = 8 });
         left.Children.Add(list);
         left.Children.Add(buttons);
@@ -909,7 +909,7 @@ public sealed class DisksView : UserControl
         // Si riempie solo con «Anteprima»: finché non è stata fatta lo dice la tabella, invece di restare bianca.
         TableEmptyState.SetStartHint(_cleanupGrid, "Anteprima");
         TableEmptyState.Attach(_cleanupGrid);
-        var rightCard = Card(Stack(_cleanupGrid, Title("File più grandi dell'anteprima"),
+        var rightCard = Card(Stack(_cleanupGrid, Header("File più grandi dell'anteprima"),
             Caption("Per ogni categoria i 30 file più grandi che verrebbero eliminati.")));
 
         var grid = new Grid();
