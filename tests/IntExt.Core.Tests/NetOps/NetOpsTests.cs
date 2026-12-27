@@ -22,6 +22,16 @@ public class NetTargetTests
     }
 
     [Theory]
+    [InlineData(0.4, "0,4 ms")]
+    [InlineData(8.0, "8,0 ms")]
+    [InlineData(17.0, "17,0 ms")]
+    [InlineData(104.26, "104,3 ms")]
+    public void MsColumn_always_shows_one_decimal(double ms, string expected) => Assert.Equal(expected, NetTarget.MsColumn(ms));
+
+    [Fact]
+    public void MsColumn_without_a_value_is_a_dash() => Assert.Equal("—", NetTarget.MsColumn(null));
+
+    [Theory]
     [InlineData("")]
     [InlineData("0.0.0.0")]
     [InlineData("255.255.255.255")]

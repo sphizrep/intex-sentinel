@@ -12,7 +12,7 @@ public sealed class PingRow(PingResult r) : LiveRow, ISearchable
     public DateTimeOffset Time => r.Time;
     public string TimeText => r.Time.ToLocalTime().ToString("HH:mm:ss");
     public double MsOrder => r.Ms ?? double.MaxValue;
-    public string MsText => r.Ms is { } ms ? NetTarget.Ms(ms) : "persa";
+    public string MsText => r.Ms is { } ms ? NetTarget.MsColumn(ms) : "persa";
     public string From => r.From ?? "—";
     public string Status => r.Status;
     public bool Lost => r.Ms is null;
@@ -31,12 +31,17 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
     public string ScopeText => Hop.Address is { } a && IPAddress.TryParse(a, out var ip) ? NetTarget.ScopeText(NetTarget.ScopeOf(ip)) : "—";
     public double Loss => Hop.Stats.LossPercent;
     public string LossText => Hop.Stats.Sent == 0 ? "—" : $"{Hop.Stats.LossPercent:0.#}%";
-    public string LastText => NetTarget.Ms(Hop.Stats.Last);
+    // Le colonne dei tempi si ordinano per il numero, non per la scritta (con la scritta «10,0 ms» veniva prima di «9,0 ms»).
+    public double LastOrder => Hop.Stats.Last ?? double.MaxValue;
+    public string LastText => NetTarget.MsColumn(Hop.Stats.Last);
     public double AvgOrder => Hop.Stats.Avg ?? double.MaxValue;
-    public string AvgText => NetTarget.Ms(Hop.Stats.Avg);
-    public string BestText => NetTarget.Ms(Hop.Stats.Min);
-    public string WorstText => NetTarget.Ms(Hop.Stats.Max);
-    public string JitterText => NetTarget.Ms(Hop.Stats.Jitter);
+    public string AvgText => NetTarget.MsColumn(Hop.Stats.Avg);
+    public double BestOrder => Hop.Stats.Min ?? double.MaxValue;
+    public string BestText => NetTarget.MsColumn(Hop.Stats.Min);
+    public double WorstOrder => Hop.Stats.Max ?? double.MaxValue;
+    public string WorstText => NetTarget.MsColumn(Hop.Stats.Max);
+    public double JitterOrder => Hop.Stats.Jitter ?? double.MaxValue;
+    public string JitterText => NetTarget.MsColumn(Hop.Stats.Jitter);
     public string SentText => $"{Hop.Stats.Received}/{Hop.Stats.Sent}";
 
     /// <summary>Rete del passaggio dal database ASN sul PC (null se spento, privato o non trovato).</summary>
@@ -83,7 +88,7 @@ public sealed class PortRow(PortResult r) : LiveRow, ISearchable
     public int Port => r.Port;
     public string Service => _info.Service;
     public string Note => _info.Note ?? "";
-    public string MsText => NetTarget.Ms(r.Ms);
+    public string MsText => NetTarget.MsColumn(r.Ms);
     public bool IsWeb => Port is 80 or 81 or 82 or 443 or 4443 or 5000 or 5001 or 8000 or 8008 or 8080 or 8081 or 8088 or 8123 or 8443 or 8888 or 9000 or 9090 or 10000;
     public bool IsRisky => Port is 23 or 2375 or 5555 or 21 or 1723;
     public string Hint => IsRisky ? "Servizio da tenere spento se non lo usi: " + Note : Note.Length > 0 ? Note : $"Porta {Port} aperta.";
@@ -104,10 +109,10 @@ public sealed class NetOpsLogRow(NetOpsEntry e) : LiveRow, ISearchable
     public string Summary => Entry.Summary;
     public bool Bad => !Entry.Ok;
     public double AvgOrder => Entry.AvgMs ?? -1;
-    public string AvgText => Entry.AvgMs is { } v ? NetTarget.Ms(v) : "";
-    public string MinText => Entry.MinMs is { } v ? NetTarget.Ms(v) : "";
+    public string AvgText => Entry.AvgMs is { } v ? NetTarget.MsColumn(v) : "";
+    public string MinText => Entry.MinMs is { } v ? NetTarget.MsColumn(v) : "";
     public double MinOrder => Entry.MinMs ?? -1;
-    public string MaxText => Entry.MaxMs is { } v ? NetTarget.Ms(v) : "";
+    public string MaxText => Entry.MaxMs is { } v ? NetTarget.MsColumn(v) : "";
     public double MaxOrder => Entry.MaxMs ?? -1;
     public double LossOrder => Entry.LossPercent ?? Entry.Throughput?.LossPercent ?? -1;
     public string LossText => (Entry.LossPercent ?? Entry.Throughput?.LossPercent) is { } v ? $"{v:0.#}%" : "";
