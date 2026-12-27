@@ -243,12 +243,11 @@ public sealed class ResourceChart : FrameworkElement
         var plotH = h - Bottom - Top;
         var plot = new Rect(Left, Top, PlotW, plotH);
         var baseline = Top + plotH;
-        const int lines = 4;
-        for (var g = 0; g <= lines; g++)
+        foreach (var tick in AxisTicks.Pick(min, max, Format, AxisTicks.Most(plotH, LineChart.AxisLabelHeight)))
         {
-            var y = Top + plotH * (1 - (double)g / lines);
-            if (!look.HideGrid || g == 0) dc.DrawLine(grid, new Point(Left, y), new Point(Left + PlotW, y));
-            var label = Label(Format(min + (max - min) * g / lines), text, dpi);
+            var y = Top + plotH * (1 - tick.Fraction);
+            if (!look.HideGrid || tick.Fraction == 0) dc.DrawLine(grid, new Point(Left, y), new Point(Left + PlotW, y));
+            var label = Label(tick.Label, text, dpi);
             dc.DrawText(label, new Point(Left - 8 - label.Width, y - label.Height / 2));
         }
 
@@ -320,8 +319,10 @@ public sealed class ResourceChart : FrameworkElement
             var accent = ChartShapes.Resource(this, "AppAccentBrush", ChartShapes.Solid(ThemeManager.ColorOf(Metric.Memory)));
             dc.PushOpacity(0.8);
             dc.DrawLine(ChartShapes.Pen(accent, 1, dashed: true), new Point(x, Top), new Point(x, baseline));
+            // La scritta sta a destra della riga, dove il grafico è vuoto: a sinistra finiva sopra gli ultimi dati.
+            // Solo se a destra non c'è posto (la riga è a ridosso del bordo) passa a sinistra.
             var now = Label("adesso", accent, dpi);
-            dc.DrawText(now, new Point(x - now.Width - 4 < Left ? x + 4 : x - now.Width - 4, Top));
+            dc.DrawText(now, new Point(x + 4 + now.Width <= Left + PlotW ? x + 4 : x - now.Width - 4, Top));
             dc.Pop();
         }
 

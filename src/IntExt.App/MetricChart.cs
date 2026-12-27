@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using IntExt.Core.Charts;
 
 namespace IntExt.App;
 
@@ -120,18 +121,24 @@ public sealed class MetricChart : FrameworkElement
         seconds < 120 ? $"{seconds} s" : seconds < 7200 ? $"{seconds / 60} min" : $"{seconds / 3600} h";
 
     /// <summary>
-    /// Valori sulle righe della griglia (massimo, due terzi, un terzo, zero) e tempo in quarti sotto il grafico; le etichette
-    /// si diradano quando il grafico è stretto. Con la griglia nascosta restano i numeri.
+    /// Quante divisioni dell'asse stanno in un grafico con i numeri scritti dentro (corpo 9,5): il numero in cima sta sotto
+    /// la sua riga e gli altri sopra la loro, quindi fra due righe servono due altezze di testo.
     /// </summary>
-    private void DrawFaintAxes(DrawingContext dc, Rect plot, double max, Brush fg)
+    internal static int FaintLines(double plotHeight) => Math.Clamp((int)(plotHeight / 27), 1, 5);
+
+    /// <summary>
+    /// Valori sulle righe della griglia e tempo in quarti sotto il grafico; le etichette si diradano quando il grafico è
+    /// basso o stretto. Con la griglia nascosta restano i numeri.
+    /// </summary>
+    private void DrawFaintAxes(DrawingContext dc, Rect plot, IReadOnlyList<AxisTicks.Tick> ticks, Brush fg)
     {
         dc.PushOpacity(0.6);
-        for (var i = 0; i <= 3; i++)
+        foreach (var tick in ticks)
         {
-            if (i == 0 && plot.Height < 60) continue;
-            var y = plot.Bottom - plot.Height * i / 3;
-            var label = ChartText.Make(this, Format(max * i / 3), 9.5, fg);
-            dc.DrawText(label, new Point(plot.Left + 2, i == 3 ? y + 1 : y - label.Height));
+            if (tick.Fraction == 0 && plot.Height < 60) continue;
+            var y = plot.Bottom - plot.Height * tick.Fraction;
+            var label = ChartText.Make(this, tick.Label, 9.5, fg);
+            dc.DrawText(label, new Point(plot.Left + 2, tick.Fraction >= 1 ? y + 1 : y - label.Height));
         }
         var parts = plot.Width >= 360 ? 4 : plot.Width >= 180 ? 2 : 1;
         for (var i = 0; i <= parts; i++)
@@ -139,7 +146,7 @@ public sealed class MetricChart : FrameworkElement
             var text = i == parts ? "adesso" : Ago(RangeSeconds * (1 - (double)i / parts));
             var label = ChartText.Make(this, text, 9.5, fg);
             var x = plot.Left + plot.Width * i / parts;
-            var lx = i == 0 ? plot.Left : i == parts ? plot.Right - label.Width : x - label.Width / 2;
+            var lx = i == 0 ? plot.Left : i == parts ? plot.Right - label.Width - LineChart.NowDotRoom : x - label.Width / 2;
             dc.DrawText(label, new Point(lx, plot.Bottom + 1));
         }
         dc.Pop();
@@ -165,21 +172,28 @@ public sealed class MetricChart : FrameworkElement
 
         // Stile "Costellazione" (mockup approvato): niente assi né etichette, solo una griglia a puntini, la scala
         // scritta piano in alto a sinistra e lo spazio a destra per il punto bianco del valore di adesso.
-        var plot = new Rect(0, 10, Math.Max(10, w - 12), Math.Max(10, h - 18 - (FaintAxes ? FaintAxisHeight : 0)));
+        // Senza i numeri sull'asse la scala è una scritta sola: sta sopra il grafico, nel suo spazio (fino alla 1.3.0 era
+        // dentro, in alto a sinistra, e la linea le passava sopra).
+        var top = FaintAxes ? 10 : 16;
+        var plot = new Rect(0, top, Math.Max(10, w - 12), Math.Max(10, h - top - 8 - (FaintAxes ? FaintAxisHeight : 0)));
         _plot = plot;
         var dotted = ChartShapes.DottedGrid(this);
+        // Con i numeri sull'asse le righe sono quelle dei numeri (mai più «33%» e «67%»); senza, restano i terzi.
+        IReadOnlyList<AxisTicks.Tick> ticks = FaintAxes ? AxisTicks.Pick(0, max, Format, FaintLines(plot.Height)) : [];
+        var lines = FaintAxes ? ticks.Where(t => t.Fraction > 0).Select(t => t.Fraction) : [1.0 / 3, 2.0 / 3, 1];
         if (!look.HideGrid)
-            for (var i = 1; i <= 3; i++)
+            foreach (var at in lines)
             {
-                var gy = Math.Round(plot.Top + plot.Height * (i - 1) / 3) + 0.5;
+                var gy = Math.Round(plot.Bottom - plot.Height * at) + 0.5;
                 dc.DrawLine(dotted, new Point(plot.Left, gy), new Point(plot.Right, gy));
             }
         dc.DrawLine(dotted, new Point(plot.Left, plot.Bottom - 0.5), new Point(plot.Right, plot.Bottom - 0.5));
-        if (FaintAxes) DrawFaintAxes(dc, plot, max, secondary);
+        if (FaintAxes) DrawFaintAxes(dc, plot, ticks, secondary);
         else
         {
             dc.PushOpacity(0.6);
-            dc.DrawText(ChartText.Make(this, "scala " + Format(max), 10.5, secondary), new Point(plot.Left + 2, plot.Top + 2));
+            var scale = ChartText.Make(this, "scala " + Format(max), 10.5, secondary);
+            dc.DrawText(scale, new Point(plot.Left + 2, Math.Max(0, plot.Top - scale.Height - 1)));
             dc.Pop();
         }
 

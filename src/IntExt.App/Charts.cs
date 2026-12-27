@@ -382,29 +382,44 @@ public sealed class LineChart : FrameworkElement
         var banded = _shown.SelectMany(s => style != HistoryChartStyle.Bars && s.HasBand ? s.Max!.Concat(look.Axis is null ? [] : s.Min!) : s.Values);
         (_axisMin, _axisMax) = ChartAxis.Range(look, banded, ByteScale ? ChartShapes.NiceBytes : ChartShapes.NiceDecimal, Maximum > 0 ? Maximum : null);
         var max = _axisMax;
-        var yLabelW = Compact ? 0 : Math.Max(ChartText.Make(this, Format(max), 11, fg).Width, 40) + 6;
+        // Righe dell'asse: solo quelle che l'etichetta sa dire per intero, e non più di quante ne stanno nell'altezza.
+        var ticks = Compact ? [] : AxisTicks.Pick(_axisMin, max, Format, AxisTicks.Most(Math.Max(10, h - legendH - 22), AxisLabelHeight));
+        var tickLabels = ticks.Select(t => ChartText.Make(this, t.Label, 11, fg)).ToList();
+        var yLabelW = Compact ? 0 : Math.Max(tickLabels.Max(l => l.Width), 40) + 6;
+        // Nei grafici piccoli senza assi la scala è una scritta sola («scala 100 °C»). Sta fuori dal grafico: sulla riga
+        // della legenda se c'è posto, altrimenti in uno spazio suo sopra il grafico. Fino alla 1.3.0 era scritta dentro, in
+        // alto a sinistra, e le linee le passavano sopra.
+        var scale = Compact && !faint
+            ? ChartText.Make(this, _axisMin > 0 ? $"scala {Format(_axisMin)}–{Format(max)}" : "scala " + Format(max), 10.5, fg)
+            : null;
+        var scaleOnLegend = scale is not null && !noLegend && lx + scale.Width + 4 <= w;
+        var scaleRoom = scale is null || scaleOnLegend ? 0 : ScaleRoom;
         var plot = faint
             ? new Rect(0, legendH + 4, Math.Max(10, w - 8), Math.Max(10, h - legendH - 4 - FaintAxisHeight))
             : Compact
-            ? new Rect(0, legendH + 6, Math.Max(10, w - 10), Math.Max(10, h - legendH - 12))
+            ? new Rect(0, legendH + 6 + scaleRoom, Math.Max(10, w - 10), Math.Max(10, h - legendH - 12 - scaleRoom))
             : new Rect(yLabelW, legendH + 4, Math.Max(10, w - yLabelW - 4), Math.Max(10, h - legendH - 22));
         _plot = plot;
 
         if (faint) DrawFaintAxes(dc, plot, max, fg, look.HideGrid);
         else
         {
-            for (var i = 0; i <= 4; i++)
-            {
-                var y = plot.Bottom - plot.Height * i / 4;
-                if (!look.HideGrid || i == 0) dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
-                if (Compact) continue;
-                var label = ChartText.Make(this, Format(_axisMin + (max - _axisMin) * i / 4), 11, fg);
-                dc.DrawText(label, new Point(plot.Left - label.Width - 6, y - label.Height / 2));
-            }
             if (Compact)
+                for (var i = 0; i <= 4; i++)
+                {
+                    var y = plot.Bottom - plot.Height * i / 4;
+                    if (!look.HideGrid || i == 0) dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+                }
+            for (var i = 0; i < ticks.Count; i++)
+            {
+                var y = plot.Bottom - plot.Height * ticks[i].Fraction;
+                if (!look.HideGrid || i == 0) dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+                dc.DrawText(tickLabels[i], new Point(plot.Left - tickLabels[i].Width - 6, y - tickLabels[i].Height / 2));
+            }
+            if (scale is not null)
             {
                 dc.PushOpacity(0.6);
-                dc.DrawText(ChartText.Make(this, _axisMin > 0 ? $"scala {Format(_axisMin)}–{Format(max)}" : "scala " + Format(max), 10.5, fg), new Point(plot.Left + 2, plot.Top + 2));
+                dc.DrawText(scale, scaleOnLegend ? new Point(w - scale.Width - 2, 4) : new Point(plot.Left + 2, plot.Top - scale.Height - 1));
                 dc.Pop();
             }
             else
@@ -477,6 +492,12 @@ public sealed class LineChart : FrameworkElement
     /// <summary>Spazio sotto il grafico per le etichette del tempo con <see cref="FaintAxes"/>.</summary>
     private const double FaintAxisHeight = 13;
 
+    /// <summary>Spazio sopra un grafico piccolo per la scritta della scala, quando non sta sulla riga della legenda.</summary>
+    private const double ScaleRoom = 10;
+
+    /// <summary>Posto che un'etichetta dell'asse (corpo 11) chiede in altezza per non toccare quella accanto.</summary>
+    internal const double AxisLabelHeight = 16;
+
     /// <summary>
     /// Assi accennati (stile "Costellazione"): griglia a puntini orizzontale (0, metà, massimo) e verticale (quarti di tempo),
     /// valori piccoli in trasparenza appoggiati sulle righe a sinistra, tempo sotto. Le etichette si diradano nei riquadri stretti.
@@ -487,13 +508,19 @@ public sealed class LineChart : FrameworkElement
         dc.DrawLine(grid, new Point(plot.Left, plot.Bottom), new Point(plot.Right, plot.Bottom));
         var rows = plot.Height >= 70 ? 4 : 2;
         dc.PushOpacity(0.55);
-        for (var i = 1; i <= rows; i++)
+        if (!hideGrid)
+            for (var i = 1; i <= rows; i++)
+            {
+                var y = Math.Round(plot.Bottom - plot.Height * i / rows) + 0.5;
+                dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
+            }
+        // Numeri a metà e in cima (nei riquadri più alti le righe intermedie restano senza numero); la metà solo se
+        // l'etichetta la sa dire per intero: con un massimo di 1 °C usciva due volte «1 °C».
+        foreach (var tick in AxisTicks.Pick(_axisMin, max, Format, Math.Min(2, MetricChart.FaintLines(plot.Height))).Skip(1))
         {
-            var y = Math.Round(plot.Bottom - plot.Height * i / rows) + 0.5;
-            if (!hideGrid) dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
-            if (rows == 4 && i % 2 == 1) continue; // nei riquadri più alti le righe intermedie restano senza numero
-            var label = ChartText.Make(this, Format(_axisMin + (max - _axisMin) * i / rows), 9.5, fg);
-            dc.DrawText(label, new Point(plot.Left + 2, i == rows ? y + 1 : y - label.Height));
+            var y = Math.Round(plot.Bottom - plot.Height * tick.Fraction) + 0.5;
+            var label = ChartText.Make(this, tick.Label, 9.5, fg);
+            dc.DrawText(label, new Point(plot.Left + 2, tick.Fraction >= 1 ? y + 1 : y - label.Height));
         }
         dc.Pop();
 
@@ -510,11 +537,15 @@ public sealed class LineChart : FrameworkElement
                 : span > 0 ? MetricChart.Ago(span * (1 - (double)i / parts)) : null;
             if (text is null) continue;
             var label = ChartText.Make(this, text, 9.5, fg);
-            var lx = i == 0 ? plot.Left : i == parts ? plot.Right - label.Width : x - label.Width / 2;
+            // L'ultima scritta («adesso») si ferma prima del punto bianco dell'ultimo valore, che a zero le finiva sopra.
+            var lx = i == 0 ? plot.Left : i == parts ? plot.Right - label.Width - NowDotRoom : x - label.Width / 2;
             dc.DrawText(label, new Point(lx, plot.Bottom + 1));
         }
         dc.Pop();
     }
+
+    /// <summary>Spazio lasciato al punto bianco dell'ultimo valore accanto alla scritta «adesso».</summary>
+    internal const double NowDotRoom = 7;
 
     /// <summary>
     /// Colonne: i campioni sono raccolti in gruppi (uno ogni pochi secondi o minuti, secondo la larghezza) e per

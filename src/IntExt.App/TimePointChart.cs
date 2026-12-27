@@ -246,7 +246,13 @@ public sealed class TimePointChart : FrameworkElement
         InvalidateVisual();
     }
 
-    private const double Left = 56, Bottom = 22, Top = 8, Right = 8;
+    private const double Left = 56, Bottom = 22, Right = 8;
+
+    /// <summary>
+    /// Spazio sopra il grafico. Quando c'è una nota («Zoom · doppio clic per tornare», «Solo il tratto con prove…») il
+    /// grafico scende e la nota sta sopra, nel suo spazio: fino alla 1.3.0 era scritta dentro il grafico, sopra i dati.
+    /// </summary>
+    private double Top => Zoomed || _yZoom is not null || Fitted ? 22 : 8;
 
     private Color ColorOf(Series s) => ChartLooks.ColorOf(LookKey, s.Name, s.Color);
     private double PlotW => Math.Max(1, ActualWidth - Left - Right);
@@ -296,11 +302,11 @@ public sealed class TimePointChart : FrameworkElement
         var plotH = h - Top - Bottom;
         var plot = new Rect(Left, Top, PlotW, plotH);
         double Y(double v) => Top + plotH - plotH * Math.Clamp((v - min) / (max - min), 0, 1);
-        for (var g = 0; g <= 4; g++)
+        foreach (var tick in AxisTicks.Pick(min, max, Format, AxisTicks.Most(plotH, LineChart.AxisLabelHeight)))
         {
-            var y = Top + plotH * (1 - g / 4.0);
-            if (!look.HideGrid || g == 0) dc.DrawLine(grid, new Point(Left, y), new Point(Left + PlotW, y));
-            var label = ChartText.Make(this, Format(min + (max - min) * g / 4), 11, fg);
+            var y = Top + plotH * (1 - tick.Fraction);
+            if (!look.HideGrid || tick.Fraction == 0) dc.DrawLine(grid, new Point(Left, y), new Point(Left + PlotW, y));
+            var label = ChartText.Make(this, tick.Label, 11, fg);
             dc.DrawText(label, new Point(Left - 8 - label.Width, y - label.Height / 2));
         }
 
@@ -487,7 +493,7 @@ public sealed class TimePointChart : FrameworkElement
             var note = ChartText.Make(this, Zoomed || _yZoom is not null ? "Zoom · doppio clic per tornare"
                 : "Solo il tratto con prove · tasto destro › Mostra › Periodo intero", 10.5, fg);
             dc.PushOpacity(0.7);
-            dc.DrawText(note, new Point(Left + PlotW - note.Width - 4, Top + 2));
+            dc.DrawText(note, new Point(Math.Max(Left, Left + PlotW - note.Width - 4), Math.Max(0, Top - note.Height - 3)));
             dc.Pop();
         }
         if (HeightKey is not null && IsMouseOver)

@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using IntExt.Core;
+using IntExt.Core.Charts;
 using IntExt.Core.Ipc;
 using IntExt.Core.NetControl;
 using static IntExt.App.UiParts;
@@ -488,13 +489,11 @@ public sealed class HistoryChart : FrameworkElement
         var max = ChartShapes.NiceBytes(Math.Max(1, _buckets.Max(b => Math.Max(showSent ? b.Sent : 0, showReceived ? b.Received : 0))));
         var plotH = h - Bottom - Top;
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        const int lines = 4;
-
-        for (var g = 0; g <= lines; g++)
+        foreach (var tick in AxisTicks.Pick(0, max, v => ByteFormat.Format((long)v), AxisTicks.Most(plotH, LineChart.AxisLabelHeight)))
         {
-            var y = Top + plotH * (1 - (double)g / lines);
-            if (!look.HideGrid || g == 0) dc.DrawLine(grid, new Point(Left, y), new Point(w, y));
-            var label = Format(ByteFormat.Format((long)(max * g / lines)), text, dpi);
+            var y = Top + plotH * (1 - tick.Fraction);
+            if (!look.HideGrid || tick.Fraction == 0) dc.DrawLine(grid, new Point(Left, y), new Point(w, y));
+            var label = Format(tick.Label, text, dpi);
             dc.DrawText(label, new Point(Left - 8 - label.Width, y - label.Height / 2));
         }
 
