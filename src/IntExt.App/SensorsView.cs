@@ -379,10 +379,12 @@ public sealed class SensorsView : UserControl
             }
         }
 
+        // Il triangolo rosso segue gli avvisi: solo le letture che rappresentano il componente (per un disco la Composite).
+        var main = SensorGroups.Main(sensors).ToHashSet();
         foreach (var (sensor, key) in keyed)
         {
             if (!_lines.TryGetValue(key, out var line)) continue;
-            line.Update(sensor, _selected.Contains(key) ? ColorOf(key) : null, OverThreshold(sensor));
+            line.Update(sensor, _selected.Contains(key) ? ColorOf(key) : null, main.Contains(sensor) && OverThreshold(sensor));
         }
         foreach (var group in sensors.GroupBy(GroupOf))
             if (_summaries.TryGetValue(group.Key, out var summary))

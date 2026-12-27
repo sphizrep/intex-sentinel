@@ -136,14 +136,30 @@ public static partial class SensorGroups
     /// Le letture che rappresentano ogni componente, per riepiloghi, "più alta" e avvisi: quelle plausibili, e per un
     /// processore che dà "CPU Package" o "Core Max" solo queste e "Core Average", non i core uno per uno. "Core Average" da
     /// sola non basta: una media può nascondere un core caldo. I processori che non le hanno (es. AMD) contano per intero.
+    /// Per un disco che dà "Composite Temperature" conta solo quella (vedi <see cref="IsDiskComposite"/>); gli altri dischi
+    /// contano per intero.
     /// </summary>
     public static List<T> Main<T>(IEnumerable<T> items, Func<T, SensorDto> sensorOf)
     {
         var readings = items.Where(x => Plausible(sensorOf(x))).ToList();
         var summarized = readings.Select(sensorOf)
             .Where(s => IsCpuTemperature(s) && s.Name is CpuPackage or CoreMax).Select(s => s.Hardware).ToHashSet();
-        return readings.Where(x => sensorOf(x) is var s && (!IsCpuTemperature(s) || !summarized.Contains(s.Hardware) || IsCpuSummary(s))).ToList();
+        var composite = readings.Select(sensorOf).Where(IsDiskComposite).Select(s => s.Hardware).ToHashSet();
+        return readings.Where(x => sensorOf(x) is var s
+            && (!IsCpuTemperature(s) || !summarized.Contains(s.Hardware) || IsCpuSummary(s))
+            && (!IsDiskTemperature(s) || !composite.Contains(s.Hardware) || IsDiskComposite(s))).ToList();
     }
+
+    /// <summary>
+    /// È la "Composite Temperature" di un disco NVMe: la temperatura del disco secondo il disco stesso, quella a cui si
+    /// riferiscono i suoi limiti ("Warning" e "Critical Temperature") e che mostrano gli altri programmi. I sensori numerati
+    /// ("Temperature #1", "#2") misurano singoli punti, spesso il controller, che lavora ben più caldo senza che il disco
+    /// sia in allarme: si leggono nella lista e si possono mettere nel grafico, ma non fanno scattare avvisi né riepiloghi.
+    /// </summary>
+    public static bool IsDiskComposite(SensorDto s) =>
+        IsDiskTemperature(s) && !IsThreshold(s) && s.Name.Contains("Composite", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsDiskTemperature(SensorDto s) => s.Kind == Temperature && ComponentOf(s) == Storage;
 
     /// <inheritdoc cref="Main{T}"/>
     public static List<SensorDto> Main(IEnumerable<SensorDto> sensors) => Main(sensors, s => s);

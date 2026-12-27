@@ -140,6 +140,9 @@ spenta in partenza, e si toglie da *App installate*.
 Per il processore contano *Core Average*, *Core Max* e *CPU Package*, dove ci sono: riepiloghi, temperatura più alta e avvisi
 partono da queste. I valori *Distance to TjMax* dicono quanti gradi mancano al limite del processore: si leggono nella lista,
 segnati come margine, ma non contano come temperature.
+Per un disco che dà la *Composite Temperature* conta quella, la stessa a cui si riferiscono i limiti dichiarati dal
+disco: i sensori numerati (*Temperature #1*, *#2*), che spesso misurano il controller, si leggono nella lista e si possono
+mettere nel grafico, ma non fanno scattare avvisi.
 
 Un avviso parte quando un sensore resta oltre la sua soglia per il tempo scelto in *Sensori › Soglie e avvisi*. Finché
 resta oltre, la Panoramica di Sistema colora di rosso il componente che ha il problema, e solo quello; il rosso si spegne
