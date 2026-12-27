@@ -18,13 +18,14 @@ public class InternetSpeedTests
         Resolve = (_, _) => Task.FromResult<IPAddress?>(Address),
         Ping = (_, _) => Task.FromResult(ping is null ? 16.0 : ping()),
         BusyWait = TimeSpan.Zero,
+        PingGap = TimeSpan.Zero,
         Transfer = async (server, r, sample, stop) =>
         {
             log?.Add($"{server.Id}:{r.Port}{(r.Reverse ? "↓" : "↑")}");
             await Task.Yield();
             if (answer(server, r) is { } failure) throw new ThroughputException("no") { Failure = failure };
             for (var s = 1; s <= r.Seconds && !stop.IsCancellationRequested; s++) sample(new ThroughputSample(s, s <= 2 ? 10e6 : r.Reverse ? 900e6 : 400e6));
-            return new ThroughputResult { Bytes = r.Reverse ? 1000 : 500, Mbps = 1 };
+            return new ThroughputResult { Bytes = r.Reverse ? 1_000_000_000 : 500_000_000, Mbps = 1 };
         },
     };
 
@@ -39,9 +40,26 @@ public class InternetSpeedTests
         Assert.Equal(900, r.DownloadMbps, 3);
         Assert.Equal(400, r.UploadMbps!.Value, 3);
         Assert.Equal(7, r.DownloadPerSecond.Length); // i due secondi iniziali restano nel grafico
-        Assert.Equal(1500, r.Bytes);
+        Assert.Equal(1_500_000_000, r.Bytes);
         Assert.Equal(16, r.IdlePingMs);
         Assert.Equal([InternetSpeedPhase.Connecting, InternetSpeedPhase.Idle, InternetSpeedPhase.Download, InternetSpeedPhase.Upload], phases);
+    }
+
+    [Fact]
+    public void An_upload_held_in_memory_on_the_way_counts_only_what_the_server_received()
+    {
+        double[] sent = [100, 100, 800, 800]; // 200 MB «partiti» nei due secondi buoni
+        Assert.Equal(800, InternetSpeedTest.Mean(sent, new ThroughputResult { Bytes = 220_000_000, Mbps = 440 }));
+        Assert.Equal(300, InternetSpeedTest.Mean(sent, new ThroughputResult { Bytes = 150_000_000, Mbps = 300 }));
+        Assert.Equal(800, InternetSpeedTest.Mean(sent, new ThroughputResult())); // il server non ha detto quanto ha ricevuto
+    }
+
+    [Fact]
+    public void Only_a_server_that_needs_it_is_asked_for_more_memory()
+    {
+        Assert.DoesNotContain("window", IperfWire.ParamsJson(new ThroughputRequest(Address)));
+        Assert.Contains("\"window\":4000000", IperfWire.ParamsJson(new ThroughputRequest(Address) { Window = 4_000_000 }));
+        Assert.Equal(["scaleway"], InternetServers.All.Where(s => s.SendWindow > 0).Select(s => s.Id));
     }
 
     [Fact]

@@ -75,6 +75,7 @@ public static class IperfWire
         o["parallel"] = r.Streams;
         if (r.Reverse) o["reverse"] = true;
         o["len"] = r.Udp ? UdpBlockSize : TcpBlockSize;
+        if (r.Window > 0) o["window"] = r.Window;
         // In iperf3 la velocità UDP vale per ogni flusso: si divide quella totale scelta dall'utente.
         if (r.Udp) o["bandwidth"] = Math.Max(1, r.UdpBitsPerSecond / r.Streams);
         o["pacing_timer"] = 1000;

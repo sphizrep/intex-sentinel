@@ -119,6 +119,9 @@ public sealed class InternetSpeedTest
     /// <summary>Attesa prima di riprovare con l'upload quando tutte le porte del server sono occupate.</summary>
     public TimeSpan BusyWait { get; init; } = TimeSpan.FromSeconds(2);
 
+    /// <summary>Pausa fra un ping a riposo e il successivo.</summary>
+    public TimeSpan PingGap { get; init; } = TimeSpan.FromMilliseconds(100);
+
     /// <param name="serverId">Server scelto, o null per il primo libero.</param>
     /// <exception cref="ThroughputException">Nessun server libero o raggiungibile: il messaggio è già scritto per l'utente.</exception>
     public async Task<InternetSpeedResult> RunAsync(string? serverId, int seconds, Action<InternetSpeedProgress>? progress = null, CancellationToken stop = default)
@@ -156,8 +159,8 @@ public sealed class InternetSpeedTest
             return new InternetSpeedResult
             {
                 ServerId = server.Id, City = server.City, Operator = server.Operator, Seconds = seconds, Streams = Streams,
-                DownloadMbps = Average(down.PerSecond), DownloadPerSecond = down.PerSecond, BytesReceived = down.Bytes,
-                UploadMbps = up is null ? null : Average(up.PerSecond), UploadPerSecond = up?.PerSecond ?? [], BytesSent = up?.Bytes ?? 0,
+                DownloadMbps = down.Mbps, DownloadPerSecond = down.PerSecond, BytesReceived = down.Bytes,
+                UploadMbps = up?.Mbps, UploadPerSecond = up?.PerSecond ?? [], BytesSent = up?.Bytes ?? 0,
                 IdlePingMs = idle, LoadedPingMs = Worse(down.PingMs, up?.PingMs),
             };
         }
@@ -169,7 +172,7 @@ public sealed class InternetSpeedTest
                 " Controlla che Internet funzioni; se il resto va, un firewall può bloccare a InteX le porte TCP da 5200 a 5210 in uscita.", last) { Failure = ThroughputFailure.Unreachable };
     }
 
-    private sealed record Transferred(int Port, double[] PerSecond, long Bytes, double? PingMs);
+    private sealed record Transferred(int Port, double Mbps, double[] PerSecond, long Bytes, double? PingMs);
 
     /// <summary>Un verso della prova, sulla prima porta libera del server a partire da <paramref name="firstPort"/>.</summary>
     private async Task<Transferred> DirectionAsync(InternetServer server, IPAddress address, int firstPort, int seconds, InternetSpeedPhase phase, double? idle,
@@ -181,7 +184,8 @@ public sealed class InternetSpeedTest
         {
             stop.ThrowIfCancellationRequested();
             var port = server.FirstPort + (firstPort - server.FirstPort + i) % ports;
-            var request = new ThroughputRequest(address, port, Reverse: phase == InternetSpeedPhase.Download, Seconds: seconds + WarmupSeconds, Streams: Streams);
+            var request = new ThroughputRequest(address, port, Reverse: phase == InternetSpeedPhase.Download, Seconds: seconds + WarmupSeconds, Streams: Streams)
+                { Window = phase == InternetSpeedPhase.Download ? server.SendWindow : 0 };
             var perSecond = new List<double>();
             using var pinging = CancellationTokenSource.CreateLinkedTokenSource(stop);
             Task<double?>? loaded = null;
@@ -201,7 +205,7 @@ public sealed class InternetSpeedTest
                 stop.ThrowIfCancellationRequested();
                 if (perSecond.Count <= WarmupSeconds) throw new ThroughputException("La prova è finita prima di poter misurare.");
                 await pinging.CancelAsync();
-                return new Transferred(port, perSecond.ToArray(), result.Bytes, loaded is null ? null : await loaded);
+                return new Transferred(port, Mean(perSecond, result), perSecond.ToArray(), result.Bytes, loaded is null ? null : await loaded);
             }
             catch (ThroughputException ex)
             {
@@ -222,6 +226,18 @@ public sealed class InternetSpeedTest
     public static double Average(IReadOnlyList<double> perSecond) =>
         perSecond.Count > WarmupSeconds ? perSecond.Skip(WarmupSeconds).Average() : 0;
 
+    /// <summary>
+    /// La media dei secondi buoni, contati su questo PC. In upload qui si conta quello che parte: se un antivirus o la rete lo
+    /// tiene in memoria, risulta partito più di quanto il server ha ricevuto in tutto. Allora vale la media del server, che
+    /// comprende anche i secondi iniziali ed è un po' più bassa, ma non può essere gonfiata.
+    /// </summary>
+    public static double Mean(IReadOnlyList<double> perSecond, ThroughputResult received)
+    {
+        var mean = Average(perSecond);
+        var counted = perSecond.Skip(WarmupSeconds).Sum() * 1e6 / 8;
+        return received.Bytes > 0 && counted > received.Bytes ? received.Mbps : mean;
+    }
+
     private async Task<double?> IdleAsync(IPAddress address, CancellationToken stop)
     {
         var times = new List<double>();
@@ -229,7 +245,7 @@ public sealed class InternetSpeedTest
         {
             if (await Ping(address, stop) is { } ms) times.Add(ms);
             else if (i == 2 && times.Count == 0) return null; // non risponde al ping: inutile aspettare oltre
-            await Task.Delay(100, stop);
+            await Task.Delay(PingGap, stop);
         }
         return Median(times);
     }

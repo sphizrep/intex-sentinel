@@ -7,6 +7,14 @@ namespace IntExt.Core.NetOps.Iperf;
 /// <param name="Operator">Il gestore: è lui che riceve l'indirizzo IP pubblico di chi fa la prova.</param>
 public sealed record InternetServer(string Id, string Host, int FirstPort, int LastPort, string City, string Operator)
 {
+    /// <summary>
+    /// Memoria di invio da chiedere al server per ogni connessione del download (iperf3 -w); 0 = decide lui, ed è il caso
+    /// normale. Il server di Scaleway da solo ne usa circa 64 KB, cioè 64 KB per ogni andata e ritorno: con 25 ms le otto
+    /// connessioni insieme si fermerebbero a circa 200 Mbit/s su qualunque linea (misurato il 27/12/2026: 31 Mbit/s a
+    /// 158 ms, 842 chiedendo 4 MB).
+    /// </summary>
+    public int SendWindow { get; init; }
+
     /// <summary>"Winterthur (Zurigo) · Init7".</summary>
     public string Label => $"{City} · {Operator}";
 
@@ -23,7 +31,7 @@ public static class InternetServers
     public static readonly IReadOnlyList<InternetServer> All =
     [
         new("init7", "speedtest.init7.net", 5201, 5204, "Winterthur (Zurigo)", "Init7"),
-        new("scaleway", "ping.online.net", 5200, 5209, "Parigi", "Scaleway"),
+        new("scaleway", "ping.online.net", 5200, 5209, "Parigi", "Scaleway") { SendWindow = 4_000_000 },
         new("leaseweb", "speedtest.fra1.de.leaseweb.net", 5201, 5210, "Francoforte", "Leaseweb"),
     ];
 

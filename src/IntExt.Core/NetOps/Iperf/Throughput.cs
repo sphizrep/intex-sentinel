@@ -10,6 +10,9 @@ namespace IntExt.Core.NetOps.Iperf;
 public sealed record ThroughputRequest(IPAddress Address, int Port = IperfWire.DefaultPort, bool Udp = false, bool Reverse = false,
     int Seconds = 10, int Streams = 1, long UdpBitsPerSecond = 100_000_000, string? PairingCode = null)
 {
+    /// <summary>Memoria (byte) che il server deve usare per ogni connessione, come iperf3 -w; 0 = quella che sceglie da sé.</summary>
+    public int Window { get; init; }
+
     public const int MaxSeconds = 60;
     public const int MaxStreams = 16;
 
