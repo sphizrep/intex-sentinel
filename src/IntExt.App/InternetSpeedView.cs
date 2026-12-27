@@ -105,7 +105,7 @@ internal sealed class InternetSpeedView : UserControl
         _privacyCard.Margin = new Thickness(0, 0, 0, 12);
 
         // ---- Grafici: uno per verso, con la stessa scala ----
-        var charts = new Grid();
+        var charts = new Grid { Margin = new Thickness(0, 8, 0, 0) };
         charts.ColumnDefinitions.Add(new ColumnDefinition());
         charts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
         charts.ColumnDefinitions.Add(new ColumnDefinition());
@@ -361,6 +361,7 @@ internal sealed class InternetSpeedView : UserControl
         _upNow.Clear();
         ShowRunning();
         _progress.Visibility = Visibility.Visible;
+        _run.Content = "Ferma";
         foreach (var v in down) OnProgress(new(InternetSpeedPhase.Download, InternetServers.All[0], v, 16));
         foreach (var v in up) OnProgress(new(InternetSpeedPhase.Upload, InternetServers.All[0], v, 16));
     }

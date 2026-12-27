@@ -39,9 +39,9 @@ public static class NetOpsLogStore
     }
 
     /// <summary>Una prova della linea Internet finita: nel Registro, salvata, e chi la mostra si aggiorna.</summary>
-    public static NetOpsEntry AddInternetSpeed(IntExt.Core.NetOps.Iperf.InternetServer server, IntExt.Core.NetOps.Iperf.InternetSpeedResult result)
+    public static NetOpsEntry AddInternetSpeed(IntExt.Core.NetOps.Iperf.InternetServer server, IntExt.Core.NetOps.Iperf.InternetSpeedResult result, DateTimeOffset? time = null)
     {
-        var entry = Shared.AddInternetSpeed(DateTimeOffset.Now, server, result);
+        var entry = Shared.AddInternetSpeed(time ?? DateTimeOffset.Now, server, result);
         Save();
         ChangedEvent.Handlers?.Invoke();
         AddedEvent.Handlers?.Invoke();
