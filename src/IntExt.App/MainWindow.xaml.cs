@@ -154,7 +154,7 @@ public partial class MainWindow : Window
         Show(NetworkPage, NavNetwork, () => new LowWindowScroll(new NetworkView(_model, _settings, app?.TrafficAlerts,
             () => NavBlacklist.IsChecked = true), 0, measureFloor: true));
         Show(NetControlPage, NavNetControl, () => new LowWindowScroll(new NetControlView(_model, () => NavHistory.IsChecked = true), 0, measureFloor: true));
-        Show(HistoryPage, NavHistory, () => new LowWindowScroll(new HistoryView(_model), 700));
+        Show(HistoryPage, NavHistory, () => new LowWindowScroll(new HistoryView(_model), 0, measureFloor: true)); // le due tabelle mai sotto le nove righe: se non ci stanno la pagina scorre
         if (app?.Lan is { } lan)
         {
             Show(LanPage, NavLan, () => new LowWindowScroll(new LanView(lan, ShowAddressConnections, LaunchNetTool, () => ShowSentinelPage()), 0, measureFloor: true));
