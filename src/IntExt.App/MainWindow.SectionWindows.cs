@@ -48,7 +48,7 @@ public partial class MainWindow
             ? (SysTabs, [ResTabs, ProcTabs, DiskTabs],
                [SysOverviewPage, SystemPage, SensorsPage, AppsPage, SysHistoryPage, ProcessesPage, StartupPage, DisksPage, DiskMapPage, CpuPage, GpuPage],
                [], NavSysOverview)
-            : (OpsTabs, [], [NetOpsPage], [], NavOpsPing);
+            : (OpsTabs, [SpeedTabs], [NetOpsPage, InternetSpeedPage], [], NavOpsPing);
 
     /// <summary>All'avvio: menu del tasto destro e trascinamento sui pulsanti delle sezioni, rientro alla chiusura.</summary>
     private void SetupSectionWindows()

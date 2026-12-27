@@ -29,6 +29,30 @@ internal static class ExampleData
         return Math.Clamp(0.78 * slow + 0.22 * noise, 0, 1);
     }
 
+    // ---------------- Prove della linea Internet ----------------
+
+    public static readonly double[] SpeedDown = [210, 690, 884, 921, 935, 938, 929, 936, 938, 931, 937, 934], SpeedUp = [120, 390, 472, 488, 495, 491, 486, 494, 497, 489, 493, 490];
+
+    /// <summary>Tre prove della linea, dalla più vecchia: via cavo, in Wi-Fi, e una con l'upload non misurato.</summary>
+    public static IEnumerable<(DateTimeOffset Time, IntExt.Core.NetOps.Iperf.InternetServer Server, IntExt.Core.NetOps.Iperf.InternetSpeedResult Result)> SpeedTests(DateTimeOffset now)
+    {
+        IntExt.Core.NetOps.Iperf.InternetSpeedResult Test(int server, double scale, double idle, double loaded, LinkKind link, long bps, string label, bool upload = true)
+        {
+            var s = IntExt.Core.NetOps.Iperf.InternetServers.All[server];
+            double[] down = [.. SpeedDown.Select(v => v * scale)], up = upload ? [.. SpeedUp.Select(v => v * scale)] : [];
+            return new()
+            {
+                ServerId = s.Id, City = s.City, Operator = s.Operator, Seconds = 10, Streams = 8,
+                DownloadMbps = IntExt.Core.NetOps.Iperf.InternetSpeedTest.Average(down), DownloadPerSecond = down, BytesReceived = (long)(down.Sum() * 125_000),
+                UploadMbps = upload ? IntExt.Core.NetOps.Iperf.InternetSpeedTest.Average(up) : null, UploadPerSecond = up, BytesSent = (long)(up.Sum() * 125_000),
+                IdlePingMs = idle, LoadedPingMs = loaded, Link = link, LinkBps = bps, OtherMbps = 4, OtherProgram = "backup.exe", Label = label,
+            };
+        }
+        yield return (now.AddDays(-9), IntExt.Core.NetOps.Iperf.InternetServers.All[1], Test(1, 0.97, 24, 39, LinkKind.Ethernet, 1_000_000_000, "studio", upload: false));
+        yield return (now.AddDays(-3), IntExt.Core.NetOps.Iperf.InternetServers.All[0], Test(0, 0.6, 21, 65, LinkKind.WiFi, 866_000_000, "divano"));
+        yield return (now.AddMinutes(-20), IntExt.Core.NetOps.Iperf.InternetServers.All[0], Test(0, 1, 16, 31, LinkKind.Ethernet, 1_000_000_000, "studio, via cavo"));
+    }
+
     // ---------------- Servizio ----------------
 
     /// <summary>

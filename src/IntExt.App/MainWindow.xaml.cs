@@ -161,8 +161,9 @@ public partial class MainWindow : Window
             Show(HomeRouterPage, NavHomeRouter, () => new HomeRouterPage(lan, app.Router));
         }
         if (app?.Wifi is { } wifi)
-            Show(WifiPage, NavOpsWifi, () => new WifiView(wifi));
+            Show(WifiPage, NavOpsWifi, () => new WifiView(wifi, () => OpenNav("NavNetSpeed")));
         ShowNetOps();
+        Show(InternetSpeedPage, NavNetSpeed, () => new InternetSpeedView(_model, app?.Lan));
 
         Show(SysOverviewPage, NavSysOverview, () => new SysOverviewView(app?.Sensors, _settings, OpenFromSysOverview, _model));
         SystemPage.Visibility = NavSystem.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -198,7 +199,7 @@ public partial class MainWindow : Window
     /// </summary>
     internal void UpdateBrandWatermark() =>
         BrandWatermarkHost.Visibility = _settings.ShowBrandWatermark && (ShownHere(NetOverviewPage) || ShownHere(SysOverviewPage)
-                                        || ShownHere(NetOpsPage))
+                                        || ShownHere(NetOpsPage) || ShownHere(InternetSpeedPage))
             ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>Il logo è alto quasi quanto l'area delle pagine e sporge un po' a destra e in basso, come nella tavola approvata.</summary>
@@ -322,9 +323,17 @@ public partial class MainWindow : Window
             SelectTab = SelectOpsTab,
             OpenSentinel = ShowSentinelPage,
             OpenRouter = ShowRouterPage,
+            OpenInternetSpeed = ShowInternetSpeed,
             OpenAsnDatabase = () => ShowSettings(SettingsView.Section.Lists),
         });
         (NetOpsPage.Content as NetOpsView)?.ShowTab(current.Tool);
+    }
+
+    /// <summary>Dal Registro: Strumenti › Throughput › Internet con i dettagli di una prova. Non ne avvia una nuova.</summary>
+    private void ShowInternetSpeed(IntExt.Core.NetOps.NetOpsEntry entry)
+    {
+        NavNetSpeed.IsChecked = true;
+        (InternetSpeedPage.Content as InternetSpeedView)?.ShowTest(entry);
     }
 
     /// <summary>

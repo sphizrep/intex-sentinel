@@ -394,6 +394,33 @@ public partial class App
                 }
             });
 
+            await Part("Strumenti › Throughput › Internet", async () =>
+            {
+                window.OpenNav("NavNetSpeed");
+                await Task.Delay(1200);
+                if (window.SelfTestVisible<InternetSpeedView>().FirstOrDefault() is not { } view) { Console.WriteLine("Esempio, velocità di Internet: pagina NON TROVATA"); return; }
+                Photo("96-esempio-11-internet-a-mai-provata");
+                foreach (var (time, server, result) in ExampleData.SpeedTests(now)) NetOpsLogStore.AddInternetSpeed(server, result, time);
+                view.SelfTestRunning(ExampleData.SpeedDown, ExampleData.SpeedUp[..5]);
+                await Task.Delay(1200);
+                Photo("96-esempio-11-internet-b-in-corso");
+                view.SelfTestProblem("I server sono tutti occupati da altre prove. Riprova tra un minuto.");
+                await Task.Delay(800);
+                Photo("96-esempio-11-internet-c-occupati");
+                view.ShowTest(NetOpsLogStore.Shared.InternetSpeedTests.First());
+                await Task.Delay(1500);
+                Photo("96-esempio-11-internet-d-risultato");
+                if (window.SelfTestVisible<LowWindowScroll>().FirstOrDefault(s => s.ScrollableHeight > 1) is { } scroll)
+                {
+                    scroll.ScrollToEnd();
+                    await Task.Delay(500);
+                    Photo("96-esempio-11-internet-e-in-fondo");
+                    scroll.ScrollToTop();
+                }
+                var tabs = window.SelfTestVisible<RadioButton>().Where(r => r.IsChecked == true).Select(r => r.Content as string);
+                Console.WriteLine($"Esempio, velocità di Internet: schede accese {string.Join(" › ", tabs)}; {NetOpsLogStore.Shared.InternetSpeedTests.Count()} prove nello storico");
+            });
+
             await Part("Rete di casa › Collegamento", async () =>
             {
                 window.OpenNav("NavOpsWifi");

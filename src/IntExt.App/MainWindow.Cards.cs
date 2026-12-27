@@ -63,12 +63,13 @@ public partial class MainWindow
 
     /// <summary>
     /// Schede in alto che aprono una seconda riga (Connessioni: Tabella/Grafici; Protezione; Risorse: tutte, Processore, GPU;
-    /// Processi: tutti o raggruppati per programma; Dischi: salute e spazio, mappa). La scheda in alto ha un gruppo proprio, così resta accesa sopra la seconda riga.
+    /// Processi: tutti o raggruppati per programma; Dischi: salute e spazio, mappa; Throughput: rete di casa, Internet). La scheda in alto ha un gruppo proprio, così resta accesa sopra la seconda riga.
     /// </summary>
     private (RadioButton Group, Panel Row, RadioButton First)[] Groups() =>
     [
         (NavConnGroup, ConnTabs, NavConnections), (NavProtection, ProtTabs, NavVetted),
         (NavResGroup, ResTabs, NavSystem), (NavProcGroup, ProcTabs, NavProcesses), (NavDiskGroup, DiskTabs, NavDisks),
+        (NavSpeedGroup, SpeedTabs, NavOpsSpeed),
     ];
 
     private RadioButton? GroupOf(RadioButton tab) => Groups().FirstOrDefault(g => g.Row.Children.Contains(tab)).Group;

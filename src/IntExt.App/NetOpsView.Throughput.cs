@@ -13,7 +13,7 @@ using static IntExt.App.UiParts;
 namespace IntExt.App;
 
 /// <summary>
-/// Strumenti › Throughput: test di throughput nella rete di casa con il protocollo iperf3 (scritto in C# dentro l'app,
+/// Strumenti › Throughput › Rete di casa: test di throughput nella rete di casa con il protocollo iperf3 (scritto in C# dentro l'app,
 /// nessun iperf3.exe). Verso un <c>iperf3 -s</c> qualunque o verso un altro InteX in «Ricevi test» (trovato da solo, con il
 /// codice di 6 cifre). Solo indirizzi della rete di casa, solo quando premi Avvia; ogni risultato va nel Registro.
 /// </summary>
@@ -105,8 +105,8 @@ public sealed partial class NetOpsView
         row2.Children.Add(Labeled("Porta", _tpPort));
         row2.Children.Add(Labeled("Etichetta", _tpLabel));
         _tpFoundNote.Margin = new Thickness(0, 6, 0, 0);
-        var help = Caption("Sull'altro PC: InteX › Strumenti › Throughput › «Ricevi test» (lo trovi con «Cerca InteX in casa»), oppure «iperf3 -s» " +
-                           "da un terminale. Il test misura la rete tra i due PC: router, cavi e Wi-Fi di casa, non la linea Internet.", wrap: true);
+        var help = Caption("Sull'altro PC: InteX › Strumenti › Throughput › Rete di casa › «Ricevi test» (lo trovi con «Cerca InteX in casa»), oppure «iperf3 -s» " +
+                           "da un terminale. Il test misura la rete tra i due PC: router, cavi e Wi-Fi di casa, non la linea Internet (per quella c'è la scheda «Internet»).", wrap: true);
         help.Margin = new Thickness(0, 8, 0, 0);
         var peerCard = Card(Stack(new StackPanel { Children = { row1, row2, _tpFoundNote, help } }, Header("Con chi"))).CardId("speed.peer");
 
@@ -648,7 +648,7 @@ public sealed partial class NetOpsView
         _rxPlain.IsEnabled = !on;
         _rxCode.Visibility = on && ThroughputReceiver.Code is not null ? Visibility.Visible : Visibility.Collapsed;
         _rxCode.Text = ThroughputReceiver.Code is { } code ? IperfWire.ShowCode(code) : "";
-        _rxCode.ToolTip = "Codice di abbinamento: scrivilo sull'altro PC (InteX › Strumenti › Throughput › Codice).";
+        _rxCode.ToolTip = "Codice di abbinamento: scrivilo sull'altro PC (InteX › Strumenti › Throughput › Rete di casa › Codice).";
         _rxStatus.Text = on
             ? $"Acceso come «{Environment.MachineName}». " + (ThroughputReceiver.LastStatus is { Length: > 0 } st ? st : "")
             : ThroughputReceiver.LastStatus is { Length: > 0 } last ? last : "Spento.";

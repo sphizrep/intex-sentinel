@@ -16,7 +16,7 @@ collega a Internet solo per ciò che chiedi tu e per vedere se c'è una versione
 | **Rete** | Panoramica con la mappa delle destinazioni; Connessioni in tempo reale, in tabella e in grafici; Protezione (destinazioni vagliate, liste, firewall e soglie, programmi e quote); Storico del traffico |
 | **Rete di casa** | Dispositivi collegati; Sentinella e router (cambi sospetti, linea, IP pubblico, porte aperte); Collegamento via cavo o Wi-Fi |
 | **Sistema** | Panoramica; Risorse, processore e GPU; Processi; Dischi (salute e spazio, pulizia, mappa di dischi e partizioni); Avvio e servizi; Sensori; Storico |
-| **Strumenti** | Ping e percorso; Porte; Throughput tra due PC; RiR, BGP e DNS; Registro delle prove |
+| **Strumenti** | Ping e percorso; Porte; Throughput tra due PC di casa e velocità della linea Internet; RiR, BGP e DNS; Registro delle prove |
 
 In alto a destra ci sono lo stato della protezione, gli **Avvisi** e le **Impostazioni**. Le sezioni che non interessano si
 possono nascondere: la protezione continua lo stesso. Tutorial e glossario sono in *Impostazioni › Guida e glossario*.
@@ -130,6 +130,17 @@ in su, 80% a −55, 60% a −67, 40% a −75, 20% a −82, 0% a −90, in linea 
 di Windows, che con un segnale debole può ancora indicare un valore alto; quella di Windows resta nel suggerimento
 dell'anello del segnale.
 
+## Velocità della linea Internet
+
+*Strumenti › Throughput › Internet* misura download, upload e ping della linea, a riposo e a linea piena, con otto connessioni
+insieme verso un server di prova pubblico (iperf3). Parte solo con **Avvia**, mai da sola. Prima di ogni prova la pagina dice
+chi riceve l'indirizzo IP del PC: i server sono tre, fissi nell'app, di gestori noti che li pubblicano sul proprio sito. Se il
+primo è occupato si passa al successivo.
+
+Accanto al risultato c'è cosa può averlo limitato: cavo o Wi-Fi, VPN, traffico degli altri programmi. Un cavo da 1 Gbit/s arriva
+in pratica a circa 940 Mbit/s, anche con una linea più veloce. I risultati restano sul PC per 90 giorni; l'ultimo si vede anche
+in *Rete di casa › Collegamento*.
+
 ## Sensori
 
 Temperature, ventole e consumi sono letti con
@@ -208,6 +219,7 @@ Da solo parte soltanto il controllo della versione nuova, finché non lo spegni,
 | Aggiorni il database delle reti (ASN) | iptoasn.com e i cinque registri regionali (RIPE, ARIN, APNIC, LACNIC, AFRINIC) |
 | Aggiorni il database geografico | db-ip.com |
 | Cerchi in *RiR, BGP e DNS* | RIPE Stat e i server RDAP dei registri, che ricevono ciò che hai cercato; il DNS del PC per i nomi |
+| Premi *Avvia* in *Throughput › Internet* | un server di prova pubblico, il cui gestore riceve l'indirizzo IP del PC: Init7 (`speedtest.init7.net`), Scaleway (`ping.online.net`) o Leaseweb (`speedtest.fra1.de.leaseweb.net`), quello scelto o il primo libero |
 | Premi *Leggi IP pubblico* | Cloudflare (`1.1.1.1`) |
 | Avvii l'app (al massimo una volta al giorno) o premi *Cerca aggiornamenti…* | GitHub, elenco delle versioni di questo repository, che riceve l'indirizzo IP del PC e la versione installata |
 | Premi *Scarica e installa* | GitHub, installer della versione nuova |

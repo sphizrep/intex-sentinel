@@ -24,7 +24,7 @@ namespace IntExt.Core.Preferences;
 /// e dai grafici delle temperature «Distance to TjMax» (<see cref="Sensors.TemperatureChart.RemoveOldMargins"/>).
 /// </para>
 /// <para>
-/// Schema 5: «Dischi» ha una seconda riga di schede (<see cref="DiskTabsMigration"/>).
+/// Schema 5: «Dischi» ha una seconda riga di schede; schema 6: anche «Throughput» (<see cref="TabGroupMigration"/>).
 /// </para>
 /// </remarks>
 public static class SettingsMigration
@@ -32,7 +32,7 @@ public static class SettingsMigration
     public const string VersionProperty = "SettingsVersion";
 
     /// <summary>Schema scritto da questa versione dell'app.</summary>
-    public const int Current = 5;
+    public const int Current = 6;
 
     /// <summary>Schema del file: 1 se il numero manca o non è un numero valido.</summary>
     public static int VersionOf(JsonObject settings) =>
@@ -57,7 +57,8 @@ public static class SettingsMigration
             StaleSettings.Apply(settings);
             Sensors.TemperatureChart.RemoveOldMargins(settings);
         }
-        if (version < 5) DiskTabsMigration.Apply(settings);
+        if (version < 5) TabGroupMigration.Disks(settings);
+        if (version < 6) TabGroupMigration.Throughput(settings);
         settings[VersionProperty] = Current;
     }
 

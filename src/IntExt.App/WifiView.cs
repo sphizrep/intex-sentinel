@@ -24,6 +24,7 @@ public sealed class WifiView : UserControl
 
     private readonly WifiMonitor _wifi;
     private readonly WiredLinkPanel _wired = new();
+    private readonly LineSpeedCard _line;
     private readonly SignalRing _ring = new() { Width = 150, Height = 150 };
     private readonly Button _measure;
     private readonly TextBlock _measureState = Caption("");
@@ -69,9 +70,12 @@ public sealed class WifiView : UserControl
     private bool _deniedAfterAsk;
     private bool _asking;
 
-    public WifiView(WifiMonitor wifi)
+    /// <param name="openLineSpeed">Apre la pagina della prova di Internet (Strumenti › Throughput › Internet), senza avviarla.</param>
+    public WifiView(WifiMonitor wifi, Action openLineSpeed)
     {
         _wifi = wifi;
+        _line = new LineSpeedCard(openLineSpeed);
+        NetOpsLogStore.Changed += _line.Reload;
 
         // ---- Rete collegata ----
         _ssid.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
@@ -178,6 +182,7 @@ public sealed class WifiView : UserControl
         _consentHost.ShowCard(false); // finché la prima lettura non dice che serve
         left.Children.Add(_consentHost);
         left.Children.Add(_emptyCard);
+        left.Children.Add(_line.Card);
         left.Children.Add(_chartCard);
         left.Children.Add(_apCard);
         cards.Children.Add(At(left, 0, 0));

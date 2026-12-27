@@ -180,8 +180,8 @@
                                  Content="Ping e percorso" Checked="Nav_Checked" ToolTip="Ping (tempo di risposta e pacchetti persi, con grafico e storico) e traceroute (il percorso passo per passo, anche ripetuto con le perdite di ogni passaggio)" />
                     <RadioButton x:Name="NavOpsPorts" GroupName="nav" Style="{StaticResource Tab}"
                                  Content="Porte" Checked="Nav_Checked" ToolTip="Quali servizi ha accesi un dispositivo della rete di casa (solo su richiesta)" />
-                    <RadioButton x:Name="NavOpsSpeed" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Throughput" Checked="Nav_Checked" ToolTip="Test di throughput nella rete di casa (iperf3): quanti dati passano tra questo PC e un altro PC di casa, in TCP o UDP, nei due sensi. «Ricevi test» per fare da server" />
+                    <RadioButton x:Name="NavSpeedGroup" GroupName="navgroup.speed" Style="{StaticResource Tab}"
+                                 Content="Throughput" Checked="Group_Checked" ToolTip="Quanti dati passano davvero: tra due PC di casa, o tra questo PC e Internet" />
                     <RadioButton x:Name="NavOpsRir" GroupName="nav" Style="{StaticResource Tab}"
                                  Content="RiR, BGP e DNS" Checked="Nav_Checked" ToolTip="RiR e BGP: chi possiede un indirizzo, un prefisso o un ASN, show route con i percorsi AS e albero di propagazione (solo su Cerca, da RIPE Stat e RDAP). DNS: ricerca di un nome o di un indirizzo, confrontata con le blacklist" />
                     <RadioButton x:Name="NavOpsLog" GroupName="nav" Style="{StaticResource Tab}"
@@ -245,6 +245,12 @@
             <RadioButton x:Name="NavDiskMap" GroupName="nav" Style="{StaticResource Tab}"
                          Content="Mappa" Checked="Nav_Checked" ToolTip="Dischi, partizioni (anche nascoste) e cartelle come sfere collegate, da disporre come vuoi. Solo da guardare: non modifica nulla" />
         </StackPanel>
+        <StackPanel x:Name="SpeedTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
+            <RadioButton x:Name="NavOpsSpeed" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Rete di casa" Checked="Nav_Checked" ToolTip="Test di throughput nella rete di casa (iperf3): quanti dati passano tra questo PC e un altro PC di casa, in TCP o UDP, nei due sensi. «Ricevi test» per fare da server" />
+            <RadioButton x:Name="NavNetSpeed" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Internet" Checked="Nav_Checked" ToolTip="Quanto va la linea: download, upload e ping verso un server pubblico. Parte solo con «Avvia»" />
+        </StackPanel>
         <!-- Rete › Protezione: avviso del firewall di terze parti, sopra tutte le sue schede -->
         <TextBlock x:Name="FirewallBanner" Visibility="Collapsed" TextWrapping="Wrap" Margin="24,0,20,8" FontSize="12.5" />
         </StackPanel>
@@ -275,6 +281,7 @@
             <ContentControl x:Name="HistoryPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="LanPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="NetOpsPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="InternetSpeedPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="HomeRouterPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="AlertsPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="SettingsPage" Visibility="Collapsed" Focusable="False" />

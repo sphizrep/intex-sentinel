@@ -10,6 +10,9 @@ namespace IntExt.Core.NetOps.Iperf;
 public sealed record ThroughputRequest(IPAddress Address, int Port = IperfWire.DefaultPort, bool Udp = false, bool Reverse = false,
     int Seconds = 10, int Streams = 1, long UdpBitsPerSecond = 100_000_000, string? PairingCode = null)
 {
+    /// <summary>Memoria (byte) che il server deve usare per ogni connessione, come iperf3 -w; 0 = quella che sceglie da sé.</summary>
+    public int Window { get; init; }
+
     public const int MaxSeconds = 60;
     public const int MaxStreams = 16;
 
@@ -78,5 +81,11 @@ public sealed class ThroughputResult
                                  (Received ? " · ricevuta" : "");
 }
 
+/// <summary>Perché una prova non è partita: chi ha più server o più porte sa se conviene provarne un'altra.</summary>
+public enum ThroughputFailure { Other, Busy, Refused, Unreachable }
+
 /// <summary>Errore di una prova di throughput, già scritto per l'utente.</summary>
-public sealed class ThroughputException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class ThroughputException(string message, Exception? inner = null) : Exception(message, inner)
+{
+    public ThroughputFailure Failure { get; init; }
+}
