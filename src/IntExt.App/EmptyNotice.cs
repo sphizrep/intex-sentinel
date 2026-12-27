@@ -11,6 +11,14 @@ namespace IntExt.App;
 /// </summary>
 internal sealed class EmptyNotice : StackPanel
 {
+    private readonly TextBlock? _first;
+
+    /// <summary>La prima riga sotto il titolo, quando il motivo può cambiare (il servizio non risponde, manca il driver).</summary>
+    public string Detail
+    {
+        set { if (_first is not null && _first.Text != value) _first.Text = value; }
+    }
+
     public EmptyNotice(string title, params string[] details)
     {
         HorizontalAlignment = HorizontalAlignment.Center;
@@ -27,6 +35,7 @@ internal sealed class EmptyNotice : StackPanel
             line.MaxWidth = 640;
             line.Margin = new Thickness(0, 0, 0, 3);
             Children.Add(line);
+            _first ??= line;
         }
     }
 
