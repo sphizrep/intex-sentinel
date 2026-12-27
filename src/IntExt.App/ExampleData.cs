@@ -1,0 +1,360 @@
+using IntExt.Core.Blacklists;
+using IntExt.Core.Disks;
+using IntExt.Core.Hardware;
+using IntExt.Core.Ipc;
+using IntExt.Core.Lan;
+using IntExt.Core.Sensors;
+using IntExt.Core.SystemServices;
+using IntExt.Windows.SystemMetrics;
+
+namespace IntExt.App;
+
+/// <summary>
+/// Dati d'esempio per la prova con le foto (<c>--self-test-layout</c>): quello che il servizio, i sensori, i dischi, la
+/// scheda video, la batteria e il Wi-Fi direbbero su un portatile qualunque. Sul PC della build non c'è niente di tutto
+/// questo e le pagine restano vuote: le rifiniture che si vedono solo con i dati (un elenco che scorre, uno stato accanto
+/// a un nome, un numero dell'asse dietro una linea) non si potevano fotografare.
+/// Nomi e indirizzi sono inventati: indirizzi riservati alla documentazione (RFC 5737, RFC 7042) e domini example.*.
+/// Niente di questa classe gira nell'uso normale: la accende solo la prova, e la spegne prima di finire.
+/// </summary>
+internal static class ExampleData
+{
+    private static readonly Lock Gate = new();
+
+    /// <summary>Un'onda lenta con un po' di rumore, uguale a ogni giro: fra 0 e 1.</summary>
+    private static double Wave(int step, int seed, double period = 40)
+    {
+        var slow = 0.5 + 0.5 * Math.Sin((step + seed * 7) * 2 * Math.PI / period);
+        var noise = (step * 7919L + seed * 104729L) % 1000 / 1000.0;
+        return Math.Clamp(0.78 * slow + 0.22 * noise, 0, 1);
+    }
+
+    // ---------------- Servizio ----------------
+
+    /// <summary>
+    /// Risposta d'esempio alle richieste di sola lettura che le pagine fotografate fanno al servizio; null per tutte le
+    /// altre (comandi compresi), che vanno al servizio vero come sempre.
+    /// </summary>
+    public static IpcResponse? Answer(IpcRequest request)
+    {
+        lock (Gate)
+            return request.Kind switch
+            {
+                IpcRequestKind.GetSnapshot => IpcResponse.Success(NextSnapshot()),
+                IpcRequestKind.GetSensors => new IpcResponse(true) { Sensors = NextSensors() },
+                IpcRequestKind.GetDisks => new IpcResponse(true) { Disks = Disks() },
+                IpcRequestKind.GetServices => new IpcResponse(true) { Services = Services() },
+                _ => null,
+            };
+    }
+
+    /// <summary>Quante fotografie chiedere di fila per riempire i grafici del traffico (due secondi l'una).</summary>
+    public const int WarmupSnapshots = 75;
+
+    private sealed record Flow(string Program, int Pid, string Protocol, int LocalPort, string Address, int Port, string? Host, string State, double Down, double Up);
+
+    // Velocità in byte al secondo: nessun programma arriva alla soglia degli avvisi di traffico (1 MB/s).
+    private static readonly Flow[] Flows =
+    [
+        new("browser.exe", 4312, "TCP", 52144, "203.0.113.20", 443, "video.example.com", "ESTABLISHED", 262_000, 9_000),
+        new("browser.exe", 4312, "TCP", 52150, "203.0.113.21", 443, "immagini.example.com", "ESTABLISHED", 41_000, 2_500),
+        new("browser.exe", 4312, "UDP", 60112, "198.51.100.40", 443, "notizie.example.org", "", 18_000, 1_200),
+        new("videochiamata.exe", 9020, "UDP", 50004, "198.51.100.77", 3478, "riunioni.example.net", "", 148_000, 126_000),
+        new("musica.exe", 7716, "TCP", 52201, "192.0.2.61", 443, "audio.example.com", "ESTABLISHED", 96_000, 1_800),
+        new("backup.exe", 6240, "TCP", 52230, "192.0.2.90", 443, "archivio.example.net", "ESTABLISHED", 3_200, 84_000),
+        new("aggiornamenti.exe", 3380, "TCP", 52260, "203.0.113.150", 443, "download.example.com", "ESTABLISHED", 38_000, 900),
+        new("posta.exe", 5108, "TCP", 52090, "198.51.100.12", 993, "imap.example.org", "ESTABLISHED", 2_100, 600),
+        new("posta.exe", 5108, "TCP", 52095, "198.51.100.12", 587, "smtp.example.org", "TIME_WAIT", 0, 0),
+        new("svchost.exe", 1432, "TCP", 49720, "192.0.2.4", 443, "servizi.example.net", "ESTABLISHED", 350, 280),
+        new("svchost.exe", 1432, "UDP", 5353, "*", 0, null, "LISTENING", 0, 0),
+    ];
+
+    private static readonly long[] Sent = new long[Flows.Length];
+    private static readonly long[] Received = new long[Flows.Length];
+    private static int _snapshots;
+    private static DateTimeOffset _clock;
+
+    private static string? PathOf(string program) => program == "svchost.exe"
+        ? @"C:\Windows\System32\svchost.exe"
+        : $@"C:\Program Files\Esempio\{program}";
+
+    /// <summary>
+    /// La fotografia successiva. Il suo orologio avanza di due secondi a ogni richiesta, come gli aggiornamenti veri, e
+    /// parte abbastanza indietro da arrivare ad adesso dopo <see cref="WarmupSnapshots"/> richieste: così la prova riempie
+    /// i grafici del traffico senza aspettare. I contatori partono da zero e salgono soltanto, come quelli veri.
+    /// </summary>
+    private static Snapshot NextSnapshot()
+    {
+        var step = _snapshots++;
+        _clock = step == 0 ? DateTimeOffset.Now.AddSeconds(-2 * WarmupSnapshots) : _clock.AddSeconds(2);
+        var connections = new List<ConnectionDto>(Flows.Length);
+        for (var i = 0; i < Flows.Length; i++)
+        {
+            var f = Flows[i];
+            if (step > 0)
+            {
+                Received[i] += (long)(f.Down * 2 * (0.55 + 0.9 * Wave(step, i)));
+                Sent[i] += (long)(f.Up * 2 * (0.55 + 0.9 * Wave(step, i + 31)));
+            }
+            var open = f.Address == "*"; // porta aperta senza un altro capo: il servizio non ne conta i byte
+            connections.Add(new ConnectionDto(f.Protocol, open ? "0.0.0.0" : "192.168.1.20", f.LocalPort, f.Address, f.Port, f.State, f.Pid, f.Program,
+                PathOf(f.Program), f.Host, open ? -1 : Sent[i], open ? -1 : Received[i], []));
+        }
+        var programs = connections
+            .GroupBy(c => (c.ProcessName, c.ProcessPath))
+            .Select(g => new ProgramTrafficDto(g.Key.ProcessName, g.Key.ProcessPath, g.Sum(c => Math.Max(0, c.BytesSent)), g.Sum(c => Math.Max(0, c.BytesReceived)), g.Count()))
+            .OrderByDescending(p => p.BytesSent + p.BytesReceived)
+            .ThenBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        int[] ranges = [5, 1_412, 4_537, 518, 81_734];
+        var lists = BlacklistSource.Defaults
+            .Select((s, i) => new BlacklistStatusDto(s.DisplayName, ranges[i % ranges.Length], _clock.AddHours(-6 - i))
+            {
+                Id = s.Id, Kind = s.Kind, Category = s.Category, Reliability = s.Reliability, Description = s.Description,
+                Mode = i == 0 ? ListMode.AutoBlock : ListMode.Alert,
+            })
+            .ToList();
+        lists.Add(new BlacklistStatusDto(ManualBlacklist.DisplayName, 3, null)
+        {
+            Id = ManualBlacklist.Id, Category = "Personale", Description = "Indirizzi, prefissi e domini aggiunti da te",
+        });
+
+        IReadOnlyList<VettedDto> vetted =
+        [
+            new("203.0.113.77", VettedStatus.Blocked, _clock.AddDays(-3), "tracciamento.example.net", "browser.exe", ["FireHOL level1"])
+            {
+                BlockedAttempts = 14, LastBlockedAttempt = _clock.AddMinutes(-42),
+            },
+            new("198.51.100.200", VettedStatus.Allowed, _clock.AddDays(-9), "cdn.example.org", "aggiornamenti.exe", ["Emerging Threats compromised"]),
+        ];
+
+        // Nessun alert in attesa: farebbe partire una notifica di Windows a ogni giro della prova.
+        return new Snapshot(_clock, Elevated: true, TrafficCountersAvailable: true, connections, programs, [], vetted, lists)
+        {
+            EtwEventCount = 18_000 + step * 42L,
+            EtwUdpEventCount = 5_200 + step * 11L,
+            EtwRawEventCount = 21_000 + step * 50L,
+            EtwSource = "esempio",
+            BlockedAttemptsTotal = 61,
+            BlockedAttemptsLastDay = 14,
+            ProgramWatchEnabled = true,
+        };
+    }
+
+    private static int _sensorReads;
+    private static readonly float[] Lowest = new float[3];
+    private static readonly float[] Highest = new float[3];
+
+    /// <summary>
+    /// Sensori di un portatile che non dice né la temperatura della scheda video né i giri delle ventole (capita spesso):
+    /// processore e due dischi, sotto le soglie degli avvisi. A ogni lettura i valori si muovono un poco.
+    /// </summary>
+    private static SensorsDto NextSensors()
+    {
+        var step = _sensorReads++;
+        SensorDto Reading(int i, string hardware, string type, string name, double low, double high, double period)
+        {
+            var value = (float)Math.Round(low + (high - low) * Wave(step, i + 3, period), 1);
+            Lowest[i] = step == 0 ? value : Math.Min(Lowest[i], value);
+            Highest[i] = step == 0 ? value : Math.Max(Highest[i], value);
+            return new SensorDto(hardware, type, name, SensorGroups.Temperature, value, Lowest[i], Highest[i]);
+        }
+        return new SensorsDto(DateTimeOffset.Now, DriverInstalled: true,
+        [
+            Reading(0, "Processore d'esempio a 8 core", "Cpu", "Core (Tctl/Tdie)", 43, 61, 70),
+            Reading(1, DiskNames[0], "Storage", "Temperature", 37, 42, 120),
+            Reading(2, DiskNames[1], "Storage", "Temperature", 31, 34, 150),
+        ], Error: null)
+        {
+            PowerWatts = Math.Round(9 + 14 * Wave(step, 9, 50), 1),
+        };
+    }
+
+    // Il primo nome è lungo apposta: deve accorciarsi con i puntini e lasciare lo stato accanto a sé.
+    private static readonly string[] DiskNames = ["Esempio NVMe SSD serie Professionale EX-1024-A7 con un nome di modello lungo", "Esempio SSD 500"];
+
+    private static DisksDto Disks()
+    {
+        const long gb = 1000L * 1000 * 1000, gib = 1024L * 1024 * 1024;
+        return new DisksDto(DateTimeOffset.Now,
+        [
+            new VolumeDto(@"C:\", "Windows", "NTFS", "Locale", 951 * gib, 412 * gib, [0]),
+            new VolumeDto(@"D:\", "Dati", "NTFS", "Locale", 465 * gib, 301 * gib, [1]),
+        ],
+        [
+            new PhysicalDiskDto(0, DiskNames[0], "ESEMPIO-0001", "NVMe", IsSsd: true, Removable: false, 1024 * gb)
+            {
+                Volumes = [@"C:\"],
+                Level = DiskHealthLevel.Good,
+                Smart = new SmartData
+                {
+                    PowerOnHours = 3_412, PowerCycles = 1_287, TemperatureC = 39, WearPercent = 4, AvailableSparePercent = 100,
+                    AvailableSpareThreshold = 10, MediaErrors = 0, UnsafeShutdowns = 23, CriticalWarning = 0,
+                    DataReadBytes = 18_400 * gb, DataWrittenBytes = 12_900 * gb,
+                },
+            },
+            new PhysicalDiskDto(1, DiskNames[1], "ESEMPIO-0002", "SATA", IsSsd: true, Removable: false, 500 * gb)
+            {
+                Volumes = [@"D:\"],
+                Level = DiskHealthLevel.Good,
+                Smart = new SmartData
+                {
+                    PowerOnHours = 9_870, PowerCycles = 2_140, TemperatureC = 33, WearPercent = 11, ReallocatedSectors = 0,
+                    PendingSectors = 0, UncorrectableErrors = 0, CrcErrors = 0, DataWrittenBytes = 21_300 * gb,
+                },
+            },
+        ]);
+    }
+
+    private static ServicesDto Services()
+    {
+        (string Name, string Display, bool Running, ServiceStartMode Mode)[] known =
+        [
+            ("Audiosrv", "Audio di Windows", true, ServiceStartMode.Automatic),
+            ("BITS", "Servizio trasferimento intelligente in background", false, ServiceStartMode.Manual),
+            ("Dhcp", "Client DHCP", true, ServiceStartMode.Automatic),
+            ("Dnscache", "Client DNS", true, ServiceStartMode.Automatic),
+            ("EventLog", "Registro eventi di Windows", true, ServiceStartMode.Automatic),
+            ("LanmanWorkstation", "Workstation", true, ServiceStartMode.Automatic),
+            ("mpssvc", "Windows Defender Firewall", true, ServiceStartMode.Automatic),
+            ("Spooler", "Spooler di stampa", false, ServiceStartMode.Automatic),
+            ("Themes", "Temi", true, ServiceStartMode.Automatic),
+            ("W32Time", "Ora di Windows", false, ServiceStartMode.Manual),
+            ("WSearch", "Windows Search", true, ServiceStartMode.AutomaticDelayed),
+            ("wuauserv", "Windows Update", false, ServiceStartMode.Manual),
+        ];
+        var list = known
+            .Select((k, i) => new ServiceDto(k.Name, k.Display, k.Running ? ServiceStatus.Running : ServiceStatus.Stopped, k.Mode, k.Running ? 900 + i * 44 : 0, [])
+            {
+                Description = $"Servizio d'esempio: {k.Display}.", Account = "LocalSystem", Path = @"C:\Windows\System32\svchost.exe -k esempio",
+            })
+            .ToList();
+        for (var i = 1; i <= 30; i++)
+        {
+            var running = i % 4 != 0;
+            var mode = i % 5 == 0 ? ServiceStartMode.Manual : i % 9 == 0 ? ServiceStartMode.Disabled : ServiceStartMode.Automatic;
+            list.Add(new ServiceDto($"EsempioSvc{i:00}", $"Servizio d'esempio {i:00}", running ? ServiceStatus.Running : ServiceStatus.Stopped, mode, running ? 2_000 + i * 36 : 0, [])
+            {
+                Description = "Un servizio inventato per la prova con le foto.", Account = i % 3 == 0 ? "NT AUTHORITY\\LocalService" : "LocalSystem",
+                Path = $@"C:\Program Files\Esempio\servizio{i:00}.exe",
+            });
+        }
+        return new ServicesDto(DateTimeOffset.Now, list);
+    }
+
+    // ---------------- Scheda video ----------------
+
+    private static int _gpuReads;
+
+    /// <summary>
+    /// Una scheda video integrata con la memoria condivisa in uso intorno a 512 MB: è il caso in cui la linea passava
+    /// dietro il numero dell'asse in «Memoria della GPU».
+    /// </summary>
+    public static GpuSample NextGpu()
+    {
+        const long mb = 1024 * 1024;
+        var step = Interlocked.Increment(ref _gpuReads);
+        var use = 3 + 22 * Wave(step, 11, 45);
+        var engines = new Dictionary<string, double>
+        {
+            ["3D"] = use, ["Copy"] = 1 + 5 * Wave(step, 12, 30), ["VideoDecode"] = 8 * Wave(step, 13, 60), ["VideoProcessing"] = 2 * Wave(step, 14, 25),
+        };
+        var adapter = new GpuAdapterSample("0x00000000_0x0000E5E1", "Scheda video d'esempio (integrata)", GpuKind.Gpu, use, engines,
+            DedicatedUsed: (long)((88 + 18 * Wave(step, 15, 80)) * mb), SharedUsed: (long)((470 + 90 * Wave(step, 16, 55)) * mb),
+            DedicatedTotal: 128 * mb, SharedTotal: 7_936 * mb, Integrated: true);
+        return new GpuSample([adapter], new Dictionary<int, double> { [Environment.ProcessId] = Math.Round(use * 0.7, 1), [4] = Math.Round(use * 0.2, 1) });
+    }
+
+    // ---------------- Batteria ----------------
+
+    /// <summary>A batteria al 76%, con la riga di salute e cicli: il testo più lungo che la riga della Panoramica deve tenere.</summary>
+    public static ((int Percent, bool Charging, TimeSpan? Left) Now, BatteryInfo.Report Report) Battery =>
+        ((76, false, new TimeSpan(3, 5, 0)), new BatteryInfo.Report(56_000, 51_800, 39_400, -11_800, 212));
+
+    // ---------------- Wi-Fi ----------------
+
+    public const string Ssid = "Rete-Esempio";
+    private static readonly string[] AccessPoints = ["00:00:5E:00:53:1A", "00:00:5E:00:53:2C", "00:00:5E:00:53:4F"];
+    private static int _wifiReads;
+
+    public static WifiReading NextWifi()
+    {
+        var step = Interlocked.Increment(ref _wifiReads);
+        var dbm = (int)Math.Round(-64 + 9 * Wave(step, 21, 30));
+        return new WifiReading
+        {
+            Time = DateTimeOffset.Now, Connected = true, Detailed = true, HasAdapter = true, Adapter = "Scheda Wi-Fi d'esempio",
+            Ssid = Ssid, Bssid = AccessPoints[0], Rssi = dbm, Quality = Math.Clamp(2 * (dbm + 100), 0, 100), Bars = 4,
+            Channel = 44, FrequencyMhz = 5220, ChannelWidthMhz = 80, Security = WifiSecurity.Wpa2Personal, Cipher = "CCMP",
+            RxMbps = 866, TxMbps = 780, PhyType = 10,
+        };
+    }
+
+    /// <summary>
+    /// Eventi, reti conosciute e storico del segnale come dopo qualche giorno d'uso, aggiunti a quelli della sorveglianza
+    /// (che ha già visto la rete d'esempio con la prima lettura). Restituisce come toglierli.
+    /// </summary>
+    public static Action AddWifiHistory(WifiWatch watch, DateTimeOffset now)
+    {
+        var data = watch.Data;
+        WifiAccessPoint Ap(string bssid, int channel, int mhz, WifiSecurity security, double daysAgo) => new()
+        {
+            Bssid = bssid, Channel = channel, FrequencyMhz = mhz, Security = security, FirstSeen = now.AddDays(-daysAgo - 20), LastSeen = now.AddDays(-daysAgo), Known = true,
+        };
+        WifiNetwork Net(string ssid, double daysAgo, params WifiAccessPoint[] aps) => new()
+        {
+            Ssid = ssid, FirstSeen = now.AddDays(-daysAgo - 20), LastSeen = now.AddDays(-daysAgo), AccessPoints = [.. aps],
+        };
+
+        // La rete in uso ha tre access point (una rete mesh): gli altri due oltre a quello della lettura.
+        var here = watch.Network(Ssid);
+        var mesh = new[] { Ap(AccessPoints[1], 6, 2437, WifiSecurity.Wpa2Personal, 0.05), Ap(AccessPoints[2], 44, 5220, WifiSecurity.Wpa2Personal, 1) };
+        here?.AccessPoints.AddRange(mesh);
+        var networks = new List<WifiNetwork>
+        {
+            Net("Ufficio-Esempio-5G", 1, Ap("00:00:5E:00:53:70", 100, 5500, WifiSecurity.Wpa3Personal, 1), Ap("00:00:5E:00:53:71", 36, 5180, WifiSecurity.Wpa3Personal, 1)),
+            Net("Bar-Esempio-Libero", 0.14, Ap("00:00:5E:00:53:80", 11, 2462, WifiSecurity.Open, 0.14)),
+            Net("Hotspot del telefono d'esempio", 4, Ap("00:00:5E:00:53:90", 1, 2412, WifiSecurity.Wpa2Personal, 4)),
+            Net("Ospiti-Esempio", 9, Ap("00:00:5E:00:53:A0", 6, 2437, WifiSecurity.Wpa2Personal, 9)),
+            Net("Biblioteca-Esempio-con-un-nome-lungo", 16, Ap("00:00:5E:00:53:B0", 149, 5745, WifiSecurity.Wpa2Enterprise, 16)),
+        };
+        data.Networks.AddRange(networks);
+
+        var events = new List<WifiEvent>();
+        void Event(double minutesAgo, WifiEventKind kind, string ssid, string? bssid, string title, string text) =>
+            events.Add(new WifiEvent { Id = data.NextId++, At = now.AddMinutes(-minutesAgo), Kind = kind, Ssid = ssid, Bssid = bssid, Title = title, Text = text });
+        const string bar = "Bar-Esempio-Libero";
+        Event(1_610, WifiEventKind.Connected, Ssid, AccessPoints[2], $"Collegato a {Ssid}", "5 GHz · WPA2");
+        Event(1_490, WifiEventKind.ApChanged, Ssid, AccessPoints[0], "Cambio di access point", $"{WifiWatch.Tail(AccessPoints[2])} → {WifiWatch.Tail(AccessPoints[0])}, stessa rete");
+        Event(196, WifiEventKind.Connected, bar, "00:00:5E:00:53:80", $"Collegato a {bar}", "2,4 GHz · nessuna (aperta) · rete mai vista prima");
+        Event(196, WifiEventKind.OpenNetwork, bar, "00:00:5E:00:53:80", "Rete Wi-Fi aperta",
+            $"{bar} non ha password: chi è vicino può leggere il traffico non cifrato. Meglio usare una VPN o l'hotspot del telefono.");
+        Event(123, WifiEventKind.Disconnected, bar, "00:00:5E:00:53:80", "Wi-Fi scollegato", $"Non più collegato a {bar}.");
+        Event(122, WifiEventKind.Connected, Ssid, AccessPoints[0], $"Collegato a {Ssid}", "5 GHz · WPA2");
+        Event(70, WifiEventKind.ApChanged, Ssid, AccessPoints[1], "Cambio di access point",
+            $"{WifiWatch.Tail(AccessPoints[0])} → {WifiWatch.Tail(AccessPoints[1])}, stessa rete, 5 GHz → 2,4 GHz");
+        Event(34, WifiEventKind.WeakSignal, Ssid, AccessPoints[1], "Segnale Wi-Fi debole",
+            $"{WifiSignal.Text(-79)} da più di {data.WeakSeconds} secondi su {Ssid}. La connessione può rallentare o cadere.");
+        Event(31, WifiEventKind.SignalBack, Ssid, AccessPoints[1], "Segnale tornato buono", $"Segnale debole per 3 minuti, ora {WifiSignal.Text(-61)}.");
+        Event(4, WifiEventKind.ApChanged, Ssid, AccessPoints[0], "Cambio di access point",
+            $"{WifiWatch.Tail(AccessPoints[1])} → {WifiWatch.Tail(AccessPoints[0])}, stessa rete, 2,4 GHz → 5 GHz");
+        data.Events.AddRange(events);
+
+        // Venti ore di segnale, un punto al minuto, con il tratto debole di mezz'ora fa.
+        var minutes = new List<WifiSample>();
+        for (var m = 20 * 60; m >= 2; m--)
+        {
+            var dbm = m is >= 31 and <= 36 ? -79.0 : Math.Round(-66 + 12 * Wave(m, 23, 180), 1);
+            minutes.Add(new WifiSample(now.AddMinutes(-m), dbm, dbm - 3));
+        }
+        data.Minutes.InsertRange(0, minutes);
+
+        return () =>
+        {
+            data.Events.RemoveAll(e => events.Contains(e) || e.Ssid == Ssid);
+            data.Networks.RemoveAll(n => networks.Contains(n) || n.Ssid == Ssid);
+            data.Minutes.RemoveAll(minutes.Contains);
+        };
+    }
+}

@@ -59,18 +59,35 @@ public sealed class WholeRowsZone : Decorator
     /// </summary>
     private static double Cut(FrameworkElement content, double room)
     {
-        var best = 0.0;
+        var best = Boundaries(content).Where(b => b <= room + 0.5).DefaultIfEmpty(0).Max();
+        return best >= room / 2 ? Math.Ceiling(best) : room;
+    }
+
+    /// <summary>Dove finisce ogni riga a schermo (margine compreso), misurato dall'inizio del contenuto.</summary>
+    private static IEnumerable<double> Boundaries(FrameworkElement content)
+    {
         foreach (var panel in PageEditor.Descendants(content).OfType<Panel>())
         {
             if (!(bool)panel.GetValue(RowsProperty) || !panel.IsVisible) continue;
             foreach (var row in panel.Children.OfType<FrameworkElement>())
-            {
-                if (!row.IsVisible) continue;
-                var bottom = row.TranslatePoint(new Point(0, row.ActualHeight + row.Margin.Bottom), content).Y;
-                if (bottom <= room + 0.5 && bottom > best) best = bottom;
-            }
+                if (row.IsVisible) yield return row.TranslatePoint(new Point(0, row.ActualHeight + row.Margin.Bottom), content).Y;
         }
-        return best >= room / 2 ? Math.Ceiling(best) : room;
+    }
+
+    /// <summary>
+    /// Per la prova con le foto: quanto è alta la zona, quanto il contenuto e, se il contenuto non sta tutto, a quanti
+    /// pixel dal confine fra due righe più vicino finisce la parte in vista (zero quando è ferma in cima).
+    /// </summary>
+    internal string Facts()
+    {
+        if (_scroll.Content is not FrameworkElement content) return "senza contenuto";
+        var text = $"zona alta {ActualHeight:0}, in vista {_scroll.ViewportHeight:0} di {_scroll.ExtentHeight:0}";
+        if (_scroll.ScrollableHeight < 0.5) return text + ": sta tutto, niente da scorrere";
+        var end = _scroll.VerticalOffset + _scroll.ViewportHeight;
+        var nearest = Boundaries(content).Select(b => Math.Abs(b - end)).DefaultIfEmpty(double.NaN).Min();
+        var below = ActualHeight - _scroll.Margin.Top - _scroll.ActualHeight;
+        return text + $": finisce a {nearest:0.#} px da un confine fra due righe" + (nearest <= 1.5 ? "" : " (RIGA A METÀ)") +
+               $", sotto restano {below:0} px" + (below >= 3 ? " con la linea" : "");
     }
 
     protected override void OnRender(DrawingContext dc)

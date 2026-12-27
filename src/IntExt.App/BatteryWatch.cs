@@ -47,7 +47,7 @@ internal static class BatteryWatch
         if (DateTime.UtcNow - _reportAt >= TimeSpan.FromSeconds(15))
         {
             _reportAt = DateTime.UtcNow;
-            try { Report = BatteryInfo.Read(); }
+            try { Report = PowerState.BatteryReport(); }
             catch (Exception ex) { CrashLog.Write("Batteria: capacità e cicli non letti", ex); Report = null; }
         }
         UpdatedEvent.Handlers?.Invoke();

@@ -120,6 +120,7 @@ public partial class App
             await ShootFilterMarksAsync(window, dir);
             await ShootSettingsAsync(window, dir);
             await ShootExtraAsync(window, dir);
+            await ShootExampleAsync(window, dir);
             await ResetAllPagesAsync(dir);
         }
         catch (Exception ex)

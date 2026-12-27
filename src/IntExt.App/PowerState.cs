@@ -66,9 +66,19 @@ internal static partial class PowerState
         FormChangedEvent.Handlers?.Invoke();
     }
 
+    /// <summary>
+    /// Solo la prova con le foto (vedi <see cref="ExampleData"/>): una batteria d'esempio al posto di quella letta da
+    /// Windows, con capacità e cicli. Nell'uso normale resta null.
+    /// </summary>
+    internal static ((int Percent, bool Charging, TimeSpan? Left) Now, BatteryInfo.Report Report)? ExampleBattery { get; set; }
+
+    /// <summary>Capacità e cicli della batteria; null se Windows non vede batterie.</summary>
+    public static BatteryInfo.Report? BatteryReport() => ExampleBattery is { } example ? example.Report : BatteryInfo.Read();
+
     /// <summary>Batteria del portatile, o null se il PC non ne ha (PC fisso) o Windows non la legge.</summary>
     public static (int Percent, bool Charging, TimeSpan? Left)? Battery()
     {
+        if (ExampleBattery is { } example) return example.Now;
         if (!GetSystemPowerStatus(out var status)) return null;
         // 128 = nessuna batteria, 255 = stato sconosciuto.
         if ((status.BatteryFlag & 128) != 0 || status.BatteryFlag == 255 || status.BatteryLifePercent > 100) return null;

@@ -82,7 +82,7 @@ public sealed class SysOverviewView : UserControl
         _batteryReportAt = DateTime.UtcNow;
         try
         {
-            _batteryReport = BatteryInfo.Read();
+            _batteryReport = PowerState.BatteryReport();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

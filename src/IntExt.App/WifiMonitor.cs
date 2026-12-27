@@ -64,6 +64,12 @@ public sealed class WifiMonitor : IDisposable
 
     public WifiMonitor(LanMonitor? lan) => _lan = lan;
 
+    /// <summary>
+    /// Solo la prova con le foto (vedi <see cref="ExampleData"/>): letture d'esempio al posto di quelle della scheda
+    /// Wi-Fi. Nell'uso normale resta null.
+    /// </summary>
+    internal static Func<WifiReading>? Example { get; set; }
+
     /// <summary>True mentre la scheda Wi-Fi si vede: letture ogni 2 secondi invece che ogni 10 (una lettura subito).</summary>
     public bool Fast
     {
@@ -165,7 +171,7 @@ public sealed class WifiMonitor : IDisposable
         _busy = true;
         try
         {
-            var reading = await Task.Run(WifiReader.Read);
+            var reading = Example is { } example ? example() : await Task.Run(WifiReader.Read);
             _rssi.Apply(reading);
             var now = DateTimeOffset.Now;
             // Misura periodica (se accesa): solo con la scheda Wi-Fi in vista; il risultato arriva nelle letture seguenti.
