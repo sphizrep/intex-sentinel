@@ -46,6 +46,14 @@ public sealed class WifiView : UserControl
     private readonly StackPanel _apList = new();
     private readonly TextBlock _apCaption = Caption("");
     private readonly StackPanel _events = new();
+    /// <summary>
+    /// Eventi mostrati di norma. Prima l'elenco stava in una finestrella alta 330 con la sua barra, accanto a quella
+    /// della pagina, e l'ultimo evento restava tagliato a metà (revisione della 1.3.0): ora si vedono gli ultimi, interi,
+    /// e gli altri si aprono con il pulsante sotto l'elenco; a scorrere è la pagina.
+    /// </summary>
+    private const int EventsShort = 6;
+    private const int EventsMost = 40;
+    private bool _allEvents;
     private readonly StackPanel _networks = new();
     // Il riquadro del permesso si ricostruisce a ogni lettura: per «Personalizza» il riquadro è il suo posto, che resta.
     private readonly ContentControl _consentHost = new ContentControl { Focusable = false }.CardId("consent", "Permesso «Posizione» di Windows");
@@ -146,8 +154,7 @@ public sealed class WifiView : UserControl
 
         // ---- Colonna destra: eventi, reti conosciute, opzioni ----
         var right = new StackPanel();
-        right.Children.Add(Card(Stack(new ScrollViewer { Content = _events, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 330 },
-            Header("Eventi del Wi-Fi"))).CardId("events"));
+        right.Children.Add(Card(Stack(_events, Header("Eventi del Wi-Fi"))).CardId("events"));
         var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute", Caption("tasto destro: dimentica, avvisi")))).CardId("networks");
         networksCard.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(networksCard);
@@ -501,7 +508,8 @@ public sealed class WifiView : UserControl
     private void ReloadEvents()
     {
         _events.Children.Clear();
-        var list = _wifi.Watch.Data.Events.OrderByDescending(e => e.At).Take(40).ToList();
+        var recent = _wifi.Watch.Data.Events.OrderByDescending(e => e.At).Take(EventsMost).ToList();
+        var list = _allEvents ? recent : recent.Take(EventsShort).ToList();
         if (list.Count == 0)
         {
             _events.Children.Add(Caption("Nessun evento ancora: cambi di rete o di access point, segnale debole e avvisi compaiono qui.", wrap: true));
@@ -531,6 +539,16 @@ public sealed class WifiView : UserControl
             row.Children.Add(text);
             _events.Children.Add(row);
         }
+        if (recent.Count <= EventsShort) return;
+        var more = Button(_allEvents ? $"Mostra solo gli ultimi {EventsShort}" : $"Mostra tutti i {recent.Count} eventi", () =>
+        {
+            _allEvents = !_allEvents;
+            ReloadEvents();
+        });
+        more.Margin = new Thickness(0, 0, 0, 2);
+        more.HorizontalAlignment = HorizontalAlignment.Left;
+        more.ToolTip = $"L'elenco tiene gli ultimi {EventsMost} eventi.";
+        _events.Children.Add(more);
     }
 
     private void ReloadNetworks()
