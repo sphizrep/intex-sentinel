@@ -335,7 +335,9 @@
                             </WrapPanel>
                             <DataGrid x:Name="ConnectionsGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="Programma" Width="170" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
+                                    <!-- Le larghezze minime dicono fin dove una colonna si può stringere quando la finestra è stretta
+                                         (WPF toglie spazio in parti uguali alle colonne a larghezza fissa): sotto, la tabella scorre di lato. -->
+                                    <DataGridTemplateColumn Header="Programma" Width="170" MinWidth="140" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <DockPanel Margin="2,0,4,0">
@@ -347,7 +349,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="62" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="62" MinWidth="56" ElementStyle="{StaticResource MonoDim}" />
                                     <DataGridTemplateColumn Header="Proto" Width="64" SortMemberPath="Protocol" ClipboardContentBinding="{Binding Protocol}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -367,16 +369,16 @@
                                     </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="Host" Binding="{Binding Host}" Width="*" MinWidth="90" ElementStyle="{StaticResource SoftText}" />
                                     <!-- Paese dal database geografico sul PC (0.21); vuoto con la mappa spenta -->
-                                    <DataGridTextColumn Header="Paese" Binding="{Binding CountryName, Mode=OneWay}" Width="100" ElementStyle="{StaticResource SoftText}" />
+                                    <DataGridTextColumn Header="Paese" Binding="{Binding CountryName, Mode=OneWay}" Width="100" MinWidth="80" ElementStyle="{StaticResource SoftText}" />
                                     <!-- Stato in italiano con un pallino del suo colore (rosso se la destinazione è in blacklist) -->
-                                    <DataGridTemplateColumn Header="Stato" Width="120" SortMemberPath="StateText" ClipboardContentBinding="{Binding StateText}">
+                                    <DataGridTemplateColumn Header="Stato" Width="120" MinWidth="100" SortMemberPath="StateText" ClipboardContentBinding="{Binding StateText}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <local:StateDot Text="{Binding StateText}" Tone="{Binding StateTone}" ToolTip="{Binding StateTip}" Margin="2,0" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Traffico" Width="170" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
+                                    <DataGridTemplateColumn Header="Traffico" Width="170" MinWidth="120" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <local:TrafficCell Margin="2,0,6,0" Sent="{Binding BytesSent}" Received="{Binding BytesReceived}"
@@ -392,7 +394,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Locale" Binding="{Binding Local}" Width="150" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTextColumn Header="Locale" Binding="{Binding Local}" Width="150" MinWidth="120" ElementStyle="{StaticResource MonoDim}" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
