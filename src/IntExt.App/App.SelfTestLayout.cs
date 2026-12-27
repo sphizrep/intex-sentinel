@@ -64,6 +64,7 @@ public partial class App
                     window.OpenNav(nav);
                     await Task.Delay(900);
                     Shot(window, dir, name + "-a-normale", thumb: true);
+                    var tables = window.SelfTestTables();
                     var keys = window.SelfTestRegionKeys();
                     unnamed.AddRange(window.SelfTestUnnamedCards().Select(k => $"{label}: «{k}»"));
                     var tips = window.SelfTestChartTips();
@@ -88,7 +89,7 @@ public partial class App
                     window.SelfTestReset();
                     await Task.Delay(700);
                     Shot(window, dir, name + "-e-ripristinata");
-                    Console.WriteLine($"{name} ({label}): {report}\n  riquadri: {keys}\n  in «Personalizza»: {accounted}\n  {tabs}\n  bordi: {grips}\n" +
+                    Console.WriteLine($"{name} ({label}): {report}\n  tabelle: {tables}\n  riquadri: {keys}\n  in «Personalizza»: {accounted}\n  {tabs}\n  bordi: {grips}\n" +
                                       $"  nascondi e rimetti: {hide}\n  trascinati: {change}\n  salvata: {saved}\n  ripristinata: {window.SelfTestSaved(nav)}");
                 }
                 catch (Exception ex)
@@ -936,7 +937,8 @@ public partial class App
             encoder.Save(file);
         if (!thumb) return;
         // Copia piccola da leggere nel registro della build (gli allegati della build non sempre si possono scaricare).
-        var scale = 900.0 / bitmap.PixelWidth;
+        // Una finestra larga (lo schermo del runner portato a 1920×1080) ha una copia più larga: a 900 il testo piccolo non si legge.
+        var scale = (bitmap.PixelWidth > 1300 ? 1200.0 : 900.0) / bitmap.PixelWidth;
         var small = new TransformedBitmap(bitmap, new ScaleTransform(scale, scale));
         var jpeg = new JpegBitmapEncoder { QualityLevel = 55 };
         jpeg.Frames.Add(BitmapFrame.Create(small));

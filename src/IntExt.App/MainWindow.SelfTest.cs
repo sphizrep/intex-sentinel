@@ -386,6 +386,58 @@ public partial class MainWindow
     /// nessuno, e avere il suo spazio anche in cima alla pagina (quelle della prima riga non devono restare tagliate). Della
     /// barra dice il nome della pagina e il suggerimento, che cambiano da pagina a pagina.
     /// </summary>
+    /// <summary>
+    /// Le tabelle a schermo nella pagina aperta: quante sono, se hanno le intestazioni comuni, se un'intestazione è più
+    /// stretta del suo testo e se una tabella scorre di lato perché le colonne non ci stanno. I difetti sono in maiuscolo.
+    /// </summary>
+    internal string SelfTestTables()
+    {
+        if (CurrentPage() is not { } page) return "nessuna pagina";
+        SelfTestSettle();
+        var grids = new List<DataGrid>();
+        void Walk(DependencyObject node)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                if (child is UIElement { IsVisible: false }) continue;
+                if (child is DataGrid grid) grids.Add(grid);
+                else Walk(child);
+            }
+        }
+        Walk(page);
+        if (grids.Count == 0) return "nessuna";
+        var wrong = new List<string>();
+        foreach (var grid in grids)
+        {
+            var name = grid.Columns.OrderBy(c => c.DisplayIndex).Select(c => c.Header as string).FirstOrDefault(h => h is { Length: > 0 }) ?? "?";
+            if (!TableSetup.HasCommonHeaders(grid)) wrong.Add($"«{name}…»: INTESTAZIONI SENZA LO STILE COMUNE");
+            var headers = new List<System.Windows.Controls.Primitives.DataGridColumnHeader>();
+            ScrollViewer? scroll = null;
+            void Inside(DependencyObject node)
+            {
+                for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                {
+                    var child = VisualTreeHelper.GetChild(node, i);
+                    if (child is System.Windows.Controls.Primitives.DataGridColumnHeader { Column: not null, IsVisible: true } header) headers.Add(header);
+                    else if (child is DataGridRow) continue; // le righe non servono: solo intestazioni e scorrimento
+                    else
+                    {
+                        if (child is ScrollViewer s) scroll ??= s;
+                        Inside(child);
+                    }
+                }
+            }
+            Inside(grid);
+            foreach (var header in headers)
+                if (header.Content is string { Length: > 0 } text && header.ActualWidth + 0.5 < TableSetup.HeaderWidth(grid, text))
+                    wrong.Add($"«{name}…»: INTESTAZIONE STRETTA «{text}» ({header.ActualWidth:0} DI {TableSetup.HeaderWidth(grid, text):0})");
+            if (scroll is not null && scroll.ExtentWidth > scroll.ViewportWidth + 0.5)
+                wrong.Add($"«{name}…»: SCORRE DI LATO (COLONNE {scroll.ExtentWidth:0} IN {scroll.ViewportWidth:0})");
+        }
+        return wrong.Count == 0 ? $"{grids.Count}, intestazioni comuni e intere, nessuna scorre di lato" : $"{grids.Count} · " + string.Join("; ", wrong);
+    }
+
     internal string SelfTestTabs()
     {
         if (!_editing || _editPage is not { } page) return "fuori da «Personalizza»";
