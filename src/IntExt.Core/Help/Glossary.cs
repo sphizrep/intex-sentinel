@@ -62,7 +62,8 @@ public static class Glossary
         new("Ricevi test", "Fa diventare questo PC il «server» del test di throughput, per pochi minuti: accetta una prova dagli altri PC di casa sulla porta 5201 e poi si spegne da solo. La prima volta Windows può chiedere il permesso del firewall.", "Strumenti › Throughput"),
         new("Router", "L'apparecchio che collega la rete di casa a Internet (spesso è anche il modem e il Wi-Fi).", "Rete di casa › Sentinella e router"),
         new("RPKI", "Un sistema di firme che conferma se una rete ha davvero il diritto di annunciare certi indirizzi su Internet.", "Strumenti › RiR, BGP e DNS"),
-        new("Segnale (dBm)", "La forza del Wi-Fi ricevuto: −50 dBm è ottimo, −70 accettabile, sotto −80 debole.", "Rete di casa › Collegamento"),
+        new("Segnale (dBm)", "La forza del Wi-Fi ricevuto: più il numero è vicino a zero, più è forte (−50 dBm è ottimo, −70 discreto, sotto −82 al limite). " +
+            "La percentuale accanto è calcolata da qui: 100% da −45 dBm in su, 0% a −90.", "Rete di casa › Collegamento"),
         new("Servizi essenziali", "Quelli che lo scudo non blocca mai da solo, neanche se una lista li segnala: router e DNS, aggiornamenti di Windows e dei browser, certificati dei siti, antivirus, GitHub. Ricevi un avviso e decidi tu; a mano si possono sempre bloccare.", "Rete › Protezione › Liste"),
         new("Servizio di InteX Sentinel", "La parte dell'app che lavora in sottofondo con i permessi di sistema: legge le connessioni, salva gli storici e applica i blocchi anche con la finestra chiusa.", "Barra in basso"),
         new("Smart App Control", "Protezione di Windows 11 che blocca i programmi senza una firma «conosciuta». Può bloccare l'installer dell'app, firmato con un certificato personale.", "Guida all'installazione"),

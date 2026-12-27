@@ -14,6 +14,12 @@ public sealed record ChartSeries(string Name, double[] Values, Color Color, bool
 
     /// <summary>True se c'è la fascia minimo–picco da disegnare.</summary>
     public bool HasBand => !Dashed && Min is { } lo && Max is { } hi && lo.Length == Values.Length && hi.Length == Values.Length;
+
+    /// <summary>
+    /// Testo in più per il punto sotto il mouse, scritto dopo il valore (null = niente): ad esempio i dBm da cui viene la
+    /// percentuale del segnale Wi-Fi. Vale per le linee; nelle colonne ogni colonna riassume più punti.
+    /// </summary>
+    public Func<int, string?>? Note { get; init; }
 }
 
 public sealed record BarItem(string Label, double Sent, double Received);
@@ -618,7 +624,8 @@ public sealed class LineChart : FrameworkElement
             var v = s.Values[i];
             dc.DrawEllipse(ChartShapes.Solid(s.Color), ring,
                 new Point(x0 + i * step, plot.Bottom - Frac(v) * plot.Height), 4, 4);
-            found.Add((s.Color, s.HasBand ? $"{s.Name}  {Format(v)}  (picco {Format(s.Max![i])})" : $"{s.Name}  {Format(v)}", v));
+            var note = s.Note?.Invoke(i);
+            found.Add((s.Color, (s.HasBand ? $"{s.Name}  {Format(v)}  (picco {Format(s.Max![i])})" : $"{s.Name}  {Format(v)}") + (note is null ? "" : "  " + note), v));
         }
         // Con molte serie (es. dieci programmi) si mostrano le più alte, per non coprire tutto il grafico.
         const int most = 8;

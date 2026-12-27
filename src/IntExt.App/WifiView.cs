@@ -36,9 +36,10 @@ public sealed class WifiView : UserControl
         _standardDetail = Caption(""), _bssidDetail = Caption("");
     private readonly LineChart _chart = new()
     {
-        LookKey = "wifi.signal", Height = 210, ByteScale = false, Maximum = 70, EmptyText = "Nessun dato del segnale nel periodo",
-        // Il grafico parte da zero: i dBm si spostano di +100 (−100 dBm = 0, −30 dBm = 70) e si rimettono a posto nelle etichette.
-        Format = v => $"{v - 100:0} dBm",
+        // Il segnale si disegna in percentuale, sulla scala dell'app (WifiSignal): i dBm restano nel riquadro sotto il mouse.
+        // Chiave nuova rispetto al grafico in dBm (era "wifi.signal"): un asse scelto a mano lì era in un'altra unità.
+        LookKey = "wifi.percent", Height = 210, ByteScale = false, Maximum = 100, EmptyText = "Nessun dato del segnale nel periodo",
+        Format = v => $"{v:0}%",
     };
     private readonly TextBlock _chartCaption = Caption("");
     private readonly TextBlock _stats = Caption("", wrap: true);
@@ -301,9 +302,17 @@ public sealed class WifiView : UserControl
         _ring.Bars = r.Bars;
         _ring.Dbm = dbm;
         _ring.DbmEstimated = r.RssiEstimated;
-        _ring.ToolTip = r.RssiEstimated
-            ? "dBm stimati dalla qualità: la scheda rinnova il valore misurato solo ogni tanto (a ogni scansione; «Misura ora» lo rinnova subito)"
-            : null;
+        // La percentuale è quella dell'app, calcolata dai dBm. Quella di Windows resta qui, con una riga sul perché è diversa.
+        _ring.ToolTip = pct is null ? null : string.Join("\n", new[]
+        {
+            "Percentuale calcolata dai dBm: 100% da -45 dBm in su, 0% a -90 dBm.",
+            r.Quality is { } quality && quality != pct
+                ? $"Windows indica {quality}%: è la qualità dichiarata dalla scheda, su una scala più generosa, per questo può essere più alta."
+                : null,
+            r.RssiEstimated
+                ? "dBm stimati dalla qualità: la scheda rinnova il valore misurato solo ogni tanto (a ogni scansione; «Misura ora» lo rinnova subito)."
+                : null,
+        }.Where(x => x is not null));
         _ring.InvalidateVisual();
         var detailed = r.Detailed;
         _caption.Text = "Rete Wi-Fi collegata";
@@ -362,24 +371,27 @@ public sealed class WifiView : UserControl
         // Prima della prima lettura del periodo non si disegna nulla (la linea parte da destra), invece di una riga a zero.
         var lead = Array.FindIndex(all, v => !double.IsNaN(v));
         var avg = lead <= 0 ? all : all[lead..];
-        var shifted = avg.Select(v => double.IsNaN(v) ? 0 : Math.Clamp(v + 100, 0, 70)).ToArray();
-        var threshold = Enumerable.Repeat((double)(_wifi.Watch.Data.WeakDbm + 100), avg.Length).ToArray();
+        // Dai dBm medi alla percentuale dell'app; i dBm di ogni punto restano nel riquadro sotto il mouse.
+        var percent = avg.Select(v => double.IsNaN(v) ? 0 : WifiSignal.Exact(v)).ToArray();
+        var weakDbm = _wifi.Watch.Data.WeakDbm;
+        var threshold = Enumerable.Repeat(WifiSignal.Exact(weakDbm), avg.Length).ToArray();
         _chart.Capacity = all.Length;
         _chart.RangeSeconds = _range;
         _chart.StepSeconds = step;
         _chart.TimeSpanLabel = Ranges.First(x => x.Seconds == _range).Label + " fa";
         _chart.Series = avg.Any(v => !double.IsNaN(v))
-            ? [new ChartSeries("Segnale", shifted, ThemeManager.ColorOf(Metric.Download)),
-               new ChartSeries($"Soglia segnale debole {_wifi.Watch.Data.WeakDbm} dBm", threshold, WarnColor, Dashed: true)]
+            ? [new ChartSeries("Segnale", percent, ThemeManager.ColorOf(Metric.Download))
+                   { Note = i => i >= 0 && i < avg.Length && !double.IsNaN(avg[i]) ? $"({WifiSignal.DbmText(avg[i])})" : null },
+               new ChartSeries($"Soglia segnale debole {WifiSignal.Text(weakDbm)}", threshold, WarnColor, Dashed: true)]
             : [];
-        var weakStep = _wifi.Last is { Rssi: null, Quality: null } ? " · senza permesso: dBm stimati dalle tacche" : "";
+        var weakStep = _wifi.Last is { Rssi: null, Quality: null } ? " · senza permesso: stimato dalle tacche" : "";
         var every = step < 60 ? $"{step} s" : step < 3600 ? step / 60 + " min" : "ora";
-        _chartCaption.Text = (step < 60 ? "dBm letti" : "dBm medi") + $" · un punto ogni {every}{weakStep}";
+        _chartCaption.Text = (step < 60 ? "percentuale dai dBm letti" : "percentuale dai dBm medi") + $" · un punto ogni {every}{weakStep}";
         var (mean, min, minAt, weak, drops) = _wifi.Watch.Stats(_range, now);
         _stats.Text = mean is null ? "" : string.Join("   ", new[]
         {
-            $"Media {mean:0} dBm",
-            min is { } m ? $"Minimo {m:0} dBm" + (minAt is { } t ? $" alle {t.LocalDateTime:HH:mm}" + (t.LocalDateTime.Date != DateTime.Today ? $" del {t.LocalDateTime:dd/MM}" : "") : "") : null,
+            $"Media {WifiSignal.Text(mean.Value)}",
+            min is { } m ? $"Minimo {WifiSignal.Text(m)}" + (minAt is { } t ? $" alle {t.LocalDateTime:HH:mm}" + (t.LocalDateTime.Date != DateTime.Today ? $" del {t.LocalDateTime:dd/MM}" : "") : "") : null,
             $"Sotto soglia {(weak < 60 ? weak + " min" : $"{weak / 60} h {weak % 60} min")}",
             $"Disconnessioni {drops}",
             "Cambi di access point " + _wifi.Watch.Data.Events.Count(e => e.Kind == WifiEventKind.ApChanged && e.At > now - TimeSpan.FromSeconds(_range)),
@@ -657,8 +669,12 @@ public sealed class WifiView : UserControl
         body.Children.Add(Toggle(WifiMonitor.WeakKey, true, "Avviso segnale debole", "Quando il segnale resta sotto la soglia per il tempo scelto."));
         var threshold = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(28, 0, 0, 6) };
         threshold.Children.Add(Caption("sotto "));
-        threshold.Children.Add(NumberBox(_wifi.Watch.Data.WeakDbm, -95, -50, v => _wifi.Watch.Data.WeakDbm = v, " dBm"));
-        threshold.Children.Add(Caption("  per "));
+        // La soglia si sceglie in dBm, la misura vera; accanto c'è la percentuale che le corrisponde sulla scala dell'app.
+        var thresholdPercent = Caption("");
+        void ShowThresholdPercent() => thresholdPercent.Text = $" ({WifiSignal.Percent(_wifi.Watch.Data.WeakDbm)}%)  per ";
+        threshold.Children.Add(NumberBox(_wifi.Watch.Data.WeakDbm, -95, -50, v => { _wifi.Watch.Data.WeakDbm = v; ShowThresholdPercent(); }, " dBm"));
+        ShowThresholdPercent();
+        threshold.Children.Add(thresholdPercent);
         threshold.Children.Add(NumberBox(_wifi.Watch.Data.WeakSeconds, 10, 600, v => _wifi.Watch.Data.WeakSeconds = v, " s"));
         body.Children.Add(threshold);
         body.Children.Add(Toggle(WifiMonitor.ApChangeKey, false, "Notifica anche i cambi di access point (spento: solo negli eventi)",

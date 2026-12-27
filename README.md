@@ -122,6 +122,11 @@ interrogato con UPnP, in sola lettura.
 Per mostrare nome, canale e protezione del Wi-Fi le versioni recenti di Windows 11 chiedono il permesso *Posizione*: l'app
 lo spiega e lo chiede solo quando premi il pulsante.
 
+La percentuale del segnale Wi-Fi è calcolata dall'app a partire dai dBm misurati, sempre mostrati accanto: 100% da −45 dBm
+in su, 80% a −55, 60% a −67, 40% a −75, 20% a −82, 0% a −90, in linea retta fra un punto e l'altro. È più severa di quella
+di Windows, che con un segnale debole può ancora indicare un valore alto; quella di Windows resta nel suggerimento
+dell'anello del segnale.
+
 ## Sensori
 
 Temperature, ventole e consumi sono letti con

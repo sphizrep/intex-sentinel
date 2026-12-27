@@ -235,7 +235,8 @@ public sealed class WifiMonitor : IDisposable
 
     /// <summary>
     /// Rete Wi-Fi attuale per le schede «Collegamento» (Sentinella, Rete di casa): nome e riga di dettaglio
-    /// ("78% · −58 dBm · 5 GHz canale 36 · WPA3"). Null se il PC non è in Wi-Fi o la sorveglianza è spenta.
+    /// ("75% · -58 dBm · 5 GHz canale 36 · WPA3"; la percentuale è quella calcolata dai dBm). Null se il PC non è in Wi-Fi
+    /// o la sorveglianza è spenta.
     /// </summary>
     public static (string Name, string Detail)? Summary()
     {

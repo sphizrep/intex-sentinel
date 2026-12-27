@@ -226,11 +226,11 @@ public sealed class OverviewTile : MyTile
     private readonly List<(TextBlock Value, TextBlock Detail)> _rows = new();
     private readonly List<(RingGauge Ring, TextBlock Text)> _rings = new();
 
-    /// <summary>Segnale Wi-Fi dell'ultima ora (dBm spostati di +100, come in Net-Ops · Wi-Fi).</summary>
+    /// <summary>Segnale Wi-Fi dell'ultima ora, in percentuale sulla scala dell'app (come in Rete di casa › Collegamento).</summary>
     private readonly LineChart _wifiChart = new()
     {
-        Height = 70, Compact = true, ShowLegend = false, ByteScale = false, Maximum = 70, RangeSeconds = 3600, StepSeconds = 60, Capacity = 60,
-        TimeSpanLabel = "1 ora fa", NowLabel = "ora", EmptyText = "Nessun dato del segnale nell'ultima ora", Format = v => $"{v - 100:0} dBm",
+        Height = 70, Compact = true, ShowLegend = false, ByteScale = false, Maximum = 100, RangeSeconds = 3600, StepSeconds = 60, Capacity = 60,
+        TimeSpanLabel = "1 ora fa", NowLabel = "ora", EmptyText = "Nessun dato del segnale nell'ultima ora", Format = v => $"{v:0}%",
     };
 
     public OverviewTile(MyWidget widget) : base(widget)
@@ -418,7 +418,8 @@ public sealed class OverviewTile : MyTile
         {
             var (avg, _, _) = wifi.Watch.Series(3600, DateTimeOffset.Now);
             _wifiChart.Series = avg.Any(v => !double.IsNaN(v))
-                ? [new ChartSeries("Segnale", avg.Select(v => double.IsNaN(v) ? 0 : Math.Clamp(v + 100, 0, 70)).ToArray(), ThemeManager.ColorOf(Metric.Download))]
+                ? [new ChartSeries("Segnale", avg.Select(v => double.IsNaN(v) ? 0 : WifiSignal.Exact(v)).ToArray(), ThemeManager.ColorOf(Metric.Download))
+                       { Note = i => i >= 0 && i < avg.Length && !double.IsNaN(avg[i]) ? $"({WifiSignal.DbmText(avg[i])})" : null }]
                 : [];
         }
     }
