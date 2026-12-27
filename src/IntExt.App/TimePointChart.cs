@@ -346,16 +346,9 @@ public sealed class TimePointChart : FrameworkElement
         foreach (var s in shown)
         {
             var brush = ChartShapes.Solid(s.Color);
-            // Tratti di prove consecutive con risposta (una prova senza risposta interrompe linea, area e fascia).
-            var runs = new List<List<int>>();
-            var run = new List<int>();
-            for (var i = 0; i < _times.Length && i < s.Values.Length; i++)
-            {
-                if (s.Values[i] is not null) { run.Add(i); continue; }
-                if (run.Count > 0) runs.Add(run);
-                run = [];
-            }
-            if (run.Count > 0) runs.Add(run);
+            // Tratti di prove consecutive con risposta: una prova senza risposta interrompe linea, area e fascia, e le
+            // interrompe anche una pausa lunga, per non disegnare un andamento fra due gruppi di prove lontani.
+            var runs = PointRuns.Split(_times, s.Values);
 
             // Fascia tenue fra minimo e massimo di ogni prova (si spegne in «Mostra»).
             if (ShowTrend && !look.HideRange && s.Min is not null && s.Max is not null)
