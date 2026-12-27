@@ -263,6 +263,11 @@ l'approvazione del proprietario costruisce, firma e pubblica l'installer.
 Il nome interno resta `IntExtMonitor` (servizio, cartelle, regole del firewall), così gli aggiornamenti ritrovano dati e
 blocchi delle versioni precedenti.
 
+## Uso del codice
+
+Puoi installare e usare l'app gratuitamente; per riusare il codice, chiedi all'autore. I componenti di terzi elencati qui
+sotto mantengono le loro licenze.
+
 ## Crediti e licenze di terzi
 
 - Posizione degli indirizzi: [IP Geolocation by DB-IP](https://db-ip.com), CC BY 4.0
