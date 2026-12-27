@@ -91,6 +91,20 @@ internal static class UiParts
     }
 
     /// <summary>
+    /// Un valore scritto più piccolo degli altri della stessa fila (un indirizzo, che grande non ci starebbe) prende
+    /// l'altezza di un valore grande e si appoggia sulla stessa linea di base: da solo stava più in alto e tirava su
+    /// anche la riga sotto (revisione della 1.3.0, «Access point» in Collegamento). Lo spazio è un margine e non un
+    /// bordo interno: l'alone dietro il valore (<see cref="Glowing"/>) segue il margine, il bordo interno no.
+    /// </summary>
+    public static void OnBigLine(TextBlock small, TextBlock big)
+    {
+        var top = Math.Round(big.FontFamily.Baseline * big.FontSize - small.FontFamily.Baseline * small.FontSize);
+        var bottom = Math.Round(big.FontFamily.LineSpacing * big.FontSize - top - small.FontFamily.LineSpacing * small.FontSize);
+        var margin = new Thickness(0, Math.Clamp(top, 0, 40), 0, Math.Clamp(bottom, 0, 40));
+        if (small.Margin != margin) small.Margin = margin;
+    }
+
+    /// <summary>
     /// Mette il puntino colorato davanti all'etichetta di un riepilogo già costruito (es. definito nello XAML):
     /// la voce è un Border il cui figlio è uno StackPanel che comincia con l'etichetta. Se la forma è diversa non fa nulla.
     /// </summary>

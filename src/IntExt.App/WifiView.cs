@@ -372,7 +372,10 @@ public sealed class WifiView : UserControl
         _standard.Text = std;
         _standardDetail.Text = code;
         _bssid.Text = r.Bssid ?? "—";
-        _bssid.FontSize = 15;
+        // L'indirizzo grande come gli altri valori non ci sta: è scritto più piccolo, ma sulla loro stessa linea. Senza
+        // indirizzo (permesso della posizione negato) il trattino resta grande come gli altri trattini della fila.
+        _bssid.FontSize = r.Bssid is null ? _band.FontSize : 15;
+        OnBigLine(_bssid, _band);
         var changesToday = _wifi.Watch.Data.Events.Count(e => e.Kind == WifiEventKind.ApChanged && e.At.LocalDateTime.Date == DateTime.Today && e.Ssid == r.Ssid);
         _bssidDetail.Text = string.Join(" · ", new[]
         {
