@@ -162,12 +162,16 @@ internal static class ChartShapes
         return g;
     }
 
-    /// <summary>Arrotonda un massimo a 1, 2, 2,5, 5 o 10 × 10^n (per °C, RPM, percentuali).</summary>
+    /// <summary>
+    /// Arrotonda un massimo a 1, 1,5, 2, 2,5, 3, 4, 5, 6, 8 o 10 × 10^n (per °C, RPM, millisecondi, percentuali). Fino
+    /// alla 1.3.0 i gradini erano solo 1, 2, 2,5, 5 e 10: una temperatura di 51 °C finiva su una scala di 100 °C, con la
+    /// linea a metà altezza e mezzo grafico vuoto sopra. Ora la scala sarebbe 60 °C.
+    /// </summary>
     public static double NiceDecimal(double v)
     {
         if (v <= 1) return 1;
         var exp = Math.Pow(10, Math.Floor(Math.Log10(v)));
-        foreach (var m in new[] { 1, 2, 2.5, 5, 10 })
+        foreach (var m in new[] { 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 })
             if (v <= m * exp) return m * exp;
         return 10 * exp;
     }
@@ -525,26 +529,22 @@ public sealed class LineChart : FrameworkElement
     internal const double AxisLabelHeight = 16;
 
     /// <summary>
-    /// Assi accennati (stile "Costellazione"): griglia a puntini orizzontale (0, metà, massimo) e verticale (quarti di tempo),
-    /// valori piccoli in trasparenza appoggiati sulle righe a sinistra, tempo sotto. Le etichette si diradano nei riquadri stretti.
+    /// Assi accennati (stile "Costellazione"): griglia a puntini orizzontale (una riga per numero) e verticale (quarti di
+    /// tempo), valori piccoli in trasparenza appoggiati sulle righe a sinistra, tempo sotto. Righe e numeri si diradano
+    /// nei riquadri bassi, le etichette del tempo in quelli stretti.
     /// </summary>
     private void DrawFaintAxes(DrawingContext dc, Rect plot, double max, Brush fg, bool hideGrid)
     {
         var grid = ChartShapes.DottedGrid(this);
         dc.DrawLine(grid, new Point(plot.Left, plot.Bottom), new Point(plot.Right, plot.Bottom));
-        var rows = plot.Height >= 70 ? 4 : 2;
         dc.PushOpacity(0.55);
-        if (!hideGrid)
-            for (var i = 1; i <= rows; i++)
-            {
-                var y = Math.Round(plot.Bottom - plot.Height * i / rows) + 0.5;
-                dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
-            }
-        // Numeri a metà e in cima (nei riquadri più alti le righe intermedie restano senza numero); la metà solo se
-        // l'etichetta la sa dire per intero: con un massimo di 1 °C usciva due volte «1 °C».
-        foreach (var tick in AxisTicks.Pick(_axisMin, max, Format, Math.Min(2, MetricChart.FaintLines(plot.Height))).Skip(1))
+        // Le righe sono quelle dei numeri, come nei grafici delle risorse: quante ne stanno nell'altezza, e solo le
+        // divisioni che l'etichetta sa dire per intero (con un massimo di 1 °C usciva due volte «1 °C»). Fino alla 1.3.0
+        // i numeri erano al più due, metà e cima, anche nei riquadri alti, che restavano con righe senza numero.
+        foreach (var tick in AxisTicks.Pick(_axisMin, max, Format, MetricChart.FaintLines(plot.Height)).Skip(1))
         {
             var y = Math.Round(plot.Bottom - plot.Height * tick.Fraction) + 0.5;
+            if (!hideGrid) dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
             var label = ChartText.Make(this, tick.Label, 9.5, fg);
             var at = new Point(plot.Left + 2, tick.Fraction >= 1 ? y + 1 : y - label.Height);
             dc.DrawText(label, at);
