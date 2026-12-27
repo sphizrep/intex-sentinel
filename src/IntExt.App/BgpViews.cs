@@ -491,7 +491,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         var kept = s.Paths.Sum(p => p.Peers);
         _caption.Text = $"{s.Prefix} · lo spessore dei rami è il numero di router che vedono passare di lì il percorso";
         var traced = _tree.Edges.Any(e => e.FromTrace);
-        _hint.Text = "Passa il mouse su una rete per vedere i suoi percorsi fino all'origine; un clic la scrive nella ricerca (parte solo se premi Cerca). " +
+        _hint.Text = "Passa il mouse su una rete per vedere i suoi percorsi fino all'origine; un clic la scrive nella ricerca (parte solo se premi «Cerca»). " +
                      "Tasto destro: Salva immagine." + (s.Peers > kept ? $" Calcolato sui {s.Paths.Count} percorsi più visti ({kept:N0} router su {s.Peers:N0})." : "") +
                      (Operator is not null ? " In arancione il percorso che arriva al tuo operatore" + (traced
                          ? ", che prosegue fino all'origine; tratteggiati i passaggi visti solo dal tuo traceroute (nessun punto di osservazione pubblico li ha in tabella: è normale, non un errore)."
@@ -715,7 +715,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
             {
                 var target = FirstAddress(s.Prefix);
                 var button = Button("Apri Traceroute", () => open(target));
-                button.ToolTip = $"Apre Ping e percorso › Traceroute con {target} già scritto: la prova parte solo quando premi Avvia.";
+                button.ToolTip = $"Apre Ping e percorso › Traceroute con {target} già scritto: la prova parte solo quando premi «Avvia».";
                 DockPanel.SetDock(button, Dock.Right);
                 row.Children.Add(button);
             }

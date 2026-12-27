@@ -95,7 +95,7 @@ public sealed class ResourceHistoryView : UserControl
         Note(powerCard, SystemView.PowerNote);
         var gpuCard = Card(Stack(_gpu, Header("GPU", _gpuCaption)));
         Note(gpuCard, "Utilizzo della scheda video più usata in ogni istante, come in Gestione attività (l'NPU non è compresa).\n" +
-                      "Registrato dal servizio dalla 0.18 in poi: i periodi precedenti restano vuoti.");
+                      "Nei periodi più vecchi, raccolti dalle prime versioni dell'app, questo dato manca.");
         var writesCard = Card(Stack(_writes, Header("Scritture su disco", _writesCaption)));
         Note(writesCard, "Temporanee: cartelle temporanee, cache di browser e app, file di paging e di ibernazione.\n" +
                          "Permanenti: tutto il resto (documenti, programmi, impostazioni, database…).\n" +
@@ -392,7 +392,7 @@ public sealed class ResourceHistoryView : UserControl
         _powerCaption.Text = r.EnergyWh is { } wh
             ? $"energia stimata nel periodo {SystemView.Energy(wh)}" + (powerPeak is null ? "" : $" · picco {powerPeak.PowerMax!.Value.ToString("0", It)} W") +
               (r.AppPoints is null ? "" : " · di tutto il PC") + " · stima per difetto (passa qui per i dettagli)"
-            : "nessuna lettura nel periodo: il PC non espone sensori di potenza, oppure lo storico è stato raccolto prima della 0.16.2";
+            : "nessuna lettura nel periodo: il PC non espone sensori di potenza, oppure lo storico è stato raccolto da una delle prime versioni dell'app";
 
         // ---- GPU (di tutto il PC, come il consumo) ----
         var hasGpu = c.Points.Select(p => p.GpuAvg is not null).ToArray();
@@ -404,7 +404,7 @@ public sealed class ResourceHistoryView : UserControl
         var gpuOn = r.Points.Where(p => p.GpuAvg is not null && p.Minutes > 0).ToList();
         var gpuPeak = gpuOn.MaxBy(p => p.GpuMax);
         _gpuCaption.Text = gpuOn.Count == 0
-            ? "nessuna lettura nel periodo: storico raccolto prima della 0.18, oppure Windows non espone le schede video"
+            ? "nessuna lettura nel periodo: Windows non espone le schede video, oppure lo storico è stato raccolto da una delle prime versioni dell'app"
             : $"scheda più usata, media {Pct(gpuOn.Average(p => p.GpuAvg!.Value))} e picco (tratteggio)" +
               (gpuPeak is null ? "" : $" · picco {Pct(gpuPeak.GpuMax!.Value)}") + (r.AppPoints is null ? "" : " · di tutto il PC");
 

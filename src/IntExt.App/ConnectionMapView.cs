@@ -933,7 +933,7 @@ public sealed class ConnectionMapView : Grid
             }
             var rir = Button("RiR Query", () => _rirQuery(flow.Address));
             rir.Margin = new Thickness(0);
-            rir.ToolTip = "Apre Strumenti › RiR, BGP e DNS con l'indirizzo già scritto (la ricerca parte solo quando premi Cerca)";
+            rir.ToolTip = "Apre Strumenti › RiR, BGP e DNS con l'indirizzo già scritto (la ricerca parte solo quando premi «Cerca»)";
             buttons.Children.Add(rir);
             body.Children.Add(buttons);
             card.Child = body;

@@ -141,7 +141,7 @@ public sealed class RouterPanel
             toolTip: "Velocità attuale di tutta la casa (tutti i dispositivi), dai contatori del router: ultimo minuto.\n" +
                      "Molti router contano fino a 4 GB e poi ripartono: l'app ne tiene conto."), 0, 2));
         kpis.Children.Add(At(Kpi("Porte aperte", _ports, _portsDetail, motifColor: WarnColor,
-            toolTip: "Porte del router aperte verso Internet con UPnP da un dispositivo di casa (console, NAS, programmi di condivisione...).\n" +
+            toolTip: "Porte del router aperte verso Internet con UPnP da un dispositivo di casa (console, NAS, programmi di condivisione…).\n" +
                      "L'app le elenca e avvisa quando ne compare una nuova; per chiuderle usa il pannello del router."), 0, 3));
         kpis.Children.Add(At(Kpi("Router", _model, _modelDetail, last: true, motifColor: GoodColor,
             toolTip: "Nome e modello che il router dichiara via UPnP."), 0, 4));

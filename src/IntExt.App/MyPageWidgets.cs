@@ -431,7 +431,7 @@ public sealed class OverviewTile : MyTile
         if (router?.PingMs is { } ms)
             Set(0, NetTarget.Ms(ms), "risposta del router" + (router.PingAt is { } at ? " alle " + at.ToLocalTime().ToString("HH:mm") : ""),
                 ms > 50 ? UiParts.WarnColor : UiParts.GoodColor);
-        else Set(0, router?.PingFailed == true ? "Non risponde" : "—", router?.PingFailed == true ? "il router non ha risposto all'ultimo controllo" : "premi Aggiorna ora per misurarlo",
+        else Set(0, router?.PingFailed == true ? "Non risponde" : "—", router?.PingFailed == true ? "il router non ha risposto all'ultimo controllo" : "premi «Aggiorna ora» per misurarlo",
             router?.PingFailed == true ? UiParts.AlertColor : null);
         if (lan is null) { Set(1, "—"); Set(2, "—"); }
         else
@@ -626,7 +626,7 @@ public sealed class PingTile : MyTile
     private readonly LineChart _chart = new()
     {
         Height = 84, Compact = true, FaintAxes = true, NowLabel = "ultimo", ByteScale = false, ChartStyle = HistoryChartStyle.Bars, TimeSpanLabel = "primo",
-        Format = v => NetTarget.Ms(v), EmptyText = "Premi Ping per provare",
+        Format = v => NetTarget.Ms(v), EmptyText = "Premi «Ping» per provare",
     };
     private readonly TextBlock _stats = UiParts.Caption("", wrap: true);
     private readonly TextBlock _next = UiParts.Caption("");
