@@ -40,21 +40,23 @@ public static class WriteSplitSetting
         _ => "Acceso.",
     };
 
-    /// <summary>Riquadro per Impostazioni › Generale: casella, costo e stato.</summary>
-    public static UIElement Panel(DashboardModel model)
+    /// <summary>Nome della riga in Impostazioni › Generale.</summary>
+    public const string RowName = "Scritture su disco";
+
+    /// <summary>Nota della riga: di chi è l'impostazione e quanto costa tenerla accesa.</summary>
+    public const string Note = "Impostazione del servizio: vale subito, per tutte le schede e anche con l'app chiusa. " + Cost;
+
+    /// <summary>
+    /// Contenuto della riga di Impostazioni › Generale: casella e stato. L'etichetta e la nota le mette la riga, come
+    /// per tutte le altre impostazioni della pagina.
+    /// </summary>
+    public static FrameworkElement Control(DashboardModel model)
     {
-        var box = new CheckBox { Content = Label, IsEnabled = false, Margin = new Thickness(0, 4, 0, 4) };
+        var box = new CheckBox { Content = Label, IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
         var state = UiParts.Caption("Lettura dello stato…", wrap: true);
-        var cost = UiParts.Caption(Cost, wrap: true);
-        cost.Margin = new Thickness(22, 2, 0, 4);
-        state.Margin = new Thickness(22, 0, 0, 0);
-        var panel = new StackPanel { Margin = new Thickness(0, 18, 0, 0) };
-        panel.Children.Add(UiParts.Title("Scritture su disco"));
-        var note = UiParts.Caption("Impostazione del servizio: vale subito, per tutte le schede e anche con l'app chiusa.", wrap: true);
-        note.Margin = new Thickness(0, 4, 0, 6);
-        panel.Children.Add(note);
+        state.Margin = new Thickness(0, 4, 0, 0);
+        var panel = new StackPanel();
         panel.Children.Add(box);
-        panel.Children.Add(cost);
         panel.Children.Add(state);
         box.Click += async (_, _) =>
         {

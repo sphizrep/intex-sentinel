@@ -174,7 +174,7 @@ public sealed partial class SettingsView : UserControl
                                    "da un avviso o da un collegamento ricompare finché resti lì. La mia pagina resta sempre.", wrap: true);
         sectionsNote.Margin = new Thickness(0, 0, 0, 10);
         panel.Children.Add(sectionsNote);
-        var picker = (FrameworkElement)SectionPicker.Build(_settings, columns: 4, _owner.ApplyHiddenSections);
+        var picker = (FrameworkElement)SectionPicker.Build(_settings, columns: 4, _owner.ApplyHiddenSections, barOrder: true);
         picker.Margin = new Thickness(0, 0, 0, 18);
         panel.Children.Add(picker);
         panel.Children.Add(UnitsRow());
@@ -189,7 +189,7 @@ public sealed partial class SettingsView : UserControl
         }), "Acceso: chiudendo la finestra pagine e grafici escono dalla memoria (restano icona, notifiche, Blocca e Consenti e gli storici); " +
             "riaprirla richiede 1-2 secondi in più. Spento: la finestra resta in memoria, solo nascosta."));
         panel.Children.Add(DeviceFormRow());
-        panel.Children.Add(WriteSplitSetting.Panel(_model));
+        panel.Children.Add(Row(WriteSplitSetting.RowName, WriteSplitSetting.Control(_model), WriteSplitSetting.Note));
         return panel;
     }
 
@@ -299,7 +299,7 @@ public sealed partial class SettingsView : UserControl
 
     private StackPanel Alerts()
     {
-        var panel = Page("Avvisi e soglie", "Tutti gli avvisi finiscono nel centro avvisi (pulsante Avvisi in alto), salvati sul PC per 90 giorni. " +
+        var panel = Page("Avvisi e soglie", "Tutti gli avvisi finiscono nel centro avvisi (pulsante «Avvisi» in alto), salvati sul PC per 90 giorni. " +
                                             "Le soglie si regolano accanto a ciò che misurano:");
         panel.Children.Add(Row("Traffico", Button("Soglie di traffico…", () => _owner.OpenNav("NavNetwork")),
             "Rete › Protezione › Firewall e soglie: avviso se un programma o la linea superano una velocità per un certo tempo."));
@@ -310,6 +310,8 @@ public sealed partial class SettingsView : UserControl
             "Per ogni lista: spenta, solo nota, avviso con Blocca e Consenti, oppure blocco automatico."));
         panel.Children.Add(Row("Sensori", Button("Soglie dei sensori…", () => _owner.OpenNav("NavSensors")),
             "Sistema › Sensori: temperature e ventole oltre una soglia per un certo tempo."));
+        panel.Children.Add(Row("Dischi", Button("Soglie dei dischi…", () => _owner.OpenNav("NavDisks")),
+            "Sistema › Dischi: usura e temperatura di un disco oltre una soglia, settori riallocati."));
         panel.Children.Add(Row("Wi-Fi", Button("Avvisi del Wi-Fi…", () => _owner.OpenNav("NavOpsWifi")),
             "Rete di casa › Collegamento: reti aperte, protezione più debole, segnale debole, cambi di access point."));
         return panel;
@@ -375,10 +377,13 @@ public sealed partial class SettingsView : UserControl
     private StackPanel Pin()
     {
         var panel = Page("PIN", "Un PIN chiesto all'apertura della dashboard (il monitoraggio continua anche senza).");
-        _pinState.Margin = new Thickness(0, 0, 0, 10);
-        panel.Children.Add(Free(_pinState));
+        // Come le altre sezioni: etichetta nella colonna di sinistra, pulsanti e stato in quella di destra.
         var buttons = new WrapPanel();
-        panel.Children.Add(buttons);
+        var stack = new StackPanel();
+        stack.Children.Add(buttons);
+        _pinState.Margin = new Thickness(0, 6, 0, 0);
+        stack.Children.Add(Free(_pinState));
+        panel.Children.Add(Row("PIN della dashboard", stack));
         void Refresh()
         {
             buttons.Children.Clear();
@@ -396,6 +401,8 @@ public sealed partial class SettingsView : UserControl
                     Refresh();
                 }));
             }
+            // Il primo pulsante parte a filo della colonna, come nelle altre righe.
+            if (buttons.Children.Count > 0 && buttons.Children[0] is Button first) first.Margin = new Thickness(0);
         }
         Refresh();
         return panel;

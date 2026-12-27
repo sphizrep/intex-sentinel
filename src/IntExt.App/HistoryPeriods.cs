@@ -21,7 +21,7 @@ public static class HistoryPeriods
 
     public const string SettingHelp = "Acceso: 1 giorno = ultime 24 ore, 1 settimana = ultimi 7 giorni, 1 mese = ultimi 30 giorni, 3 mesi = ultimi 90 giorni. " +
                                       "Spento: periodi di calendario (oggi, la settimana da lunedì, il mese dal giorno 1). Vale per tutti gli storici di Rete e Sistema, " +
-                                      "compresi Mappa, Router e latenza del Net-Ops.";
+                                      "compresi quelli della Panoramica di Rete, del router e della latenza in Strumenti.";
 
     /// <summary>Riprende la scelta dalle impostazioni (all'apertura della finestra).</summary>
     public static void Apply(UiSettings settings)

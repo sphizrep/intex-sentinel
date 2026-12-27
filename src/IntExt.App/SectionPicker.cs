@@ -19,17 +19,24 @@ internal static class SectionPicker
         "ad aggiornare gli avvisi e ad avvisarti se un programma si collega a un indirizzo pericoloso.";
 
     /// <param name="changed">Chiamata dopo ogni cambio, già salvato (la finestra principale aggiorna la barra in alto).</param>
-    public static UIElement Build(UiSettings settings, int columns, Action changed)
+    /// <param name="barOrder">
+    /// True = nell'ordine dei pulsanti in alto (Impostazioni › Generale, dove il titolo dice «nella barra in alto»);
+    /// false = nell'ordine della guida, da quella per tutti a quella per esperti.
+    /// </param>
+    public static UIElement Build(UiSettings settings, int columns, Action changed, bool barOrder = false)
     {
         var root = new StackPanel();
         var grid = new Grid();
         for (var c = 0; c < columns; c++) grid.ColumnDefinitions.Add(new ColumnDefinition());
-        var rows = (MainSections.All.Count + columns - 1) / columns;
+        var sections = barOrder
+            ? MainSections.BarOrder.Select(id => MainSections.All.First(s => s.Id == id)).ToList()
+            : MainSections.All;
+        var rows = (sections.Count + columns - 1) / columns;
         for (var r = 0; r < rows; r++) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var switches = new List<CheckBox>();
-        for (var i = 0; i < MainSections.All.Count; i++)
+        for (var i = 0; i < sections.Count; i++)
         {
-            var section = MainSections.All[i];
+            var section = sections[i];
             var toggle = Switch(section.Name, !settings.HiddenSections.Contains(section.Id));
             toggle.Click += (_, _) =>
             {
