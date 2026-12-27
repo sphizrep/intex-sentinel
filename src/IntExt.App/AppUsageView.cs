@@ -148,8 +148,11 @@ public sealed class AppUsageView : UserControl
         }
     }
 
+    // Altezza minima: sul portatile i quattro grafici si dividevano quello che restava sopra la tabella, circa 45 px
+    // l'uno, con i numeri dell'asse uno sopra l'altro. Adesso tengono la loro altezza e la pagina scorre.
     private static LineChart Chart(Func<double, string> format, bool bytes) => new()
     {
+        MinHeight = 150,
         Margin = new Thickness(0, 10, 0, 0),
         ByteScale = bytes,
         Format = format,

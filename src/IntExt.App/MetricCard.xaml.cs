@@ -86,7 +86,9 @@ public partial class MetricCard : UserControl
         {
             var index = panel.Children.IndexOf(Graph);
             panel.Children.RemoveAt(index);
-            chart.MinHeight = Math.Max(chart.MinHeight, 70);
+            // Un grafico a più linee ha la legenda sopra: con i 70 px degli altri riquadri gli restava una striscia di
+            // 26 px, dove linee, soglie e scala finivano una sull'altra. Qui il riquadro è più alto e la pagina scorre.
+            chart.MinHeight = Math.Max(chart.MinHeight, chart is LineChart ? 110 : 70);
             panel.Children.Insert(index, chart);
         }
         ApplyColors();
