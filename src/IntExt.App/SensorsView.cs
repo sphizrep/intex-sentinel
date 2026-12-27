@@ -32,6 +32,8 @@ public sealed class SensorsView : UserControl
     private readonly TextBlock _hottest = Big();
     private readonly TextBlock _fans = Big();
     private readonly TextBlock _hottestName = Caption("");
+    // Sotto un numero che manca («—») c'è scritto perché: senza, «GPU —» e «Ventole —» sembravano un guasto.
+    private readonly TextBlock _cpuNote = Caption(""), _gpuNote = Caption(""), _fansNote = Caption("");
     private readonly Border _banner;
     private readonly TextBlock _status = Caption("");
     private readonly StackPanel _groups = new();
@@ -72,10 +74,10 @@ public sealed class SensorsView : UserControl
         var kpis = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 12) };
         // Il nome è scritto qui: con il puntino l'etichetta scende di un livello e «Personalizza», che prende il primo
         // testo del riquadro, troverebbe prima il valore («52 °C»).
-        kpis.Children.Add(Kpi("CPU", _cpu).CardId("kpi.cpu", "CPU"));
-        kpis.Children.Add(Kpi("GPU", _gpu).CardId("kpi.gpu", "GPU"));
+        kpis.Children.Add(Kpi("CPU", _cpu, detail: _cpuNote).CardId("kpi.cpu", "CPU"));
+        kpis.Children.Add(Kpi("GPU", _gpu, detail: _gpuNote).CardId("kpi.gpu", "GPU"));
         kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName).CardId("kpi.hottest", "Sensore più caldo"));
-        kpis.Children.Add(Kpi("Ventole", _fans, last: true).CardId("kpi.fans", "Ventole"));
+        kpis.Children.Add(Kpi("Ventole", _fans, last: true, detail: _fansNote).CardId("kpi.fans", "Ventole"));
         // Il puntino colorato accanto all'etichetta, come nei numeri in alto delle altre pagine.
         UiParts.AddBeacon((Border)kpis.Children[0], metric: Metric.Cpu);
         UiParts.AddBeacon((Border)kpis.Children[1], metric: Metric.Memory);
@@ -276,8 +278,13 @@ public sealed class SensorsView : UserControl
         _status.Text = _monitor.Error ?? s.Error ?? $"{Counted.Of(s.Sensors.Count, "sensore", "sensori")} · aggiornato alle {s.Time.ToLocalTime():HH:mm:ss}";
 
         var temps = SensorGroups.Main(s.Sensors).Where(x => x.Kind == SensorGroups.Temperature).ToList();
-        _cpu.Text = Temp(temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Cpu).Select(x => x.Value).Max());
-        _gpu.Text = Temp(temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Gpu).Select(x => x.Value).Max());
+        var cpu = temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Cpu).Select(x => x.Value).Max();
+        var gpu = temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Gpu).Select(x => x.Value).Max();
+        _cpu.Text = Temp(cpu);
+        _gpu.Text = Temp(gpu);
+        const string needsDriver = "serve il driver PawnIO: vedi l'avviso qui sopra";
+        Why(_cpuNote, cpu is null, s.DriverInstalled ? "il processore non espone la temperatura" : needsDriver);
+        Why(_gpuNote, gpu is null, "la scheda video non espone la temperatura", "Succede con molte schede integrate nel processore.");
         var hot = temps.MaxBy(x => x.Value);
         // Il nome da solo spesso non dice nulla ("Temperature"): si indica anche il componente e il suo modello.
         _hottest.Text = Temp(hot?.Value);
@@ -285,6 +292,8 @@ public sealed class SensorsView : UserControl
         _hottestName.ToolTip = _hottestName.Text;
         var fans = s.Sensors.Where(x => x.Kind == SensorGroups.Fan).ToList();
         _fans.Text = fans.Count == 0 ? "—" : $"{fans.Count(f => f.Value > 0)} di {fans.Count} {Counted.Word(fans.Count, "attiva", "attive")}";
+        Why(_fansNote, fans.Count == 0, s.DriverInstalled ? "il PC non fa leggere le ventole" : needsDriver,
+            s.DriverInstalled ? "Succede su molti portatili: la scheda madre non espone la velocità delle ventole." : null);
 
         // Le versioni precedenti potevano aver messo nel grafico una soglia ("Critical Temperature"): si toglie.
         var thresholds = SensorGroups.UniqueKeys(s.Sensors).Where(k => SensorGroups.IsThreshold(k.Sensor)).Select(k => k.Key).ToHashSet();
@@ -665,6 +674,13 @@ public sealed class SensorsView : UserControl
         var t = new TextBlock { Text = "—", TextTrimming = TextTrimming.CharacterEllipsis };
         t.SetResourceReference(StyleProperty, "BigValue");
         return t;
+    }
+
+    /// <summary>Scrive sotto un numero che manca il motivo, e lo toglie quando il numero c'è.</summary>
+    private static void Why(TextBlock note, bool missing, string reason, string? more = null)
+    {
+        note.Text = missing ? reason : "";
+        note.ToolTip = missing ? (more is null ? reason : reason + ". " + more) : null;
     }
 
     private static Border Kpi(string label, TextBlock value, bool last = false, TextBlock? detail = null)
