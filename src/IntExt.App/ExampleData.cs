@@ -506,4 +506,35 @@ internal static class ExampleData
             data.Minutes.RemoveAll(minutes.Contains);
         };
     }
+
+    /// <summary>Bersaglio inventato delle prove di latenza d'esempio.</summary>
+    public const string LatencyTarget = "esempio.example.net";
+
+    /// <summary>
+    /// Tre gruppi di ping lontani giorni l'uno dall'altro, come chi prova la linea ogni tanto: per fotografare la latenza
+    /// storica con i vuoti fra i gruppi. Il secondo gruppo ha un'ora disturbata. Rende ciò che serve a toglierli.
+    /// </summary>
+    public static Action AddLatencyHistory(IntExt.Core.NetOps.NetOpsLog log, DateTimeOffset now)
+    {
+        var added = new List<IntExt.Core.NetOps.NetOpsEntry>();
+        void Group(double daysAgo, params double[] averages)
+        {
+            for (var i = 0; i < averages.Length; i++)
+            {
+                var avg = averages[i];
+                var jitter = avg > 25 ? 14 : 2 + i % 3;
+                added.Add(new IntExt.Core.NetOps.NetOpsEntry
+                {
+                    Time = now.AddDays(-daysAgo).AddMinutes(-10 * (averages.Length - i)), Tool = IntExt.Core.NetOps.NetTool.Ping, Target = LatencyTarget,
+                    Summary = $"{avg:0} ms medi, 0% persi", Options = "10 ping", AvgMs = avg, MinMs = avg - jitter / 2.0, MaxMs = avg + jitter, LossPercent = 0,
+                });
+            }
+        }
+        Group(19, 15, 14, 16, 15, 17, 14, 15);
+        Group(9, 16, 18, 34, 41, 29, 17, 15, 16);
+        Group(0, 14, 15, 13, 16, 15, 14, 17, 15, 14);
+        // Il registro tiene le prove dalla più recente.
+        foreach (var e in added.OrderBy(e => e.Time)) log.Data.Entries.Insert(0, e);
+        return () => log.Data.Entries.RemoveAll(added.Contains);
+    }
 }

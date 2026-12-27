@@ -59,7 +59,7 @@ public sealed class NetOpsTargetWindow : Window
     private readonly string _target;
     private readonly Action<NetOpsEntry>? _repeat;
     private readonly HistorySpanBar _span = new("netopsTargetRange", HistorySpan.Month, tabStyle: true);
-    private readonly TimePointChart _latency = new() { LookKey = "netops.latency", AxisUnit = "ms", ShowTrend = true, EmptyText = "Nessun ping o traceroute verso questo bersaglio nel periodo", Height = 170 };
+    private readonly TimePointChart _latency = new() { LookKey = "netops.latency", AxisUnit = "ms", ShowTrend = true, BridgePauses = true, EmptyText = "Nessun ping o traceroute verso questo bersaglio nel periodo", Height = 170 };
     private readonly TimePointChart _loss = new() { LookKey = "netops.loss", PeriodLookKey = "netops.latency", DefaultStyle = HistoryChartStyle.Bars, AxisUnit = "%", Maximum = 100, EmptyText = "", Height = 80 };
     private readonly TextBlock _caption = Caption(""), _stats = Caption("", wrap: true), _hops = Caption("", wrap: true), _count = Caption("");
     /// <summary>Test di throughput verso il bersaglio (visibile solo se ce ne sono nel periodo).</summary>

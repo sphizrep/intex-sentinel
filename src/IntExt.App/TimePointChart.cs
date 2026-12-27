@@ -227,6 +227,13 @@ public sealed class TimePointChart : FrameworkElement
     /// <summary>Linea di tendenza e fascia minimo–massimo (scelte in «Mostra»): solo per la latenza, non per i pacchetti persi.</summary>
     public bool ShowTrend { get; set; }
 
+    /// <summary>
+    /// Latenza storica (1.4.0): due gruppi di prove lontani tornano uniti, ma da un tratto tratteggiato e tenue che scende
+    /// alla media in cui i tempi più bassi pesano di più (<see cref="LatencyScale.LowWeightedMean"/>) e ci resta per tutto
+    /// il vuoto. Così il grafico non resta spezzato e il tratto non sembra una misura. Spento negli altri grafici.
+    /// </summary>
+    public bool BridgePauses { get; set; }
+
     /// <summary>Aspetto da cui leggere «Periodo intero» (null = il proprio): i pacchetti persi seguono la latenza sopra di loro.</summary>
     public string? PeriodLookKey { get; set; }
 
@@ -401,6 +408,44 @@ public sealed class TimePointChart : FrameworkElement
                         dc.DrawGeometry(ChartShapes.Fade(s.Color, 0x80), null, area);
                     }
                     dc.DrawGeometry(null, ChartShapes.Pen(brush, Math.Max(1, width * 0.75)), line);
+                }
+            }
+
+            // Vuoti lunghi fra due gruppi di prove: un tratto tratteggiato all'altezza della media "buona" del bersaglio.
+            if (BridgePauses && style != HistoryChartStyle.Bars
+                && LatencyScale.LowWeightedMean(s.Values.Where(v => v is not null).Select(v => v!.Value)) is { } usual)
+            {
+                var bridgePen = new Pen(ChartShapes.Solid(Color.FromArgb(0xB0, s.Color.R, s.Color.G, s.Color.B)), Math.Max(1, width * 0.75))
+                    { DashStyle = new DashStyle([3, 3], 0) };
+                bridgePen.Freeze();
+                var level = Y(usual);
+                var labelled = false;
+                foreach (var (a, b) in PointRuns.Pauses(_times, s.Values))
+                {
+                    var p0 = new Point(X(_times[a]), Y(s.Values[a]!.Value));
+                    var p1 = new Point(X(_times[b]), Y(s.Values[b]!.Value));
+                    // Scende (o sale) alla media in un tratto breve, poi resta piatta: il vuoto non ha un andamento.
+                    var ramp = Math.Min(14, (p1.X - p0.X) * 0.15);
+                    var bridge = new StreamGeometry();
+                    using (var ctx = bridge.Open())
+                    {
+                        ctx.BeginFigure(p0, false, false);
+                        ctx.LineTo(new Point(p0.X + ramp, level), true, true);
+                        ctx.LineTo(new Point(p1.X - ramp, level), true, true);
+                        ctx.LineTo(p1, true, true);
+                    }
+                    bridge.Freeze();
+                    dc.DrawGeometry(null, bridgePen, bridge);
+                    // Una sola scritta, sul primo vuoto abbastanza largo e visibile: dice che lì non ci sono prove.
+                    if (labelled) continue;
+                    var note = ChartText.Make(this, $"senza prove · di solito {Format(usual)}", 10, fg);
+                    var from = Math.Max(p0.X + ramp, Left);
+                    var to = Math.Min(p1.X - ramp, Left + PlotW);
+                    if (to - from < note.Width + 12) continue;
+                    dc.PushOpacity(0.8);
+                    dc.DrawText(note, new Point(from + (to - from - note.Width) / 2, level - note.Height - 3 < Top ? level + 3 : level - note.Height - 3));
+                    dc.Pop();
+                    labelled = true;
                 }
             }
 

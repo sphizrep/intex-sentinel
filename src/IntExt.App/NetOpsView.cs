@@ -112,7 +112,7 @@ public sealed partial class NetOpsView : UserControl
 
     // ---- Latenza storica (dal registro) ----
     private readonly ComboBox _latencyTarget = new() { MinWidth = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
-    private readonly TimePointChart _latencyChart = new() { LookKey = "netops.latency", AxisUnit = "ms", ShowTrend = true, EmptyText = "Nessun ping o traceroute verso questo bersaglio nel periodo", Height = 170 };
+    private readonly TimePointChart _latencyChart = new() { LookKey = "netops.latency", AxisUnit = "ms", ShowTrend = true, BridgePauses = true, EmptyText = "Nessun ping o traceroute verso questo bersaglio nel periodo", Height = 170 };
     private readonly TimePointChart _lossChart = new() { LookKey = "netops.loss", PeriodLookKey = "netops.latency", DefaultStyle = HistoryChartStyle.Bars, AxisUnit = "%", Maximum = 100, EmptyText = "", Height = 90 };
     private readonly TextBlock _latencyCaption = Caption(""), _latencyStats = Caption("", wrap: true), _hopDetail = Caption("", wrap: true);
     private readonly HistorySpanBar _latencySpan = new("latencyRange", HistorySpan.Month, tabStyle: true);
@@ -1257,6 +1257,15 @@ public sealed partial class NetOpsView : UserControl
         _latencyTarget.ItemsSource = choices;
         _latencyTarget.SelectedItem = choices.FirstOrDefault(c => string.Equals(c.Target, current, StringComparison.OrdinalIgnoreCase)) ?? choices.FirstOrDefault();
         if (choices.Count == 0) ReloadLatency();
+    }
+
+    /// <summary>Prova con le foto: rilegge il registro, sceglie il bersaglio e porta a schermo la sua latenza storica.</summary>
+    internal string SelfTestShowLatency(string target)
+    {
+        ReloadLog();
+        SelectLatencyTarget(target);
+        _latencyChart.BringIntoView();
+        return $"{_latencyCaption.Text} · {_latencyStats.Text}";
     }
 
     private void SelectLatencyTarget(string target)

@@ -35,6 +35,20 @@ public static class PointRuns
     }
 
     /// <summary>
+    /// Le pause lunghe fra un tratto e il successivo: l'ultima prova di prima e la prima di dopo. Sono i vuoti che il
+    /// grafico della latenza storica attraversa con un tratto a parte, tratteggiato, perché lì non c'è niente di misurato.
+    /// Una prova senza risposta in mezzo non è una pausa: quel vuoto resta vuoto.
+    /// </summary>
+    public static List<(int From, int To)> Pauses(IReadOnlyList<DateTimeOffset> times, IReadOnlyList<double?> values)
+    {
+        var runs = Split(times, values);
+        var pauses = new List<(int From, int To)>();
+        for (var r = 1; r < runs.Count; r++)
+            if (runs[r][0] == runs[r - 1][^1] + 1) pauses.Add((runs[r - 1][^1], runs[r][0]));
+        return pauses;
+    }
+
+    /// <summary>
     /// Per ogni prova, true se la pausa che la separa dalla precedente è lunga. Lo è quando supera di
     /// <see cref="LongPauseFactor"/> volte sia il passo abituale di tutte le prove (la mediana delle distanze; se sono in
     /// numero pari, la più corta delle due di mezzo), sia il passo subito prima o subito dopo (il più corto dei due).
