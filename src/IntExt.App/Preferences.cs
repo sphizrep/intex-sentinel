@@ -23,15 +23,16 @@ public static class Preferences
         ("NavOpsWifi", "Rete di casa · Collegamento"),
         ("NavSysOverview", "Sistema · Panoramica"), ("NavSystem", "Sistema · Risorse"), ("NavCpu", "Sistema · Risorse · Processore"),
         ("NavGpu", "Sistema · Risorse · GPU"), ("NavProcesses", "Sistema · Processi"), ("NavApps", "Sistema · Processi · Raggruppati per programma"),
-        ("NavDisks", "Sistema · Dischi"), ("NavStartup", "Sistema · Avvio e servizi"), ("NavSensors", "Sistema · Sensori"),
+        ("NavDisks", "Sistema · Dischi · Salute e spazio"), ("NavDiskMap", "Sistema · Dischi · Mappa"),
+        ("NavStartup", "Sistema · Avvio e servizi"), ("NavSensors", "Sistema · Sensori"),
         ("NavSysHistory", "Sistema · Storico"),
         ("NavOpsPing", "Strumenti · Ping e percorso"), ("NavOpsPorts", "Strumenti · Porte"), ("NavOpsSpeed", "Strumenti · Throughput"), ("NavOpsRir", "Strumenti · RiR, BGP e DNS"),
         ("NavOpsLog", "Strumenti · Registro"),
     ];
 
-    /// <summary>Proprietà mai esportate né importate: PIN, stato dei dischi e dati interni.</summary>
+    /// <summary>Proprietà mai esportate né importate: PIN, stato e mappa dei dischi, dati interni.</summary>
     private static readonly string[] Private =
-        [nameof(UiSettings.Pin), nameof(UiSettings.DiskWatch), nameof(UiSettings.Exclusions), nameof(UiSettings.UdpFilterMigrated),
+        [nameof(UiSettings.Pin), nameof(UiSettings.DiskWatch), nameof(UiSettings.DiskMap), nameof(UiSettings.Exclusions), nameof(UiSettings.UdpFilterMigrated),
          nameof(UiSettings.WindowWidth), nameof(UiSettings.WindowHeight),
          nameof(UiSettings.LastUpdateCheck), nameof(UiSettings.SkippedVersion), // riguardano l'app installata su questo PC
          nameof(UiSettings.AlertsSeenAt)]; // un «già visti fino al» di un altro PC nasconderebbe avvisi nuovi

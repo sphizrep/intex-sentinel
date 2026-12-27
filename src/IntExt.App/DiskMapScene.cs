@@ -1,0 +1,909 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using IntExt.Core;
+using IntExt.Core.Disks;
+
+namespace IntExt.App;
+
+/// <summary>
+/// Sistema · Dischi · Mappa: i dischi come nuclei, le partizioni come sfere collegate, le cartelle dentro i volumi. Si
+/// trascinano le sfere per disporle, si trascina lo sfondo per spostare la vista, la rotellina ingrandisce, il doppio clic
+/// entra. È tutto un disegno solo: ogni fotogramma ridisegna poche decine di figure.
+/// </summary>
+/// <remarks>
+/// Consumi: alla frequenza dello schermo solo mentre qualcosa si muove davvero (vista, trascinamento, evidenza); da ferma
+/// resta il galleggiare lento, a 25 disegni al secondo (8 se la finestra non è in primo piano). Con le animazioni ridotte,
+/// e a batteria salvo Animazioni «Complete», il galleggiare non c'è e a mappa ferma non si disegna niente.
+/// </remarks>
+internal sealed class DiskMapScene : FrameworkElement
+{
+    private const double FreeZoom = 2.2; // oltre, si è dentro un volume: si sposta solo la vista
+    private const double MinZoom = 0.15, MaxZoom = 200_000;
+
+    private readonly DispatcherTimer _slow = UiScope.Track(new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(40) });
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly List<DiskMapItem> _disks = new();
+    private readonly List<(DiskMapItem Item, Point At, double Radius)> _hits = new();
+    private TimeSpan _last;
+    private double _time;
+    private int _tick;
+    private bool _fast;
+
+    private double _x, _y, _zoom = 1;          // vista di adesso
+    private double _toX, _toY, _toZoom = 1;    // vista verso cui si va
+    private Vector _slide;                     // slancio dopo un trascinamento dello sfondo
+    private bool _homeWanted = true;           // «Vedi tutto»: segue la finestra e i dischi che arrivano
+
+    private DiskMapItem? _selected, _hover, _open;
+
+    public DiskMapScene()
+    {
+        ClipToBounds = true;
+        Focusable = true;
+        FocusVisualStyle = null; // il fuoco si vede sulla sfera scelta e sul bordo della mappa
+        Cursor = Cursors.Arrow;
+        _slow.Tick += (_, _) =>
+        {
+            if (Window.GetWindow(this) is not { } window || window.WindowState == WindowState.Minimized) return;
+            if (!window.IsActive && ++_tick % 3 != 0) return;
+            Frame();
+        };
+        IsVisibleChanged += (_, _) => Wake();
+        Loaded += (_, _) =>
+        {
+            PowerState.Changed -= OnChanged; PowerState.Changed += OnChanged;
+            Accessibility.Changed -= OnChanged; Accessibility.Changed += OnChanged;
+            Wake();
+        };
+        Unloaded += (_, _) =>
+        {
+            PowerState.Changed -= OnChanged;
+            Accessibility.Changed -= OnChanged;
+            _slow.Stop();
+            Fast(false);
+        };
+        ThemeManager.Changed += () => { _texts.Clear(); Repaint(); };
+        SizeChanged += (_, _) => { if (_homeWanted) AimHome(); Wake(); };
+        IsKeyboardFocusedChanged += (_, _) => Wake();
+    }
+
+    private void OnChanged() => Dispatcher.BeginInvoke(() => { _texts.Clear(); Repaint(); });
+
+    // ---------------- Quello che la pagina legge e chiede ----------------
+
+    /// <summary>Spazio coperto a destra dal riquadro dei dettagli: la vista si centra nel resto.</summary>
+    public double RightInset { get; set; }
+
+    public IReadOnlyList<DiskMapItem> Disks => _disks;
+
+    public DiskMapItem? Selected => _selected;
+
+    /// <summary>Il volume o la cartella in cui si è entrati (null = si vedono tutti i dischi).</summary>
+    public DiskMapItem? Open => _open;
+
+    public event Action? SelectionChanged;
+    public event Action? OpenChanged;
+
+    /// <summary>Doppio clic o Invio su una sfera.</summary>
+    public event Action<DiskMapItem>? Entered;
+
+    /// <summary>L'utente ha spostato un disco o una sfera: da salvare.</summary>
+    public event Action<DiskMapItem>? Moved;
+
+    public void Select(DiskMapItem? item)
+    {
+        if (item is null || item == _selected) return;
+        _selected = item;
+        var said = $"Mappa dei dischi. {item.Name}, {ByteFormat.Format(item.Size)}";
+        AutomationProperties.SetName(this, said);
+        SelectionChanged?.Invoke();
+        Wake();
+    }
+
+    /// <summary>Tutte le sfere, dal disco alle cartelle già lette.</summary>
+    public IEnumerable<DiskMapItem> All()
+    {
+        IEnumerable<DiskMapItem> Walk(DiskMapItem i) => i.Children.SelectMany(Walk).Prepend(i);
+        return _disks.SelectMany(Walk);
+    }
+
+    // ---------------- Dati ----------------
+
+    /// <summary>
+    /// Mostra questi dischi. Chi c'era già non si muove e cresce o cala alla sua misura; uno nuovo compare, uno tolto
+    /// rimpicciolisce e sparisce. <paramref name="offsets"/>: sfere spostate a mano, rispetto al loro disco.
+    /// </summary>
+    public void SetDisks(IReadOnlyList<MapDisk> disks, IReadOnlyDictionary<string, MapPoint> places, IReadOnlyDictionary<string, MapPoint> offsets)
+    {
+        var index = 0;
+        foreach (var data in disks)
+        {
+            var disk = _disks.FirstOrDefault(d => d.Key == data.Key);
+            if (disk is null) _disks.Add(disk = new DiskMapItem { Key = data.Key, Name = "" });
+            disk.Leaving = false;
+            disk.Disk = data;
+            disk.Name = DiskMapText.NameOf(data.Disk);
+            disk.Size = data.Disk.SizeBytes;
+            disk.Radius = data.Radius;
+            disk.Color = DiskColor(index++);
+            if (disk != _held) (disk.X, disk.Y) = (places[data.Key].X, places[data.Key].Y);
+
+            disk.Children.RemoveAll(c => data.Parts.All(p => p.Key != c.Key));
+            var big = 0;
+            foreach (var part in data.Parts)
+            {
+                var item = disk.Children.FirstOrDefault(c => c.Key == part.Key);
+                if (item is null) disk.Children.Add(item = new DiskMapItem { Key = part.Key, Parent = disk, Name = "" });
+                item.Part = part;
+                item.Name = DiskMapText.NameOf(part.Partition);
+                item.Size = part.Partition.SizeBytes;
+                item.Radius = part.Radius;
+                item.Color = PartColor(part, disk.Color, part.Small || part.Partition.Kind == PartitionKind.Unallocated ? 0 : big++);
+                foreach (var folder in All(item)) folder.Color = item.Color;
+                if (item == _held) continue;
+                var at = offsets.GetValueOrDefault(part.Key, part.Home);
+                (item.X, item.Y) = (at.X, at.Y);
+            }
+        }
+        foreach (var gone in _disks.Where(d => disks.All(m => m.Key != d.Key))) gone.Leaving = true;
+        if (_selected is { } s && !Present(s)) Select(_disks.FirstOrDefault(d => !d.Leaving));
+        if (_open is { } o && !Present(o)) Home();
+        else if (_homeWanted) AimHome();
+        Wake();
+
+        static IEnumerable<DiskMapItem> All(DiskMapItem i) => i.Children.SelectMany(c => All(c).Prepend(c));
+    }
+
+    /// <summary>La voce del servizio per i file che stanno direttamente nella cartella, troppo lunga per una sfera.</summary>
+    private const string LooseFiles = "(file in questa cartella)";
+
+    /// <summary>Le cartelle dentro un volume o una cartella: quelle già a schermo si spostano piano nel posto nuovo.</summary>
+    public void SetFolders(DiskMapItem parent, IReadOnlyList<FolderEntryDto> folders)
+    {
+        var shown = DiskMap.Biggest(folders);
+        var capacity = parent.Volume == parent ? parent.Part!.Partition.TotalBytes ?? parent.Size : parent.Size;
+        var pack = DiskMap.Pack(shown.Select(f => f.Bytes).ToList(), capacity);
+        var before = parent.Children.ToDictionary(c => c.Folder!.Name);
+        parent.Children.Clear();
+        for (var i = 0; i < shown.Count; i++)
+        {
+            var f = shown[i];
+            if (!before.TryGetValue(f.Name, out var item))
+            {
+                var path = parent.Path.Length == 0 ? f.Name : parent.Path + "\\" + f.Name;
+                item = new DiskMapItem { Key = parent.Volume!.Key + "|" + path, Parent = parent, Path = path, Name = f.Name == LooseFiles ? "File sciolti" : f.Name };
+            }
+            item.Folder = f;
+            item.Size = f.Bytes;
+            item.Color = parent.Color;
+            (item.X, item.Y, item.Radius) = (pack[i].At.X, pack[i].At.Y, pack[i].Radius);
+            parent.Children.Add(item);
+        }
+        if (_selected is { } s && !Present(s)) Select(parent);
+        Wake();
+    }
+
+    private bool Present(DiskMapItem item)
+    {
+        for (var i = item; ; i = i.Parent)
+        {
+            if (i.Parent is null) return _disks.Contains(i) && !i.Leaving;
+            if (!i.Parent.Children.Contains(i)) return false;
+        }
+    }
+
+    // ---------------- Colori ----------------
+
+    private static Color DiskColor(int index) => ThemeManager.ColorOf((index % 6) switch
+    {
+        0 => Metric.Cpu, 1 => Metric.Disk, 2 => Metric.Gpu, 3 => Metric.Download, 4 => Metric.Memory, _ => Metric.Upload,
+    });
+
+    private static Color PartColor(MapPart part, Color disk, int index) => part.Partition.Kind switch
+    {
+        PartitionKind.Efi => Color.FromRgb(0x2E, 0xC4, 0xB6),
+        PartitionKind.Recovery => Color.FromRgb(0x35, 0xC4, 0x8D),
+        PartitionKind.Reserved or PartitionKind.Unallocated => Color.FromRgb(0x93, 0xA0, 0xB5),
+        // Il primo volume ha il colore del suo disco, gli altri gli stanno vicini.
+        _ => part.Small ? Color.FromRgb(0x93, 0xA0, 0xB5) : Turn(disk, index * 38),
+    };
+
+    /// <summary>Lo stesso colore con la tinta girata di qualche grado.</summary>
+    private static Color Turn(Color c, double degrees)
+    {
+        if (degrees == 0) return c;
+        double cos = Math.Cos(degrees * Math.PI / 180), sin = Math.Sin(degrees * Math.PI / 180), k = (1 - cos) / 3, q = Math.Sqrt(1 / 3.0) * sin;
+        byte Channel(double a, double b, double d) => (byte)Math.Clamp(a * (cos + k) + b * (k - q) + d * (k + q), 0, 255);
+        return Color.FromRgb(Channel(c.R, c.G, c.B), Channel(c.G, c.B, c.R), Channel(c.B, c.R, c.G));
+    }
+
+    // ---------------- Vista ----------------
+
+    private Point Middle => new(Math.Max(120, ActualWidth - RightInset) / 2, ActualHeight / 2);
+
+    private void Aim(double x, double y, double zoom)
+    {
+        _slide = default;
+        _toZoom = Math.Clamp(zoom, MinZoom, MaxZoom);
+        (_toX, _toY) = (Middle.X - x * _toZoom, Middle.Y - y * _toZoom);
+    }
+
+    private void AimHome()
+    {
+        var present = _disks.Where(d => !d.Leaving).ToList();
+        if (present.Count == 0 || ActualWidth < 40) return;
+        var all = new Rect(new Point(present[0].X, present[0].Y), new Size(0, 0));
+        foreach (var d in present)
+        {
+            all.Union(Around(d.X, d.Y, d.Radius + 12));
+            foreach (var p in d.Children) all.Union(Around(d.X + p.X, d.Y + p.Y, p.IsSmall ? 34 : p.Radius + 12));
+        }
+        const double edge = 22;
+        var zoom = Math.Min((2 * Middle.X - 2 * edge) / all.Width, (ActualHeight - 2 * edge) / all.Height);
+        Aim(all.X + all.Width / 2, all.Y + all.Height / 2, Math.Min(zoom, 1.25));
+
+        static Rect Around(double x, double y, double r) => new(x - r, y - r, 2 * r, 2 * r);
+    }
+
+    /// <summary>«Vedi tutto».</summary>
+    public void Home()
+    {
+        _homeWanted = true;
+        AimHome();
+        Wake();
+    }
+
+    public void ZoomBy(double factor) => ZoomBy(factor, Middle);
+
+    private void ZoomBy(double factor, Point around)
+    {
+        _homeWanted = false;
+        _slide = default;
+        var zoom = Math.Clamp(_toZoom * factor, MinZoom, MaxZoom);
+        var q = zoom / _toZoom;
+        (_toX, _toY, _toZoom) = (around.X - (around.X - _toX) * q, around.Y - (around.Y - _toY) * q, zoom);
+        Wake();
+    }
+
+    /// <summary>Porta la vista dentro una sfera, fino a leggerne il contenuto.</summary>
+    public void Enter(DiskMapItem item)
+    {
+        Select(item);
+        _homeWanted = false;
+        var (x, y, r) = Rest(item);
+        var room = Math.Min(2 * Middle.X, ActualHeight);
+        Aim(x, y, (item.IsDisk ? room * 0.24 : item.IsSmall ? room * 0.1 : room * 0.42) / r);
+        Wake();
+    }
+
+    /// <summary>Dove starà una sfera quando il movimento è finito, nelle unità della mappa.</summary>
+    private static (double X, double Y, double R) Rest(DiskMapItem i)
+    {
+        if (i.IsDisk) return (i.X, i.Y, i.Radius);
+        var up = Rest(i.Parent!);
+        return i.IsPart ? (up.X + i.X, up.Y + i.Y, i.Radius) : (up.X + i.X * up.R, up.Y + i.Y * up.R, i.Radius * up.R);
+    }
+
+    // ---------------- Movimento ----------------
+
+    private static bool Still => Accessibility.ReducedMotion;
+
+    private static bool Drifts => !Still && !(PowerState.OnBattery && Accessibility.PausesOnBattery);
+
+    /// <summary>Qualcosa è cambiato: si torna alla frequenza dello schermo finché non è tutto fermo.</summary>
+    private void Wake()
+    {
+        if (!IsVisible || !IsLoaded) { _slow.Stop(); Fast(false); return; }
+        Fast(true);
+    }
+
+    private void Repaint()
+    {
+        Wake();
+        InvalidateVisual();
+    }
+
+    private void Fast(bool on)
+    {
+        if (on == _fast) return;
+        _fast = on;
+        if (on) { _slow.Stop(); _last = _clock.Elapsed; CompositionTarget.Rendering += OnRendering; }
+        else CompositionTarget.Rendering -= OnRendering;
+    }
+
+    private TimeSpan _rendered;
+
+    private void OnRendering(object? sender, EventArgs e)
+    {
+        if (!IsVisible) { Fast(false); return; }
+        if (e is RenderingEventArgs { RenderingTime: var at })
+        {
+            if (at == _rendered) return; // WPF può chiamare più volte per lo stesso fotogramma
+            _rendered = at;
+        }
+        Frame();
+    }
+
+    private void Frame()
+    {
+        var now = _clock.Elapsed;
+        var passed = Math.Min(0.12, (now - _last).TotalSeconds);
+        _last = now;
+        var busy = false;
+        // Passi corti: le molle restano stabili anche quando i fotogrammi sono radi.
+        var steps = Math.Max(1, (int)Math.Ceiling(passed / 0.012));
+        for (var i = 0; i < steps; i++) busy = Step(passed / steps);
+        _disks.RemoveAll(d => d.Leaving && d.AtRadius < 1);
+        InvalidateVisual();
+        if (busy) { Fast(true); return; }
+        Fast(false);
+        if (Drifts && IsVisible) { if (!_slow.IsEnabled) _slow.Start(); }
+        else _slow.Stop();
+    }
+
+    /// <summary>Un passo del movimento; true finché c'è qualcosa in moto oltre al galleggiare.</summary>
+    private bool Step(double dt)
+    {
+        _time += dt;
+        var ease = Still ? 1 : 1 - Math.Exp(-dt * 9);
+        _toX += _slide.X * dt;
+        _toY += _slide.Y * dt;
+        _slide *= Math.Exp(-dt * 5);
+        if (_slide.Length < 4) _slide = default;
+        _x += (_toX - _x) * ease;
+        _y += (_toY - _y) * ease;
+        _zoom += (_toZoom - _zoom) * ease;
+        var busy = _held is not null || _slide.Length > 0 || Math.Abs(_toX - _x) + Math.Abs(_toY - _y) > 0.4 || Math.Abs(_toZoom / _zoom - 1) > 0.001;
+
+        var drift = Drifts && _zoom < FreeZoom ? 3.0 : 0;
+        for (var i = 0; i < _disks.Count; i++)
+        {
+            var d = _disks[i];
+            var target = d.Leaving ? 0 : d.Radius;
+            if (!d.Placed) (d.AtX, d.AtY, d.AtRadius, d.Placed) = (d.X, d.Y, Still ? target : target * 0.3, true);
+            var q = d == _held ? 1 : Math.Min(1, ease * 1.4);
+            d.AtX += (d.X - d.AtX) * q;
+            d.AtY += (d.Y - d.AtY) * q;
+            busy |= Grow(d, target, ease) | Math.Abs(d.X - d.AtX) + Math.Abs(d.Y - d.AtY) > 0.2 | Light(d, dt);
+            for (var j = 0; j < d.Children.Count; j++)
+            {
+                var p = d.Children[j];
+                var phase = i * 2 + j * 1.7;
+                var tx = d.AtX + p.X + drift * Math.Sin(_time * 0.55 + phase);
+                var ty = d.AtY + p.Y + drift * Math.Cos(_time * 0.47 + phase * 1.3);
+                if (!p.Placed) (p.AtX, p.AtY, p.AtRadius, p.Placed) = (tx, ty, Still ? p.Radius : 0, true);
+                busy |= Grow(p, d.Leaving ? 0 : p.Radius, ease) | Light(p, dt) | Folders(p, dt, ease);
+                if (Still || p == _held)
+                {
+                    (p.AtX, p.AtY, p.SpeedX, p.SpeedY) = (tx, ty, 0, 0);
+                    continue;
+                }
+                var pull = p.IsSmall ? 140 : 95;
+                p.SpeedX += ((tx - p.AtX) * pull - p.SpeedX * 13) * dt;
+                p.SpeedY += ((ty - p.AtY) * pull - p.SpeedY * 13) * dt;
+                p.AtX += p.SpeedX * dt;
+                p.AtY += p.SpeedY * dt;
+                busy |= Math.Abs(p.SpeedX) + Math.Abs(p.SpeedY) > 8;
+            }
+        }
+        if (_zoom < FreeZoom) Push();
+        return busy;
+    }
+
+    private static bool Grow(DiskMapItem i, double target, double ease)
+    {
+        i.AtRadius += (target - i.AtRadius) * ease;
+        return Math.Abs(target - i.AtRadius) > target * 0.002 + 0.01;
+    }
+
+    private bool Light(DiskMapItem i, double dt)
+    {
+        var want = i == _selected ? 1 : i == _hover ? 0.55 : 0;
+        i.Glow = Still ? want : i.Glow + (want - i.Glow) * (1 - Math.Exp(-dt * 12));
+        return Math.Abs(want - i.Glow) > 0.01;
+    }
+
+    private bool Folders(DiskMapItem parent, double dt, double ease)
+    {
+        var busy = false;
+        foreach (var f in parent.Children)
+        {
+            if (!f.Placed) (f.AtX, f.AtY, f.AtRadius, f.Placed) = (f.X, f.Y, Still ? f.Radius : 0, true);
+            f.AtX += (f.X - f.AtX) * ease;
+            f.AtY += (f.Y - f.AtY) * ease;
+            f.AtRadius += (f.Radius - f.AtRadius) * ease;
+            busy |= Math.Abs(f.X - f.AtX) + Math.Abs(f.Y - f.AtY) + Math.Abs(f.Radius - f.AtRadius) > 0.002 | Light(f, dt) | Folders(f, dt, ease);
+        }
+        return busy;
+    }
+
+    /// <summary>Le sfere non si coprono: una che ne tocca un'altra, o un disco, viene spinta di lato.</summary>
+    private void Push()
+    {
+        foreach (var disk in _disks)
+            foreach (var p in disk.Children)
+            {
+                if (p == _held) continue;
+                foreach (var other in _disks)
+                {
+                    Apart(p, other, 0.5);
+                    foreach (var q in other.Children)
+                        if (q != p) Apart(p, q, q == _held ? 0.5 : 0.25);
+                }
+            }
+
+        static void Apart(DiskMapItem p, DiskMapItem other, double share)
+        {
+            double dx = p.AtX - other.AtX, dy = p.AtY - other.AtY;
+            var q = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
+            var over = p.AtRadius + other.AtRadius + 6 - q;
+            if (over <= 0) return;
+            p.AtX += dx / q * over * share;
+            p.AtY += dy / q * over * share;
+        }
+    }
+
+    // ---------------- Mouse e tastiera ----------------
+
+    private DiskMapItem? _held, _pressed;
+    private bool _down, _moved;
+    private Point _downAt, _lastAt;
+    private double _heldX, _heldY;
+    private TimeSpan _lastMove;
+
+    private DiskMapItem? HitAt(Point p)
+    {
+        for (var i = _hits.Count - 1; i >= 0; i--)
+            if ((p - _hits[i].At).Length <= Math.Max(12, _hits[i].Radius)) return _hits[i].Item;
+        return null;
+    }
+
+    protected override HitTestResult HitTestCore(PointHitTestParameters hit) => new PointHitTestResult(this, hit.HitPoint);
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        Focus();
+        var at = e.GetPosition(this);
+        var hit = HitAt(at);
+        e.Handled = true;
+        if (e.ClickCount == 2)
+        {
+            Release();
+            if (hit is not null) Entered?.Invoke(hit);
+            return;
+        }
+        (_down, _moved, _downAt, _lastAt, _pressed) = (true, false, at, at, hit);
+        (_toX, _toY, _toZoom, _slide) = (_x, _y, _zoom, default); // il clic ferma la vista dov'è
+        CaptureMouse();
+        Wake();
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        var at = e.GetPosition(this);
+        if (!_down)
+        {
+            var hover = HitAt(at);
+            Cursor = hover is null ? Cursors.Arrow : Cursors.Hand;
+            if (hover == _hover) return;
+            _hover = hover;
+            Wake();
+            return;
+        }
+        if (!_moved)
+        {
+            if ((at - _downAt).Length < 4) return;
+            _moved = true;
+            Cursor = Cursors.SizeAll;
+            // Una cartella non si stacca dal suo volume; dentro un volume si sposta la vista.
+            _held = _zoom > FreeZoom ? null : _pressed?.Volume ?? _pressed;
+            if (_held is { } h) (_heldX, _heldY) = (h.X, h.Y);
+            else _homeWanted = false;
+        }
+        if (_held is { } held) (held.X, held.Y) = (_heldX + (at.X - _downAt.X) / _zoom, _heldY + (at.Y - _downAt.Y) / _zoom);
+        else
+        {
+            var now = _clock.Elapsed;
+            var step = at - _lastAt;
+            _toX += step.X;
+            _toY += step.Y;
+            _slide = default;
+            _speed = _speed * 0.6 + step / Math.Max(0.004, (now - _lastMove).TotalSeconds) * 0.4;
+            _lastMove = now;
+        }
+        _lastAt = at;
+        Wake();
+    }
+
+    private Vector _speed;
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        if (!_down) return;
+        e.Handled = true;
+        var (moved, held, pressed) = (_moved, _held, _pressed);
+        Release();
+        if (!moved) Select(pressed);
+        else if (held is not null) Moved?.Invoke(held);
+        else if (!Still && (_clock.Elapsed - _lastMove).TotalSeconds < 0.08) _slide = _speed;
+        _speed = default;
+        Wake();
+    }
+
+    private void Release()
+    {
+        (_down, _moved, _held, _pressed) = (false, false, null, null);
+        Cursor = Cursors.Arrow;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        if (_down && _held is { } held) Moved?.Invoke(held);
+        Release();
+        Wake();
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        if (_hover is null) return;
+        _hover = null;
+        Wake();
+    }
+
+    protected override void OnMouseWheel(MouseWheelEventArgs e)
+    {
+        e.Handled = true;
+        ZoomBy(Math.Exp(Math.Clamp(e.Delta, -240, 240) * 0.0022), e.GetPosition(this));
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        var shift = Keyboard.Modifiers == ModifierKeys.Shift;
+        if (Keyboard.Modifiers != ModifierKeys.None && !shift) return;
+        var arrow = e.Key switch { Key.Left => new Vector(-1, 0), Key.Right => new Vector(1, 0), Key.Up => new Vector(0, -1), Key.Down => new Vector(0, 1), _ => default };
+        e.Handled = true;
+        if (arrow != default && shift)
+        {
+            if (_zoom <= FreeZoom && _selected is { IsFolder: false } s)
+            {
+                (s.X, s.Y) = (s.X + arrow.X * 20, s.Y + arrow.Y * 20);
+                Moved?.Invoke(s);
+                Wake();
+            }
+        }
+        else if (arrow != default)
+        {
+            // Si scorre fra le sfere dello stesso livello: tutte da lontano, il contenuto dopo essere entrati.
+            var list = _open is { Children.Count: > 0 } open ? open.Children : _disks.Where(d => !d.Leaving).SelectMany(d => d.Children.Prepend(d)).ToList();
+            if (list.Count == 0) return;
+            var i = _selected is null ? -1 : list.IndexOf(_selected);
+            Select(list[((i < 0 ? 0 : i + (arrow.X + arrow.Y > 0 ? 1 : -1)) + list.Count) % list.Count]);
+        }
+        else if (e.Key == Key.Enter && _selected is { } chosen) Entered?.Invoke(chosen);
+        else if (e.Key is Key.Escape or Key.Back && _open is { } inside)
+        {
+            if (inside.Parent is { IsDisk: false } up) Enter(up);
+            else { Select(inside); Home(); }
+        }
+        else if (e.Key is Key.Add or Key.OemPlus) ZoomBy(1.5);
+        else if (e.Key is Key.Subtract or Key.OemMinus) ZoomBy(1 / 1.5);
+        else if (e.Key == Key.Home) Home();
+        else e.Handled = false;
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+
+    /// <summary>Per i lettori di schermo: la mappa è un'immagine con un nome, che dice la sfera scelta.</summary>
+    private sealed class Peer(DiskMapScene owner) : FrameworkElementAutomationPeer(owner)
+    {
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
+        protected override string GetLocalizedControlTypeCore() => "mappa";
+        protected override string GetClassNameCore() => nameof(DiskMapScene);
+        protected override bool IsControlElementCore() => true;
+        protected override bool IsContentElementCore() => true;
+    }
+
+    // ---------------- Disegno ----------------
+
+    private static Color Alpha(Color c, double alpha) => Color.FromArgb((byte)(255 * Math.Clamp(alpha, 0, 1)), c.R, c.G, c.B);
+    private static double Ease(double v, double from, double to)
+    {
+        var t = Math.Clamp((v - from) / (to - from), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        if (w < 40 || h < 40) return;
+        DrawBack(dc, w, h);
+        _hits.Clear();
+        _labels.Clear();
+        DiskMapItem? open = null;
+        foreach (var d in _disks)
+            foreach (var p in d.Children) DrawLink(dc, d, p);
+        foreach (var d in _disks) DrawBall(dc, d, ToScreen(d), d.AtRadius * _zoom, 1, ref open);
+        foreach (var d in _disks)
+            foreach (var p in d.Children) DrawBall(dc, p, ToScreen(p), p.AtRadius * _zoom, 1, ref open);
+        foreach (var l in _labels) DrawLabel(dc, l.Item, l.At, l.Radius, l.Opacity, l.Opened);
+        if (IsKeyboardFocused)
+            dc.DrawRoundedRectangle(null, ChartShapes.Pen(ChartShapes.Solid(ThemeManager.ColorOf(Metric.Cpu)), 2), new Rect(1, 1, w - 2, h - 2), 11, 11);
+        if (open == _open) return;
+        _open = open;
+        Dispatcher.BeginInvoke(() => OpenChanged?.Invoke());
+    }
+
+    private Point ToScreen(DiskMapItem i) => new(i.AtX * _zoom + _x, i.AtY * _zoom + _y);
+
+    private Brush? _dots;
+    private Color _dotsColor;
+
+    private void DrawBack(DrawingContext dc, double w, double h)
+    {
+        var theme = ThemeManager.Current;
+        var area = new Rect(0, 0, w, h);
+        dc.PushClip(new RectangleGeometry(area, 12, 12));
+        dc.DrawRectangle(ChartShapes.Solid(theme.Dark ? Shade(theme.Page, 0.28) : theme.Card), null, area);
+        foreach (var d in _disks.Take(4))
+        {
+            // Un alone largo del colore di ogni disco, che lo segue.
+            var r = 330 * Math.Min(1.6, _zoom);
+            var halo = new RadialGradientBrush(Alpha(d.Color, (theme.Dark ? 0.16 : 0.1) * d.AtRadius / DiskMap.MaxDiskRadius), Alpha(d.Color, 0));
+            halo.Freeze();
+            dc.DrawEllipse(halo, null, ToScreen(d), r, r);
+        }
+        if (_dots is null || _dotsColor != theme.Grid)
+        {
+            _dotsColor = theme.Grid;
+            _dots = new DrawingBrush(new GeometryDrawing(ChartShapes.Solid(theme.Grid), null, new EllipseGeometry(new Point(13, 13), 1, 1)))
+            {
+                TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 26, 26), ViewportUnits = BrushMappingMode.Absolute,
+                Viewbox = new Rect(0, 0, 26, 26), ViewboxUnits = BrushMappingMode.Absolute,
+            };
+            _dots.Freeze();
+        }
+        dc.DrawRectangle(_dots, null, area);
+        dc.Pop();
+
+        static Color Shade(Color c, double t) => Color.FromRgb((byte)(c.R * (1 - t)), (byte)(c.G * (1 - t)), (byte)(c.B * (1 - t)));
+    }
+
+    /// <summary>Il collegamento: largo dove esce dal disco, sottile a metà, come una goccia che si allunga.</summary>
+    private void DrawLink(DrawingContext dc, DiskMapItem disk, DiskMapItem part)
+    {
+        Point a = ToScreen(disk), b = ToScreen(part);
+        double ra = disk.AtRadius * _zoom, rb = part.AtRadius * _zoom;
+        var line = b - a;
+        var length = line.Length;
+        if (length <= ra + rb + 1 || rb < 0.5) return;
+        var opacity = (0.35 + 0.5 * Math.Max(part.Glow, disk.Glow * 0.7)) * (1 - 0.75 * Ease(_zoom, 1.6, 4));
+        var u = line / length;
+        var n = new Vector(-u.Y, u.X);
+        var small = part.IsSmall;
+        var ha = (small ? 0.03 : 0.17) * ra * Math.Sqrt(Math.Min(1, 0.35 + part.AtRadius / 90));
+        var hb = rb * (small ? 0.3 : 0.5);
+        var p1 = a + u * (Math.Sqrt(ra * ra - ha * ha) - 1);
+        var p2 = b - u * (Math.Sqrt(rb * rb - hb * hb) - 1);
+        if (part.IsFree)
+        {
+            dc.DrawLine(ChartShapes.Pen(ChartShapes.Solid(Alpha(part.Color, opacity)), 2, dashed: true), p1, p2);
+            return;
+        }
+        var brush = new LinearGradientBrush(Alpha(disk.Color, opacity), Alpha(part.Color, opacity), p1, p2) { MappingMode = BrushMappingMode.Absolute };
+        brush.Freeze();
+        var middle = p1 + (p2 - p1) / 2;
+        var waist = small ? 0 : Math.Min(ra, rb) * 0.02;
+        var shape = new StreamGeometry();
+        using (var g = shape.Open())
+        {
+            g.BeginFigure(p1 + n * ha, true, true);
+            g.QuadraticBezierTo(middle + n * waist, p2 + n * hb, false, false);
+            g.LineTo(p2 - n * hb, false, false);
+            g.QuadraticBezierTo(middle - n * waist, p1 - n * ha, false, false);
+        }
+        shape.Freeze();
+        dc.DrawGeometry(brush, null, shape);
+        dc.DrawLine(ChartShapes.Pen(brush, small ? 1.4 : 2.2), p1, p2);
+    }
+
+    private readonly List<(DiskMapItem Item, Point At, double Radius, double Opacity, double Opened)> _labels = new();
+
+    private void DrawBall(DrawingContext dc, DiskMapItem item, Point at, double r, double opacity, ref DiskMapItem? open)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        if (opacity < 0.02 || r < 0.5 || at.X + r < -60 || at.X - r > w + 60 || at.Y + r < -60 || at.Y - r > h + 60) return;
+        var theme = ThemeManager.Current;
+        var color = item.Color;
+        // Quanto è «aperta»: ingrandendo un volume letto, il suo riempimento lascia il posto alle cartelle.
+        var opened = !item.IsDisk && item.Children.Count > 0 ? Ease(r, 120, 210) : 0;
+        if (opacity > 0.5) _hits.Add((item, at, r));
+        // Da molto dentro la sfera copre tutta la vista: basta tingere lo sfondo, senza un cerchio di milioni di pixel.
+        var reach = Math.Sqrt(Math.Pow(Math.Max(at.X, w - at.X), 2) + Math.Pow(Math.Max(at.Y, h - at.Y), 2));
+        dc.PushOpacity(opacity);
+        if (r > 4000 && reach < r) dc.DrawRectangle(ChartShapes.Solid(Alpha(color, 0.06)), null, new Rect(0, 0, w, h));
+        else
+        {
+            var glow = item.IsDisk ? 0.45 + 0.25 * item.Glow : 0.5 * item.Glow;
+            if (glow > 0.02 && r < 900)
+            {
+                var outer = r + (item.IsDisk ? 46 : 26);
+                var edge = r / outer;
+                var light = new RadialGradientBrush(
+                [
+                    new GradientStop(Alpha(color, 0), edge * 0.95), new GradientStop(Alpha(color, glow), edge * 0.96),
+                    new GradientStop(Alpha(color, glow * 0.3), edge + (1 - edge) * 0.4), new GradientStop(Alpha(color, 0), 1),
+                ]);
+                light.Freeze();
+                dc.DrawEllipse(light, null, at, outer, outer);
+            }
+            if (!item.IsFolder) dc.DrawEllipse(ChartShapes.Solid(theme.Dark ? Color.FromRgb(0x0B, 0x10, 0x18) : theme.Page), null, at, r, r);
+            dc.DrawEllipse(Body(color, item.IsDisk), null, at, r, r);
+            if (item.Glow > 0.02 && !item.IsDisk) dc.DrawEllipse(ChartShapes.Solid(Alpha(color, 0.1 * item.Glow)), null, at, r, r);
+            if (opened < 1 && item.IsPart && item.Used is { } used) DrawLevel(dc, at, r, used, color, 1 - opened);
+            dc.DrawEllipse(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.6 + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree), at, Math.Max(1, r - 0.5), Math.Max(1, r - 0.5));
+        }
+        dc.Pop();
+        if (opened > 0.5 && (at - Middle).Length < r) open = item;
+        _labels.Add((item, at, r, opacity, opened));
+        if (opened > 0)
+            foreach (var c in item.Children)
+                DrawBall(dc, c, new Point(at.X + c.AtX * r, at.Y + c.AtY * r), c.AtRadius * r, opacity * opened, ref open);
+    }
+
+    private static readonly Dictionary<(Color, bool, bool), Brush> Bodies = new();
+
+    private static Brush Body(Color c, bool disk)
+    {
+        var dark = ThemeManager.Current.Dark;
+        if (Bodies.TryGetValue((c, disk, dark), out var known)) return known;
+        if (Bodies.Count > 200) Bodies.Clear();
+        var brush = new RadialGradientBrush
+        {
+            GradientOrigin = new Point(0.34, 0.3), Center = new Point(0.5, 0.5), RadiusX = 0.5, RadiusY = 0.5,
+            GradientStops = disk
+                ? [new(Alpha(c, dark ? 0.95 : 0.6), 0), new(Alpha(c, dark ? 0.42 : 0.4), 0.6), new(Alpha(c, dark ? 0.22 : 0.3), 1)]
+                : [new(Alpha(c, 0.34), 0), new(Alpha(c, 0.11), 1)],
+        };
+        brush.Freeze();
+        return Bodies[(c, disk, dark)] = brush;
+    }
+
+    /// <summary>Il livello dello spazio usato, con una piccola onda in cima.</summary>
+    private void DrawLevel(DrawingContext dc, Point at, double r, double used, Color color, double opacity)
+    {
+        if (used <= 0.002) return;
+        var y = at.Y + r - 2 * r * Math.Min(used, 0.998);
+        var half = Math.Sqrt(Math.Max(0, r * r - (y - at.Y) * (y - at.Y)));
+        var tall = Drifts ? Math.Min(3, r * 0.03) : 0;
+        var top = new List<Point>();
+        for (var i = 0; i <= 24; i++)
+        {
+            var s = i / 24.0;
+            // L'onda si spegne ai bordi, così il riempimento combacia sempre con la sfera.
+            top.Add(new Point(at.X - half + 2 * half * s, y + tall * Math.Sin(Math.PI * s) * Math.Sin(i * 0.42 + _time * 1.3 + at.X * 0.01)));
+        }
+        StreamGeometry fill = new(), line = new();
+        using (var g = fill.Open())
+        {
+            g.BeginFigure(top[0], true, true);
+            g.PolyLineTo(top, false, true);
+            g.ArcTo(top[0], new Size(r, r), 0, used > 0.5, SweepDirection.Clockwise, false, true);
+        }
+        using (var g = line.Open())
+        {
+            g.BeginFigure(top[0], false, false);
+            g.PolyLineTo(top, true, true);
+        }
+        fill.Freeze();
+        line.Freeze();
+        dc.PushOpacity(opacity);
+        dc.DrawGeometry(ChartShapes.Solid(Alpha(color, 0.36)), null, fill);
+        dc.DrawGeometry(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.95)), 1.6), line);
+        dc.Pop();
+    }
+
+    // ---------------- Scritte ----------------
+
+    private readonly Dictionary<(string, double, bool, Color), (FormattedText Text, Geometry? Edge)> _texts = new();
+
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        _texts.Clear();
+        base.OnDpiChanged(oldDpi, newDpi);
+        Repaint();
+    }
+
+    private (FormattedText Text, Geometry? Edge) TextOf(string text, double size, bool bold, Color color, bool edged = true)
+    {
+        var key = (text, size, bold, color);
+        if (_texts.TryGetValue(key, out var known)) return known;
+        if (_texts.Count > 500) _texts.Clear();
+        var made = ChartText.Make(this, text, size, ChartShapes.Solid(color), bold);
+        var edge = edged ? made.BuildGeometry(new Point(0, 0)) : null;
+        edge?.Freeze();
+        return _texts[key] = (made, edge);
+    }
+
+    /// <summary>Scritta centrata con un contorno del colore dello sfondo: si legge sopra qualunque sfera.</summary>
+    private void Write(DrawingContext dc, string text, double x, double top, double size, bool bold, Color color)
+    {
+        var (made, edge) = TextOf(text, size, bold, color);
+        var at = new Point(Math.Round(x - made.Width / 2), Math.Round(top));
+        if (edge is not null)
+        {
+            dc.PushTransform(new TranslateTransform(at.X, at.Y));
+            dc.DrawGeometry(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(ThemeManager.Current.Dark ? Color.FromRgb(6, 9, 15) : Colors.White, 0.72)), 3.5), edge);
+            dc.Pop();
+        }
+        dc.DrawText(made, at);
+    }
+
+    private void DrawLabel(DrawingContext dc, DiskMapItem item, Point at, double r, double opacity, double opened)
+    {
+        if (item.IsFolder && r < 20 || r < 3) return;
+        var closed = 1 - Ease(opened, 0.1, 0.5);
+        if (closed > 0.03) Lines(dc, item, at.X, r >= 44 ? null : at.Y + r + 4, at.Y, r, opacity * closed, whole: false);
+        if (opened > 0.45)
+        {
+            var shown = Ease(opened, 0.45, 0.9) * (1 - Ease(r, ActualHeight * 0.5, ActualHeight * 0.64));
+            if (shown > 0.03) Lines(dc, item, at.X, Math.Max(8, at.Y - r - 40 - (item.Labels.Count > 0 ? 22 : 0)), at.Y, r, opacity * shown, whole: true);
+        }
+    }
+
+    private void Lines(DrawingContext dc, DiskMapItem item, double x, double? top, double center, double r, double opacity, bool whole)
+    {
+        var dark = ThemeManager.Current.Dark;
+        Color ink = dark ? Color.FromRgb(0xF3, 0xF6, 0xFB) : Color.FromRgb(0x15, 0x19, 0x20), quiet = dark ? Color.FromRgb(0xD3, 0xDA, 0xE6) : Color.FromRgb(0x44, 0x4C, 0x5A);
+        var size = item.IsDisk ? 16.0 : r > 60 ? 15 : 13;
+        var names = new List<string> { item.Name };
+        double Wide(string s) => TextOf(s, size, true, ink).Text.Width;
+        if (top is null && Wide(item.Name) > r * 1.75)
+        {
+            names = [""];
+            foreach (var word in item.Name.Split(' '))
+                if (names[^1].Length == 0) names[^1] = word;
+                else if (Wide(names[^1] + " " + word) <= r * 1.7) names[^1] += " " + word;
+                else names.Add(word);
+            // Una parola sola più larga della sfera (un nome di cartella lungo) si accorcia.
+            for (var i = 0; i < names.Count; i++)
+                while (names[i].Length > 4 && Wide(names[i]) > r * 1.85) names[i] = names[i].TrimEnd('…')[..^1].TrimEnd() + "…";
+            if (names.Count > 3) names = [names[0], names[1], names[2].TrimEnd('…') + "…"];
+        }
+        var numbers = ByteFormat.Format(item.Size) + (item.Used is { } used && !whole ? $" · {used * 100:0}%" : "");
+        double line = size + 4, height = names.Count * line + 16 + (item.Labels.Count > 0 ? 22 : 0);
+        var y = top ?? center - height / 2;
+        dc.PushOpacity(opacity);
+        foreach (var name in names)
+        {
+            Write(dc, name, x, y, size, true, ink);
+            y += line;
+        }
+        Write(dc, numbers, x, y, 12, false, quiet);
+        y += 19;
+        if (item.Labels.Count > 0) DrawTags(dc, item.Labels, x, y);
+        dc.Pop();
+    }
+
+    private void DrawTags(DrawingContext dc, IReadOnlyList<DiskMapLabel> labels, double x, double y)
+    {
+        var tags = labels.Where(l => l.Text.Trim().Length > 0).Select(l =>
+        {
+            var back = ColorMenu.Parse(l.Color) ?? DiskMapLabel.Start;
+            var ink = 0.299 * back.R + 0.587 * back.G + 0.114 * back.B > 140 ? Color.FromRgb(0x0B, 0x0E, 0x13) : Colors.White;
+            return (Back: back, TextOf(l.Text.Trim(), 11.5, true, ink, edged: false).Text);
+        }).ToList();
+        x -= (tags.Sum(t => t.Text.Width + 16) + 4 * (tags.Count - 1)) / 2;
+        foreach (var (back, text) in tags)
+        {
+            dc.DrawRoundedRectangle(ChartShapes.Solid(back), null, new Rect(x, y, text.Width + 16, 19), 9.5, 9.5);
+            dc.DrawText(text, new Point(x + 8, y + (19 - text.Height) / 2));
+            x += text.Width + 20;
+        }
+    }
+}

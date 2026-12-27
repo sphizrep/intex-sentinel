@@ -185,18 +185,51 @@ internal static class ExampleData
     // Il primo nome è lungo apposta: deve accorciarsi con i puntini e lasciare lo stato accanto a sé.
     private static readonly string[] DiskNames = ["Esempio NVMe SSD serie Professionale EX-1024-A7 con un nome di modello lungo", "Esempio SSD 500"];
 
+    /// <summary>La chiavetta d'esempio è collegata: la prova la mette e la toglie, per guardare la mappa dei dischi.</summary>
+    public static bool Stick { get; set; }
+
     private static DisksDto Disks()
     {
-        const long gb = 1000L * 1000 * 1000, gib = 1024L * 1024 * 1024;
+        var data = FixedDisks();
+        if (!Stick) return data;
+        const long gib = 1024L * 1024 * 1024, size = 58 * gib;
+        return data with
+        {
+            Volumes = [.. data.Volumes, new VolumeDto(@"F:\", "Chiavetta", "exFAT", "Rimovibile", size, 26 * gib, [2])],
+            Disks =
+            [
+                .. data.Disks,
+                new PhysicalDiskDto(2, "Esempio USB 64", null, "USB", IsSsd: false, Removable: true, size)
+                {
+                    Volumes = [@"F:\"], SmartProblem = "Disco USB: i dati SMART di solito non passano attraverso l'adattatore USB.",
+                    Partitions = [new PartitionDto(PartitionKind.Basic, 0, size)
+                        { Root = @"F:\", Label = "Chiavetta", FileSystem = "exFAT", TotalBytes = size, FreeBytes = 26 * gib, VolumeSerial = "0000E5E0" }],
+                },
+            ],
+        };
+    }
+
+    private static DisksDto FixedDisks()
+    {
+        const long gb = 1000L * 1000 * 1000, gib = 1024L * 1024 * 1024, mib = 1024L * 1024;
         return new DisksDto(DateTimeOffset.Now,
         [
             new VolumeDto(@"C:\", "Windows", "NTFS", "Locale", 951 * gib, 412 * gib, [0]),
-            new VolumeDto(@"D:\", "Dati", "NTFS", "Locale", 465 * gib, 301 * gib, [1]),
+            new VolumeDto(@"D:\", "Dati", "NTFS", "Locale", 320 * gib, 144 * gib, [1]),
+            new VolumeDto(@"E:\", "Foto", "NTFS", "Locale", 100 * gib, 71 * gib, [1]),
         ],
         [
             new PhysicalDiskDto(0, DiskNames[0], "ESEMPIO-0001", "NVMe", IsSsd: true, Removable: false, 1024 * gb)
             {
                 Volumes = [@"C:\"],
+                Partitions =
+                [
+                    new PartitionDto(PartitionKind.Efi, mib, 100 * mib) { FileSystem = "FAT32", TotalBytes = 96 * mib, FreeBytes = 63 * mib, Id = "avvio" },
+                    new PartitionDto(PartitionKind.Reserved, 101 * mib, 16 * mib) { Id = "riservata" },
+                    new PartitionDto(PartitionKind.Basic, 117 * mib, 951 * gib)
+                        { Root = @"C:\", Label = "Windows", FileSystem = "NTFS", TotalBytes = 951 * gib, FreeBytes = 412 * gib, Id = "sistema" },
+                    new PartitionDto(PartitionKind.Recovery, 952 * gib, 750 * mib) { FileSystem = "NTFS", TotalBytes = 750 * mib, FreeBytes = 160 * mib, Id = "ripristino" },
+                ],
                 Level = DiskHealthLevel.Good,
                 Smart = new SmartData
                 {
@@ -207,7 +240,16 @@ internal static class ExampleData
             },
             new PhysicalDiskDto(1, DiskNames[1], "ESEMPIO-0002", "SATA", IsSsd: true, Removable: false, 500 * gb)
             {
-                Volumes = [@"D:\"],
+                Volumes = [@"D:\", @"E:\"],
+                Partitions =
+                [
+                    new PartitionDto(PartitionKind.Reserved, mib, 16 * mib) { Id = "riservata" },
+                    new PartitionDto(PartitionKind.Basic, 17 * mib, 320 * gib)
+                        { Root = @"D:\", Label = "Dati", FileSystem = "NTFS", TotalBytes = 320 * gib, FreeBytes = 144 * gib, Id = "dati" },
+                    new PartitionDto(PartitionKind.Basic, 321 * gib, 100 * gib)
+                        { Root = @"E:\", Label = "Foto", FileSystem = "NTFS", TotalBytes = 100 * gib, FreeBytes = 71 * gib, Id = "foto" },
+                    new PartitionDto(PartitionKind.Unallocated, 421 * gib, 44 * gib),
+                ],
                 Level = DiskHealthLevel.Good,
                 Smart = new SmartData
                 {
@@ -241,7 +283,15 @@ internal static class ExampleData
         const long gb = 1000L * 1000 * 1000, mb = 1000L * 1000;
         var when = new DateTime(2026, 11, 3, 9, 30, 0, DateTimeKind.Utc);
         var first = root.StartsWith("C", StringComparison.OrdinalIgnoreCase);
-        IReadOnlyList<FolderEntryDto> children = first
+        IReadOnlyList<FolderEntryDto> children = first && path.Equals("Utenti", StringComparison.OrdinalIgnoreCase)
+            ? [new("Esempio", 296 * gb, 402_100, HasChildren: true), new("Pubblica", 22 * gb, 10_200, HasChildren: true)]
+            : first && path.Equals(@"Utenti\Esempio", StringComparison.OrdinalIgnoreCase)
+            ?
+            [
+                new("Video", 142 * gb, 1_930), new("Immagini", 88 * gb, 61_200), new("Download", 41 * gb, 870),
+                new("Documenti", 25 * gb, 338_100),
+            ]
+            : first
             ?
             [
                 new("Utenti", 318 * gb, 412_300, HasChildren: true),

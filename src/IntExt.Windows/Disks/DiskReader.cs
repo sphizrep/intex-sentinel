@@ -19,6 +19,7 @@ public static partial class DiskReader
     private const uint IoctlStorageQueryProperty = 0x002D1400;
     private const uint IoctlDiskGetLengthInfo = 0x0007405C;
     private const uint IoctlVolumeGetDiskExtents = 0x00560000;
+    private const uint IoctlDiskGetDriveLayoutEx = 0x00070050;
     private const uint SmartRcvDriveData = 0x0007C088;
     private const uint IoctlAtaPassThrough = 0x0004D02C;
 
@@ -30,10 +31,11 @@ public static partial class DiskReader
     public static DisksDto Read()
     {
         var volumes = ReadVolumes();
+        var onDisk = VolumesOnDisks();
         var disks = new List<PhysicalDiskDto>();
         for (var n = 0; n < 32; n++)
         {
-            if (ReadDisk(n) is not { } disk) continue;
+            if (ReadDisk(n, onDisk) is not { } disk) continue;
             var letters = volumes.Where(v => v.DiskNumbers.Contains(n)).Select(v => v.Root).ToList();
             var (level, reasons) = DiskHealthRules.Evaluate(disk.Smart, new DiskHealthThresholds(), disk.SmartProblem);
             disks.Add(disk with { Volumes = letters, Level = level, Reasons = reasons });
@@ -67,17 +69,82 @@ public static partial class DiskReader
     public static bool IsLocalVolumeRoot(string? root) =>
         root is not null && ReadVolumes().Any(v => string.Equals(v.Root, root, StringComparison.OrdinalIgnoreCase));
 
-    private static List<int> DiskNumbersOf(string root)
+    private static List<int> DiskNumbersOf(string root) =>
+        ExtentsOf(@"\\.\" + root.TrimEnd('\\')).Select(e => e.Disk).Distinct().ToList();
+
+    /// <summary>I tratti di disco occupati da un volume (nome senza la barra finale); vuoto se nell'unità non c'è un supporto.</summary>
+    private static List<DiskExtent> ExtentsOf(string volume)
     {
-        using var handle = Open(@"\\.\" + root.TrimEnd('\\'), 0);
+        using var handle = Open(volume, 0);
         if (handle.IsInvalid) return [];
+        // VOLUME_DISK_EXTENTS: numero di tratti, poi per ciascuno disco (0), inizio (8) e lunghezza (16).
         var buffer = new byte[8 + 24 * 16];
         if (!Ioctl(handle, IoctlVolumeGetDiskExtents, [], buffer, out var got) || got < 8) return [];
         var count = (int)Math.Min(BinaryPrimitives.ReadUInt32LittleEndian(buffer), 16);
-        var numbers = new List<int>();
-        for (var i = 0; i < count && 8 + i * 24 + 4 <= got; i++)
-            numbers.Add((int)BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(8 + i * 24)));
-        return numbers.Distinct().ToList();
+        var extents = new List<DiskExtent>();
+        for (var i = 0; i < count && 8 + (i + 1) * 24 <= got; i++)
+        {
+            var e = buffer.AsSpan(8 + i * 24);
+            extents.Add(new DiskExtent((int)BinaryPrimitives.ReadUInt32LittleEndian(e), BinaryPrimitives.ReadInt64LittleEndian(e[8..]),
+                BinaryPrimitives.ReadInt64LittleEndian(e[16..])));
+        }
+        return extents;
+    }
+
+    /// <summary>Tutti i volumi di Windows, anche quelli senza lettera (avvio, ripristino), con il posto che occupano sui dischi.</summary>
+    private static List<VolumeOnDisk> VolumesOnDisks()
+    {
+        var list = new List<VolumeOnDisk>();
+        var name = new char[64]; // \\?\Volume{guid}\ è lungo 49 caratteri
+        var search = FindFirstVolumeW(name, (uint)name.Length);
+        if (search == new IntPtr(-1)) return list;
+        try
+        {
+            do
+            {
+                var volume = Text(name);
+                // Un lettore di schede vuoto non ha tratti: non si chiede altro, così Windows non aspetta il supporto.
+                if (ExtentsOf(volume.TrimEnd('\\')) is not { Count: > 0 } extents) continue;
+                var label = new char[261];
+                var system = new char[261];
+                var known = GetVolumeInformationW(volume, label, (uint)label.Length, out var serial, out _, out _, system, (uint)system.Length);
+                var sized = GetDiskFreeSpaceExW(volume, out _, out var total, out var free);
+                list.Add(new VolumeOnDisk(RootOf(volume), known && Text(label) is { Length: > 0 } l ? l : null,
+                    known && Text(system) is { Length: > 0 } fs ? fs : null,
+                    sized ? (long)total : null, sized ? (long)free : null, known && serial != 0 ? serial.ToString("X8") : null, extents));
+            }
+            while (FindNextVolumeW(search, name, (uint)name.Length));
+        }
+        finally
+        {
+            FindVolumeClose(search);
+        }
+        return list;
+    }
+
+    private static string Text(char[] buffer)
+    {
+        var end = Array.IndexOf(buffer, '\0');
+        return new string(buffer, 0, end < 0 ? buffer.Length : end);
+    }
+
+    /// <summary>La lettera del volume, altrimenti la prima cartella in cui è montato; null se non ne ha.</summary>
+    private static string? RootOf(string volume)
+    {
+        var paths = new char[1024];
+        if (!GetVolumePathNamesForVolumeNameW(volume, paths, (uint)paths.Length, out _)) return null;
+        var all = new string(paths).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        return all.MinBy(p => p.Length);
+    }
+
+    /// <summary>
+    /// Impronta di ciò che è collegato adesso (dischi e lettere): costa pochi millisecondi, non sveglia i dischi e non chiede
+    /// privilegi. Cambia quando si collega o si toglie una chiavetta.
+    /// </summary>
+    public static string Connected()
+    {
+        var disks = string.Join(";", Models().OrderBy(m => m.Key).Select(m => m.Key + "=" + m.Value));
+        return disks + "|" + string.Join(";", DriveInfo.GetDrives().Select(d => d.Name + d.DriveType));
     }
 
     // ---------------- Dischi fisici ----------------
@@ -95,7 +162,7 @@ public static partial class DiskReader
         return models;
     }
 
-    private static PhysicalDiskDto? ReadDisk(int number)
+    private static PhysicalDiskDto? ReadDisk(int number, IReadOnlyList<VolumeOnDisk> volumes)
     {
         var path = $@"\\.\PhysicalDrive{number}";
         using var full = Open(path, GenericRead | GenericWrite);
@@ -107,7 +174,10 @@ public static partial class DiskReader
         if (model is null) return null;
         var isSsd = bus == 17 || IsSsd(handle);
         var size = Length(handle);
-        var disk = new PhysicalDiskDto(number, model, serial, BusName(bus), isSsd, removable, size);
+        var disk = new PhysicalDiskDto(number, model, serial, BusName(bus), isSsd, removable, size)
+        {
+            Partitions = size > 0 ? PartitionList.Build(number, size, Layout(handle), volumes) : [],
+        };
 
         if (full.IsInvalid)
             return disk with { SmartProblem = "Disco non apribile in lettura completa: dati SMART non disponibili." };
@@ -163,6 +233,18 @@ public static partial class DiskReader
         BinaryPrimitives.WriteInt32LittleEndian(query, StorageDeviceSeekPenaltyProperty);
         var buffer = new byte[12];
         return Ioctl(handle, IoctlStorageQueryProperty, query, buffer, out var got) && got >= 9 && buffer[8] == 0;
+    }
+
+    /// <summary>La tabella delle partizioni. Basta l'accesso in lettura; null se il disco non risponde.</summary>
+    private static DriveLayout? Layout(SafeFileHandle handle)
+    {
+        for (var entries = 32; entries <= 256; entries *= 2) // la GPT ne prevede di solito 128
+        {
+            var buffer = new byte[DriveLayoutParser.HeaderSize + DriveLayoutParser.EntrySize * entries];
+            if (Ioctl(handle, IoctlDiskGetDriveLayoutEx, [], buffer, out var got)) return DriveLayoutParser.Parse(buffer.AsSpan(0, got));
+            if (Marshal.GetLastPInvokeError() is not (122 or 234)) return null; // buffer troppo piccolo: si riprova più grande
+        }
+        return null;
     }
 
     private static long Length(SafeFileHandle handle)
@@ -305,4 +387,28 @@ public static partial class DiskReader
     [return: MarshalAs(UnmanagedType.Bool)]
     private static unsafe partial bool DeviceIoControl(SafeFileHandle device, uint code, byte* input, uint inputSize, byte* output, uint outputSize,
         out uint returned, IntPtr overlapped);
+
+    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial IntPtr FindFirstVolumeW([Out] char[] name, uint length);
+
+    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool FindNextVolumeW(IntPtr search, [Out] char[] name, uint length);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool FindVolumeClose(IntPtr search);
+
+    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetVolumePathNamesForVolumeNameW(string volume, [Out] char[] paths, uint length, out uint needed);
+
+    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetVolumeInformationW(string root, [Out] char[] label, uint labelLength, out uint serial, out uint maxName,
+        out uint flags, [Out] char[] fileSystem, uint fileSystemLength);
+
+    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetDiskFreeSpaceExW(string folder, out ulong available, out ulong total, out ulong free);
 }

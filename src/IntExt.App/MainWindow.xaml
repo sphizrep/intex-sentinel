@@ -166,8 +166,8 @@
                                  Content="Risorse" Checked="Group_Checked" ToolTip="Tutti i grafici del PC; Processore e GPU in dettaglio" />
                     <RadioButton x:Name="NavProcGroup" GroupName="navgroup.proc" Style="{StaticResource Tab}"
                                  Content="Processi" Checked="Group_Checked" ToolTip="Programmi in esecuzione, uno per uno o raggruppati per programma con i loro grafici" />
-                    <RadioButton x:Name="NavDisks" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Dischi" Checked="Nav_Checked" ToolTip="Spazio e salute dei dischi (SMART) e pulizia dei file temporanei" />
+                    <RadioButton x:Name="NavDiskGroup" GroupName="navgroup.disk" Style="{StaticResource Tab}"
+                                 Content="Dischi" Checked="Group_Checked" ToolTip="Spazio, salute e pulizia dei dischi; la mappa di dischi, partizioni e cartelle" />
                     <RadioButton x:Name="NavStartup" GroupName="nav" Style="{StaticResource Tab}"
                                  Content="Avvio e servizi" Checked="Nav_Checked" ToolTip="Programmi che partono all'accesso e servizi di Windows" />
                     <RadioButton x:Name="NavSensors" GroupName="nav" Style="{StaticResource Tab}"
@@ -239,6 +239,12 @@
             <RadioButton x:Name="NavApps" GroupName="nav" Style="{StaticResource Tab}"
                          Content="Raggruppa per programma" Checked="Nav_Checked" ToolTip="Consumo di CPU, memoria, disco e rete per programma, con i quattro grafici" />
         </StackPanel>
+        <StackPanel x:Name="DiskTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
+            <RadioButton x:Name="NavDisks" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Salute e spazio" Checked="Nav_Checked" ToolTip="Spazio e salute dei dischi (SMART) e pulizia dei file temporanei" />
+            <RadioButton x:Name="NavDiskMap" GroupName="nav" Style="{StaticResource Tab}"
+                         Content="Mappa" Checked="Nav_Checked" ToolTip="Dischi, partizioni (anche nascoste) e cartelle come sfere collegate, da disporre come vuoi. Solo da guardare: non modifica nulla" />
+        </StackPanel>
         <!-- Rete › Protezione: avviso del firewall di terze parti, sopra tutte le sue schede -->
         <TextBlock x:Name="FirewallBanner" Visibility="Collapsed" TextWrapping="Wrap" Margin="24,0,20,8" FontSize="12.5" />
         </StackPanel>
@@ -262,6 +268,7 @@
             <ContentControl x:Name="SysHistoryPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="StartupPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="DisksPage" Visibility="Collapsed" Focusable="False" />
+            <ContentControl x:Name="DiskMapPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="CpuPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="GpuPage" Visibility="Collapsed" Focusable="False" />
             <ContentControl x:Name="NetControlPage" Visibility="Collapsed" Focusable="False" />

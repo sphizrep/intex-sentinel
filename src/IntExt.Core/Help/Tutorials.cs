@@ -554,7 +554,7 @@ public static class Tutorials
                 "La colonna «Seguita» dice quali programmi stai seguendo. Dal tasto destro, «Non seguire più nessuna app» torna ai più attivi."),
         }),
 
-        new("dischi", "Sistema › Dischi", GroupSystem, "Spazio occupato, salute dei dischi, attività per app e pulizia dei file temporanei.", "NavDisks", new TutorialStep[]
+        new("dischi", "Sistema › Dischi › Salute e spazio", GroupSystem, "Spazio occupato, salute dei dischi, attività per app e pulizia dei file temporanei.", "NavDisks", new TutorialStep[]
         {
             new("text:Spazio libero", "Il riepilogo",
                 "Spazio libero, volume più pieno, salute dei dischi e quanto spazio si può liberare."),
@@ -573,6 +573,23 @@ public static class Tutorials
                 "«Anteprima» mostra che cosa verrebbe cancellato e quanto spazio si libera, senza toccare nulla. «Pulisci…» chiede conferma: te lo indico soltanto."),
             new("text:Rileggi i dischi", "Aggiornare i dati",
                 "La salute dei dischi si legge ogni tanto, non di continuo. Questo pulsante la rilegge subito."),
+        }),
+
+        new("mappa-dischi", "Sistema › Dischi › Mappa", GroupSystem, "Dischi, partizioni e cartelle come sfere collegate, da guardare e disporre come vuoi.", "NavDiskMap", new TutorialStep[]
+        {
+            new("page", "Un nucleo per disco",
+                "Ogni disco è una sfera grande con attaccate le sue partizioni, anche quelle nascoste. Una chiavetta compare quando la colleghi.",
+                Term: "Partizione"),
+            new("page", "Muoversi",
+                "Trascina una sfera per spostarla, lo sfondo per muovere la vista. La rotellina ingrandisce, il doppio clic entra."),
+            new("text:Vedi tutto", "Tornare indietro",
+                "«Vedi tutto» rimette in vista tutti i dischi. Il percorso in alto a sinistra riporta a un livello precedente."),
+            new("text:Le tue etichette", "Dettagli ed etichette",
+                "Il clic su una sfera ne mostra spazio, file system e spiegazione. Qui puoi darle etichette tue, con testo e colore che cambi quando vuoi."),
+            new("text:Riordina", "Rimettere in ordine",
+                "«Riordina» riporta le sfere alla disposizione di partenza. Le etichette restano."),
+            new("text:Apri Gestione disco di Windows", "Modificare le partizioni",
+                "La mappa non modifica nulla. Per creare o formattare una partizione si passa dallo strumento di Windows, che questo pulsante apre."),
         }),
 
         new("avvio", "Sistema › Avvio e servizi", GroupSystem, "I programmi che partono all'accesso e i servizi di Windows.", "NavStartup", new TutorialStep[]

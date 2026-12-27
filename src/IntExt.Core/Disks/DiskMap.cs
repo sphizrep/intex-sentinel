@@ -1,0 +1,273 @@
+namespace IntExt.Core.Disks;
+
+/// <summary>Un punto della mappa dei dischi, nelle unità della mappa (a zoom 1 sono pixel).</summary>
+public readonly record struct MapPoint(double X, double Y)
+{
+    public double DistanceTo(MapPoint other) => Math.Sqrt((X - other.X) * (X - other.X) + (Y - other.Y) * (Y - other.Y));
+}
+
+/// <summary>Una partizione sulla mappa: la sfera attaccata al suo disco. Home è il posto di partenza, rispetto al centro del disco.</summary>
+public sealed record MapPart(string Key, PartitionDto Partition, double Radius, MapPoint Home)
+{
+    /// <summary>Le partizioni che Windows tiene nascoste: piccole molecole, qualunque sia la loro misura.</summary>
+    public bool Small => DiskMap.IsSmall(Partition);
+}
+
+/// <summary>Un disco sulla mappa, il nucleo. Reach: quanto spazio serve attorno al centro per lui e le sue sfere.</summary>
+public sealed record MapDisk(string Key, PhysicalDiskDto Disk, double Radius, double Reach, IReadOnlyList<MapPart> Parts);
+
+/// <summary>
+/// Pagina Sistema · Dischi · Mappa: misure e posti di partenza. Si guarda prima il disco e poi il volume: i dischi si
+/// confrontano fra loro per capacità, i volumi fra loro, e nessun volume è mai disegnato più grande di un disco, anche
+/// quando contiene di più (un volume da 1,4 TB resta più piccolo di un disco da 1 TB).
+/// </summary>
+public static class DiskMap
+{
+    public const double MinDiskRadius = 70, MaxDiskRadius = 118;
+    public const double MinPartRadius = 20, MaxPartRadius = 64, SmallRadius = 8;
+
+    private const double Link = 46;          // spazio vuoto fra il disco e una sua sfera
+    private const double Gap = 26;           // spazio vuoto fra due sfere vicine
+    private const double SmallLabelRoom = 30; // una molecola porta il nome sotto di sé
+    private const long SmallSize = 2L * 1024 * 1024 * 1024;
+
+    public static bool IsSmall(PartitionDto p) => p.Kind switch
+    {
+        PartitionKind.Efi or PartitionKind.Reserved or PartitionKind.Recovery => true,
+        // «Riservato per il sistema» dei dischi MBR, e i piccoli vuoti in fondo al disco.
+        _ => p.Root is null && p.SizeBytes < SmallSize,
+    };
+
+    public static double DiskRadius(long size, long largest) =>
+        MinDiskRadius + (MaxDiskRadius - MinDiskRadius) * Math.Sqrt(Share(size, largest));
+
+    public static double PartRadius(PartitionDto p, long largest) =>
+        IsSmall(p) ? SmallRadius : Math.Max(MinPartRadius, MaxPartRadius * Math.Sqrt(Share(p.SizeBytes, largest)));
+
+    private static double Share(long size, long largest) => largest <= 0 ? 0 : Math.Clamp((double)size / largest, 0, 1);
+
+    /// <summary>I dischi da mostrare, nell'ordine di Windows. Un lettore di schede vuoto (grandezza zero) non compare.</summary>
+    public static IReadOnlyList<MapDisk> Build(DisksDto data)
+    {
+        var disks = data.Disks.Select(d => (Disk: d, Parts: PartsOf(d, data.Volumes), Size: SizeOf(d, data.Volumes)))
+            .Where(d => d.Size > 0).OrderBy(d => d.Disk.Number).ToList();
+        if (disks.Count == 0) return [];
+        var largestDisk = disks.Max(d => d.Size);
+        var largestPart = disks.SelectMany(d => d.Parts).Where(p => !IsSmall(p)).Select(p => p.SizeBytes).DefaultIfEmpty(0).Max();
+
+        var result = new List<MapDisk>();
+        var keys = new HashSet<string>();
+        foreach (var (disk, parts, size) in disks)
+        {
+            var key = Unique(keys, KeyOf(disk, parts));
+            var partKeys = new HashSet<string>();
+            var radius = DiskRadius(size, largestDisk);
+            var placed = Ring(radius, parts.Select(p => (PartRadius(p, largestPart), IsSmall(p))).ToList(), start: -2.4 + result.Count * 1.3);
+            var mapped = parts.Select((p, i) => new MapPart(key + "/" + Unique(partKeys, p.Key), p, PartRadius(p, largestPart), placed[i])).ToList();
+            var reach = mapped.Select(p => p.Home.DistanceTo(default) + (p.Small ? SmallLabelRoom : p.Radius)).Append(radius).Max();
+            result.Add(new MapDisk(key, disk with { SizeBytes = size }, radius, reach, mapped));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Come si riconosce lo stesso disco quando torna: modello e numero di serie. Una chiavetta che non ne ha uno si
+    /// riconosce dal codice del suo volume, che cambia quando la si formatta.
+    /// </summary>
+    public static string KeyOf(PhysicalDiskDto disk, IReadOnlyList<PartitionDto> parts) =>
+        string.IsNullOrWhiteSpace(disk.Serial) && parts.Select(p => p.VolumeSerial).FirstOrDefault(s => s is not null) is { } volume
+            ? $"{disk.Model}~{volume}" : disk.Key;
+
+    /// <summary>Due chiavette uguali che dichiarano lo stesso numero di serie restano due dischi.</summary>
+    private static string Unique(HashSet<string> taken, string key)
+    {
+        var name = key;
+        for (var n = 2; !taken.Add(name); n++) name = $"{key} ({n})";
+        return name;
+    }
+
+    private static long SizeOf(PhysicalDiskDto disk, IReadOnlyList<VolumeDto> volumes) =>
+        disk.SizeBytes > 0 ? disk.SizeBytes : volumes.Where(v => v.DiskNumbers.Contains(disk.Number)).Sum(v => v.TotalBytes);
+
+    /// <summary>Le partizioni lette dal servizio; se mancano (disco che non risponde), i volumi con una lettera.</summary>
+    private static IReadOnlyList<PartitionDto> PartsOf(PhysicalDiskDto disk, IReadOnlyList<VolumeDto> volumes) =>
+        disk.Partitions.Count > 0
+            ? disk.Partitions
+            : volumes.Where(v => v.DiskNumbers.Contains(disk.Number)).Select(v => new PartitionDto(PartitionKind.Basic, 0, v.TotalBytes)
+            {
+                Root = v.Root, Label = v.Label, FileSystem = v.FileSystem, TotalBytes = v.TotalBytes, FreeBytes = v.FreeBytes,
+                Id = v.Root, Spanned = v.DiskNumbers.Count > 1,
+            }).ToList();
+
+    /// <summary>Le sfere attorno al disco, nell'ordine in cui le partizioni stanno sul disco, senza toccarsi.</summary>
+    private static MapPoint[] Ring(double disk, IReadOnlyList<(double Radius, bool Small)> parts, double start)
+    {
+        if (parts.Count == 0) return [];
+        double Room((double Radius, bool Small) p) => (p.Small ? SmallLabelRoom : p.Radius) + Gap / 2;
+        double[] half;
+        var extra = 0.0;
+        // Tante partizioni: l'anello si allarga finché ci stanno tutte.
+        while (true)
+        {
+            half = parts.Select(p => Math.Asin(Math.Min(1, Room(p) / (disk + Link + extra + p.Radius)))).ToArray();
+            if (half.Sum() <= Math.PI) break;
+            extra += 20;
+        }
+        var slack = (2 * Math.PI - 2 * half.Sum()) / parts.Count;
+        var points = new MapPoint[parts.Count];
+        var angle = start;
+        for (var i = 0; i < parts.Count; i++)
+        {
+            if (i > 0) angle += half[i - 1] + half[i] + slack;
+            var distance = disk + Link + extra + parts[i].Radius;
+            points[i] = new MapPoint(distance * Math.Cos(angle), distance * Math.Sin(angle));
+        }
+        return points;
+    }
+
+    /// <summary>
+    /// Dove sta ogni disco. Quelli già a posto (<paramref name="known"/>: spostati a mano, o già a schermo) non si muovono;
+    /// uno nuovo, come una chiavetta appena collegata, prende il posto libero più vicino. Senza nessun posto noto i dischi
+    /// si dispongono in righe, nella forma che riempie meglio una finestra larga.
+    /// </summary>
+    public static IReadOnlyDictionary<string, MapPoint> Arrange(IReadOnlyList<MapDisk> disks, IReadOnlyDictionary<string, MapPoint> known)
+    {
+        var places = disks.Where(d => known.ContainsKey(d.Key)).ToDictionary(d => d.Key, d => known[d.Key]);
+        if (places.Count == 0) return Rows(disks);
+        foreach (var disk in disks.Where(d => !places.ContainsKey(d.Key)).ToList())
+            places[disk.Key] = FreeSpot(disks.Where(d => places.ContainsKey(d.Key)).Select(d => (places[d.Key], d.Reach)).ToList(), disk.Reach);
+        return places;
+    }
+
+    private const double Shape = 1.7, Space = 24;
+
+    private static Dictionary<string, MapPoint> Rows(IReadOnlyList<MapDisk> disks)
+    {
+        Dictionary<string, MapPoint> best = [];
+        var bestScale = 0.0;
+        for (var rows = 1; rows <= disks.Count; rows++)
+        {
+            var perRow = (int)Math.Ceiling(disks.Count / (double)rows);
+            var lines = disks.Chunk(perRow).ToList();
+            var width = lines.Max(l => l.Sum(d => 2 * d.Reach + Space));
+            var height = lines.Sum(l => 2 * l.Max(d => d.Reach) + Space);
+            var scale = Math.Min(Shape / width, 1 / height);
+            if (scale <= bestScale) continue;
+            bestScale = scale;
+            best = [];
+            var y = -height / 2;
+            foreach (var line in lines)
+            {
+                var tall = 2 * line.Max(d => d.Reach) + Space;
+                var x = -line.Sum(d => 2 * d.Reach + Space) / 2;
+                foreach (var d in line)
+                {
+                    best[d.Key] = new MapPoint(x + d.Reach + Space / 2, y + tall / 2);
+                    x += 2 * d.Reach + Space;
+                }
+                y += tall;
+            }
+        }
+        return best;
+    }
+
+    private static MapPoint FreeSpot(IReadOnlyList<(MapPoint At, double Reach)> taken, double reach)
+    {
+        var center = new MapPoint(taken.Average(t => t.At.X), taken.Average(t => t.At.Y));
+        for (var distance = 0.0; ; distance += 20)
+            for (var i = 0; i < 24; i++)
+            {
+                var angle = i * Math.PI / 12;
+                var at = new MapPoint(center.X + Shape * distance * Math.Cos(angle), center.Y + distance * Math.Sin(angle));
+                if (taken.All(t => t.At.DistanceTo(at) >= t.Reach + reach + Space / 2)) return at;
+            }
+    }
+
+    // ---------------- Cartelle dentro un volume ----------------
+
+    public const double MinFolderRadius = 0.09;
+
+    /// <summary>
+    /// Cerchi dentro un cerchio di raggio 1, con l'area in proporzione alla grandezza: <paramref name="capacity"/> è la
+    /// grandezza di chi li contiene, così in un volume quasi vuoto le cartelle si vedono piccole.
+    /// </summary>
+    public static (MapPoint At, double Radius)[] Pack(IReadOnlyList<long> sizes, long capacity)
+    {
+        var scale = 0.8 / Math.Sqrt(Math.Max(1, Math.Max(capacity, sizes.Sum(s => (double)s) * 1.35)));
+        var r = sizes.Select(s => Math.Max(MinFolderRadius, scale * Math.Sqrt(Math.Max(0, s)))).ToArray();
+        // Tante cartelle alla misura minima possono non starci: si stringono tutte insieme.
+        var area = r.Sum(x => x * x);
+        if (area > 0.62) for (var i = 0; i < r.Length; i++) r[i] *= Math.Sqrt(0.62 / area);
+        var x = new double[r.Length];
+        var y = new double[r.Length];
+        for (var i = 0; i < r.Length; i++) (x[i], y[i]) = (0.5 * Math.Cos(i * 2.4 + 0.6), 0.5 * Math.Sin(i * 2.4 + 0.6));
+        for (var turn = 0; turn < 500; turn++)
+            for (var i = 0; i < r.Length; i++)
+            {
+                x[i] *= 0.995;
+                y[i] *= 0.995;
+                for (var j = i + 1; j < r.Length; j++)
+                {
+                    double dx = x[j] - x[i], dy = y[j] - y[i];
+                    var q = Math.Max(0.01, Math.Sqrt(dx * dx + dy * dy));
+                    var over = r[i] + r[j] + 0.03 - q;
+                    if (over <= 0) continue;
+                    x[i] -= dx / q * over / 2;
+                    y[i] -= dy / q * over / 2;
+                    x[j] += dx / q * over / 2;
+                    y[j] += dy / q * over / 2;
+                }
+                var far = Math.Sqrt(x[i] * x[i] + y[i] * y[i]);
+                var edge = 0.96 - r[i];
+                if (far > edge) (x[i], y[i]) = (x[i] * edge / far, y[i] * edge / far);
+            }
+        return r.Select((radius, i) => (new MapPoint(x[i], y[i]), radius)).ToArray();
+    }
+
+    /// <summary>Le cartelle più grandi di un elenco, con le altre riunite in una voce sola che non si apre.</summary>
+    public static IReadOnlyList<FolderEntryDto> Biggest(IReadOnlyList<FolderEntryDto> folders, int max = 14)
+    {
+        var sorted = folders.Where(f => f.Bytes > 0).OrderByDescending(f => f.Bytes).ToList();
+        if (sorted.Count <= max) return sorted;
+        var rest = sorted.Skip(max - 1).ToList();
+        return [.. sorted.Take(max - 1), new FolderEntryDto($"Altre {rest.Count}", rest.Sum(f => f.Bytes), rest.Sum(f => f.Files), IsFilesHere: true)];
+    }
+}
+
+/// <summary>Nomi e spiegazioni, in parole semplici, di ciò che la mappa dei dischi mostra.</summary>
+public static class DiskMapText
+{
+    public static string NameOf(PhysicalDiskDto disk) => $"Disco {disk.Number}" + (disk.Bus == "USB" ? " (USB)" : "");
+
+    public static string NameOf(PartitionDto p) => p switch
+    {
+        { Root: { } root } => p.Label is { } label ? $"{root.TrimEnd('\\')} {label}" : root.TrimEnd('\\'),
+        { Kind: PartitionKind.Efi } => "Avvio",
+        { Kind: PartitionKind.Reserved } => "Riservata",
+        { Kind: PartitionKind.Recovery } => "Ripristino",
+        { Kind: PartitionKind.Unallocated } => "Non assegnato",
+        { Label: { } label } => label,
+        { Kind: PartitionKind.Linux } => "Linux",
+        { Kind: PartitionKind.Dynamic } => "Disco dinamico",
+        { Kind: PartitionKind.StorageSpaces } => "Spazi di archiviazione",
+        { Kind: PartitionKind.Basic } => "Senza lettera",
+        _ => p.Name ?? "Altra partizione",
+    };
+
+    public static string Explain(PartitionDto p, bool system) => p switch
+    {
+        { Kind: PartitionKind.Efi } => "I file che fanno partire Windows. È nascosta apposta e di solito non ha una lettera.",
+        { Kind: PartitionKind.Reserved } => "Un piccolo spazio che Windows tiene per sé. Non contiene file tuoi.",
+        { Kind: PartitionKind.Recovery } => "Gli strumenti con cui il PC si ripara se Windows non parte più. È nascosta apposta.",
+        { Kind: PartitionKind.Unallocated } => "Spazio che non appartiene a nessuna partizione. Per usarlo si passa da Gestione disco di Windows.",
+        { Kind: PartitionKind.Linux } => "Una partizione di Linux: Windows non ne legge il contenuto.",
+        { Kind: PartitionKind.Dynamic } => "Spazio gestito da Windows come disco dinamico.",
+        { Kind: PartitionKind.StorageSpaces } => "Spazio messo in comune con altri dischi da «Spazi di archiviazione» di Windows.",
+        { Kind: PartitionKind.Other } => "Una partizione creata da un altro sistema o dal produttore del PC.",
+        { Spanned: true } => "Un volume che occupa più dischi: totale e spazio libero sono di tutto il volume.",
+        { Root: null } => "Una partizione senza lettera: Windows non la mostra in Esplora file.",
+        { FileSystem: null } => "Windows non ne legge il contenuto adesso: può essere cifrata e bloccata, o non ancora formattata.",
+        _ when system => "Il volume di Windows: sistema, programmi e profili degli utenti.",
+        _ => "Un volume di dati.",
+    };
+}

@@ -15,7 +15,7 @@ collega a Internet solo per ciò che chiedi tu e per vedere se c'è una versione
 | **La mia pagina** | Pagine personali con i riquadri che scegli: grafici, valori, ping, riepiloghi delle altre sezioni |
 | **Rete** | Panoramica con la mappa delle destinazioni; Connessioni in tempo reale, in tabella e in grafici; Protezione (destinazioni vagliate, liste, firewall e soglie, programmi e quote); Storico del traffico |
 | **Rete di casa** | Dispositivi collegati; Sentinella e router (cambi sospetti, linea, IP pubblico, porte aperte); Collegamento via cavo o Wi-Fi |
-| **Sistema** | Panoramica; Risorse, processore e GPU; Processi; Dischi (spazio, salute, pulizia); Avvio e servizi; Sensori; Storico |
+| **Sistema** | Panoramica; Risorse, processore e GPU; Processi; Dischi (salute e spazio, pulizia, mappa di dischi e partizioni); Avvio e servizi; Sensori; Storico |
 | **Strumenti** | Ping e percorso; Porte; Throughput tra due PC; RiR, BGP e DNS; Registro delle prove |
 
 In alto a destra ci sono lo stato della protezione, gli **Avvisi** e le **Impostazioni**. Le sezioni che non interessano si
@@ -147,6 +147,21 @@ quando il valore rientra o la soglia viene alzata, mentre gli avvisi già arriva
 temperatura dei dischi ha una soglia sola, la stessa in *Dischi* e in *Sensori*: cambiarla in una pagina la cambia anche
 nell'altra. Durate e pause degli avvisi si contano con il cronometro del sistema, quindi non risentono di una correzione
 dell'orologio del PC.
+
+## Mappa dei dischi
+
+*Sistema › Dischi › Mappa* mostra ogni disco come un nucleo con attaccate le sue partizioni, comprese quelle nascoste (avvio,
+riservata, ripristino) e lo spazio non assegnato. I dischi si confrontano fra loro per capacità e i volumi fra loro: un volume
+non è mai disegnato più grande di un disco, anche se contiene di più. Dopo **Analizza**, la stessa analisi di *Salute e
+spazio*, entrando in un volume si vedono le cartelle come sfere più piccole.
+
+Le sfere si dispongono come si vuole e a ognuna si possono dare etichette con testo e colore propri. Posti ed etichette
+restano sul PC e non entrano nel file delle impostazioni esportate, perché sono legati ai numeri di serie dei dischi. Una
+chiavetta che torna riprende i suoi se ha un numero di serie; se non ce l'ha, l'app la riconosce dal codice del volume, che
+cambia quando la si formatta.
+
+La mappa è solo da guardare: InteX non crea, formatta o ridimensiona partizioni. Per farlo, un pulsante apre *Gestione disco*
+di Windows.
 
 ## Sicurezza e privacy
 

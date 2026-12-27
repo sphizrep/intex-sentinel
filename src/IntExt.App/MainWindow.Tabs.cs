@@ -13,7 +13,7 @@ public partial class MainWindow
     private readonly Dictionary<string, Window> _detached = new();
     private readonly Dictionary<string, List<string>> _rowOriginalOrder = new();
 
-    private IEnumerable<Panel> TabRows() => [NetTabs, HomeTabs, SysTabs, OpsTabs, ConnTabs, ProtTabs, ResTabs, ProcTabs];
+    private IEnumerable<Panel> TabRows() => [NetTabs, HomeTabs, SysTabs, OpsTabs, ConnTabs, ProtTabs, ResTabs, ProcTabs, DiskTabs];
 
     private Panel? RowOf(RadioButton tab) => TabRows().FirstOrDefault(r => r.Children.Contains(tab));
 
@@ -22,7 +22,7 @@ public partial class MainWindow
     {
         foreach (var (name, _) in Preferences.Pages)
             if (FindName(name) is RadioButton tab) _tabOriginalNames[name] = tab.Content;
-        // Anche le schede che aprono una seconda riga (Connessioni, Protezione, Risorse, Processi) si rinominano e si nascondono.
+        // Anche le schede che aprono una seconda riga (Connessioni, Protezione, Risorse, Processi, Dischi) si rinominano e si nascondono.
         foreach (var g in Groups()) _tabOriginalNames[g.Group.Name] = g.Group.Content;
         foreach (var row in TabRows())
             _rowOriginalOrder[row.Name] = row.Children.OfType<RadioButton>().Select(t => t.Name).ToList();
@@ -192,6 +192,7 @@ public partial class MainWindow
         "NavProcesses" => ProcessesPage,
         "NavStartup" => StartupPage,
         "NavDisks" => DisksPage,
+        "NavDiskMap" => DiskMapPage,
         "NavCpu" => CpuPage,
         "NavGpu" => GpuPage,
         "NavOpsWifi" => WifiPage,
