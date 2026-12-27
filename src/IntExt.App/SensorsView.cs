@@ -35,7 +35,12 @@ public sealed class SensorsView : UserControl
     private readonly Border _banner;
     private readonly TextBlock _status = Caption("");
     private readonly StackPanel _groups = new();
-    private readonly LineChart _chart = new() { Margin = new Thickness(0, 10, 0, 0), ByteScale = false, EmptyText = "Nessun dato nel periodo" };
+    // Finché non arriva una lettura l'asse è già in gradi, non nei byte al secondo che il grafico scrive di suo.
+    private readonly LineChart _chart = new()
+    {
+        Margin = new Thickness(0, 10, 0, 0), ByteScale = false, EmptyText = "Nessun dato nel periodo",
+        Format = v => SensorGroups.WithUnit(v.ToString("0", It), SensorGroups.Unit(SensorGroups.Temperature)),
+    };
     private readonly TextBlock _chartCaption = Caption("");
     private readonly StackPanel _rules = new();
     private readonly StackPanel _recent = new();
@@ -56,14 +61,17 @@ public sealed class SensorsView : UserControl
 
         // ---- Riepilogo in alto ----
         var kpis = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 12) };
-        kpis.Children.Add(Kpi("CPU", _cpu).CardId("kpi.cpu"));
-        kpis.Children.Add(Kpi("GPU", _gpu).CardId("kpi.gpu"));
-        kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName).CardId("kpi.hottest"));
-        kpis.Children.Add(Kpi("Ventole", _fans, last: true).CardId("kpi.fans"));
-        UiParts.Decorate((Border)kpis.Children[0], MotifKind.Grid, metric: Metric.Cpu);
-        UiParts.Decorate((Border)kpis.Children[1], MotifKind.Hexagons, metric: Metric.Memory);
-        UiParts.Decorate((Border)kpis.Children[2], MotifKind.Triangles, UiParts.WarnColor);
-        UiParts.Decorate((Border)kpis.Children[3], MotifKind.Rings, metric: Metric.Download);
+        // Il nome è scritto qui: con il puntino l'etichetta scende di un livello e «Personalizza», che prende il primo
+        // testo del riquadro, troverebbe prima il valore («52 °C»).
+        kpis.Children.Add(Kpi("CPU", _cpu).CardId("kpi.cpu", "CPU"));
+        kpis.Children.Add(Kpi("GPU", _gpu).CardId("kpi.gpu", "GPU"));
+        kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName).CardId("kpi.hottest", "Sensore più caldo"));
+        kpis.Children.Add(Kpi("Ventole", _fans, last: true).CardId("kpi.fans", "Ventole"));
+        // Il puntino colorato accanto all'etichetta, come nei numeri in alto delle altre pagine.
+        UiParts.AddBeacon((Border)kpis.Children[0], metric: Metric.Cpu);
+        UiParts.AddBeacon((Border)kpis.Children[1], metric: Metric.Memory);
+        UiParts.AddBeacon((Border)kpis.Children[2], UiParts.WarnColor);
+        UiParts.AddBeacon((Border)kpis.Children[3], metric: Metric.Download);
 
         _banner = new Border
         {
@@ -394,7 +402,7 @@ public sealed class SensorsView : UserControl
             series.Add(ChartSeries.From(name, range, ColorOf(key)));
             _legendKeys[name] = key;
         }
-        _chart.Format = v => v.ToString("0", It) + " " + unit;
+        _chart.Format = v => SensorGroups.WithUnit(v.ToString("0", It), unit);
         _chart.Capacity = capacity;
         _chart.TimeSpanLabel = $"{span} fa";
         _chart.RangeSeconds = _range;

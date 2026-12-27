@@ -414,7 +414,7 @@ public static class MyPage
                 var color = kind == SensorGroups.Temperature && !SensorGroups.IsMarginKey(key)
                     ? history.Last >= 85 ? UiParts.AlertColor : history.Last >= 70 ? UiParts.WarnColor : UiParts.GoodColor
                     : ThemeManager.ColorOf(Metric.Cpu);
-                var text = kind == SensorGroups.Temperature ? DisplayUnits.Temp(history.Last) : $"{history.Last:0} {unit}".Trim();
+                var text = kind == SensorGroups.Temperature ? DisplayUnits.Temp(history.Last) : SensorGroups.WithUnit($"{history.Last:0}", unit);
                 return new PinValue(text, parts.Length >= 1 ? parts[0] : "", Trend(history), color);
             });
         }
@@ -459,7 +459,9 @@ public static class MyPage
             var parts = key.Split('|');
             var kind = parts.Length >= 3 ? parts[2] : "";
             var unit = kind == SensorGroups.Temperature ? SeriesUnit.Temperature : kind == SensorGroups.Fan ? SeriesUnit.Rpm : SeriesUnit.Percent;
-            var name = parts.Length >= 2 ? $"{parts[1]} ({parts[0]})" : key;
+            // Un sensore che ha già una parentesi nel nome («Core (Tctl/Tdie)») non ne prende una seconda di fila.
+            var name = parts.Length < 2 ? key
+                : parts[1].TrimEnd().EndsWith(')') ? $"{parts[1]} · {parts[0]}" : $"{parts[1]} ({parts[0]})";
             return new(id, name, unit, ThemeManager.ColorOf(Metric.Cpu), "NavSensors",
                 s => CurrentApp?.Sensors?.History(key) is { } h ? Of(h, s) : null);
         }

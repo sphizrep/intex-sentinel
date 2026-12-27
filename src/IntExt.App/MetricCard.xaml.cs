@@ -122,16 +122,20 @@ public partial class MetricCard : UserControl
 
     public void SetPrimary(string number, string unit)
     {
-        var text = unit.Length == 0 ? number : $"{number} {unit}";
+        var text = unit.Length == 0 ? number : Glued(number, unit) ? number + unit : $"{number} {unit}";
         PrimaryNumber.Text = text;
         PrimaryInline.Text = text;
     }
 
     public void SetSecondary(string number, string unit)
     {
-        SecondaryNumber.Text = number;
-        SecondaryUnit.Text = unit;
+        var glued = Glued(number, unit);
+        SecondaryNumber.Text = glued ? number + unit : number;
+        SecondaryUnit.Text = glued ? "" : unit;
     }
+
+    /// <summary>Una percentuale si scrive attaccata al numero, «37%», come nel resto dell'app; senza numero resta «— %».</summary>
+    private static bool Glued(string number, string unit) => unit == "%" && number.Length > 0 && char.IsDigit(number[^1]);
 
     public void SetStats((string Label, string Value) a, (string Label, string Value) b, (string Label, string Value) c,
         (string Label, string Value)? d = null)

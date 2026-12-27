@@ -141,6 +141,13 @@ public class SensorTests
         Assert.Equal(["hw|s|Temperatura", "hw|s|Temperatura #2", "hw|Core|Temperatura"], keys.Select(k => k.Key));
     }
 
+    [Theory]
+    [InlineData("37", "%", "37%")]
+    [InlineData("1200", "RPM", "1200 RPM")]
+    [InlineData("12", "", "12")]
+    public void A_percentage_is_written_without_a_space_and_other_units_with_one(string number, string unit, string expected) =>
+        Assert.Equal(expected, SensorGroups.WithUnit(number, unit));
+
     [Fact]
     public void Suggested_rules_describe_themselves()
     {

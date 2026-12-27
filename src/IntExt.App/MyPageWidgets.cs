@@ -557,6 +557,8 @@ public sealed class ChartTile : MyTile
         }
         _chart.Capacity = Math.Max(2, capacity);
         _chart.StepSeconds = step;
+        // Una linea sola che si chiama come il riquadro: la legenda ripeterebbe il titolo.
+        _chart.ShowLegend = !(series.Count == 1 && series[0].Name == Title);
         _chart.Series = series;
     }
 
