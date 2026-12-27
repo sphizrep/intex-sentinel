@@ -256,6 +256,73 @@ public partial class App
                 await Task.Delay(400);
             });
 
+            await Part("Sistema › Dischi › Mappa", async () =>
+            {
+                window.OpenNav("NavDiskMap");
+                await Task.Delay(2500);
+                if (window.SelfTestVisible<DiskMapView>().FirstOrDefault() is not { } view) { Console.WriteLine("Esempio, mappa dei dischi: pagina NON TROVATA"); return; }
+                var scene = view.SelfTestScene;
+                string Places() => string.Join(", ", scene.Disks.Select(d => $"{d.Name} ({d.X:0}; {d.Y:0}) r {d.AtRadius:0}"));
+                async Task Click(string text)
+                {
+                    if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == text) is { IsEnabled: true } b) b.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    else Console.WriteLine($"Esempio, mappa dei dischi: pulsante «{text}» NON TROVATO");
+                    await Task.Delay(1600);
+                }
+                try
+                {
+                    Photo("96-esempio-05-mappa-a-dischi");
+                    Console.WriteLine($"Esempio, mappa dei dischi: {Places()}; sfere: {string.Join(", ", scene.All().Where(i => i.IsPart).Select(i => $"{i.Name} r {i.AtRadius:0}"))}");
+                    var before = scene.Disks.Select(d => (d.Key, d.X, d.Y)).ToList();
+
+                    ExampleData.Stick = true;
+                    await Disks!.PollAsync();
+                    await Task.Delay(1500);
+                    view.SelfTestLabel("Lavoro");
+                    Photo("96-esempio-05-mappa-b-chiavetta");
+                    var with = Places();
+                    Console.WriteLine($"Esempio, mappa dei dischi, chiavetta collegata: {with}; gli altri dischi {(before.SequenceEqual(scene.Disks.Take(before.Count).Select(d => (d.Key, d.X, d.Y))) ? "fermi" : "SPOSTATI")}");
+                    ExampleData.Stick = false;
+                    await Disks.PollAsync();
+                    await Task.Delay(1500);
+                    Console.WriteLine($"Esempio, mappa dei dischi, chiavetta tolta: {Places()}");
+                    ExampleData.Stick = true;
+                    await Disks.PollAsync();
+                    await Task.Delay(1500);
+                    Console.WriteLine($"Esempio, mappa dei dischi, chiavetta tornata: {(Places() == with ? "stesso posto" : "POSTO DIVERSO, " + Places())}");
+
+                    var frames = 0;
+                    void Count(object? s, EventArgs e) => frames++;
+                    System.Windows.Media.CompositionTarget.Rendering += Count;
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    await Click("Analizza e mostra le cartelle");
+                    System.Windows.Media.CompositionTarget.Rendering -= Count;
+                    Console.WriteLine($"Esempio, mappa dei dischi: {frames / watch.Elapsed.TotalSeconds:0} fotogrammi al secondo mentre entra nel volume (PC della build, senza scheda video)");
+                    Photo("96-esempio-05-mappa-c-cartelle");
+                    if (scene.All().FirstOrDefault(i => i.Name == "Utenti") is { } users)
+                    {
+                        scene.Enter(users);
+                        await Task.Delay(1500);
+                        Photo("96-esempio-05-mappa-d-dentro-una-cartella");
+                    }
+                    else Console.WriteLine("Esempio, mappa dei dischi: cartella «Utenti» NON TROVATA");
+                    await Click("Tutti i dischi");
+                    var theme = ThemeManager.Current;
+                    ThemeManager.Select(ThemeManager.Themes.First(t => !t.Dark));
+                    await Task.Delay(1200);
+                    Photo("96-esempio-05-mappa-e-tema-chiaro");
+                    ThemeManager.Select(theme);
+                    await Task.Delay(400);
+                }
+                finally
+                {
+                    ExampleData.Stick = false;
+                    _settings.DiskMap = new DiskMapState();
+                    _settings.Save();
+                    await Disks!.PollAsync();
+                }
+            });
+
             await Part("Sistema › Avvio e servizi, vista Servizi", async () =>
             {
                 window.OpenNav("NavStartup");

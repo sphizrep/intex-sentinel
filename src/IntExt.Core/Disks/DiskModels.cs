@@ -74,6 +74,12 @@ public sealed record PhysicalDiskDto(int Number, string Model, string? Serial, s
     /// <summary>Lettere dei volumi su questo disco (es. "C:\").</summary>
     public IReadOnlyList<string> Volumes { get; init; } = [];
 
+    /// <summary>
+    /// Partizioni nell'ordine in cui stanno sul disco, comprese quelle nascoste e lo spazio non assegnato. Vuoto se il disco
+    /// non le ha date (o se il servizio è di una versione che non le leggeva).
+    /// </summary>
+    public IReadOnlyList<PartitionDto> Partitions { get; init; } = [];
+
     /// <summary>Calcolati dal servizio con le soglie predefinite; l'app li ricalcola con le soglie dell'utente.</summary>
     public DiskHealthLevel Level { get; init; }
     public IReadOnlyList<string> Reasons { get; init; } = [];

@@ -261,7 +261,7 @@ public class SettingsMigrationTests
         Assert.True(SettingsMigration.Needed(settings));
         SettingsMigration.Apply(settings);
 
-        Assert.Equal(4, (int)settings[SettingsMigration.VersionProperty]!);
+        Assert.Equal(SettingsMigration.Current, (int)settings[SettingsMigration.VersionProperty]!);
         Assert.True(settings.ContainsKey("Boards"));
         // I nomi prima, poi le righe: «top» occupava due colonne e andava a capo; il nascosto resta accanto a «programs».
         Assert.Equal(

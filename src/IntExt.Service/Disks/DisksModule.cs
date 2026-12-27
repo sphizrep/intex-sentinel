@@ -17,18 +17,21 @@ public sealed class DisksModule(ILogger<DisksModule> logger)
     private readonly Lock _lock = new();
     private readonly CleanupSession _cleanup = new();
     private DisksDto? _disks;
+    private string _connected = "";
     private DiskScanner? _scan;
     private CancellationTokenSource? _scanCancel;
     private bool _cleaning;
 
     public DisksDto ReadDisks()
     {
+        // Una chiavetta appena collegata o tolta si vede subito: la lettura di prima vale solo se i dischi sono gli stessi.
+        var connected = DiskReader.Connected();
         lock (_lock)
         {
-            if (_disks is { } cached && DateTimeOffset.Now - cached.Time < DisksCache) return cached;
+            if (_disks is { } cached && connected == _connected && DateTimeOffset.Now - cached.Time < DisksCache) return cached;
         }
         var fresh = DiskReader.Read();
-        lock (_lock) _disks = fresh;
+        lock (_lock) (_disks, _connected) = (fresh, connected);
         return fresh;
     }
 

@@ -178,7 +178,10 @@ public partial class MainWindow : Window
         Show(ProcessesPage, NavProcesses, () => new LowWindowScroll(new ProcessesView(_model, app?.AppUsage, ShowProcessConnections), 0, measureFloor: true));
         Show(StartupPage, NavStartup, () => new LowWindowScroll(new StartupView(_model), 0, measureFloor: true));
         if (app?.Disks is { } disks)
+        {
             Show(DisksPage, NavDisks, () => new DisksView(disks, _settings));
+            Show(DiskMapPage, NavDiskMap, () => new LowWindowScroll(new DiskMapView(disks, _settings), 420));
+        }
         Show(CpuPage, NavCpu, () => new CpuView(_settings, app?.Sensors));
         Show(GpuPage, NavGpu, () => new GpuView(_settings, app?.Sensors));
 

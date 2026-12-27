@@ -100,6 +100,9 @@ public sealed class UiSettings
     /// <summary>Ultimo stato noto di ogni disco, per avvisare solo quando peggiora (chiave: modello e numero di serie).</summary>
     public Dictionary<string, IntExt.Core.Disks.DiskWatchState> DiskWatch { get; set; } = new();
 
+    /// <summary>Mappa dei dischi: posti ed etichette scelti dall'utente (chiavi: numeri di serie dei dischi, quindi non si esporta).</summary>
+    public DiskMapState DiskMap { get; set; } = new();
+
     /// <summary>Sistema · Panoramica: vero = scena animata (scheda madre), falso = vista classica a riquadri.</summary>
     public bool OverviewDynamic { get; set; } = true;
 

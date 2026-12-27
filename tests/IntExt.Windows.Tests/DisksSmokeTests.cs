@@ -37,6 +37,37 @@ public sealed class DisksSmokeTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// La tabella delle partizioni del PC vero: il disco di Windows contiene il volume di sistema al suo posto, e le partizioni
+    /// (anche quelle senza lettera) stanno in ordine, dentro il disco e senza coprirsi.
+    /// </summary>
+    [Fact]
+    public void Partitions_of_the_real_disks_are_read_in_order_and_include_the_system_volume()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var data = DiskReader.Read();
+        var system = Path.GetPathRoot(Environment.SystemDirectory)!;
+        var disk = data.Disks.Single(d => d.Partitions.Any(p => p.Root == system));
+        var volume = disk.Partitions.Single(p => p.Root == system);
+        Assert.Contains(disk.Number, data.Volumes.Single(v => v.Root == system).DiskNumbers);
+        Assert.Equal(("NTFS", PartitionKind.Basic, false), (volume.FileSystem, volume.Kind, volume.Spanned));
+        Assert.InRange(volume.TotalBytes!.Value, 1, volume.SizeBytes);
+        Assert.InRange(volume.FreeBytes!.Value, 1, volume.TotalBytes.Value);
+        Assert.NotNull(volume.VolumeSerial);
+        foreach (var d in data.Disks)
+        {
+            var end = 0L;
+            foreach (var p in d.Partitions)
+            {
+                Assert.True(p.Offset >= end, $"disco {d.Number}: {p}");
+                end = p.Offset + p.SizeBytes;
+            }
+            Assert.True(d.SizeBytes == 0 || end <= d.SizeBytes, $"disco {d.Number}: le partizioni finiscono oltre il disco");
+        }
+        Assert.Equal(DiskReader.Connected(), DiskReader.Connected());
+        Assert.NotEmpty(DiskMap.Build(data));
+    }
+
     private static string Write(string path, int bytes, DateTime when)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

@@ -45,8 +45,8 @@ public partial class MainWindow
         : section == SectionHome
             ? (HomeTabs, [], [LanPage, HomeRouterPage, WifiPage], [], NavLan)
         : section == SectionSys
-            ? (SysTabs, [ResTabs, ProcTabs],
-               [SysOverviewPage, SystemPage, SensorsPage, AppsPage, SysHistoryPage, ProcessesPage, StartupPage, DisksPage, CpuPage, GpuPage],
+            ? (SysTabs, [ResTabs, ProcTabs, DiskTabs],
+               [SysOverviewPage, SystemPage, SensorsPage, AppsPage, SysHistoryPage, ProcessesPage, StartupPage, DisksPage, DiskMapPage, CpuPage, GpuPage],
                [], NavSysOverview)
             : (OpsTabs, [], [NetOpsPage], [], NavOpsPing);
 

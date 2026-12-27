@@ -1,0 +1,173 @@
+using System.Text.Json.Nodes;
+using IntExt.Core.Disks;
+using IntExt.Core.Preferences;
+
+namespace IntExt.Core.Tests.Disks;
+
+public class DiskMapTests
+{
+    private const long Gb = 1024L * 1024 * 1024;
+
+    private static PartitionDto Vol(string root, long gb, string? serial = null) =>
+        new(PartitionKind.Basic, root[0] * Gb, gb * Gb) { Root = root, FileSystem = "NTFS", TotalBytes = gb * Gb, FreeBytes = gb * Gb / 2, VolumeSerial = serial };
+
+    private static PartitionDto Part(PartitionKind kind, long gb) => new(kind, (long)kind, gb * Gb);
+
+    private static PhysicalDiskDto Disk(int number, long gb, string? serial, params PartitionDto[] parts) =>
+        new(number, "Modello", serial, "NVMe", true, false, gb * Gb) { Partitions = parts };
+
+    private static DisksDto Data(params PhysicalDiskDto[] disks) => new(DateTimeOffset.UnixEpoch, [], disks);
+
+    private static readonly DisksDto Typical = Data(
+        Disk(0, 1863, "A", Part(PartitionKind.Efi, 0), Part(PartitionKind.Reserved, 0), Vol(@"C:\", 465), Vol(@"E:\", 1397), Part(PartitionKind.Recovery, 20)),
+        Disk(1, 931, "B", Vol(@"D:\", 839), Part(PartitionKind.Unallocated, 92)),
+        Disk(2, 58, "C", Vol(@"F:\", 58)));
+
+    [Fact]
+    public void Disks_are_sized_by_capacity_and_no_volume_is_larger_than_any_disk()
+    {
+        var map = DiskMap.Build(Typical);
+        Assert.True(map[0].Radius > map[1].Radius && map[1].Radius > map[2].Radius);
+        var parts = map.SelectMany(d => d.Parts).ToList();
+        // Il volume E: contiene più del disco 1 e del disco 2, ma resta più piccolo di tutti e due.
+        Assert.True(parts.Max(p => p.Radius) < map.Min(d => d.Radius));
+        Assert.True(DiskMap.MaxPartRadius < DiskMap.MinDiskRadius);
+        Assert.Equal(parts.Single(p => p.Partition.Root == @"E:\"), parts.MaxBy(p => p.Radius));
+    }
+
+    [Fact]
+    public void Hidden_partitions_are_always_small()
+    {
+        var hidden = DiskMap.Build(Typical)[0].Parts.Where(p => p.Partition.Root is null).ToList();
+        Assert.Equal(3, hidden.Count);
+        Assert.All(hidden, p => Assert.Equal((true, DiskMap.SmallRadius), (p.Small, p.Radius)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(17)]
+    public void Spheres_start_without_touching_each_other_or_their_disk(int volumes)
+    {
+        var disk = Assert.Single(DiskMap.Build(Data(Disk(0, 4000, "A", Enumerable.Range(0, volumes).Select(i => Vol((char)('A' + i) + @":\", 50 + i * 20)).ToArray()))));
+        for (var i = 0; i < disk.Parts.Count; i++)
+        {
+            Assert.True(disk.Parts[i].Home.DistanceTo(default) > disk.Radius + disk.Parts[i].Radius);
+            for (var j = i + 1; j < disk.Parts.Count; j++)
+                Assert.True(disk.Parts[i].Home.DistanceTo(disk.Parts[j].Home) > disk.Parts[i].Radius + disk.Parts[j].Radius);
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(9)]
+    public void Disks_start_apart(int count)
+    {
+        var map = DiskMap.Build(Data(Enumerable.Range(0, count).Select(i => Disk(i, 500 + i * 300, "S" + i, Vol(@"C:\", 300), Vol(@"D:\", 100))).ToArray()));
+        AssertApart(map, DiskMap.Arrange(map, new Dictionary<string, MapPoint>()));
+    }
+
+    [Fact]
+    public void A_new_disk_takes_a_free_spot_and_the_others_do_not_move()
+    {
+        var map = DiskMap.Build(Typical);
+        var known = new Dictionary<string, MapPoint> { [map[0].Key] = new(-300, 40), [map[1].Key] = new(420, -10), ["tolto"] = new(0, 0) };
+        var places = DiskMap.Arrange(map, known);
+        Assert.Equal(3, places.Count);
+        Assert.Equal((new MapPoint(-300, 40), new MapPoint(420, -10)), (places[map[0].Key], places[map[1].Key]));
+        AssertApart(map, places);
+    }
+
+    private static void AssertApart(IReadOnlyList<MapDisk> map, IReadOnlyDictionary<string, MapPoint> places)
+    {
+        for (var i = 0; i < map.Count; i++)
+            for (var j = i + 1; j < map.Count; j++)
+                Assert.True(places[map[i].Key].DistanceTo(places[map[j].Key]) >= map[i].Reach + map[j].Reach);
+    }
+
+    [Fact]
+    public void A_stick_is_recognised_by_its_serial_or_by_its_volume()
+    {
+        static string Key(PhysicalDiskDto d) => DiskMap.Build(Data(d))[0].Key;
+        // Con un numero di serie conta quello, anche se Windows le dà un altro numero di disco.
+        Assert.Equal(Key(Disk(2, 58, "S1", Vol(@"F:\", 58, "AAAA"))), Key(Disk(4, 58, "S1", Vol(@"G:\", 58, "BBBB"))));
+        Assert.Equal(Key(Disk(2, 58, null, Vol(@"F:\", 58, "AAAA"))), Key(Disk(4, 58, " ", Vol(@"G:\", 58, "AAAA"))));
+        Assert.NotEqual(Key(Disk(2, 58, null, Vol(@"F:\", 58, "AAAA"))), Key(Disk(2, 58, null, Vol(@"F:\", 58, "BBBB"))));
+    }
+
+    [Fact]
+    public void Two_sticks_with_the_same_serial_stay_two_disks()
+    {
+        var map = DiskMap.Build(Data(Disk(1, 58, "0000", Vol(@"F:\", 58)), Disk(2, 58, "0000", Vol(@"G:\", 58))));
+        Assert.Equal(2, map.Select(d => d.Key).Distinct().Count());
+    }
+
+    [Fact]
+    public void An_empty_card_reader_is_left_out_and_a_disk_without_a_table_shows_its_lettered_volumes()
+    {
+        var data = new DisksDto(DateTimeOffset.UnixEpoch, [new VolumeDto(@"D:\", "Dati", "NTFS", "Locale", 100 * Gb, 10 * Gb, [1])],
+            [Disk(0, 0, "LETTORE"), Disk(1, 120, "B")]);
+        var disk = Assert.Single(DiskMap.Build(data));
+        Assert.Equal(@"D:\", Assert.Single(disk.Parts).Partition.Root);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    [InlineData(14)]
+    public void Folders_stay_inside_their_volume_without_overlapping(int count)
+    {
+        var sizes = Enumerable.Range(1, count).Select(i => 300 * Gb / (i * i)).ToList();
+        var pack = DiskMap.Pack(sizes, 500 * Gb);
+        for (var i = 0; i < count; i++)
+        {
+            Assert.True(pack[i].At.DistanceTo(default) + pack[i].Radius <= 1);
+            for (var j = i + 1; j < count; j++)
+                Assert.True(pack[i].At.DistanceTo(pack[j].At) > pack[i].Radius + pack[j].Radius - 0.02);
+        }
+    }
+
+    [Fact]
+    public void Folders_beyond_the_largest_ones_become_one_entry()
+    {
+        var folders = Enumerable.Range(1, 30).Select(i => new FolderEntryDto("c" + i, i * Gb, 1, HasChildren: true)).ToList();
+        var shown = DiskMap.Biggest(folders, 10);
+        Assert.Equal(10, shown.Count);
+        Assert.Equal("c30", shown[0].Name);
+        Assert.Equal(("Altre 21", false), (shown[^1].Name, shown[^1].HasChildren));
+        Assert.Equal(folders.Sum(f => f.Bytes), shown.Sum(f => f.Bytes));
+    }
+
+    [Fact]
+    public void Every_kind_of_partition_has_a_name_and_an_explanation()
+    {
+        foreach (var kind in Enum.GetValues<PartitionKind>())
+        {
+            Assert.False(string.IsNullOrWhiteSpace(DiskMapText.NameOf(Part(kind, 5))));
+            Assert.EndsWith(".", DiskMapText.Explain(Part(kind, 5), system: false));
+        }
+        Assert.Equal("C: Windows", DiskMapText.NameOf(Vol(@"C:\", 1) with { Label = "Windows" }));
+    }
+
+    [Fact]
+    public void Choices_made_for_the_disks_tab_pass_to_the_tab_that_opens_the_second_row()
+    {
+        var settings = (JsonObject)JsonNode.Parse("""
+            {"SettingsVersion":4,"StartPage":"NavDisks","TabOrder":{"SysTabs":["NavDisks","NavSysOverview"]},"HiddenTabs":["NavGpu","NavDisks"],
+             "TabNames":{"NavDisks":"Memorie"},"TabNameOrigins":{"NavDisks":"Dischi"},"PageEdits":{"NavDisks":{"Hidden":["space"]}}}
+            """)!;
+        SettingsMigration.Apply(settings);
+        Assert.Equal("""["NavDiskGroup","NavSysOverview"]""", settings["TabOrder"]!["SysTabs"]!.ToJsonString());
+        Assert.Equal("""["NavGpu","NavDiskGroup"]""", settings["HiddenTabs"]!.ToJsonString());
+        Assert.Equal("""{"NavDiskGroup":"Memorie"}""", settings["TabNames"]!.ToJsonString());
+        Assert.Equal("""{"NavDiskGroup":"Dischi"}""", settings["TabNameOrigins"]!.ToJsonString());
+        Assert.Equal("NavDisks", (string)settings["StartPage"]!);
+        Assert.NotNull(settings["PageEdits"]!["NavDisks"]);
+
+        // Dallo schema 5 in poi «NavDisks» è la scheda «Salute e spazio»: nasconderla non nasconde Dischi.
+        settings["HiddenTabs"] = new JsonArray("NavDisks");
+        SettingsMigration.Apply(settings);
+        Assert.Equal("""["NavDisks"]""", settings["HiddenTabs"]!.ToJsonString());
+    }
+}

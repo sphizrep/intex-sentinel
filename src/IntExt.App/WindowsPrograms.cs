@@ -12,4 +12,10 @@ internal static class WindowsPrograms
 
     /// <summary>Connessione Desktop remoto.</summary>
     public static readonly string RemoteDesktop = Path.Combine(Environment.SystemDirectory, "mstsc.exe");
+
+    /// <summary>La console che apre gli strumenti di gestione di Windows.</summary>
+    public static readonly string ManagementConsole = Path.Combine(Environment.SystemDirectory, "mmc.exe");
+
+    /// <summary>Gestione disco («Crea e formatta le partizioni del disco rigido»), da aprire con <see cref="ManagementConsole"/>.</summary>
+    public static readonly string DiskManagement = Path.Combine(Environment.SystemDirectory, "diskmgmt.msc");
 }
