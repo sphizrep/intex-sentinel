@@ -45,6 +45,7 @@ public partial class App
         var pages = MyPage.Pages.Count;
         var active = MyPage.ActiveIndex;
         Action? undoWifi = null;
+        Action? undoLatency = null;
         try
         {
             // Si accendono i dati d'esempio e si riempiono gli storici, senza aspettare i minuti che servirebbero dal vero.
@@ -455,6 +456,18 @@ public partial class App
                 else Console.WriteLine("Esempio, Collegamento: pulsante «Mostra tutti…» NON TROVATO");
             });
 
+            await Part("Strumenti › Registro, latenza storica", async () =>
+            {
+                // Tre gruppi di ping lontani giorni: i vuoti fra i gruppi hanno il tratto tratteggiato alla media "buona".
+                undoLatency = ExampleData.AddLatencyHistory(NetOpsLogStore.Shared, DateTimeOffset.Now);
+                window.OpenNav("NavOpsLog");
+                await Task.Delay(900);
+                if (window.SelfTestVisible<NetOpsView>().FirstOrDefault() is not { } tools) { Console.WriteLine("Esempio, latenza storica: PAGINA NON TROVATA"); return; }
+                Console.WriteLine("Esempio, latenza storica: " + tools.SelfTestShowLatency(ExampleData.LatencyTarget));
+                await Task.Delay(1200);
+                Photo("96-esempio-10-latenza-storica");
+            });
+
             await Part("La mia pagina", async () =>
             {
                 window.OpenNav("NavMyPage");
@@ -476,6 +489,7 @@ public partial class App
             for (var i = MyPage.Pages.Count - 1; i >= 0 && MyPage.Pages.Count > 1; i--)
                 if (MyPage.Pages[i].Name == pageName) MyPage.DeletePage(i);
             MyPage.SetActive(active);
+            try { undoLatency?.Invoke(); } catch (Exception) { }
             ServiceClient.Example = null;
             PowerState.ExampleBattery = null;
             WifiMonitor.Example = null;

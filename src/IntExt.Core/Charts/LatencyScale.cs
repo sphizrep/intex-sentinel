@@ -71,6 +71,28 @@ public static class LatencyScale
         return (slope, my - slope * mx);
     }
 
+    /// <summary>
+    /// Media in cui i tempi più bassi pesano di più: la latenza "buona" del bersaglio, quella che ci si aspetta quando la
+    /// linea è tranquilla. Peso = (minimo / valore)², cioè una prova al doppio del tempo migliore conta un quarto, così
+    /// un'ora disturbata sposta poco il risultato. Serve a disegnare il tratto fra due gruppi di prove lontani, dove non
+    /// c'è niente di misurato (1.4.0). Null senza valori; con valori nulli o negativi è la media semplice.
+    /// </summary>
+    public static double? LowWeightedMean(IEnumerable<double> values)
+    {
+        var data = Clean(values);
+        if (data.Count == 0) return null;
+        var best = data[0];
+        if (best <= 0) return data.Average();
+        double sw = 0, sv = 0;
+        foreach (var v in data)
+        {
+            var w = best / v * (best / v);
+            sw += w;
+            sv += w * v;
+        }
+        return sv / sw;
+    }
+
     private static List<double> Clean(IEnumerable<double> values)
     {
         var data = values.Where(v => !double.IsNaN(v) && !double.IsInfinity(v)).ToList();

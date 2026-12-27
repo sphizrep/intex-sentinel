@@ -93,4 +93,28 @@ public class PointRunsTests
         Assert.Equal("0,1", Text(PointRuns.Split(At(0, 5, 10), Answered(2))));
         Assert.Empty(PointRuns.Split([], []));
     }
+
+    [Fact]
+    public void A_long_pause_between_two_groups_is_a_gap_to_bridge()
+    {
+        const double day = 24 * 60;
+        var times = At(0, 2, 5, 12 * day, 12 * day + 3, 12 * day + 4, 20 * day, 20 * day + 2, 20 * day + 5);
+        Assert.Equal([(2, 3), (5, 6)], PointRuns.Pauses(times, Answered(9)));
+    }
+
+    [Fact]
+    public void A_test_without_answer_is_not_a_gap_to_bridge()
+    {
+        Assert.Empty(PointRuns.Pauses(At(0, 30, 60, 90), [10, 11, null, 12]));
+        // Pausa lunga, ma con una prova senza risposta subito prima: lì la linea era già caduta, il vuoto resta vuoto.
+        const double day = 24 * 60;
+        Assert.Empty(PointRuns.Pauses(At(0, 2, 5, 7, 12 * day, 12 * day + 3, 12 * day + 4), [10, 11, 12, null, 12, 11, 10]));
+    }
+
+    [Fact]
+    public void A_regular_series_has_no_gaps_to_bridge()
+    {
+        Assert.Empty(PointRuns.Pauses(At(0, 30, 60, 90, 120), Answered(5)));
+        Assert.Empty(PointRuns.Pauses(At(0, 20000), Answered(2)));
+    }
 }

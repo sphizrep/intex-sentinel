@@ -46,4 +46,26 @@ public class LatencyScaleTests
         var plain = LatencyScale.WeightedTrend(x, y)!.Value;
         Assert.True(weighted.Slope < plain.Slope / 10, $"{weighted.Slope} vs {plain.Slope}");
     }
+
+    [Fact]
+    public void TheLowWeightedMeanStaysNearTheBestTimes()
+    {
+        // Di solito 14-16 ms, un'ora disturbata a 34-41 ms: la media semplice sale a 22, quella pesata resta vicina ai tempi buoni.
+        double[] values = [15, 14, 16, 15, 34, 41, 29, 15, 14, 16];
+        var usual = LatencyScale.LowWeightedMean(values)!.Value;
+        Assert.InRange(usual, 14, 17);
+        Assert.True(usual < values.Average() - 4);
+        Assert.True(usual >= values.Min());
+    }
+
+    [Fact]
+    public void TheLowWeightedMeanOfEqualTimesIsThatTime()
+    {
+        Assert.Equal(12, LatencyScale.LowWeightedMean([12.0, 12, 12])!.Value, 9);
+        Assert.Equal(7, LatencyScale.LowWeightedMean([7.0])!.Value, 9);
+        Assert.Null(LatencyScale.LowWeightedMean([]));
+        Assert.Null(LatencyScale.LowWeightedMean([double.NaN]));
+        // Con uno zero non c'è un rapporto da fare: media semplice.
+        Assert.Equal(5, LatencyScale.LowWeightedMean([0.0, 10])!.Value, 9);
+    }
 }
