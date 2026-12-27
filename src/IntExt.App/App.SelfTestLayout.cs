@@ -719,6 +719,18 @@ public partial class App
     /// finestre di dettaglio (storico di un programma, storico di un'app, scheda di un dispositivo) con dati di esempio.
     /// In fondo la riga del titolo di un riquadro a più larghezze: la casella «Cerca» deve accorciarsi prima del titolo.
     /// </summary>
+    /// <summary>Barra verticale di una zona che scorre: quanto è larga e se sta sopra il contenuto o ha un posto suo.</summary>
+    private static string BarFacts(ScrollViewer scroll)
+    {
+        var bar = PageEditor.Descendants(scroll).OfType<ScrollBar>().FirstOrDefault(b => b.Orientation == Orientation.Vertical && b.IsVisible);
+        var body = PageEditor.Descendants(scroll).OfType<ScrollContentPresenter>().FirstOrDefault();
+        if (bar is null || body is null) return "nessuna barra a schermo";
+        var thumb = PageEditor.Descendants(bar).OfType<Thumb>().FirstOrDefault();
+        var over = body.ActualWidth > scroll.ActualWidth - bar.ActualWidth + 0.5;
+        return $"larga {bar.ActualWidth:0.#} px (cursore {thumb?.ActualWidth ?? 0:0.#}), contenuto largo {body.ActualWidth:0.#} su {scroll.ActualWidth:0.#}: " +
+               (over ? "la barra sta sopra il contenuto" : "la barra ha un posto suo");
+    }
+
     private async Task ShootExtraAsync(MainWindow window, string dir)
     {
         async Task Part(string what, Func<Task> run)
@@ -763,9 +775,16 @@ public partial class App
             }
             cleanup.IsExpanded = true;
             await Task.Delay(700);
-            cleanup.BringIntoView();
-            await Task.Delay(700);
+            // L'altezza si guarda due volte: una Pulizia che segue la misura sbagliata cresce a ogni giro, senza fermarsi.
+            var before = cleanup.ActualHeight;
+            var page = window.SelfTestVisible<ScrollViewer>().FirstOrDefault(s => s.ScrollableHeight > 0.5 && PageEditor.Descendants(s).Contains(cleanup));
+            page?.ScrollToEnd();
+            await Task.Delay(900);
             Shot(window, dir, "94-dischi-pulizia-aperta", thumb: true);
+            Console.WriteLine(Math.Abs(cleanup.ActualHeight - before) > 0.5
+                ? $"Dischi, Pulizia aperta: L'ALTEZZA CAMBIA DA SOLA, da {before:0} a {cleanup.ActualHeight:0} px"
+                : "Dischi, Pulizia aperta: altezza ferma");
+            Console.WriteLine("Barra della pagina: " + (page is null ? "la pagina non scorre" : BarFacts(page)));
             var inner = window.SelfTestVisible<ScrollViewer>().Where(s => PageEditor.Descendants(cleanup).Contains(s) && s.ScrollableHeight > 0.5)
                 .Select(s => $"{s.ActualHeight:0} px con {s.ScrollableHeight:0} da scorrere").ToList();
             Console.WriteLine($"Dischi, Pulizia aperta: alta {cleanup.ActualHeight:0} px; zone che scorrono dentro: {(inner.Count == 0 ? "nessuna" : "SÌ, " + string.Join(", ", inner))}");
@@ -868,6 +887,9 @@ public partial class App
                 Shot(detail, dir, $"94-finestra-{name}", thumb: true);
                 var bars = PageEditor.Descendants(detail).OfType<FlowBar>().Where(b => b.IsVisible)
                     .Select(b => $"barra alta {b.ActualHeight:0} px, il primo comando {(b.Children.Count > 0 && b.Children[0] is FrameworkElement first ? first.ActualHeight : 0):0}").ToList();
+                // Una finestra che si apre con qualcosa da scorrere per pochi pixel mostra una barra per niente.
+                bars.AddRange(PageEditor.Descendants(detail).OfType<ScrollViewer>().Where(s => s.IsVisible && s.ScrollableHeight > 0.5)
+                    .Select(s => $"zona alta {s.ViewportHeight:0} px con {s.ScrollableHeight:0} DA SCORRERE"));
                 Console.WriteLine($"Finestra {name}: {detail.ActualWidth:0} × {detail.ActualHeight:0}{(bars.Count == 0 ? "" : "; " + string.Join("; ", bars))}");
                 detail.Close();
                 await Task.Delay(300);
