@@ -25,7 +25,7 @@ public sealed class ProgramHistoryWindow : Window
     private readonly TextBlock _summary = Caption("", wrap: true), _status = Caption("", wrap: true), _count = Caption("");
     private readonly ObservableCollection<HistoryTotalRow> _rows = new();
     private readonly DataGrid _grid = new() { Margin = new Thickness(0, 8, 0, 0) };
-    private DateTime _anchor;
+    private readonly HistoryAnchor _anchor;
     private bool _loading;
 
     /// <param name="program">Percorso del programma, o il nome per un gruppo di omonimi o un programma senza percorso.</param>
@@ -34,7 +34,7 @@ public sealed class ProgramHistoryWindow : Window
     {
         _model = model;
         _program = program;
-        _anchor = anchor;
+        _anchor = new HistoryAnchor(anchor);
         if (owner is not null)
         {
             Owner = owner;
@@ -50,7 +50,7 @@ public sealed class ProgramHistoryWindow : Window
         _span = new HistorySpanBar("programHistorySpan", span);
         _span.Changed += async _ => await LoadAsync();
         // Intervalli reali o calendario cambiati altrove: si riparte da adesso (staccato alla chiusura della finestra).
-        Action periods = async () => { _anchor = DateTime.Today; await LoadAsync(); };
+        Action periods = async () => { _anchor.Today(); await LoadAsync(); };
         HistoryPeriods.Changed += periods;
         Closed += (_, _) => HistoryPeriods.Changed -= periods;
 
@@ -74,10 +74,10 @@ public sealed class ProgramHistoryWindow : Window
         if (program != title) header.Children.Add(Caption(program, wrap: true));
         var bar = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
         bar.Children.Add(Inset(_span));
-        bar.Children.Add(Button("◀", async () => { _anchor = HistorySpans.Move(_span.Value, _anchor, -1); await LoadAsync(); }));
+        bar.Children.Add(Button("◀", async () => { _anchor.Move(_span.Value, -1); await LoadAsync(); }));
         bar.Children.Add(_period);
-        bar.Children.Add(Button("▶", async () => { _anchor = HistorySpans.Move(_span.Value, _anchor, 1); await LoadAsync(); }));
-        bar.Children.Add(Button("Oggi", async () => { _anchor = DateTime.Today; await LoadAsync(); }));
+        bar.Children.Add(Button("▶", async () => { _anchor.Move(_span.Value, 1); await LoadAsync(); }));
+        bar.Children.Add(Button("Oggi", async () => { _anchor.Today(); await LoadAsync(); }));
         header.Children.Add(bar);
         _summary.Margin = new Thickness(0, 10, 0, 0);
         header.Children.Add(_summary);
@@ -107,7 +107,7 @@ public sealed class ProgramHistoryWindow : Window
         try
         {
             var span = _span.Value;
-            var (start, end) = HistorySpans.Range(span, _anchor);
+            var (start, end) = HistorySpans.Range(span, _anchor.Day);
             _period.Text = HistorySpans.Title(span, start, end);
             var zone = TimeZoneInfo.Local;
             var kind = span == HistorySpan.Day ? ReportKind.Day : ReportKind.Week;

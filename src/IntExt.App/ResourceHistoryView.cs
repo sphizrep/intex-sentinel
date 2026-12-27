@@ -39,7 +39,7 @@ public sealed class ResourceHistoryView : UserControl
     private readonly TextBox _retention = new() { Width = 56, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
     private readonly TextBlock _status = Caption("", wrap: true);
     private readonly List<RadioButton> _styleButtons = new();
-    private DateTime _anchor = DateTime.Today;
+    private readonly HistoryAnchor _anchor = new();
     private string? _app;
     private ResourceHistoryDto? _report;
     private bool _loading;
@@ -54,13 +54,13 @@ public sealed class ResourceHistoryView : UserControl
         // Periodi uguali in tutti gli storici: 1 giorno, 1 settimana, 2 settimane, 1 mese, 3 mesi.
         _span.Changed += async _ => { _view.Reset(quiet: true); await LoadAsync(); };
         // Intervalli reali o calendario (Impostazioni › Generale): si riparte dal periodo che arriva ad adesso.
-        HistoryPeriods.Changed += async () => { _anchor = DateTime.Today; _view.Reset(quiet: true); await LoadAsync(); };
+        HistoryPeriods.Changed += async () => { _anchor.Today(); _view.Reset(quiet: true); await LoadAsync(); };
         var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
         bar.Children.Add(Inset(_span));
         bar.Children.Add(Button("◀", async () => { Move(-1); _view.Reset(quiet: true); await LoadAsync(); }));
         bar.Children.Add(_periodLabel);
         bar.Children.Add(Button("▶", async () => { Move(1); _view.Reset(quiet: true); await LoadAsync(); }));
-        bar.Children.Add(Button("Oggi", async () => { _anchor = DateTime.Today; _view.Reset(quiet: true); await LoadAsync(); }));
+        bar.Children.Add(Button("Oggi", async () => { _anchor.Today(); _view.Reset(quiet: true); await LoadAsync(); }));
         var clear = new Button { Content = "✕", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Torna al PC intero" };
         clear.Click += async (_, _) => { _app = null; await LoadAsync(); };
         var chipPanel = new StackPanel { Orientation = Orientation.Horizontal };
@@ -117,7 +117,7 @@ public sealed class ResourceHistoryView : UserControl
         _grid.MouseDoubleClick += (_, e) =>
         {
             if (e.ChangedButton == System.Windows.Input.MouseButton.Left && _grid.SelectedItem is ResourceAppRow row)
-                new AppHistoryWindow(_model, row.Dto.Key, row.Name, Kind, _anchor, Window.GetWindow(this)).Show();
+                new AppHistoryWindow(_model, row.Dto.Key, row.Name, Kind, _anchor.Day, Window.GetWindow(this)).Show();
         };
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += (_, e) =>
@@ -125,7 +125,7 @@ public sealed class ResourceHistoryView : UserControl
             if (_grid.SelectedItem is not ResourceAppRow row) { e.Handled = true; return; }
             _grid.ContextMenu.Items.Clear();
             _grid.ContextMenu.Items.Add(MenuGrammar.Item($"Apri la finestra di {row.Name}",
-                () => new AppHistoryWindow(_model, row.Dto.Key, row.Name, Kind, _anchor, Window.GetWindow(this)).Show(), bold: true));
+                () => new AppHistoryWindow(_model, row.Dto.Key, row.Name, Kind, _anchor.Day, Window.GetWindow(this)).Show(), bold: true));
             _grid.ContextMenu.Items.Add(MenuGrammar.Plain($"Mostra solo {row.Name} in questa pagina", async () => await FilterAsync(row)));
             if (row.Dto.Path is { } path) _grid.ContextMenu.Items.Add(MenuGrammar.Plain("Copia percorso", () => Clipboard.SetText(path)).In(MenuBand.Copy));
         };
@@ -234,12 +234,12 @@ public sealed class ResourceHistoryView : UserControl
 
     private HistorySpan Kind => _span.Value;
 
-    private void Move(int step) => _anchor = HistorySpans.Move(Kind, _anchor, step);
+    private void Move(int step) => _anchor.Move(Kind, step);
 
     private (DateTimeOffset From, DateTimeOffset To, int Bucket) Range()
     {
         var zone = TimeZoneInfo.Local;
-        var (start, end) = HistorySpans.Range(Kind, _anchor);
+        var (start, end) = HistorySpans.Range(Kind, _anchor.Day);
         return (QuotaPeriods.At(start, zone), QuotaPeriods.At(end, zone), BucketFor(Kind));
     }
 
@@ -260,7 +260,7 @@ public sealed class ResourceHistoryView : UserControl
         try
         {
             var (from, to, bucket) = Range();
-            var (start, end) = HistorySpans.Range(Kind, _anchor);
+            var (start, end) = HistorySpans.Range(Kind, _anchor.Day);
             _periodLabel.Text = HistorySpans.Title(Kind, start, end);
             var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetResourceHistory, Text: _app)
             {

@@ -37,7 +37,7 @@ public sealed class HistoryView : UserControl
     private readonly TextBlock _kpiTotalDetail = Caption(""), _kpiSentDetail = Caption(""), _kpiReceivedDetail = Caption(""), _kpiPeakDetail = Caption("");
     private readonly TextBox _retention = new() { Width = 56, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
     private readonly TextBlock _status = Caption("", wrap: true);
-    private DateTime _anchor = DateTime.Today;
+    private readonly HistoryAnchor _anchor = new();
     private string? _program;
     private HistoryReportDto? _report;
     private bool _loading;
@@ -50,13 +50,13 @@ public sealed class HistoryView : UserControl
         // Periodi uguali in tutti gli storici: 1 giorno, 1 settimana, 2 settimane, 1 mese, 3 mesi.
         _span.Changed += async _ => await LoadAsync();
         // Intervalli reali o calendario (Impostazioni › Generale): si riparte dal periodo che arriva ad adesso.
-        HistoryPeriods.Changed += async () => { _anchor = DateTime.Today; await LoadAsync(); };
+        HistoryPeriods.Changed += async () => { _anchor.Today(); await LoadAsync(); };
         var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
         bar.Children.Add(Inset(_span));
         bar.Children.Add(Button("◀", async () => { Move(-1); await LoadAsync(); }));
         bar.Children.Add(_periodLabel);
         bar.Children.Add(Button("▶", async () => { Move(1); await LoadAsync(); }));
-        bar.Children.Add(Button("Oggi", async () => { _anchor = DateTime.Today; await LoadAsync(); }));
+        bar.Children.Add(Button("Oggi", async () => { _anchor.Today(); await LoadAsync(); }));
         var clear = new Button { Content = "✕", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Torna a tutti i programmi" };
         clear.Click += async (_, _) => { _program = null; await LoadAsync(); };
         var chipPanel = new StackPanel { Orientation = Orientation.Horizontal };
@@ -197,14 +197,14 @@ public sealed class HistoryView : UserControl
         return panel;
     }
 
-    private void Move(int step) => _anchor = HistorySpans.Move(_span.Value, _anchor, step);
+    private void Move(int step) => _anchor.Move(_span.Value, step);
 
     /// <summary>Un giorno: un intervallo per ora; periodi più lunghi: uno per giorno.</summary>
     private ReportKind Kind => _span.Value == HistorySpan.Day ? ReportKind.Day : ReportKind.Week;
 
     private (DateTimeOffset From, DateTimeOffset To) Range()
     {
-        var (start, end) = HistorySpans.Range(_span.Value, _anchor);
+        var (start, end) = HistorySpans.Range(_span.Value, _anchor.Day);
         var zone = TimeZoneInfo.Local;
         return (QuotaPeriods.At(start, zone), QuotaPeriods.At(end, zone));
     }
@@ -216,7 +216,7 @@ public sealed class HistoryView : UserControl
         try
         {
             var (from, to) = Range();
-            var (start, end) = HistorySpans.Range(_span.Value, _anchor);
+            var (start, end) = HistorySpans.Range(_span.Value, _anchor.Day);
             _periodLabel.Text = HistorySpans.Title(_span.Value, start, end);
             var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetHistoryReport, Text: _program)
             {
@@ -287,7 +287,7 @@ public sealed class HistoryView : UserControl
     }
 
     private void OpenProgramWindow(HistoryTotalRow row) =>
-        new ProgramHistoryWindow(_model, KeyOf(row), row.Label, _span.Value, _anchor, Window.GetWindow(this)).Show();
+        new ProgramHistoryWindow(_model, KeyOf(row), row.Label, _span.Value, _anchor.Day, Window.GetWindow(this)).Show();
 
     private void OnProgramMenu(object sender, ContextMenuEventArgs e)
     {
