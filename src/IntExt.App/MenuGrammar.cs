@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 
 namespace IntExt.App;
 
@@ -76,6 +77,21 @@ public static class MenuGrammar
         var item = new MenuItem { Header = $"{header} · {reason}", IsEnabled = false, ToolTip = reason };
         ToolTipService.SetShowOnDisabled(item, true);
         return item.In(band);
+    }
+
+    /// <summary>
+    /// Apre il menu sotto un pulsante della barra in alto con il bordo destro allineato a quello del pulsante. «Aa» e
+    /// «?» sono gli ultimi pulsanti a destra: un menu che parte dal loro bordo sinistro esce dalla finestra e, a
+    /// finestra ingrandita, Windows lo spinge contro il bordo dello schermo (revisione della 1.3.0).
+    /// </summary>
+    public static void OpenUnder(ContextMenu menu, UIElement button)
+    {
+        menu.PlacementTarget = button;
+        menu.Placement = PlacementMode.Custom;
+        // Misure e punto sono nelle stesse unità (quelle dello schermo): il conto vale a ogni scala di Windows.
+        menu.CustomPopupPlacementCallback = (popup, target, _) =>
+            [new CustomPopupPlacement(new Point(target.Width - popup.Width, target.Height), PopupPrimaryAxis.Vertical)];
+        menu.IsOpen = true;
     }
 
     /// <summary>

@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 
 namespace IntExt.App;
 
@@ -10,7 +9,7 @@ public partial class MainWindow
     private void A11y_Click(object sender, RoutedEventArgs e)
     {
         var o = Accessibility.Options;
-        var menu = new ContextMenu { PlacementTarget = A11yButton, Placement = PlacementMode.Bottom };
+        var menu = new ContextMenu();
         var size = new MenuItem { Header = $"Testo: {o.TextScale:P0}", IsEnabled = false };
         menu.Items.Add(size);
         menu.Items.Add(Quick("Testo più grande", () => Accessibility.Zoom(1), Shortcuts.MenuText("zoom.in"), o.TextScale < Accessibility.MaxScale));
@@ -22,7 +21,7 @@ public partial class MainWindow
         menu.Items.Add(Check("Forme accanto ai colori", o.Shapes, on => Accessibility.Change(a => a.Shapes = on)));
         menu.Items.Add(new Separator());
         menu.Items.Add(Quick("Tutte le opzioni di accessibilità…", () => ShowSettings(SettingsView.Section.Accessibility), null, true));
-        menu.IsOpen = true;
+        MenuGrammar.OpenUnder(menu, A11yButton);
     }
 
     private static MenuItem Quick(string header, Action action, string? gesture, bool enabled)

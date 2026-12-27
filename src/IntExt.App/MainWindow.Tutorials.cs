@@ -37,7 +37,7 @@ public partial class MainWindow
 
     private void Tutorial_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new ContextMenu { PlacementTarget = TutorialButton, Placement = PlacementMode.Bottom };
+        var menu = new ContextMenu();
         if (Tutorials.ForPage(TutorialNav()) is { } here)
             menu.Items.Add(MenuGrammar.Item($"Tutorial di questa pagina: {here.Title}", () => StartTutorial(here.Id), bold: true));
         else
@@ -49,7 +49,7 @@ public partial class MainWindow
         }
         menu.Items.Add(MenuGrammar.Item("Tutti i tutorial e il glossario…", OpenTutorialList, MenuBand.Customize));
         MenuGrammar.Normalize(menu);
-        menu.IsOpen = true;
+        MenuGrammar.OpenUnder(menu, TutorialButton);
     }
 
     /// <summary>Apre Impostazioni › Guida e glossario, dove c'è l'elenco completo dei tutorial.</summary>
