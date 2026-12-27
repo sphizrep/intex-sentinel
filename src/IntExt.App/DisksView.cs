@@ -87,6 +87,7 @@ public sealed class DisksView : UserControl
         {
             UpdateIoWatch();
             if (!IsVisible) { _scanTimer.Stop(); return; }
+            ShowTemperatureLimit();
             ShowDisks();
             await _monitor.PollAsync();
             await LoadScanAsync(); // un'analisi può essere partita prima o essere finita mentre la pagina era chiusa
@@ -478,14 +479,16 @@ public sealed class DisksView : UserControl
         var t = _settings.DiskThresholds;
         _wearWarn.Text = t.WearWarningPercent.ToString();
         _wearCritical.Text = t.WearCriticalPercent.ToString();
-        _tempWarn.Text = t.TemperatureWarningC.ToString();
+        ShowTemperatureLimit();
         _reallocCritical.Text = t.ReallocatedCriticalCount.ToString();
 
         var form = new StackPanel();
         form.Children.Add(Header("Soglie degli avvisi"));
         form.Children.Add(FieldRow("Usura: attenzione da", _wearWarn, "%"));
         form.Children.Add(FieldRow("Usura: critico da", _wearCritical, "%"));
-        form.Children.Add(FieldRow("Temperatura: attenzione da", _tempWarn, "°C"));
+        // «Oltre», come nella pagina Sensori: è la stessa soglia e si confronta allo stesso modo.
+        form.Children.Add(FieldRow("Temperatura: attenzione oltre", _tempWarn, "°C"));
+        _tempWarn.ToolTip = "Da 30 a 100 °C. È la stessa soglia di Sensori › Soglie e avvisi › «Dischi: temperatura oltre».";
         form.Children.Add(FieldRow("Settori riallocati: critico da", _reallocCritical, ""));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
         var save = Button("Salva soglie", SaveThresholds, accent: true);
@@ -504,7 +507,8 @@ public sealed class DisksView : UserControl
         _thresholdStatus.Margin = new Thickness(0, 8, 0, 0);
         _thresholdStatus.Text = "Ricevi una notifica quando un disco passa ad Attenzione o Critico, e quando aumentano settori danneggiati o errori. " +
                                 "Il controllo si ripete ogni 30 minuti mentre l'app è aperta, anche con la dashboard chiusa. " +
-                                "Gli avvisi sulla temperatura in tempo reale restano nella pagina Sensori.";
+                                "La soglia della temperatura è una sola: è la stessa di Sensori › Soglie e avvisi, e cambiarla qui o lì è uguale. " +
+                                "Lì scegli anche dopo quanti secondi arriva l'avviso in tempo reale.";
         form.Children.Add(_thresholdStatus);
         var formCard = Card(form).CardId("thresholds");
 
@@ -584,6 +588,21 @@ public sealed class DisksView : UserControl
         return row;
     }
 
+    /// <summary>
+    /// La soglia della temperatura è la stessa della pagina Sensori e si può cambiare anche da lì: quando questa pagina
+    /// torna a schermo la casella mostra il valore di adesso (senza toccare le altre, che possono avere un numero non
+    /// ancora salvato).
+    /// </summary>
+    private void ShowTemperatureLimit()
+    {
+        var now = _settings.DiskThresholds.TemperatureWarningC;
+        if (now == _tempShown) return;
+        _tempShown = now;
+        _tempWarn.Text = now.ToString();
+    }
+
+    private int? _tempShown;
+
     private void SaveThresholds()
     {
         if (!int.TryParse(_wearWarn.Text, out var ww) || !int.TryParse(_wearCritical.Text, out var wc) ||
@@ -594,9 +613,11 @@ public sealed class DisksView : UserControl
         }
         var t = new DiskHealthThresholds { WearWarningPercent = ww, WearCriticalPercent = wc, TemperatureWarningC = tw, ReallocatedCriticalCount = rc }.Sanitized();
         _settings.DiskThresholds = t;
+        DiskTemperatureLimit.FromDisks(_settings.SensorThresholds, t); // la stessa soglia vale per l'avviso dei Sensori
         _settings.Save();
         _wearWarn.Text = t.WearWarningPercent.ToString();
         _wearCritical.Text = t.WearCriticalPercent.ToString();
+        _tempShown = t.TemperatureWarningC;
         _tempWarn.Text = t.TemperatureWarningC.ToString();
         _reallocCritical.Text = t.ReallocatedCriticalCount.ToString();
         _thresholdStatus.Text = "Soglie salvate.";
@@ -682,7 +703,7 @@ public sealed class DisksView : UserControl
             var t = _settings.DiskThresholds;
             Fact("Ore di accensione", s.PowerOnHours is { } h ? $"{h:N0} h" + (h >= 24 ? $" ({h / 24.0 / 365:0.#} anni)" : "") : null);
             Fact("Accensioni", s.PowerCycles?.ToString("N0"));
-            Fact("Temperatura", s.TemperatureC is { } c ? DisplayUnits.Temp(c) : null, s.TemperatureC >= t.TemperatureWarningC ? WarnBrush : null);
+            Fact("Temperatura", s.TemperatureC is { } c ? DisplayUnits.Temp(c) : null, s.TemperatureC > t.TemperatureWarningC ? WarnBrush : null);
             Fact("Usura", s.WearPercent is { } w ? $"{w}%" : null, s.WearPercent >= t.WearCriticalPercent ? AlertBrush : s.WearPercent >= t.WearWarningPercent ? WarnBrush : null);
             Fact("Riserva disponibile", s.AvailableSparePercent is { } sp ? $"{sp}%" + (s.AvailableSpareThreshold is { } m ? $" (min {m}%)" : "") : null);
             Fact("Settori riallocati", s.ReallocatedSectors?.ToString("N0"), s.ReallocatedSectors > 0 ? WarnBrush : null);

@@ -28,7 +28,7 @@ public sealed class SensorThresholdRule
         new() { Component = SensorGroups.Cpu, Value = 90, Seconds = 30 },
         new() { Component = SensorGroups.Gpu, Value = 85, Seconds = 30 },
         new() { Component = SensorGroups.Motherboard, Value = 80, Seconds = 60 },
-        new() { Component = SensorGroups.Storage, Value = 65, Seconds = 60 },
+        new() { Component = SensorGroups.Storage, Value = IntExt.Core.Disks.DiskTemperatureLimit.Suggested, Seconds = 60 },
         new() { Component = SensorGroups.Fans, Kind = SensorGroups.Fan, Below = true, Value = 300, Seconds = 30, Enabled = false },
     ];
 

@@ -146,6 +146,9 @@ public class DiskHealthTests
         Assert.Equal(DiskHealthLevel.Warning, DiskHealthRules.Evaluate(new SmartData { MediaErrors = 1 }, Defaults).Level);
         Assert.Equal(DiskHealthLevel.Warning, DiskHealthRules.Evaluate(new SmartData { TemperatureC = 70 }, Defaults).Level);
         Assert.Equal(DiskHealthLevel.Good, DiskHealthRules.Evaluate(new SmartData { TemperatureC = 70 }, Defaults with { TemperatureWarningC = 75 }).Level);
+        // «Oltre», come la regola dei Sensori: alla soglia esatta nessuna delle due pagine segnala.
+        Assert.Equal(DiskHealthLevel.Good, DiskHealthRules.Evaluate(new SmartData { TemperatureC = 65 }, Defaults).Level);
+        Assert.Equal(DiskHealthLevel.Warning, DiskHealthRules.Evaluate(new SmartData { TemperatureC = 66 }, Defaults).Level);
     }
 
     [Fact]

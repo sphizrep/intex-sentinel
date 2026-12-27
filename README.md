@@ -140,6 +140,13 @@ Per il processore contano *Core Average*, *Core Max* e *CPU Package*, dove ci so
 partono da queste. I valori *Distance to TjMax* dicono quanti gradi mancano al limite del processore: si leggono nella lista,
 segnati come margine, ma non contano come temperature.
 
+Un avviso parte quando un sensore resta oltre la sua soglia per il tempo scelto in *Sensori › Soglie e avvisi*. Finché
+resta oltre, la Panoramica di Sistema colora di rosso il componente che ha il problema, e solo quello; il rosso si spegne
+quando il valore rientra o la soglia viene alzata, mentre gli avvisi già arrivati restano nel centro avvisi. La
+temperatura dei dischi ha una soglia sola, la stessa in *Dischi* e in *Sensori*: cambiarla in una pagina la cambia anche
+nell'altra. Durate e pause degli avvisi si contano con il cronometro del sistema, quindi non risentono di una correzione
+dell'orologio del PC.
+
 ## Sicurezza e privacy
 
 ### Due parti, permessi separati

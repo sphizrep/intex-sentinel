@@ -9,8 +9,11 @@ public sealed record DiskHealthThresholds
     /// <summary>Usura da cui il disco è "Critico".</summary>
     public int WearCriticalPercent { get; init; } = 95;
 
-    /// <summary>Temperatura letta dallo SMART da cui il disco è "Attenzione".</summary>
-    public int TemperatureWarningC { get; init; } = 65;
+    /// <summary>
+    /// Temperatura letta dallo SMART oltre la quale il disco è "Attenzione". È la stessa soglia dell'avviso in tempo
+    /// reale della pagina Sensori (<see cref="DiskTemperatureLimit"/>), e si confronta allo stesso modo: «oltre».
+    /// </summary>
+    public int TemperatureWarningC { get; init; } = DiskTemperatureLimit.Suggested;
 
     /// <summary>Settori riallocati da cui il disco è "Critico" (sotto questa soglia, ma sopra zero, è "Attenzione").</summary>
     public int ReallocatedCriticalCount { get; init; } = 100;
@@ -19,7 +22,7 @@ public sealed record DiskHealthThresholds
     {
         WearWarningPercent = Math.Clamp(WearWarningPercent, 1, 100),
         WearCriticalPercent = Math.Clamp(Math.Max(WearCriticalPercent, WearWarningPercent), 1, 200),
-        TemperatureWarningC = Math.Clamp(TemperatureWarningC, 30, 100),
+        TemperatureWarningC = Math.Clamp(TemperatureWarningC, DiskTemperatureLimit.Min, DiskTemperatureLimit.Max),
         ReallocatedCriticalCount = Math.Clamp(ReallocatedCriticalCount, 1, 100_000),
     };
 }
@@ -69,7 +72,8 @@ public static class DiskHealthRules
             Add(DiskHealthLevel.Warning, $"{unc} errori non correggibili.");
         if (smart.MediaErrors is { } media and > 0)
             Add(DiskHealthLevel.Warning, $"{media} errori di integrità dei dati.");
-        if (smart.TemperatureC is { } temp && temp >= t.TemperatureWarningC)
+        // «Oltre», come la regola dei Sensori: a 65 °C esatti con la soglia a 65 nessuna delle due pagine segnala.
+        if (smart.TemperatureC is { } temp && temp > t.TemperatureWarningC)
             Add(DiskHealthLevel.Warning, $"Temperatura {temp} °C (soglia {t.TemperatureWarningC} °C).");
 
         if (reasons.Count == 0) reasons.Add("Nessun problema rilevato.");

@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using IntExt.Core;
+using IntExt.Core.Disks;
 using IntExt.Core.Ipc;
 using IntExt.Core.Sensors;
 
@@ -187,6 +188,7 @@ public sealed class SensorsView : UserControl
         reset.Click += (_, _) =>
         {
             _settings.SensorThresholds = SensorThresholdRule.Suggested();
+            DiskLimitChanged(); // la soglia dei dischi è la stessa della pagina Dischi: torna consigliata anche lì
             _settings.Save();
             BuildRules();
         };
@@ -196,7 +198,8 @@ public sealed class SensorsView : UserControl
         rulesHeader.Children.Add(UiParts.TitleDot());
         rulesHeader.Children.Add(Title("Soglie e avvisi"));
         var rulesCaption = Caption("Ricevi una notifica di Windows quando un sensore resta oltre la soglia per il tempo indicato, anche a dashboard chiusa. " +
-                                   "Dopo un avviso, lo stesso sensore non avvisa di nuovo per 10 minuti.");
+                                   "Dopo un avviso, lo stesso sensore non avvisa di nuovo per 10 minuti. " +
+                                   "La soglia dei dischi è la stessa della pagina Dischi.");
         rulesCaption.TextWrapping = TextWrapping.Wrap;
         rulesCaption.Margin = new Thickness(0, 6, 0, 8);
         var recentTitle = Caption("Avvisi recenti");
@@ -252,6 +255,7 @@ public sealed class SensorsView : UserControl
         }
         IsVisibleChanged += async (_, _) =>
         {
+            if (IsVisible) BuildRules(); // la soglia dei dischi può essere stata cambiata dalla pagina Dischi
             if (_monitor is null) return;
             _monitor.Watch(this, IsVisible);
             if (!IsVisible) return;
@@ -548,7 +552,10 @@ public sealed class SensorsView : UserControl
             };
             what.Children.Add(check);
             what.Children.Add(new TextBlock { Text = rule.Label, MinWidth = 210, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-            what.Children.Add(NumberBox(rule.Value, v => rule.Value = v));
+            var value = DiskTemperatureLimit.IsRule(rule) ? NumberBox(rule.Value, v => SetDiskLimit(rule, v)) : NumberBox(rule.Value, v => rule.Value = v);
+            if (DiskTemperatureLimit.IsRule(rule))
+                value.ToolTip = "Da 30 a 100 °C. È la stessa soglia di Dischi › «Temperatura: attenzione oltre».";
+            what.Children.Add(value);
             what.Children.Add(new TextBlock { Text = rule.Unit, MinWidth = 30, VerticalAlignment = VerticalAlignment.Center });
             howLong.Children.Add(new TextBlock { Text = "per oltre", VerticalAlignment = VerticalAlignment.Center });
             howLong.Children.Add(NumberBox(rule.Seconds, v => rule.Seconds = (int)Math.Clamp(v, 0, 3600)));
@@ -587,7 +594,29 @@ public sealed class SensorsView : UserControl
         }
     }
 
-    private TextBox NumberBox(double value, Action<double> set)
+    /// <summary>
+    /// La temperatura dei dischi ha una soglia sola, la stessa della pagina Dischi: un numero intero tra 30 e 100 °C.
+    /// Un valore fuori misura (anche lo zero, che per le altre regole vuol dire «spenta») non viene preso e resta quello
+    /// di prima: per spegnere l'avviso c'è la spunta. Così un numero scritto per sbaglio non fa scattare la salute dei dischi.
+    /// </summary>
+    private double SetDiskLimit(SensorThresholdRule rule, double typed)
+    {
+        if (!DiskTemperatureLimit.IsValid(typed)) return rule.Value;
+        rule.Value = DiskTemperatureLimit.Whole(typed);
+        DiskLimitChanged();
+        return rule.Value;
+    }
+
+    /// <summary>Porta la soglia dei dischi nelle soglie della pagina Dischi e fa rivalutare subito la salute dei dischi.</summary>
+    private void DiskLimitChanged()
+    {
+        var before = _settings.DiskThresholds;
+        _settings.DiskThresholds = DiskTemperatureLimit.FromSensors(_settings.SensorThresholds, before);
+        if (_settings.DiskThresholds != before) (Application.Current as App)?.Disks?.Check();
+    }
+
+    /// <summary>Una casella per un numero. <paramref name="set"/> salva il valore e restituisce quello rimasto davvero.</summary>
+    private TextBox NumberBox(double value, Func<double, double> set)
     {
         var box = new TextBox
         {
@@ -602,8 +631,7 @@ public sealed class SensorsView : UserControl
         {
             if (double.TryParse(box.Text.Replace('.', ','), NumberStyles.Float, It, out var v) && v >= 0)
             {
-                value = v;
-                set(v);
+                value = set(v);
                 _settings.Save();
                 if (_monitor?.Latest is { } s) UpdateList(s.Sensors);
             }
