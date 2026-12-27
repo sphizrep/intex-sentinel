@@ -17,7 +17,7 @@ public sealed class SentinelPanel
     private readonly LanMonitor _monitor;
     private readonly RowSync<SentinelEvent, SentinelRow> _rows;
     private readonly DataGrid _grid = new();
-    private readonly SearchField _search = new() { Width = 220 };
+    private readonly SearchField _search = new() { MaxWidth = 220 };
     private readonly TextBlock _count = Caption("");
     private readonly TableSetup _table;
     private readonly TextBlock _link = Big(), _router = Big(), _dns = Big(), _dhcp = Big(), _review = Big();

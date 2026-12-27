@@ -32,7 +32,7 @@ public sealed class ResourceHistoryView : UserControl
     private readonly TextBlock _kpiCpu = Big(), _kpiMemory = Big(), _kpiDisk = Big(), _kpiNet = Big();
     private readonly TextBlock _kpiCpuDetail = Caption(""), _kpiMemoryDetail = Caption(""), _kpiDiskDetail = Caption(""), _kpiNetDetail = Caption("");
     private readonly DataGrid _grid = new() { Margin = new Thickness(0, 10, 0, 0), MinHeight = 80 };
-    private readonly SearchField _search = new() { Width = 170 };
+    private readonly SearchField _search = new() { MaxWidth = 170 };
     private readonly System.Collections.ObjectModel.ObservableCollection<ResourceAppRow> _apps = new();
     private readonly TableSetup _table;
     private readonly TextBlock _appCount = Caption("");

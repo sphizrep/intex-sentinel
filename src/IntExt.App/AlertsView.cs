@@ -24,7 +24,7 @@ public sealed class AlertsView : UserControl
     private readonly ObservableCollection<AlertListRow> _rows = new();
     private readonly WrapPanel _types = new() { Margin = new Thickness(0, 8, 0, 0) };
     private readonly TextBlock _count = Caption("");
-    private readonly SearchField _search = new() { Width = 220 };
+    private readonly SearchField _search = new() { MaxWidth = 220 };
     private readonly DataGrid _grid = new() { Margin = new Thickness(0, 10, 0, 0) };
     private AlertCategory? _category;
     private int _days = 7;

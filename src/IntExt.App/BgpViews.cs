@@ -142,7 +142,7 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
     private readonly TextBlock _caption = Caption(""), _more = Caption("", wrap: true), _stats = Caption("", wrap: true);
     private readonly DataGrid _paths = MakeGrid(), _collectors = MakeGrid();
     private readonly RadioButton _byPath = new() { Content = "percorsi uguali", IsChecked = true }, _byCollector = new() { Content = "per collettore" };
-    private readonly SearchField _search = new() { Width = 200 };
+    private readonly SearchField _search = new() { MaxWidth = 200 };
     private readonly TextBox _detail = new()
     {
         IsReadOnly = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent, TextWrapping = TextWrapping.NoWrap,

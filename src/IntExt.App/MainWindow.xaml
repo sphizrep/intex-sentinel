@@ -303,12 +303,12 @@
 
                     <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="connections">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
-                                <local:SearchField x:Name="ConnectionsSearch" DockPanel.Dock="Right" Width="220" />
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="ConnectionsSearch" DockPanel.Dock="Right" MaxWidth="220" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Connessioni attive" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="ConnectionsCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
-                            </DockPanel>
+                            </local:HeaderRow>
                             <!-- Filtri: stati da mostrare, indirizzi da escludere, righe nascoste -->
                             <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,0" Orientation="Horizontal">
                                 <Button x:Name="StatesButton" Padding="10,4" Margin="0,0,8,0" Click="StatesButton_Click"
@@ -402,14 +402,14 @@
 
                     <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="programs">
                         <DockPanel>
-                            <!-- Nella colonna stretta la ricerca si accorcia prima che il titolo venga tagliato (FitProgramsHeader). -->
-                            <DockPanel x:Name="ProgramsHeader" DockPanel.Dock="Top">
-                                <local:SearchField x:Name="ProgramsSearch" DockPanel.Dock="Right" Width="150" />
+                            <!-- Nella colonna stretta la ricerca si accorcia prima che il titolo venga tagliato (HeaderRow). -->
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="ProgramsSearch" DockPanel.Dock="Right" MaxWidth="150" MinWidth="90" />
                                 <ContentControl x:Name="ProgramsColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <ContentControl x:Name="ProgramsGroupSlot" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock x:Name="ProgramsTitle" Text="Traffico per programma" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
+                            </local:HeaderRow>
                             <DataGrid x:Name="ProgramsGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="Programma" Width="*" SortMemberPath="Program" MinWidth="110" ClipboardContentBinding="{Binding Program}">
@@ -450,13 +450,13 @@
 
                     <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="alerts">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
-                                <local:SearchField x:Name="AlertsSearch" DockPanel.Dock="Right" Width="220" />
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="AlertsSearch" DockPanel.Dock="Right" MaxWidth="220" />
                                 <ContentControl x:Name="AlertsColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Alert recenti" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="AlertsCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
-                            </DockPanel>
+                            </local:HeaderRow>
                             <DataGrid x:Name="AlertsGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Quando" Binding="{Binding TimeText}" Width="128" SortMemberPath="Time" ElementStyle="{StaticResource MonoDim}" />
@@ -523,13 +523,13 @@
 
                     <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="vetted">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
-                                <local:SearchField x:Name="VettedSearch" DockPanel.Dock="Right" Width="150" />
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="VettedSearch" DockPanel.Dock="Right" MaxWidth="150" />
                                 <ContentControl x:Name="VettedColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Vagliate" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="VettedCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
-                            </DockPanel>
+                            </local:HeaderRow>
                             <DataGrid x:Name="VettedGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Indirizzo" Binding="{Binding Address}" Width="*" MinWidth="100" ElementStyle="{StaticResource MonoText}" />
@@ -753,12 +753,12 @@
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="dangerous">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
-                                <local:SearchField x:Name="BlacklistSearch" DockPanel.Dock="Right" Width="240" />
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="BlacklistSearch" DockPanel.Dock="Right" MaxWidth="240" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Destinazioni pericolose" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="BlacklistCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
-                            </DockPanel>
+                            </local:HeaderRow>
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,8,0,0"
                                        Text="Prefissi, indirizzi e domini segnalati dalle liste. Cerca un IP (es. 1.10.16.1) o un dominio (es. esempio.com) per sapere se e da quale lista è segnalato, oppure parte di un prefisso o il nome di una lista." />
                             <DataGrid x:Name="BlacklistEntriesGrid" Margin="0,10,0,0">

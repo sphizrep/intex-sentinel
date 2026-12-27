@@ -25,7 +25,7 @@ public sealed class StartupView : UserControl
     private readonly RowSync<StartupEntryDto, StartupRow> _startupRows = new(StartupRow.KeyOf, d => new StartupRow(d), (r, d) => r.Update(d));
     private readonly RowSync<ServiceDto, ServiceRow> _serviceRows = new(ServiceRow.KeyOf, d => new ServiceRow(d), (r, d) => r.Update(d));
     private readonly DataGrid _startupGrid = new(), _serviceGrid = new();
-    private readonly SearchField _startupSearch = new() { Width = 220 }, _serviceSearch = new() { Width = 220 };
+    private readonly SearchField _startupSearch = new() { MaxWidth = 220 }, _serviceSearch = new() { MaxWidth = 220 };
     private readonly TextBlock _startupCount = Caption(""), _serviceCount = Caption("");
     private readonly TextBlock _startupStatus = Caption("", wrap: true), _serviceStatus = Caption("", wrap: true);
     private readonly CheckBox _showWindows = new() { Content = "Mostra attività di Windows", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };

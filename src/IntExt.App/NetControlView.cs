@@ -30,11 +30,11 @@ public sealed class NetControlView : UserControl
     private readonly RowSync<IntExt.Core.Programs.KnownProgramDto, KnownProgramRow> _knownRows =
         new(KnownProgramRow.KeyOf, d => new KnownProgramRow(d), (r, d) => r.Update(d));
     private readonly DataGrid _knownGrid = new() { Margin = new Thickness(0, 10, 0, 0) };
-    private readonly SearchField _knownSearch = new() { Width = 180 };
+    private readonly SearchField _knownSearch = new() { MaxWidth = 180 };
     private readonly TableSetup _knownTable;
     private readonly TextBlock _knownCount = Caption("");
     private readonly TextBlock _knownState = Caption("", wrap: true);
-    private readonly SearchField _blockSearch = new() { Width = 180 }, _quotaSearch = new() { Width = 180 };
+    private readonly SearchField _blockSearch = new() { MaxWidth = 180 }, _quotaSearch = new() { MaxWidth = 180 };
     private readonly TableSetup _blockTable, _quotaTable;
     private readonly TextBlock _blockCount = Caption(""), _quotaCount = Caption("");
     private readonly TextBlock _status = Caption("", wrap: true);

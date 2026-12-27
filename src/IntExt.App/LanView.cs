@@ -20,7 +20,7 @@ public sealed class LanView : UserControl
     private readonly Action<string> _showConnections;
     private readonly RowSync<LanDevice, LanRow> _rows;
     private readonly DataGrid _grid = new();
-    private readonly SearchField _search = new() { Width = 220 };
+    private readonly SearchField _search = new() { MaxWidth = 220 };
     private readonly TextBlock _count = Caption(""), _status = Caption("", wrap: true);
     private readonly TextBlock _kpiOnline = Big(), _kpiUnknown = Big(), _kpiTotal = Big(), _kpiNetwork = Big();
     private readonly TextBlock _kpiOnlineDetail = Caption(""), _kpiUnknownDetail = Caption(""), _kpiTotalDetail = Caption(""), _kpiNetworkDetail = Caption("");
@@ -46,7 +46,7 @@ public sealed class LanView : UserControl
     // Scheda "Dispositivi conosciuti": tutti quelli segnati come conosciuti, in ogni rete, con l'ultima volta che si sono visti.
     private readonly RowSync<LanDevice, LanRow> _knownRows;
     private readonly DataGrid _knownGrid = new();
-    private readonly SearchField _knownSearch = new() { Width = 220 };
+    private readonly SearchField _knownSearch = new() { MaxWidth = 220 };
     private readonly TextBlock _knownCount = Caption("");
     private readonly TableSetup _knownTable;
     private readonly RadioButton _tabNetwork = new() { Content = "Rete attuale", GroupName = "lanTabs", IsChecked = true };

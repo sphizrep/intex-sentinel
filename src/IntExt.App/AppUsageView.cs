@@ -35,7 +35,7 @@ public sealed class AppUsageView : UserControl
 
     private readonly RowSync<AppUsage, AppRow> _rows;
     private readonly DataGrid _grid = new();
-    private readonly SearchField _search = new() { Width = 200 };
+    private readonly SearchField _search = new() { MaxWidth = 200 };
     private readonly TableSetup _table;
     private CardBoard? _cards;
 

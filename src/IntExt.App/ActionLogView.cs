@@ -72,7 +72,7 @@ public sealed class ActionLogView : UserControl
     private readonly ObservableCollection<ActionListRow> _rows = new();
     private readonly TextBlock _count = Caption("");
     private readonly TextBlock _empty = Caption("", wrap: true);
-    private readonly SearchField _search = new() { Width = 220 };
+    private readonly SearchField _search = new() { MaxWidth = 220 };
     private readonly DataGrid _grid = new() { Margin = new Thickness(0, 10, 0, 0) };
     private IReadOnlyList<ActionEntry> _entries = [];
     private string? _problem;

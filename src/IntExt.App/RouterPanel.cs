@@ -34,14 +34,14 @@ public sealed class RouterPanel
 
     private readonly RowSync<RouterPort, RouterPortRow> _portRows;
     private readonly DataGrid _portGrid = new();
-    private readonly SearchField _portSearch = new() { Width = 180 };
+    private readonly SearchField _portSearch = new() { MaxWidth = 180 };
     private readonly TextBlock _portCount = Caption("");
     private readonly TableSetup _portTable;
     private readonly CheckBox _closed = Check("Anche chiuse", "Mostra anche le porte che erano aperte e ora non ci sono più.");
 
     private readonly RowSync<RouterEvent, RouterEventRow> _eventRows;
     private readonly DataGrid _eventGrid = new();
-    private readonly SearchField _eventSearch = new() { Width = 180 };
+    private readonly SearchField _eventSearch = new() { MaxWidth = 180 };
     private readonly TextBlock _eventCount = Caption("");
     private readonly TableSetup _eventTable;
     private readonly Button _refresh;

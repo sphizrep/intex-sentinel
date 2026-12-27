@@ -49,7 +49,7 @@ public sealed class RirResultView : UserControl
     private readonly Grid _registration = new() { Margin = new Thickness(0, 6, 0, 0) };
     private readonly TextBlock _prefixesCaption = Caption(""), _neighboursCaption = Caption(""), _historyCaption = Caption("", wrap: true),
         _registrationCaption = Caption(""), _footer = Caption("", wrap: true);
-    private readonly SearchField _prefixSearch = new() { Width = 180 };
+    private readonly SearchField _prefixSearch = new() { MaxWidth = 180 };
     private List<PrefixLine> _allPrefixes = [];
 
     /// <summary>Clic su un ASN o un prefisso nelle tabelle: nuova ricerca (solo se l'utente poi preme Cerca).</summary>

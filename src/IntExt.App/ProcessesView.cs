@@ -27,7 +27,7 @@ public sealed class ProcessesView : UserControl
     private readonly DispatcherTimer _timer = UiScope.Track(new() { Interval = TimeSpan.FromSeconds(2) });
     private readonly RowSync<ProcessDto, ProcessRow> _rows = new(ProcessRow.KeyOf, d => new ProcessRow(d), (r, d) => r.Update(d), paced: true);
     private readonly DataGrid _grid = new();
-    private readonly SearchField _search = new() { Width = 240 };
+    private readonly SearchField _search = new() { MaxWidth = 240 };
     private readonly TextBlock _count = Caption("");
     private readonly TextBlock _status = Caption("", wrap: true);
     private readonly TextBlock _cpu = Big(), _memory = Big(), _disk = Big(), _network = Big();

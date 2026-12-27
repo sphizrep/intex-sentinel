@@ -304,7 +304,7 @@ internal static class UiParts
     /// <summary>Intestazione di una scheda: titolo a sinistra, didascalia accanto, eventuale elemento a destra.</summary>
     public static DockPanel Header(string title, TextBlock? caption = null, UIElement? right = null)
     {
-        var header = new DockPanel();
+        var header = new HeaderRow(); // la casella «Cerca» a destra si accorcia prima che il titolo venga tagliato
         header.SetValue(TitleRowProperty, true);
         if (right is not null)
         {

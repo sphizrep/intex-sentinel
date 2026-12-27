@@ -30,7 +30,7 @@ public sealed class HistoryView : UserControl
     private readonly TextBlock _chartCaption = Caption("");
     private readonly DataGrid _programGrid = new() { Margin = new Thickness(0, 10, 0, 0) };
     private readonly DataGrid _destGrid = new() { Margin = new Thickness(0, 10, 0, 0) };
-    private readonly SearchField _programSearch = new() { Width = 170 }, _destSearch = new() { Width = 170 };
+    private readonly SearchField _programSearch = new() { MaxWidth = 170 }, _destSearch = new() { MaxWidth = 170 };
     private readonly System.Collections.ObjectModel.ObservableCollection<HistoryTotalRow> _programs = new(), _destinations = new();
     private readonly TableSetup _programTable, _destTable;
     private readonly TextBlock _programCount = Caption(""), _destCount = Caption("");

@@ -101,7 +101,7 @@ public sealed partial class NetOpsView : UserControl
     // ---- Registro ----
     private readonly ObservableCollection<NetOpsLogRow> _logRows = new();
     private readonly DataGrid _logGrid = new();
-    private readonly SearchField _logSearch = new() { Width = 220 };
+    private readonly SearchField _logSearch = new() { MaxWidth = 220 };
     private readonly TextBlock _logCount = Caption("");
     private TableSetup _logTable = null!;
     private FrameworkElement _logPanel = null!;
