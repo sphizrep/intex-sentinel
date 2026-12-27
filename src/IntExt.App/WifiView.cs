@@ -455,10 +455,25 @@ public sealed class WifiView : UserControl
                 };
                 if (i == 5 && !ap.Known) t.Foreground = WarnBrush;
             }
+            else
+            {
+                t.FontSize = 11;
+                t.FontWeight = FontWeights.SemiBold;
+                t.VerticalAlignment = VerticalAlignment.Center;
+            }
             t.Margin = new Thickness(0, 4, 8, 4);
             grid.Children.Add(At(t, 0, i));
         }
-        if (ap is null) return grid;
+        if (ap is null)
+        {
+            // La riga dei titoli è quella delle tabelle dell'app: maiuscolo piccolo sulla fascia, con la linea sotto,
+            // e allineata alle righe (che rientrano di 6).
+            grid.Margin = new Thickness();
+            var head = new Border { Child = grid, Padding = new Thickness(6, 0, 0, 0), MinHeight = 30, BorderThickness = new Thickness(0, 0, 0, 1), Margin = new Thickness(0, 0, 0, 2) };
+            head.SetResourceReference(Border.BackgroundProperty, "DataGridHeaderBackground");
+            head.SetResourceReference(Border.BorderBrushProperty, "DataGridHeaderBorderBrush");
+            return head;
+        }
         var row = new Border { Child = grid, Padding = new Thickness(6, 0, 0, 0), Background = Brushes.Transparent };
         if (current)
         {

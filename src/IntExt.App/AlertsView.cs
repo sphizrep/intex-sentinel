@@ -55,14 +55,15 @@ public sealed class AlertsView : UserControl
 
         _grid.AutoGenerateColumns = false;
         _grid.IsReadOnly = true;
-        _grid.Columns.Add(TableCells.Text("Quando", nameof(AlertListRow.TimeText), nameof(AlertListRow.Time), new DataGridLength(150)));
+        _grid.Columns.Add(TableCells.Text("Quando", nameof(AlertListRow.TimeText), nameof(AlertListRow.Time), new DataGridLength(200))); // ci sta anche «dal … al …» degli avvisi uniti
         _grid.Columns.Add(TableCells.PillColumn("Tipo", nameof(AlertListRow.Type), nameof(AlertListRow.Tone), nameof(AlertListRow.Type), new DataGridLength(120)));
         var what = TableCells.Text("Cosa è successo", nameof(AlertListRow.What), nameof(AlertListRow.What), new DataGridLength(1, DataGridLengthUnitType.Star));
         what.MinWidth = 260;
         _grid.Columns.Add(what);
-        _grid.Columns.Add(TableCells.Text("Dove", nameof(AlertListRow.Place), nameof(AlertListRow.Place), new DataGridLength(220)));
+        _grid.Columns.Add(TableCells.Text("Dove", nameof(AlertListRow.Place), nameof(AlertListRow.Place), new DataGridLength(270))); // «Rete › Protezione › Programmi e quote» per intero
         _grid.Columns.Add(ActionColumn());
         _grid.ItemsSource = _rows;
+        TableSetup.ApplyHeaderLook(_grid);
         TableSetup.StyleRows(_grid, nameof(AlertListRow.Details));
         _grid.MouseDoubleClick += (_, _) => { if (_grid.SelectedItem is AlertListRow r) _open(r.Entry); };
         _grid.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnAction));

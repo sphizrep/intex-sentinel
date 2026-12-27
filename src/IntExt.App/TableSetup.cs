@@ -312,53 +312,7 @@ public sealed partial class TableSetup
         Accessibility.Track(grid);
         if (CellStyle(live: false) is { } cell) grid.CellStyle = cell;
         if (grid.RowStyle is null && Application.Current?.TryFindResource("AppRow") is Style row) grid.RowStyle = row;
-        grid.ColumnHeaderStyle ??= HeaderStyle(grid);
-    }
-
-    private static Style? _header;
-
-    /// <summary>Intestazioni discrete: testo piccolo e secondario sopra la linea sottile (il resto resta quello Fluent).</summary>
-    private static Style? HeaderStyle(FrameworkElement anchor)
-    {
-        if (_header is not null) return _header;
-        if (anchor.TryFindResource(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader)) is not Style fluent) return null;
-        var style = new Style(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader), fluent);
-        style.Setters.Add(new Setter(Control.FontSizeProperty, 11.0));
-        style.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
-        style.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 30.0));
-        style.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("TextFillColorSecondaryBrush")));
-        // Stile "Costellazione": intestazioni in maiuscoletto grigio, discrete (il testo dell'intestazione resta quello
-        // originale per filtri, colonne nascoste e copia: cambia solo come viene mostrato).
-        style.Setters.Add(new Setter(ContentControl.ContentTemplateSelectorProperty, new CapsHeaderSelector()));
-        return _header = style;
-    }
-
-    /// <summary>Mostra in maiuscolo le intestazioni di testo; le altre (caselle, icone) restano come sono.</summary>
-    private sealed class CapsHeaderSelector : DataTemplateSelector
-    {
-        private static DataTemplate? _caps;
-
-        public override DataTemplate? SelectTemplate(object item, DependencyObject container)
-        {
-            if (item is not string) return null;
-            if (_caps is not null) return _caps;
-            var text = new FrameworkElementFactory(typeof(TextBlock));
-            text.SetBinding(TextBlock.TextProperty, new Binding { Converter = new CapsConverter() });
-            text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
-            text.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            _caps = new DataTemplate { VisualTree = text };
-            _caps.Seal();
-            return _caps;
-        }
-    }
-
-    private sealed class CapsConverter : System.Windows.Data.IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
-            value is string s ? s.ToUpper(System.Globalization.CultureInfo.GetCultureInfo("it-IT")) : value;
-
-        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
-            Binding.DoNothing;
+        ApplyHeaderLook(grid);
     }
 
     // ---------------- Filtri per colonna ----------------

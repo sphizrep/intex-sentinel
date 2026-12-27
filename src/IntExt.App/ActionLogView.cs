@@ -105,6 +105,7 @@ public sealed class ActionLogView : UserControl
         _grid.Columns.Add(target);
         _grid.Columns.Add(TableCells.PillColumn("Esito", nameof(ActionListRow.Outcome), nameof(ActionListRow.OutcomeTone), nameof(ActionListRow.Outcome), new DataGridLength(120)));
         _grid.ItemsSource = _rows;
+        TableSetup.ApplyHeaderLook(_grid);
         TableSetup.StyleRows(_grid, nameof(ActionListRow.Details));
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += (_, e) =>

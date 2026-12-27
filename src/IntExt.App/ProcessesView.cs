@@ -44,7 +44,7 @@ public sealed class ProcessesView : UserControl
 
         _grid.Columns.Add(TableCells.Named("Nome", nameof(ProcessRow.Name), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
         _grid.Columns.Add(Column("PID", nameof(ProcessRow.Pid), nameof(ProcessRow.Pid), new DataGridLength(70)));
-        _grid.Columns.Add(Column("Utente", nameof(ProcessRow.User), nameof(ProcessRow.User), new DataGridLength(110)));
+        _grid.Columns.Add(Column("Utente", nameof(ProcessRow.User), nameof(ProcessRow.User), new DataGridLength(130)));
         _grid.Columns.Add(TableCells.Bar("CPU", nameof(ProcessRow.CpuText), nameof(ProcessRow.Cpu), new DataGridLength(120), 100));
         _grid.Columns.Add(TableCells.Bar("Memoria", nameof(ProcessRow.MemoryText), nameof(ProcessRow.Memory), new DataGridLength(130), 8.0 * 1024 * 1024 * 1024,
             fill: ChartShapes.Solid(ThemeManager.ColorOf(Metric.Memory))));

@@ -1139,7 +1139,7 @@ public sealed partial class NetOpsView : UserControl
         _logGrid.Columns.Add(TableCells.Text("Strumento", nameof(NetOpsLogRow.Tool), nameof(NetOpsLogRow.Tool), new DataGridLength(130)));
         _logGrid.Columns.Add(TableCells.Text("Bersaglio", nameof(NetOpsLogRow.Target), nameof(NetOpsLogRow.Target), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _logGrid.Columns.Add(TableCells.Text("Etichetta", nameof(NetOpsLogRow.Label), nameof(NetOpsLogRow.Label), new DataGridLength(100)));
-        _logGrid.Columns.Add(TableCells.Text("Opzioni", nameof(NetOpsLogRow.Options), nameof(NetOpsLogRow.Options), new DataGridLength(120)));
+        _logGrid.Columns.Add(TableCells.Text("Opzioni", nameof(NetOpsLogRow.Options), nameof(NetOpsLogRow.Options), new DataGridLength(170)));
         _logGrid.Columns.Add(TableCells.Text("Medio", nameof(NetOpsLogRow.AvgText), nameof(NetOpsLogRow.AvgOrder), new DataGridLength(70)));
         _logGrid.Columns.Add(TableCells.Text("Minimo", nameof(NetOpsLogRow.MinText), nameof(NetOpsLogRow.MinOrder), new DataGridLength(70)));
         _logGrid.Columns.Add(TableCells.Text("Massimo", nameof(NetOpsLogRow.MaxText), nameof(NetOpsLogRow.MaxOrder), new DataGridLength(75)));

@@ -50,7 +50,7 @@ public sealed class StartupView : UserControl
         _startupGrid.Columns.Add(TableCells.Named("Nome", nameof(StartupRow.Name), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
         _startupGrid.Columns.Add(TableCells.Text("Stato", nameof(StartupRow.StateText), nameof(StartupRow.StateText), new DataGridLength(100)));
         _startupGrid.Columns.Add(PillColumn("Dove", nameof(StartupRow.LocationText), new DataGridLength(200)));
-        _startupGrid.Columns.Add(TableCells.Text("Quando", nameof(StartupRow.WhenText), nameof(StartupRow.WhenText), new DataGridLength(150)));
+        _startupGrid.Columns.Add(TableCells.Text("Quando", nameof(StartupRow.WhenText), nameof(StartupRow.WhenText), new DataGridLength(190)));
         _startupGrid.Columns.Add(TableCells.Text("Editore", nameof(StartupRow.Publisher), nameof(StartupRow.Publisher), new DataGridLength(160)));
         _startupGrid.Columns.Add(TableCells.Text("Comando", nameof(StartupRow.Command), nameof(StartupRow.Command), new DataGridLength(2, DataGridLengthUnitType.Star)));
         _startupTable = new TableSetup(_startupGrid, _startupRows.Rows, _startupSearch, nameof(StartupRow.Name), ListSortDirection.Ascending).AllowMultiSelect().Remember("startup");
@@ -83,7 +83,7 @@ public sealed class StartupView : UserControl
         _serviceGrid.Columns.Add(TableCells.Text("Tipo di avvio", nameof(ServiceRow.StartModeText), nameof(ServiceRow.StartModeOrder), new DataGridLength(160)));
         _serviceGrid.Columns.Add(TableCells.Text("Account", nameof(ServiceRow.Account), nameof(ServiceRow.Account), new DataGridLength(130)));
         _serviceGrid.Columns.Add(TableCells.Text("PID", nameof(ServiceRow.PidText), nameof(ServiceRow.Pid), new DataGridLength(70)));
-        _serviceGrid.Columns.Add(TableCells.Text("Nome breve", nameof(ServiceRow.Name), nameof(ServiceRow.Name), new DataGridLength(140)));
+        _serviceGrid.Columns.Add(TableCells.Text("Nome breve", nameof(ServiceRow.Name), nameof(ServiceRow.Name), new DataGridLength(170)));
         _serviceGrid.Columns.Add(TableCells.Text("Descrizione", nameof(ServiceRow.Description), nameof(ServiceRow.Description), new DataGridLength(2, DataGridLengthUnitType.Star)));
         _serviceTable = new TableSetup(_serviceGrid, _serviceRows.Rows, _serviceSearch, nameof(ServiceRow.DisplayName), ListSortDirection.Ascending).AllowMultiSelect().Remember("services");
         _serviceTable.SetExtraFilter(o => _onlyRunning.IsChecked != true || o is ServiceRow { IsRunning: true }, nameof(ServiceRow.IsRunning));
