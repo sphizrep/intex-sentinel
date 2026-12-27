@@ -297,7 +297,10 @@ public static class RowLayout
     /// Righe ricavate da dove stanno oggi i riquadri sullo schermo (rettangoli in ordine qualunque): riquadri che si
     /// sovrappongono in verticale stanno nella stessa riga, da sinistra a destra, con le larghezze che hanno (contate con
     /// lo spazio <paramref name="gap"/> fra un riquadro e l'altro, come fa <see cref="Widths"/>). Così una pagina che
-    /// passa alle righe resta com'era.
+    /// passa alle righe resta com'era. Due riquadri uno sopra l'altro non finiscono mai nella stessa riga, nemmeno se
+    /// accanto ne hanno uno alto quanto tutti e due: di una colonna di riquadri accanto a un riquadro alto (Collegamento
+    /// col cavo) entra nella riga solo il primo, gli altri fanno riga per conto loro. Nella 1.3.0 finivano tutti in fila,
+    /// stretti.
     /// </summary>
     public static List<LayoutRow> FromBounds(IEnumerable<(string Key, double X, double Y, double Width, double Height)> cards, double gap = 0)
     {
@@ -305,8 +308,10 @@ public static class RowLayout
         foreach (var c in cards.OrderBy(c => c.Y).ThenBy(c => c.X))
         {
             var bottom = c.Y + Math.Max(1, c.Height);
-            // Stessa riga se la sovrapposizione verticale è almeno metà del più basso dei due.
-            var index = rows.FindIndex(r => Math.Min(r.Bottom, bottom) - Math.Max(r.Top, c.Y) >= 0.5 * Math.Min(r.Bottom - r.Top, bottom - c.Y));
+            // Stessa riga se la sovrapposizione verticale è almeno metà del più basso dei due e nessuno della riga gli sta sopra.
+            var right = c.X + Math.Max(1, c.Width);
+            var index = rows.FindIndex(r => Math.Min(r.Bottom, bottom) - Math.Max(r.Top, c.Y) >= 0.5 * Math.Min(r.Bottom - r.Top, bottom - c.Y)
+                                            && r.Cards.All(o => c.X >= o.X + Math.Max(1, o.Width) - 1 || right <= o.X + 1));
             if (index < 0) rows.Add((c.Y, bottom, [(c.Key, c.X, c.Width)]));
             else
             {

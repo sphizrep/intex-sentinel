@@ -434,6 +434,21 @@ public class RowLayoutTests
     }
 
     [Fact]
+    public void From_bounds_never_puts_two_stacked_cards_in_one_row()
+    {
+        // Collegamento col cavo: un riquadro alto a sinistra e tre riquadri uno sopra l'altro a destra. Nella 1.3.0
+        // «Personalizza» li metteva tutti e quattro in fila, e gli ultimi tre restavano larghi un quinto della pagina.
+        var rows = RowLayout.FromBounds(
+        [
+            ("wired", 0, 0, 1180, 330),
+            ("events", 1200, 0, 360, 70),
+            ("networks", 1200, 82, 360, 68),
+            ("options", 1200, 162, 360, 360),
+        ], 12);
+        Assert.Equal("wired,events(1192:372) | networks | options", Show(rows));
+    }
+
+    [Fact]
     public void From_bounds_takes_nearly_equal_widths_as_equal()
     {
         var rows = RowLayout.FromBounds([("a", 0, 0, 494, 100), ("b", 506, 0, 500, 100), ("c", 0, 110, 300, 100), ("d", 312, 110, 700, 100)], 12);
