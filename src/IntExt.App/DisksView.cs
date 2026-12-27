@@ -46,7 +46,6 @@ public sealed class DisksView : UserControl
         _spacePanel = BuildSpace();
         _healthPanel = BuildHealth();
         _cleanupPanel = BuildCleanup();
-        _cleanupPanel.Height = 440;
         _cleanupPanel.Margin = new Thickness(0, 8, 0, 0);
         _cleanupExpander.Content = _cleanupPanel;
         _cleanupExpander.ToolTip = "Scegli cosa pulire, guarda l'anteprima e poi conferma: nulla viene cancellato senza la tua conferma.";
@@ -123,6 +122,9 @@ public sealed class DisksView : UserControl
 
     /// <summary>Altezza dell'analisi dello spazio (volumi, cartelle, tipi e file più grandi).</summary>
     private const double SpaceHeight = 620;
+
+    /// <summary>Altezza minima della Pulizia aperta: cresce se all'elenco «Cosa pulire» ne serve di più.</summary>
+    private const double CleanupHeight = 440;
 
     private void ShowDisks()
     {
@@ -914,12 +916,22 @@ public sealed class DisksView : UserControl
         var rightCard = Card(Stack(_cleanupGrid, Header("File più grandi dell'anteprima"),
             Caption("Per ogni categoria i 30 file più grandi che verrebbero eliminati.")));
 
-        var grid = new Grid();
+        var grid = new Grid { Height = CleanupHeight };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.Children.Add(At(leftCard, 0, 0));
         grid.Children.Add(At(rightCard, 0, 2));
+        // La Pulizia è alta quanto serve a «Cosa pulire»: l'elenco delle categorie si vede intero, senza una barra di
+        // scorrimento sua dentro la pagina che scorre già. La tabella accanto riceve la stessa altezza, sempre precisa
+        // (con un'altezza libera creerebbe tutte le righe insieme). I 2 px in più evitano una barra per un arrotondamento.
+        left.SizeChanged += (_, e) =>
+        {
+            if (!e.HeightChanged) return;
+            var frame = leftCard.Margin.Top + leftCard.Margin.Bottom + leftCard.Padding.Top + leftCard.Padding.Bottom
+                        + leftCard.BorderThickness.Top + leftCard.BorderThickness.Bottom;
+            grid.Height = Math.Max(CleanupHeight, Math.Ceiling(e.NewSize.Height + frame) + 2);
+        };
         return grid;
     }
 
