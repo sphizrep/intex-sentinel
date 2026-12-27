@@ -120,6 +120,7 @@ public sealed class NetControlView : UserControl
         _eventGrid.Columns.Add(new DataGridTextColumn { Header = "Avviso", Binding = new Binding(nameof(QuotaEventRow.Title)), Width = new DataGridLength(260) });
         _eventGrid.Columns.Add(new DataGridTextColumn { Header = "Dettagli", Binding = new Binding(nameof(QuotaEventRow.Text)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
         _eventGrid.IsReadOnly = true;
+        TableEmptyState.Attach(_eventGrid);
         var eventCard = Card(Stack(_eventGrid, Header("Avvisi delle quote", Caption("registrati dal servizio, anche a finestra chiusa")))).CardId("alerts");
 
         // ---- Riepilogo ----

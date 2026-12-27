@@ -62,6 +62,9 @@ public partial class MainWindow
         // ---- Pagina Blacklist ----
         TableSetup.ApplyLook(BlacklistEntriesGrid);
         TableSetup.ApplyLook(ManualGrid);
+        // Tabelle semplici, senza ricerca né filtri propri: anche loro dicono qualcosa quando non hanno righe.
+        TableEmptyState.Attach(BlacklistEntriesGrid);
+        TableEmptyState.Attach(ManualGrid);
         BlacklistSearch.Changed += () => { _blacklistDelay.Stop(); _blacklistDelay.Start(); };
         _blacklistDelay.Tick += async (_, _) =>
         {
@@ -388,10 +391,13 @@ public partial class MainWindow
         {
             BlacklistCount.Text = "servizio non in esecuzione";
             BlacklistEntriesGrid.ItemsSource = null;
+            TableEmptyState.SetEmptyText(BlacklistEntriesGrid, "Liste non lette", "Il servizio non è in esecuzione");
             _blacklistLoaded = false;
             return;
         }
         BlacklistEntriesGrid.ItemsSource = browse.Entries;
+        if (BlacklistSearch.Text.Length > 0) TableEmptyState.SetEmptyText(BlacklistEntriesGrid, "Nessuna corrispondenza", "Non è in nessuna lista");
+        else TableEmptyState.ClearEmptyText(BlacklistEntriesGrid);
         BlacklistCount.Text = browse.Total > browse.Entries.Count
             ? $"{browse.Entries.Count:N0} di {browse.Total:N0}: affina la ricerca per vederle tutte"
             : browse.Total == 0 && BlacklistSearch.Text.Length > 0 ? "nessuna corrispondenza: non è in nessuna lista" : $"{browse.Total:N0}";

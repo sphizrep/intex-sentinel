@@ -904,6 +904,9 @@ public sealed class DisksView : UserControl
         _cleanupGrid.Columns.Add(TableCells.Text("File", nameof(CleanupFileRow.Path), nameof(CleanupFileRow.Path), new DataGridLength(1, DataGridLengthUnitType.Star)));
         TableSetup.ApplyLook(_cleanupGrid);
         TableSetup.StyleRows(_cleanupGrid, nameof(CleanupFileRow.Path));
+        // Si riempie solo con «Anteprima»: finché non è stata fatta lo dice la tabella, invece di restare bianca.
+        TableEmptyState.SetStartHint(_cleanupGrid, "Anteprima");
+        TableEmptyState.Attach(_cleanupGrid);
         var rightCard = Card(Stack(_cleanupGrid, Title("File più grandi dell'anteprima"),
             Caption("Per ogni categoria i 30 file più grandi che verrebbero eliminati.")));
 
@@ -930,6 +933,7 @@ public sealed class DisksView : UserControl
         _cleanButton.Content = "Pulisci…";
         foreach (var s in _categorySizes.Values) s.Text = "";
         _cleanupGrid.ItemsSource = null;
+        TableEmptyState.SetStartHint(_cleanupGrid, "Anteprima");
         _cleanupStatus.Text = "Hai cambiato le categorie: rifai l'anteprima prima di pulire.";
     }
 
@@ -1001,6 +1005,9 @@ public sealed class DisksView : UserControl
                              (p.SkippedRecentFiles > 0 ? $"\n+ {p.SkippedRecentFiles:N0} recenti esclusi ({ByteFormat.Format(p.SkippedRecentBytes)})" : "");
             }
             _cleanupGrid.ItemsSource = previews.SelectMany(p => p.Largest.Select(f => new CleanupFileRow(f, p.Name))).ToList();
+            // Anteprima fatta: se non ha trovato file la tabella non deve più dire di premere «Anteprima».
+            TableEmptyState.SetStartHint(_cleanupGrid, null);
+            TableEmptyState.SetEmptyText(_cleanupGrid, "Nessun file da eliminare", "Nelle categorie scelte non c'è niente da pulire");
 
             var files = previews.Sum(p => p.Files);
             var bytes = previews.Sum(p => p.Bytes);

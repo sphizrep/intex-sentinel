@@ -36,7 +36,7 @@ internal sealed class TableEmptyState : Adorner
         // il disegno viene tagliato allo stesso modo invece di finire sopra il riquadro vicino (1.0.1: Sentinella sopra il DNS).
         IsClipEnabled = true;
         if (view is INotifyCollectionChanged changes) changes.CollectionChanged += (_, _) => InvalidateVisual();
-        if (all is INotifyCollectionChanged rows) UiScope.Subscribe(rows, (_, _) => InvalidateVisual());
+        if (!ReferenceEquals(all, view) && all is INotifyCollectionChanged rows) UiScope.Subscribe(rows, (_, _) => InvalidateVisual());
         grid.SizeChanged += (_, _) => InvalidateVisual();
         grid.IsVisibleChanged += (_, _) => InvalidateVisual();
         if (all.Count == 0)
@@ -54,11 +54,30 @@ internal sealed class TableEmptyState : Adorner
 
     /// <summary>Pulsante che riempie la tabella (es. «Avvia»): la tabella vuota dice «Premi «Avvia» per iniziare».</summary>
     public static readonly DependencyProperty StartHintProperty = DependencyProperty.RegisterAttached(
-        "StartHint", typeof(string), typeof(TableEmptyState), new PropertyMetadata(null));
+        "StartHint", typeof(string), typeof(TableEmptyState), new PropertyMetadata(null, Redraw));
 
     public static void SetStartHint(DataGrid grid, string? button) => grid.SetValue(StartHintProperty, button);
 
     public static string? GetStartHint(DataGrid grid) => (string?)grid.GetValue(StartHintProperty);
+
+    /// <summary>
+    /// Parole proprie della tabella per quando non ha nessuna riga, al posto di «Niente da segnalare»: dove una frase
+    /// accanto alla tabella diceva già perché è vuota (1.3.0: «Nessuna regola…» sopra «Niente da segnalare»), lo dice la
+    /// tabella e basta. Null torna alle parole di tutte le altre.
+    /// </summary>
+    public static readonly DependencyProperty EmptyTextProperty = DependencyProperty.RegisterAttached(
+        "EmptyText", typeof(EmptyText), typeof(TableEmptyState), new PropertyMetadata(null, Redraw));
+
+    public static void SetEmptyText(DataGrid grid, string title, string detail) => grid.SetValue(EmptyTextProperty, new EmptyText(title, detail));
+
+    public static void ClearEmptyText(DataGrid grid) => grid.ClearValue(EmptyTextProperty);
+
+    /// <summary>Le parole cambiano mentre la tabella è già vuota: il disegno le segue subito.</summary>
+    private static void Redraw(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not DataGrid grid || AdornerLayer.GetAdornerLayer(grid)?.GetAdorners(grid) is not { } adorners) return;
+        foreach (var state in adorners.OfType<TableEmptyState>()) state.InvalidateVisual();
+    }
 
     private void Stop()
     {
@@ -67,19 +86,38 @@ internal sealed class TableEmptyState : Adorner
         InvalidateVisual();
     }
 
-    /// <summary>Aggiunge lo stato vuoto a una tabella appena è a schermo (una volta sola).</summary>
+    /// <summary>
+    /// Aggiunge lo stato vuoto a una tabella appena è a schermo (una volta sola). Lo strato su cui si disegna c'è solo
+    /// quando la tabella è davvero collegata alla finestra: una pagina del file XAML che parte nascosta dentro la sua
+    /// cornice a scorrimento (Connessioni, Destinazioni vagliate, Liste) riceve «Loaded» prima di esserlo, e una volta
+    /// sola. Lì si riprova quando la tabella diventa visibile, invece di rinunciare per sempre: dalla 1.1.1 «Alert
+    /// recenti» e «Vagliate» senza righe restavano bianche.
+    /// </summary>
     public static void Attach(DataGrid grid, IList all, ICollectionView view)
     {
-        void Add(object? s, RoutedEventArgs e)
+        bool Add()
         {
-            grid.Loaded -= Add;
-            if (AdornerLayer.GetAdornerLayer(grid) is not { } layer) return;
-            if (layer.GetAdorners(grid)?.OfType<TableEmptyState>().Any() == true) return;
-            layer.Add(new TableEmptyState(grid, all, view));
+            if (AdornerLayer.GetAdornerLayer(grid) is not { } layer) return false;
+            if (layer.GetAdorners(grid)?.OfType<TableEmptyState>().Any() != true) layer.Add(new TableEmptyState(grid, all, view));
+            return true;
         }
-        if (grid.IsLoaded) Add(null, new RoutedEventArgs());
-        else grid.Loaded += Add;
+        if (grid.IsLoaded && Add()) return;
+        void OnLoaded(object? s, RoutedEventArgs e) { if (Add()) Done(); }
+        void OnVisible(object s, DependencyPropertyChangedEventArgs e) { if (grid.IsVisible && Add()) Done(); }
+        void Done()
+        {
+            grid.Loaded -= OnLoaded;
+            grid.IsVisibleChanged -= OnVisible;
+        }
+        grid.Loaded += OnLoaded;
+        grid.IsVisibleChanged += OnVisible;
     }
+
+    /// <summary>
+    /// Stato vuoto per una tabella semplice, che riceve le righe con <c>ItemsSource</c> senza passare da
+    /// <see cref="TableSetup"/> (niente ricerca né filtri): conta quello che la tabella mostra in quel momento.
+    /// </summary>
+    public static void Attach(DataGrid grid) => Attach(grid, grid.Items, grid.Items);
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -100,9 +138,10 @@ internal sealed class TableEmptyState : Adorner
         }
 
         var filtered = _all.Count > 0;
-        var title = filtered ? "Nessun risultato" : hint is not null ? $"Premi «{hint}» per iniziare" : "Niente da segnalare";
+        var own = (EmptyText?)_grid.GetValue(EmptyTextProperty);
+        var title = filtered ? "Nessun risultato" : hint is not null ? $"Premi «{hint}» per iniziare" : own?.Title ?? "Niente da segnalare";
         var detail = filtered ? "Nessuna riga corrisponde alla ricerca o ai filtri"
-            : hint is not null ? "I risultati compaiono qui" : "Per ora non c'è nulla da mostrare qui";
+            : hint is not null ? "I risultati compaiono qui" : own?.Detail ?? "Per ora non c'è nulla da mostrare qui";
         var t1 = ChartText.Make(_grid, title, 14, ChartShapes.Primary(_grid), bold: true);
         var t2 = ChartText.Make(_grid, detail, 12, fg);
         var showSky = area.Height >= 130;
@@ -171,3 +210,6 @@ internal sealed class TableEmptyState : Adorner
         dc.Pop();
     }
 }
+
+/// <summary>Le due righe dello stato vuoto di una tabella: il titolo in evidenza e la riga più piccola sotto.</summary>
+internal sealed record EmptyText(string Title, string Detail);

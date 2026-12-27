@@ -74,6 +74,7 @@ public sealed class NetworkView : UserControl
         _manual.Columns.Add(Text("Prefisso / indirizzo", nameof(MainWindow.ManualRow.Range), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _manual.Columns.Add(Text("Nota", nameof(MainWindow.ManualRow.Note), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _manual.Columns.Add(Text("Aggiunto il", nameof(MainWindow.ManualRow.AddedText), 110));
+        TableEmptyState.Attach(_manual);
         var manualCard = Card("Blacklist manuale", Button("Gestisci…", openBlacklist),
             Caption("Indirizzi che hai aggiunto a mano: generano un alert come le liste pubbliche. Si aggiungono e tolgono da Protezione › Liste."),
             _manual).CardId("manual");
@@ -112,6 +113,7 @@ public sealed class NetworkView : UserControl
         recent.Columns.Add(Text("Avviso", nameof(TrafficAlertRow.Title), 200));
         recent.Columns.Add(Text("Dettagli", nameof(TrafficAlertRow.Text), new DataGridLength(1, DataGridLengthUnitType.Star)));
         recent.ItemsSource = alerts?.Recent;
+        TableEmptyState.Attach(recent);
         var recentCard = Card("Avvisi recenti", null, Caption("Dall'avvio dell'app."), recent).CardId("alerts");
         Grid.SetRow(recentCard, 2);
         right.Children.Add(recentCard);
@@ -138,16 +140,20 @@ public sealed class NetworkView : UserControl
             {
                 _ruleRows.Clear();
                 foreach (var r in list) _ruleRows.Add(new FirewallRuleRow(r));
+                // Senza regole lo dice la tabella, una volta sola: prima c'erano questa frase e sotto «Niente da segnalare».
+                TableEmptyState.SetEmptyText(_rules, "Nessuna regola", "Non hai bloccato nessuna destinazione e nessun programma");
                 _rulesInfo.Text = list.Count == 0
-                    ? "Nessuna regola: non hai bloccato nessuna destinazione."
+                    ? ""
                     : $"{Counted.Of(list.Count, "regola", "regole")}: " +
                       Counted.Of(list.Where(r => r.Program is null).Select(r => FirewallRuleRow.CleanAddress(r.RemoteAddresses)).Distinct().Count(), "indirizzo bloccato", "indirizzi bloccati") + " e " +
                       Counted.Of(list.Where(r => r.Program is not null).Select(r => r.Program!.ToUpperInvariant()).Distinct().Count(), "programma bloccato", "programmi bloccati") + ".";
             }
             else
             {
+                TableEmptyState.SetEmptyText(_rules, "Regole non lette", "Riprova con «Aggiorna»");
                 _rulesInfo.Text = rules?.Error ?? "Servizio non raggiungibile: impossibile leggere le regole.";
             }
+            _rulesInfo.Visibility = _rulesInfo.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             var manual = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetBlacklistEntries));
             if (manual is { Ok: true, ManualEntries: { } entries })
                 _manual.ItemsSource = entries.Select(e => new MainWindow.ManualRow(e)).ToList();
