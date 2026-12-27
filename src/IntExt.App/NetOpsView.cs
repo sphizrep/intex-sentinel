@@ -1342,7 +1342,9 @@ public sealed partial class NetOpsView : UserControl
         _kpiLossDetail.Text = ping is null ? "" : ping.Summary;
         if (ping?.LossPercent is >= 10) _kpiLoss.Foreground = WarnBrush; else _kpiLoss.ClearValue(TextBlock.ForegroundProperty);
         var trace = _log.Entries.FirstOrDefault(e => e.Tool == NetTool.Trace);
-        _kpiRoute.Text = trace is null ? "—" : trace.Summary.Split(' ')[0];
+        // «12 passaggi»: prima restava solo «12», un numero senza unità.
+        _kpiRoute.Text = trace is null ? "—"
+            : (trace.Hops ?? trace.HopDetails?.Count) is { } hopCount ? Counted.Of(hopCount, "passaggio", "passaggi") : trace.Summary.Split(", ")[0];
         _kpiRouteDetail.Text = trace is null ? "nessun traceroute ancora" : $"{trace.Target} · " + (trace.Ok ? "percorso sano" : string.Join(", ", trace.Summary.Split(", ").Skip(1)));
         if (_lan is not null)
         {

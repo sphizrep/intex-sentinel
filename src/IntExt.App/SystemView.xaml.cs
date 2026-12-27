@@ -476,11 +476,7 @@ public partial class SystemView : UserControl
     }
 
     /// <summary>"NVIDIA GeForce RTX 3060 Ti" → "RTX 3060 Ti", "Intel(R) UHD Graphics 770" → "Intel UHD Graphics 770" (per la legenda).</summary>
-    public static string ShortGpu(string name)
-    {
-        var s = name.Replace("(R)", "").Replace("(TM)", "").Replace("NVIDIA GeForce ", "").Replace("AMD Radeon(TM) ", "Radeon ").Trim();
-        return s.Length > 28 ? s[..28] + "…" : s;
-    }
+    public static string ShortGpu(string name) => IntExt.Core.Hardware.HardwareNames.ShortGpu(name);
 
     /// <summary>Modelli accanto ai nomi: "CPU · Intel Core Ultra 7 265K", memoria, scheda di rete (il disco segue il più attivo).</summary>
     private void ShowModels()
