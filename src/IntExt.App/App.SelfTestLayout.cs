@@ -957,6 +957,17 @@ public partial class App
                 window.ShowSettings(section);
                 await Task.Delay(600);
                 Shot(window, dir, $"90-impostazioni-{(int)section}-{section}-a", thumb: true);
+                if (section == SettingsView.Section.Updates)
+                {
+                    // Il numero di versione deve stare sulla riga della sua etichetta (nella 1.3.0 era 5 px più su).
+                    var label = window.SelfTestVisible<TextBlock>().FirstOrDefault(t => t.Text == "Versione installata");
+                    var value = (label?.Parent as Grid)?.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<TextBlock>()).FirstOrDefault();
+                    Console.WriteLine(label is null || value is null
+                        ? "Impostazioni › Aggiornamenti: etichetta o numero di versione NON TROVATI"
+                        : $"Impostazioni › Aggiornamenti: «Versione installata» comincia a {label.TranslatePoint(default, window).Y:0.#} px dall'alto, " +
+                          $"«{value.Text}» a {value.TranslatePoint(default, window).Y:0.#} px (caratteri alti {label.FontSize:0.#} e {value.FontSize:0.#})");
+                    ShotHalves(window, dir, $"90-impostazioni-{(int)section}-{section}-a");
+                }
                 if (!window.SelfTestScrollSettingsToEnd()) continue;
                 await Task.Delay(300);
                 Shot(window, dir, $"90-impostazioni-{(int)section}-{section}-b", thumb: true);

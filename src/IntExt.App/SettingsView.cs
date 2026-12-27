@@ -544,6 +544,9 @@ public sealed partial class SettingsView : UserControl
         var right = new StackPanel();
         if (control is FrameworkElement fe && fe.HorizontalAlignment == HorizontalAlignment.Stretch) fe.HorizontalAlignment = HorizontalAlignment.Left;
         if (control is Button b) b.Margin = new Thickness(0);
+        // Un valore solo scritto parte dalla riga dell'etichetta, che sta 5 px sotto il bordo per allinearsi ai controlli:
+        // senza, «1.3.0» in Aggiornamenti restava più in alto di «Versione installata» (revisione della 1.3.0).
+        if (control is TextBlock text && text.Margin == default) text.Margin = new Thickness(0, 5, 0, 0);
         // Un elenco da solo non dice che cosa sceglie: chi usa un lettore di schermo sente l'etichetta della riga.
         if (control is ComboBox box && string.IsNullOrEmpty(AutomationProperties.GetName(box))) AutomationProperties.SetName(box, label);
         right.Children.Add(control);
