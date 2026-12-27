@@ -902,7 +902,8 @@ public sealed class DisksView : UserControl
         left.Children.Add(list);
         left.Children.Add(buttons);
         left.Children.Add(_cleanupStatus);
-        var leftCard = Card(new ScrollViewer { Content = left, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        var leftScroll = new ScrollViewer { Content = left, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var leftCard = Card(leftScroll);
 
         _cleanupGrid.Columns.Add(TableCells.Text("Categoria", nameof(CleanupFileRow.Category), nameof(CleanupFileRow.Category), new DataGridLength(170)));
         _cleanupGrid.Columns.Add(TableCells.Text("Dimensione", nameof(CleanupFileRow.SizeText), nameof(CleanupFileRow.Bytes), new DataGridLength(90)));
@@ -925,12 +926,15 @@ public sealed class DisksView : UserControl
         // La Pulizia è alta quanto serve a «Cosa pulire»: l'elenco delle categorie si vede intero, senza una barra di
         // scorrimento sua dentro la pagina che scorre già. La tabella accanto riceve la stessa altezza, sempre precisa
         // (con un'altezza libera creerebbe tutte le righe insieme). I 2 px in più evitano una barra per un arrotondamento.
-        left.SizeChanged += (_, e) =>
+        // L'altezza che conta è quella che l'elenco chiede (ExtentHeight), non quella che occupa: dentro una zona che
+        // scorre un contenuto corto viene steso fino a riempirla, e seguendo quella misura la Pulizia cresceva di 2 px a
+        // ogni giro, senza fermarsi (vista nella build di prova: pagina alta quasi 6000 px).
+        leftScroll.ScrollChanged += (_, e) =>
         {
-            if (!e.HeightChanged) return;
+            if (e.ExtentHeightChange == 0) return;
             var frame = leftCard.Margin.Top + leftCard.Margin.Bottom + leftCard.Padding.Top + leftCard.Padding.Bottom
                         + leftCard.BorderThickness.Top + leftCard.BorderThickness.Bottom;
-            grid.Height = Math.Max(CleanupHeight, Math.Ceiling(e.NewSize.Height + frame) + 2);
+            grid.Height = Math.Max(CleanupHeight, Math.Ceiling(e.ExtentHeight + frame) + 2);
         };
         return grid;
     }
