@@ -152,7 +152,11 @@ public sealed class NetHomeView : Grid
         RenderRecent();
     }
 
-    /// <summary>Le tre connessioni con più traffico in questo secondo (prima nella panoramica col globo).</summary>
+    /// <summary>
+    /// I tre collegamenti con più traffico in questo secondo (prima nella panoramica col globo). Le connessioni dello stesso
+    /// programma verso la stessa destinazione contano come una riga sola, con il traffico sommato: fino alla 1.3.0 un
+    /// programma con tre connessioni allo stesso sito riempiva l'elenco con tre righe uguali.
+    /// </summary>
     private void RenderHeavy(Snapshot s, bool counters)
     {
         var top = new List<(string Program, string Destination, double Rate)>();
@@ -164,7 +168,9 @@ public sealed class NetHomeView : Grid
                 var rate = sent.Length > 0 ? sent[^1] + received[^1] : 0;
                 if (rate > 0) top.Add((c.ProcessName, c.Host ?? c.RemoteAddress, rate));
             }
-        var rows = top.OrderByDescending(t => t.Rate).Take(3).ToList();
+        var rows = top.GroupBy(t => (t.Program, t.Destination))
+            .Select(g => (g.Key.Program, g.Key.Destination, Rate: g.Sum(t => t.Rate)))
+            .OrderByDescending(t => t.Rate).Take(3).ToList();
         // Si ridisegna solo se cambia l'elenco (non a ogni secondo per un valore che oscilla di pochi byte).
         var signature = string.Join("|", rows.Select(r => $"{r.Program}>{r.Destination}>{ByteFormat.Format((long)r.Rate)}"));
         if (signature == _heavySignature) return;
