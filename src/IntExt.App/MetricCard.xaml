@@ -14,10 +14,10 @@
             <DockPanel x:Name="TitleRow" DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True" Background="Transparent">
                 <!-- «Dettaglio ›»: apre la pagina del componente (CPU, GPU) o Dischi; solo dove serve -->
                 <Button x:Name="DetailLink" DockPanel.Dock="Right" Content="Dettaglio ›" Padding="10,2" Margin="12,0,0,0"
-                        VerticalAlignment="Center" Visibility="Collapsed" Click="DetailLink_Click" />
+                        VerticalAlignment="Top" Visibility="Collapsed" Click="DetailLink_Click" />
                 <!-- Legenda delle due serie (solo schede doppie, es. Rete: download e upload) -->
-                <StackPanel x:Name="LegendBlock" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
-                            Margin="12,0,0,0" Visibility="Collapsed">
+                <StackPanel x:Name="LegendBlock" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"
+                            Margin="12,2,0,0" Visibility="Collapsed">
                     <Ellipse x:Name="PrimarySwatch" Width="7" Height="7" VerticalAlignment="Center" />
                     <TextBlock x:Name="PrimaryLabel" Style="{StaticResource Caption}" Margin="6,0,6,0" />
                     <TextBlock x:Name="PrimaryInline" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -27,19 +27,29 @@
                         <Run x:Name="SecondaryNumber" /><Run Text=" " /><Run x:Name="SecondaryUnit" />
                     </TextBlock>
                 </StackPanel>
-                <Grid Width="14" Height="14" VerticalAlignment="Center" IsHitTestVisible="False">
-                    <Ellipse x:Name="DotHalo" Width="14" Height="14" Opacity="0.7">
-                        <Ellipse.Effect>
-                            <BlurEffect Radius="6" />
-                        </Ellipse.Effect>
-                    </Ellipse>
-                    <Ellipse x:Name="DotCore" Width="8" Height="8" />
-                </Grid>
-                <TextBlock x:Name="TitleText" Style="{StaticResource CardTitle}" Margin="8,0,0,0" />
-                <!-- Modello del componente (es. "Intel Core Ultra 7 265K"), accanto al nome -->
-                <TextBlock x:Name="ModelText" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="10,1,0,0"
-                           TextTrimming="CharacterEllipsis" MaxWidth="340" Visibility="Collapsed" />
-                <TextBlock x:Name="DetailText" Style="{StaticResource Caption}" Margin="10,1,0,0" TextTrimming="CharacterEllipsis" />
+                <!--
+                    Nome, modello e dettaglio stanno su una riga finché c'è posto. Con nomi lunghi (un portatile: modello
+                    del disco, della scheda di rete) il dettaglio non resta più tagliato dopo una parola: scende intero
+                    sulla riga sotto, allineato al titolo. Se nemmeno lì entra finisce con «…» e si legge nel suggerimento.
+                -->
+                <WrapPanel VerticalAlignment="Center">
+                    <DockPanel>
+                        <Grid Width="14" Height="14" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <Ellipse x:Name="DotHalo" Width="14" Height="14" Opacity="0.7">
+                                <Ellipse.Effect>
+                                    <BlurEffect Radius="6" />
+                                </Ellipse.Effect>
+                            </Ellipse>
+                            <Ellipse x:Name="DotCore" Width="8" Height="8" />
+                        </Grid>
+                        <TextBlock x:Name="TitleText" Style="{StaticResource CardTitle}" Margin="8,0,0,0" />
+                        <!-- Modello del componente (es. "Intel Core Ultra 7 265K"), accanto al nome -->
+                        <TextBlock x:Name="ModelText" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="10,1,0,0"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="340" Visibility="Collapsed" />
+                    </DockPanel>
+                    <TextBlock x:Name="DetailText" Style="{StaticResource Caption}" Margin="22,1,0,0" TextTrimming="CharacterEllipsis"
+                               Visibility="Collapsed" />
+                </WrapPanel>
             </DockPanel>
 
             <Grid>

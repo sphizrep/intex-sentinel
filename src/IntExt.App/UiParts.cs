@@ -224,7 +224,37 @@ internal static class UiParts
         row.ToolTip = string.IsNullOrEmpty(text) ? null : text;
         // Trasparente e non vuoto: così la riga risponde al puntatore anche negli spazi tra una scritta e l'altra.
         row.Background ??= Brushes.Transparent;
-        foreach (var label in row.Children.OfType<TextBlock>()) label.Cursor = row.ToolTip is null ? null : Cursors.Help;
+        foreach (var label in Labels(row)) label.Cursor = row.ToolTip is null ? null : Cursors.Help;
+    }
+
+    /// <summary>
+    /// Il testo intero nel suggerimento, ma solo finché a schermo è tagliato con «…»: quando si legge tutto il
+    /// suggerimento resta quello di chi sta sotto (per esempio la spiegazione della riga del titolo). Va richiamato
+    /// quando cambia il testo o la larghezza della scritta.
+    /// </summary>
+    public static void TipIfTrimmed(TextBlock label)
+    {
+        var text = label.Text;
+        if (string.IsNullOrEmpty(text) || label.ActualWidth <= 0)
+        {
+            label.ToolTip = null;
+            return;
+        }
+        var whole = new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, label.FlowDirection,
+            new Typeface(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch), label.FontSize, Brushes.Black,
+            VisualTreeHelper.GetDpi(label).PixelsPerDip);
+        label.ToolTip = whole.WidthIncludingTrailingWhitespace > label.ActualWidth + 0.5 ? text : null;
+    }
+
+    /// <summary>Le scritte di una riga del titolo, anche quelle dentro un pannello della riga (nome e modello, dettaglio).</summary>
+    private static IEnumerable<TextBlock> Labels(Panel row)
+    {
+        foreach (var child in row.Children)
+        {
+            if (child is TextBlock label) yield return label;
+            else if (child is Panel inner)
+                foreach (var nested in Labels(inner)) yield return nested;
+        }
     }
 
     private static Panel? TitleRow(DependencyObject card)

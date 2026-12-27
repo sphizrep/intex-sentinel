@@ -18,6 +18,7 @@ public partial class MetricCard : UserControl
     {
         InitializeComponent();
         RollingNumber.Attach(PrimaryNumber);
+        DetailText.SizeChanged += (_, _) => UiParts.TipIfTrimmed(DetailText);
         ThemeManager.Changed += ApplyColors;
         ContextMenu = new ContextMenu();
         ContextMenuOpening += (_, e) =>
@@ -94,7 +95,17 @@ public partial class MetricCard : UserControl
         ApplyColors();
     }
 
-    public string Detail { set => DetailText.Text = value; }
+    /// <summary>Dettaglio accanto al titolo (vuoto = nascosto); se non entra finisce con «…» e il testo intero è nel suggerimento.</summary>
+    public string Detail
+    {
+        set
+        {
+            if (DetailText.Text == (value ?? "")) return;
+            DetailText.Text = value ?? "";
+            DetailText.Visibility = string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
+            UiParts.TipIfTrimmed(DetailText);
+        }
+    }
 
     /// <summary>
     /// Spiegazione della scheda (per esempio come è stimato il consumo): compare passando sulla riga del titolo, mai sopra
