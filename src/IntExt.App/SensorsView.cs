@@ -529,19 +529,26 @@ public sealed class SensorsView : UserControl
         _rules.Children.Clear();
         foreach (var rule in _settings.SensorThresholds)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            // Due pezzi che stanno in fila finché c'è posto: in un riquadro stretto (tre affiancati in «Personalizza»)
+            // «per oltre … secondi» scende sulla riga sotto, sotto il nome della soglia, invece di uscire tagliato.
+            var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var what = new StackPanel { Orientation = Orientation.Horizontal };
+            var howLong = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24, 0, 0, 0) };
             var check = new CheckBox { IsChecked = rule.Enabled, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
             check.Click += (_, _) =>
             {
                 rule.Enabled = check.IsChecked == true;
                 _settings.Save();
             };
-            row.Children.Add(check);
-            row.Children.Add(new TextBlock { Text = rule.Label, MinWidth = 210, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-            row.Children.Add(NumberBox(rule.Value, v => rule.Value = v));
-            row.Children.Add(new TextBlock { Text = rule.Unit + "  per oltre", VerticalAlignment = VerticalAlignment.Center });
-            row.Children.Add(NumberBox(rule.Seconds, v => rule.Seconds = (int)Math.Clamp(v, 0, 3600)));
-            row.Children.Add(new TextBlock { Text = "secondi", VerticalAlignment = VerticalAlignment.Center });
+            what.Children.Add(check);
+            what.Children.Add(new TextBlock { Text = rule.Label, MinWidth = 210, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+            what.Children.Add(NumberBox(rule.Value, v => rule.Value = v));
+            what.Children.Add(new TextBlock { Text = rule.Unit, MinWidth = 30, VerticalAlignment = VerticalAlignment.Center });
+            howLong.Children.Add(new TextBlock { Text = "per oltre", VerticalAlignment = VerticalAlignment.Center });
+            howLong.Children.Add(NumberBox(rule.Seconds, v => rule.Seconds = (int)Math.Clamp(v, 0, 3600)));
+            howLong.Children.Add(new TextBlock { Text = "secondi", VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(what);
+            row.Children.Add(howLong);
             _rules.Children.Add(row);
         }
     }
