@@ -34,7 +34,7 @@ public sealed class LanDeviceWindow : Window
         Title = display + " · scheda del dispositivo";
         SetResourceReference(BackgroundProperty, "AppPageBrush");
         Width = 820;
-        Height = 700;
+        Height = 716; // con tutti i campi pieni a 700 il contenuto scorreva per 5 pixel (misurato nella build di prova)
         MinWidth = 600;
         MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
