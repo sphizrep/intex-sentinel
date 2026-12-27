@@ -121,6 +121,7 @@ internal sealed class DiskMapScene : FrameworkElement
     public void SetDisks(IReadOnlyList<MapDisk> disks, IReadOnlyDictionary<string, MapPoint> places, IReadOnlyDictionary<string, MapPoint> offsets)
     {
         var index = 0;
+        var before = _disks.Where(d => !d.Leaving).Select(d => d.Key).ToList();
         foreach (var data in disks)
         {
             var disk = _disks.FirstOrDefault(d => d.Key == data.Key);
@@ -153,7 +154,8 @@ internal sealed class DiskMapScene : FrameworkElement
         foreach (var gone in _disks.Where(d => disks.All(m => m.Key != d.Key))) gone.Leaving = true;
         if (_selected is { } s && !Present(s)) Select(_disks.FirstOrDefault(d => !d.Leaving));
         if (_open is { } o && !Present(o)) Home();
-        else if (_homeWanted) AimHome();
+        // La vista si allarga solo se i dischi sono cambiati: rileggere gli stessi non deve muoverla sotto il mouse.
+        else if (_homeWanted && !before.ToHashSet().SetEquals(disks.Select(d => d.Key))) AimHome();
         Wake();
 
         static IEnumerable<DiskMapItem> All(DiskMapItem i) => i.Children.SelectMany(c => All(c).Prepend(c));
