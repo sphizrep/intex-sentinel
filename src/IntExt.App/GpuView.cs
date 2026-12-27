@@ -47,7 +47,12 @@ public sealed class GpuView : UserControl
     private readonly TextBlock _enginesCaption = Caption("");
     private readonly LineChart _memory = new() { Compact = true, LookKey = "components.gpumem", FaintAxes = true, Format = v => ByteFormat.Format((long)v), EmptyText = "Nessun dato" };
     private readonly TextBlock _memoryCaption = Caption("");
-    private readonly LineChart _sensorChart = new() { ByteScale = false, Compact = true, LookKey = "components.gpusensors", FaintAxes = true, EmptyText = "Nessun sensore della scheda video" };
+    // L'asse è in gradi da subito: impostato solo all'arrivo dei sensori, senza servizio il grafico vuoto diceva «1 B/s».
+    private readonly LineChart _sensorChart = new()
+    {
+        ByteScale = false, Compact = true, LookKey = "components.gpusensors", FaintAxes = true, EmptyText = "Nessun sensore della scheda video",
+        Format = v => DisplayUnits.Temp(v),
+    };
     private readonly TextBlock _sensorCaption = Caption("");
     private readonly DataGrid _grid = new() { Margin = new Thickness(0, 10, 0, 0) };
     private readonly RowSync<GpuProcess, GpuProcessRow> _rows = new(p => p.Pid.ToString(CultureInfo.InvariantCulture), p => new GpuProcessRow(p), (r, p) => r.Update(p), paced: true);
@@ -263,7 +268,6 @@ public sealed class GpuView : UserControl
             capacity = Math.Max(capacity, range.Capacity);
             series.Add(ChartSeries.From(mine.Count > 0 ? sensor.Name : $"{sensor.Name} ({sensor.Hardware})", range, colors[series.Count % colors.Length]));
         }
-        _sensorChart.Format = v => DisplayUnits.Temp(v);
         _sensorChart.Capacity = capacity;
         _sensorChart.Series = series;
         _sensorChart.InvalidateVisual();
