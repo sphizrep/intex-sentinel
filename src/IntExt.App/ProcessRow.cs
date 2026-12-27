@@ -40,8 +40,11 @@ public sealed class ProcessRow(ProcessDto dto) : LiveRow, ISearchable
     public string PriorityText => ProcessPriorities.Label(_dto.Priority);
     public bool IsProtected => _dto.ProtectedReason is not null;
 
-    /// <summary>Evidenziata quando usa molta CPU.</summary>
-    public bool IsBusy => _dto.CpuPercent >= 50;
+    /// <summary>
+    /// Evidenziata quando usa molta CPU. Non «CPU inutilizzata» (PID 0): misura il tempo libero, e a PC fermo sta sempre sopra
+    /// il 50%, quindi restava evidenziata proprio quando non lavora nessuno.
+    /// </summary>
+    public bool IsBusy => _dto.ProcessId != 0 && _dto.CpuPercent >= 50;
 
     public string ToolTipText =>
         string.Join("\n", new[]
