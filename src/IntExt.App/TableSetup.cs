@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
@@ -85,6 +86,13 @@ public sealed partial class TableSetup
         _view.LiveFilteringProperties.Add(nameof(ISearchable.SearchText));
         grid.ItemsSource = _view;
 
+        // Il conteggio segue anche le righe che arrivano o spariscono da sole, non solo ricerca, filtri e selezione: dove la
+        // pagina non lo riscriveva a mano restava quello della tabella ancora vuota («Applicazioni 0 app» sopra una tabella piena).
+        // La vista avvisa per le righe che si vedono, la collezione anche per quelle che un filtro nasconde («3 di 12»); alla
+        // collezione ci si iscrive senza trattenerla, così le righe del modello non tengono in vita una finestra chiusa.
+        ((INotifyCollectionChanged)_view).CollectionChanged += OnRowsChanged;
+        if (rows is INotifyCollectionChanged source) CollectionChangedEventManager.AddHandler(source, OnRowsChanged);
+
         // Segna la colonna ordinata all'inizio con la freccia.
         foreach (var c in grid.Columns)
             if (c.SortMemberPath == sortBy)
@@ -150,6 +158,20 @@ public sealed partial class TableSetup
         _view.IsLiveSorting = !hold;
         // Al rilascio le righe tornano nell'ordine giusto in un colpo solo.
         if (!hold) _view.Refresh();
+    }
+
+    private bool _countQueued;
+
+    /// <summary>Una volta per giro e non a ogni riga: una tabella che si riempie cambia centinaia di righe di seguito.</summary>
+    private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Move || _countQueued) return;
+        _countQueued = true;
+        _grid.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            _countQueued = false;
+            if (_view.SourceCollection is not null) CountChanged?.Invoke(); // vista già staccata: finestra chiusa
+        });
     }
 
     /// <summary>
