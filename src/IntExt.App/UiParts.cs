@@ -354,6 +354,31 @@ internal static class UiParts
         return panel;
     }
 
+    /// <summary>
+    /// Barra in alto che va a capo, con un comando che resta sempre in fondo alla prima riga. Messo in coda agli altri,
+    /// in una finestra stretta andava a capo da solo: sul portatile «Esporta CSV…» occupava una riga intera di
+    /// Sistema › Storico. Il comando sta all'altezza del primo elemento della barra, come quando era in fila con loro.
+    /// </summary>
+    public static DockPanel BarWithEnd(WrapPanel bar, FrameworkElement end)
+    {
+        var row = new DockPanel { Margin = bar.Margin };
+        bar.Margin = new Thickness(0);
+        var side = end.Margin;
+        end.VerticalAlignment = VerticalAlignment.Top;
+        void Level()
+        {
+            var first = bar.Children.OfType<FrameworkElement>().FirstOrDefault(c => c.IsVisible);
+            var top = first is null ? 0 : Math.Max(0, Math.Round((first.ActualHeight - end.ActualHeight) / 2));
+            if (Math.Abs(end.Margin.Top - top) > 0.5) end.Margin = new Thickness(side.Left, top, side.Right, 0);
+        }
+        bar.SizeChanged += (_, _) => Level();
+        end.SizeChanged += (_, _) => Level();
+        DockPanel.SetDock(end, Dock.Right);
+        row.Children.Add(end);
+        row.Children.Add(bar);
+        return row;
+    }
+
     public static Button Button(string text, Action click, bool accent = false)
     {
         var b = new Button { Content = text, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

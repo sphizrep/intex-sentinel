@@ -75,7 +75,8 @@ public sealed class ResourceHistoryView : UserControl
         bar.Children.Add(_view.Bar());
         foreach (var c in new[] { _cpu, _memory, _disk, _net, _power, _writes, _gpu }) _view.Attach(c);
         _view.Changed += async () => await LoadAsync();
-        bar.Children.Add(Button("Esporta CSV…", Export));
+        // «Esporta CSV…» resta in fondo alla prima riga, anche quando gli altri comandi vanno a capo.
+        var top = UiParts.BarWithEnd(bar, Button("Esporta CSV…", Export));
 
         // ---- Riepilogo ----
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
@@ -147,10 +148,10 @@ public sealed class ResourceHistoryView : UserControl
 
         // Pagina: barra e riepilogo in alto, conservazione in basso, in mezzo i riquadri (scorrono da soli se non ci stanno).
         var page = new DockPanel();
-        DockPanel.SetDock(bar, Dock.Top);
+        DockPanel.SetDock(top, Dock.Top);
         DockPanel.SetDock(kpis, Dock.Top);
         DockPanel.SetDock(keep, Dock.Bottom);
-        page.Children.Add(bar);
+        page.Children.Add(top);
         page.Children.Add(kpis);
         page.Children.Add(keep);
         var host = new Grid();

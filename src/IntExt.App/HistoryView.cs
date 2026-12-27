@@ -68,7 +68,8 @@ public sealed class HistoryView : UserControl
         _filterChip.Margin = new Thickness(14, 0, 0, 0);
         _filterChip.Visibility = Visibility.Collapsed;
         bar.Children.Add(_filterChip);
-        bar.Children.Add(Button("Esporta CSV…", Export));
+        // «Esporta CSV…» resta in fondo alla prima riga, anche quando gli altri comandi vanno a capo.
+        var top = UiParts.BarWithEnd(bar, Button("Esporta CSV…", Export));
 
         // ---- Riepilogo ----
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
@@ -140,7 +141,7 @@ public sealed class HistoryView : UserControl
         var root = new DockPanel();
         DockPanel.SetDock(keep, Dock.Bottom);
         root.Children.Add(keep);
-        root.Children.Add(Stack(tables, bar, kpis, chartCard));
+        root.Children.Add(Stack(tables, top, kpis, chartCard));
         Content = root;
 
         IsVisibleChanged += async (_, _) =>
