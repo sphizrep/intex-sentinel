@@ -58,18 +58,42 @@ public sealed record SensorAlert(SensorThresholdRule Rule, SensorDto Sensor, dou
 /// <summary>
 /// Controlla le soglie a ogni lettura. Un avviso scatta una volta quando il sensore resta oltre la soglia per la
 /// durata richiesta; si riarma quando rientra, e comunque non prima di <see cref="Cooldown"/>.
+/// <see cref="Active"/> dice invece quali allarmi sono in corso adesso, con le soglie di adesso.
 /// </summary>
 public sealed class SensorThresholdMonitor
 {
     private readonly Dictionary<(SensorThresholdRule, string), DateTimeOffset> _beyond = new();
     private readonly Dictionary<(SensorThresholdRule, string), DateTimeOffset> _fired = new();
     private readonly HashSet<string> _spun = new();
+    private DateTimeOffset? _last;
 
     public TimeSpan Cooldown { get; init; } = TimeSpan.FromMinutes(10);
 
+    /// <summary>
+    /// Allarmi in corso all'ultima lettura: i sensori che sono oltre la soglia da almeno il tempo della regola, che la
+    /// notifica sia appena partita o no. Quando il valore rientra, la soglia viene alzata o la regola spenta, alla
+    /// lettura seguente l'allarme non c'è più; l'avviso già dato resta negli elenchi di chi lo ha ricevuto.
+    /// </summary>
+    public IReadOnlyList<SensorAlert> Active { get; private set; } = [];
+
+    /// <summary>Senza letture (servizio fermo) non si sa più nulla: nessun allarme resta acceso a vuoto.</summary>
+    public void Unknown() => Active = [];
+
     public List<SensorAlert> Check(DateTimeOffset now, IEnumerable<SensorThresholdRule> rules, IEnumerable<SensorDto> sensors)
     {
+        // Orologio del PC portato indietro (ora legale, correzione a mano): i momenti ricordati finirebbero nel futuro,
+        // e per tutta la durata del salto un sensore oltre soglia non avviserebbe e non risulterebbe in allarme.
+        // Si spostano indietro della stessa misura, così i tempi già trascorsi restano quelli.
+        if (_last is { } last && now < last)
+        {
+            var jump = now - last;
+            foreach (var key in _beyond.Keys.ToList()) _beyond[key] += jump;
+            foreach (var key in _fired.Keys.ToList()) _fired[key] += jump;
+        }
+        _last = now;
+
         var alerts = new List<SensorAlert>();
+        var ongoing = new List<SensorAlert>();
         var active = new HashSet<(SensorThresholdRule, string)>();
         var readings = SensorGroups.Main(sensors);
 
@@ -89,13 +113,16 @@ public sealed class SensorThresholdMonitor
                 active.Add(key);
                 if (!_beyond.TryGetValue(key, out var since)) _beyond[key] = since = now;
                 if (now - since < TimeSpan.FromSeconds(rule.Seconds)) continue;
-                if (_fired.TryGetValue(key, out var last) && now - last < Cooldown) continue;
+                var alert = new SensorAlert(rule, s, value, since);
+                ongoing.Add(alert);
+                if (_fired.TryGetValue(key, out var fired) && now - fired < Cooldown) continue;
                 _fired[key] = now;
-                alerts.Add(new SensorAlert(rule, s, value, since));
+                alerts.Add(alert);
             }
         }
         foreach (var key in _beyond.Keys.Where(k => !active.Contains(k)).ToList()) _beyond.Remove(key);
         foreach (var key in _fired.Keys.Where(k => now - _fired[k] >= Cooldown).ToList()) _fired.Remove(key);
+        Active = ongoing;
         return alerts;
     }
 }

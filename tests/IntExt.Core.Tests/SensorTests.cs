@@ -92,6 +92,97 @@ public class SensorTests
         Assert.Single(monitor.Check(t.AddSeconds(30 + 600), [rule], hot));    // di nuovo dopo la pausa
     }
 
+    private static readonly DateTimeOffset T0 = DateTimeOffset.Parse("2026-01-01T10:00:00Z");
+
+    private static SensorDto[] Disk(float temperature) => [S("Storage", "Temperatura", temperature, "Temperature #1", "Disco")];
+
+    [Fact]
+    public void The_alarm_is_on_while_the_sensor_stays_beyond_and_ends_when_it_returns()
+    {
+        var rule = new SensorThresholdRule { Component = SensorGroups.Storage, Value = 65, Seconds = 60 };
+        var monitor = new SensorThresholdMonitor();
+
+        monitor.Check(T0, [rule], Disk(70));
+        Assert.Empty(monitor.Active); // oltre soglia da troppo poco: non è ancora un allarme
+        Assert.Single(monitor.Check(T0.AddSeconds(60), [rule], Disk(70)));
+        Assert.Equal("Dischi: temperatura alta", Assert.Single(monitor.Active).Title);
+
+        // Tra una notifica e l'altra (10 minuti) l'allarme resta: il disco è ancora caldo.
+        Assert.Empty(monitor.Check(T0.AddSeconds(300), [rule], Disk(71)));
+        Assert.Equal(71, Assert.Single(monitor.Active).Value);
+
+        Assert.Empty(monitor.Check(T0.AddSeconds(306), [rule], Disk(64)));
+        Assert.Empty(monitor.Active);
+    }
+
+    [Fact]
+    public void Raising_the_threshold_ends_the_alarm_at_the_next_reading()
+    {
+        // 1.3.0: soglia portata da 65 a 75 con il disco a 70 °C, e la Panoramica restava rossa per altri dieci minuti.
+        var rule = new SensorThresholdRule { Component = SensorGroups.Storage, Value = 65, Seconds = 60 };
+        var monitor = new SensorThresholdMonitor();
+        monitor.Check(T0, [rule], Disk(70));
+        monitor.Check(T0.AddSeconds(60), [rule], Disk(70));
+        Assert.Single(monitor.Active);
+
+        rule.Value = 75;
+
+        Assert.Empty(monitor.Check(T0.AddSeconds(66), [rule], Disk(70)));
+        Assert.Empty(monitor.Active);
+    }
+
+    [Fact]
+    public void Switching_the_rule_off_ends_the_alarm_and_no_reading_means_no_alarm()
+    {
+        var rule = new SensorThresholdRule { Component = SensorGroups.Storage, Value = 65, Seconds = 0 };
+        var monitor = new SensorThresholdMonitor();
+        monitor.Check(T0, [rule], Disk(70));
+        Assert.Single(monitor.Active);
+
+        rule.Enabled = false;
+        monitor.Check(T0.AddSeconds(6), [rule], Disk(70));
+        Assert.Empty(monitor.Active);
+
+        rule.Enabled = true;
+        monitor.Check(T0.AddSeconds(12), [rule], Disk(70));
+        Assert.Single(monitor.Active);
+        monitor.Unknown(); // il servizio non risponde più
+        Assert.Empty(monitor.Active);
+    }
+
+    [Fact]
+    public void A_clock_set_back_does_not_switch_the_alarm_off_nor_silence_the_next_alert()
+    {
+        var rule = new SensorThresholdRule { Component = SensorGroups.Storage, Value = 65, Seconds = 60 };
+        var monitor = new SensorThresholdMonitor();
+        monitor.Check(T0, [rule], Disk(70));
+        Assert.Single(monitor.Check(T0.AddSeconds(60), [rule], Disk(70)));
+        monitor.Check(T0.AddSeconds(66), [rule], Disk(70));
+
+        // L'orologio del PC torna indietro di un'ora: per il programma sono passati sei secondi, non meno un'ora.
+        var back = T0.AddSeconds(72).AddHours(-1);
+        Assert.Empty(monitor.Check(back, [rule], Disk(70)));
+        Assert.Single(monitor.Active);
+
+        // La notifica seguente arriva dieci minuti dopo la prima, non un'ora e dieci dopo.
+        Assert.Empty(monitor.Check(back.AddSeconds(500), [rule], Disk(70)));
+        Assert.Single(monitor.Check(back.AddSeconds(600), [rule], Disk(70)));
+    }
+
+    [Fact]
+    public void A_clock_set_back_keeps_the_time_already_spent_beyond_the_threshold()
+    {
+        var rule = new SensorThresholdRule { Component = SensorGroups.Cpu, Value = 90, Seconds = 30 };
+        var monitor = new SensorThresholdMonitor();
+        var hot = new[] { S("Cpu", "Temperatura", 95, "Core Max") };
+        monitor.Check(T0, [rule], hot);
+        monitor.Check(T0.AddSeconds(20), [rule], hot);
+
+        var back = T0.AddSeconds(20).AddHours(-1);
+        Assert.Empty(monitor.Check(back.AddSeconds(4), [rule], hot)); // venti secondi già fatti, quattro di lettura persi nel salto
+        Assert.Single(monitor.Check(back.AddSeconds(14), [rule], hot));
+    }
+
     [Fact]
     public void Going_back_under_the_threshold_restarts_the_duration()
     {

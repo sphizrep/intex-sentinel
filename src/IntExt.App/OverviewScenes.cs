@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using IntExt.Core;
+using IntExt.Core.Sensors;
 
 namespace IntExt.App;
 
@@ -154,7 +155,8 @@ public enum BoardPart { Cpu, Memory, Disk }
 /// vetro luminoso semitrasparente che fluttua a strati sopra un disco di puntini: scheda madre, processore con il
 /// dissipatore sollevato, banchi di RAM sopra gli slot, scheda video sfilata in avanti, SSD e alimentatore di lato.
 /// I flussi sulla scheda corrono verso il processore più veloci con il carico, la ventola gira con i giri letti, la RAM
-/// si riempie con l'uso e il componente più impegnato si accende di ambra (di rosso durante un allarme dei sensori).
+/// si riempie con l'uso e il componente più impegnato si accende di ambra. Di rosso si accende solo il pezzo che ha un
+/// allarme dei sensori in corso (<see cref="Alarms"/>): un disco caldo colora il disco, non la RAM che lavora di più.
 /// Per consumare poco, ogni pezzo è un disegno congelato fatto una volta (e rifatto solo al cambio di tema o di
 /// evidenza); a ogni fotogramma si spostano i pezzi e si ridisegnano solo flussi, pale, riempimento della RAM e scritte.
 /// </summary>
@@ -226,6 +228,22 @@ public sealed class BoardScene : AnimatedScene
     /// <summary>Il componente con il carico più alto in questo momento.</summary>
     public BoardPart Busiest => Memory >= Cpu && Memory >= Disk ? BoardPart.Memory : Cpu >= Disk ? BoardPart.Cpu : BoardPart.Disk;
 
+    /// <summary>Pezzi con un allarme dei sensori in corso: solo questi diventano rossi, e lo restano finché l'allarme dura.</summary>
+    public AlarmParts Alarms
+    {
+        get => _alarms;
+        set { if (_alarms == value) return; _alarms = value; InvalidateVisual(); }
+    }
+    private AlarmParts _alarms;
+
+    private bool InAlarm(AlarmParts parts) => (_alarms & parts) != 0;
+
+    /// <summary>Rosso se il pezzo ha un allarme in corso, ambra se è il più impegnato, altrimenti il suo colore.</summary>
+    private Color Tone(AlarmParts part, bool busiest, Color normal) => InAlarm(part) ? _red : busiest ? _amber : normal;
+
+    /// <summary>Tutto ciò da cui dipende l'aspetto dei pezzi fermi: finché non cambia, i disegni congelati restano quelli.</summary>
+    private string LookOf(BoardPart? hot) => $"{ThemeManager.Current.Page}|{hot}|{_alarms}|{PowerWatts is not null}|{BatteryMode}";
+
     public void Refresh() => InvalidateVisual();
 
     protected override void ThemeChanged()
@@ -239,9 +257,7 @@ public sealed class BoardScene : AnimatedScene
         if (ActualWidth < 40 || ActualHeight < 40) return;
         var busiest = Busiest;
         var hot = HasData ? busiest : (BoardPart?)null;
-        var look = $"{ThemeManager.Current.Page}|{hot}|{Alarm}|{PowerWatts is not null}|{BatteryMode}";
-        if (look != _look) BuildParts(hot);
-        var hi = Alarm ? _red : _amber;
+        if (LookOf(hot) != _look) BuildParts(hot);
 
         var k = Math.Min(ActualWidth / W, ActualHeight / H);
         dc.PushTransform(new TranslateTransform((ActualWidth - W * k) / 2, (ActualHeight - H * k) / 2));
@@ -279,7 +295,7 @@ public sealed class BoardScene : AnimatedScene
         var boardBob = Bob(Part.Board);
         dc.PushTransform(new TranslateTransform(0, boardBob));
         _flow = (_flow + Delta * (6 + 40 * Math.Clamp(Cpu / 100, 0, 1))) % 9;
-        Color[] flowColors = [hot == BoardPart.Memory ? hi : _amber, _cool, hot == BoardPart.Disk ? hi : _cool];
+        Color[] flowColors = [_amber, _cool, Tone(AlarmParts.Disk, hot == BoardPart.Disk, _cool)];
         for (var i = 0; i < FlowShapes.Length; i++)
         {
             var glowPen = new Pen(ChartShapes.Solid(Alpha(flowColors[i], 0.15)), 5);
@@ -297,8 +313,9 @@ public sealed class BoardScene : AnimatedScene
         // Ventole della scheda video.
         _gpuFan += Delta * (Gpu is { } g ? 0.8 + g / 100 * 6 : 2.4);
         dc.PushTransform(new TranslateTransform(0, Bob(Part.Gpu)));
-        Blades(dc, 100, 322, 98, 12, _gpuFan, _blue, 0.45);
-        Blades(dc, 150, 322, 98, 12, _gpuFan + 0.5, _blue, 0.45);
+        var gpuColor = InAlarm(AlarmParts.Gpu) ? _red : _blue;
+        Blades(dc, 100, 322, 98, 12, _gpuFan, gpuColor, 0.45);
+        Blades(dc, 150, 322, 98, 12, _gpuFan + 0.5, gpuColor, 0.45);
         dc.Pop();
 
         Draw(Part.Chip);
@@ -309,12 +326,11 @@ public sealed class BoardScene : AnimatedScene
         if (HasData)
         {
             double[] shift = [6, 2, -2, -6];
-            var ramColor = hot == BoardPart.Memory ? hi : _amber;
             for (var i = 0; i < 4; i++)
             {
                 var level = Math.Clamp((Memory + shift[i]) / 100, 0.04, 1);
                 var breath = 0.45 + 0.15 * Math.Sin(Time * 2 - i * 0.6);
-                Glass(dc, 221 + i * 16, 61, 160, 5, 128, 34 * level, ramColor, breath, 0.9);
+                Glass(dc, 221 + i * 16, 61, 160, 5, 128, 34 * level, _amber, breath, 0.9);
             }
         }
         dc.Pop();
@@ -323,7 +339,8 @@ public sealed class BoardScene : AnimatedScene
         // Ventola del processore: gira con i giri letti dai sensori, o con il carico se non ci sono.
         _fan += Delta * (FanRpm is { } rpm ? Math.Clamp(rpm / 240, 0, 12) : 1 + Cpu / 20);
         dc.PushTransform(new TranslateTransform(0, Bob(Part.Cooler)));
-        Blades(dc, 145, 105, 263, 26, _fan, hot == BoardPart.Cpu ? hi : _cool, 0.6);
+        var coolerColor = Tone(AlarmParts.Cpu | AlarmParts.Fans, hot == BoardPart.Cpu, _cool);
+        Blades(dc, 145, 105, 263, 26, _fan, coolerColor, 0.6);
         dc.Pop();
 
         // Particelle che galleggiano intorno ai pezzi.
@@ -337,14 +354,20 @@ public sealed class BoardScene : AnimatedScene
         // Etichette a pillola, come sul pianeta.
         if (HasData)
         {
-            var cpuTitle = $"CPU {Cpu:0}%" + (hot == BoardPart.Cpu ? " · più impegnato" : "");
+            // Il pezzo in allarme dice anche perché è rosso; «più impegnato» resta al componente che lavora di più.
+            const string Hot = " · temperatura alta";
+            var cpuTitle = $"CPU {Cpu:0}%" + (InAlarm(AlarmParts.Cpu) ? Hot
+                : InAlarm(AlarmParts.Fans) ? " · ventola in allarme"
+                : hot == BoardPart.Cpu ? " · più impegnato" : "");
             var cpuSub = string.Join(" · ", new[] { CpuDetail, FanRpm is null ? "" : FanText }.Where(t => t.Length > 0));
-            Pill(dc, P(175, 105, 268), Bob(Part.Cooler), 60, -50, cpuTitle, cpuSub, hot == BoardPart.Cpu ? hi : _cool);
-            Pill(dc, P(268, 60, 196), Bob(Part.Ram), 70, -40, $"RAM {Memory:0}%" + (hot == BoardPart.Memory ? " · più impegnata" : ""), MemoryDetail, hot == BoardPart.Memory ? hi : _amber);
+            Pill(dc, P(175, 105, 268), Bob(Part.Cooler), 60, -50, cpuTitle, cpuSub, coolerColor);
+            Pill(dc, P(268, 60, 196), Bob(Part.Ram), 70, -40, $"RAM {Memory:0}%" + (hot == BoardPart.Memory ? " · più impegnata" : ""), MemoryDetail, _amber);
             // Il fumetto della scheda video sta a sinistra, sul pavimento libero davanti alla scheda: a destra, con un nome
             // lungo, finiva sopra la batteria (o l'alimentatore).
-            Pill(dc, P(310, 330, 86), Bob(Part.Gpu), -30, 50, GpuTitle, GpuDetail, _blue);
-            Pill(dc, P(-30, 340, 38), Bob(Part.Ssd), 10, 70, DiskTitle + (hot == BoardPart.Disk ? " · più impegnato" : ""), DiskDetail, hot == BoardPart.Disk ? hi : _cool);
+            Pill(dc, P(310, 330, 86), Bob(Part.Gpu), -30, 50, GpuTitle + (InAlarm(AlarmParts.Gpu) ? Hot : ""), GpuDetail, gpuColor);
+            Pill(dc, P(-30, 340, 38), Bob(Part.Ssd), 10, 70,
+                DiskTitle + (InAlarm(AlarmParts.Disk) ? Hot : hot == BoardPart.Disk ? " · più impegnato" : ""), DiskDetail,
+                Tone(AlarmParts.Disk, hot == BoardPart.Disk, _cool));
             Pill(dc, P(360, 140, 75), boardBob, 50, -20, "Rete", NetDetail, _cool);
             if (BatteryMode)
                 Pill(dc, P(500, 270, 34), Bob(Part.Psu), 40, 40, BatteryPercent is { } pct ? $"Batteria · {pct:0}%" : "Batteria", BatteryDetail, BatteryColor());
@@ -382,7 +405,6 @@ public sealed class BoardScene : AnimatedScene
         _red = UiParts.AlertColor;
         _blue = Color.FromRgb(0x4A, 0x9E, 0xFF);
         _grey = Mix(theme.Dark ? Colors.White : Colors.Black, theme.Page, 0.45);
-        var hi = Alarm ? _red : _amber;
         var random = new Random(3);
 
         Drawing Make(Action<DrawingContext> paint)
@@ -435,16 +457,17 @@ public sealed class BoardScene : AnimatedScene
         });
         _parts[Part.Ssd] = Make(dc =>
         {
-            var c = hot == BoardPart.Disk ? hi : _cool;
-            Glow(dc, P(-15, 328, 34), 70, 34, c, hot == BoardPart.Disk);
+            var c = Tone(AlarmParts.Disk, hot == BoardPart.Disk, _cool);
+            Glow(dc, P(-15, 328, 34), 70, 34, c, hot == BoardPart.Disk || InAlarm(AlarmParts.Disk));
             Glass(dc, -60, 300, 30, 90, 56, 8, c, 0.14);
             Dots(dc, -60, 300, 38, 90, 56, 9, c, 0.6, random);
         });
         _parts[Part.Board] = Make(dc =>
         {
-            Glass(dc, 40, 30, 70, 320, 220, 5, _cool, 0.10);
-            Dots(dc, 40, 30, 75, 320, 220, 16, _cool, 0.45, random);
-            Ring(dc, 145, 105, 75, 34, ChartShapes.Pen(ChartShapes.Solid(Alpha(_cool, 0.5)), 1.2), null);
+            var c = InAlarm(AlarmParts.Board) ? _red : _cool;
+            Glass(dc, 40, 30, 70, 320, 220, 5, c, 0.10);
+            Dots(dc, 40, 30, 75, 320, 220, 16, c, 0.45, random);
+            Ring(dc, 145, 105, 75, 34, ChartShapes.Pen(ChartShapes.Solid(Alpha(c, 0.5)), 1.2), null);
             var slot = ChartShapes.Pen(ChartShapes.Solid(Alpha(_amber, 0.5)), 1);
             for (var i = 0; i < 4; i++)
                 dc.DrawGeometry(null, slot, Polygon([P(220 + i * 16, 60, 75), P(227 + i * 16, 60, 75), P(227 + i * 16, 190, 75), P(220 + i * 16, 190, 75)]));
@@ -456,31 +479,33 @@ public sealed class BoardScene : AnimatedScene
         });
         _parts[Part.Gpu] = Make(dc =>
         {
-            Glass(dc, 40, 300, 74, 270, 44, 24, _blue, 0.14);
-            var edge = ChartShapes.Pen(ChartShapes.Solid(Alpha(_blue, 0.9)), 1.2);
+            var c = InAlarm(AlarmParts.Gpu) ? _red : _blue;
+            Glass(dc, 40, 300, 74, 270, 44, 24, c, 0.14);
+            var edge = ChartShapes.Pen(ChartShapes.Solid(Alpha(c, 0.9)), 1.2);
             Ring(dc, 100, 322, 98, 15, edge, null);
             Ring(dc, 150, 322, 98, 15, edge, null);
         });
         _parts[Part.Chip] = Make(dc =>
         {
-            var c = hot == BoardPart.Cpu ? hi : _cool;
+            var c = Tone(AlarmParts.Cpu, hot == BoardPart.Cpu, _cool);
             Glow(dc, P(145, 105, 184), 80, 44, c, true);
             Glass(dc, 115, 75, 180, 60, 60, 8, c, 0.25);
             Dots(dc, 118, 78, 188, 56, 56, 8, theme.Dark ? Colors.White : c, 0.7, random);
         });
         _parts[Part.Ram] = Make(dc =>
         {
-            var c = hot == BoardPart.Memory ? hi : _amber;
-            Glow(dc, P(250, 125, 178), 110, 60, c, hot == BoardPart.Memory);
-            for (var i = 0; i < 4; i++) Glass(dc, 220 + i * 16, 60, 160, 7, 130, 34, c, 0.12);
+            Glow(dc, P(250, 125, 178), 110, 60, _amber, hot == BoardPart.Memory);
+            for (var i = 0; i < 4; i++) Glass(dc, 220 + i * 16, 60, 160, 7, 130, 34, _amber, 0.12);
         });
         _parts[Part.Cooler] = Make(dc =>
         {
-            var c = hot == BoardPart.Cpu ? hi : _cool;
+            var c = Tone(AlarmParts.Cpu | AlarmParts.Fans, hot == BoardPart.Cpu, _cool);
             Glass(dc, 110, 70, 225, 70, 70, 38, c, 0.08);
             Ring(dc, 145, 105, 263, 30, ChartShapes.Pen(ChartShapes.Solid(Alpha(c, 0.9)), 1.2), ChartShapes.Solid(Alpha(c, 0.2)));
         });
-        _look = $"{theme.Page}|{hot}|{Alarm}|{PowerWatts is not null}";
+        // La stessa chiave che RenderScene confronta: con una chiave diversa (mancava la batteria) i pezzi "fatti una
+        // volta" venivano rifatti a ogni fotogramma.
+        _look = LookOf(hot);
     }
 
     /// <summary>

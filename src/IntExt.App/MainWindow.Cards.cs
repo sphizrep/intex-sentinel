@@ -56,7 +56,10 @@ public partial class MainWindow
     private RadioButton? _lastNetTab, _lastHomeTab, _lastSysTab, _lastOpsTab;
     private readonly Dictionary<RadioButton, RadioButton> _lastInGroup = new();
     private bool _switchingSection;
-    private DateTimeOffset _trafficSeen = DateTimeOffset.Now, _sensorsSeen = DateTimeOffset.Now;
+    // L'ultimo avviso già visto di ciascun elenco (null = nessuno: all'apertura della dashboard contano come nuovi tutti
+    // quelli arrivati da quando l'app è partita). Si ricorda l'avviso e non l'ora: vedi IntExt.Core.Alerts.Unseen.
+    private TrafficAlertRow? _trafficSeen;
+    private SensorAlertRow? _sensorsSeen;
 
     /// <summary>
     /// Schede in alto che aprono una seconda riga (Connessioni: Tabella/Grafici; Protezione; Risorse: tutte, Processore, GPU;
@@ -82,8 +85,6 @@ public partial class MainWindow
     {
         if ((Application.Current as App) is { } app)
         {
-            // All'apertura della dashboard contano come nuovi tutti gli avvisi arrivati da quando l'app è partita.
-            _trafficSeen = _sensorsSeen = DateTimeOffset.MinValue;
             if (app.TrafficAlerts is { } traffic) UiScope.Subscribe(traffic.Recent, (_, _) => UpdateBadges());
             if (app.Sensors is { } sensors) UiScope.Subscribe(sensors.Recent, (_, _) => UpdateBadges());
         }
@@ -201,12 +202,12 @@ public partial class MainWindow
     private void UpdateBadges()
     {
         if ((Application.Current as App) is not { } app) return;
-        if (IsVisible && NavNetOverview.IsChecked == true) _trafficSeen = DateTimeOffset.Now;
-        if (IsVisible && NavSysOverview.IsChecked == true) _sensorsSeen = DateTimeOffset.Now;
+        if (IsVisible && NavNetOverview.IsChecked == true) _trafficSeen = app.TrafficAlerts?.Recent.FirstOrDefault() ?? _trafficSeen;
+        if (IsVisible && NavSysOverview.IsChecked == true) _sensorsSeen = app.Sensors?.Recent.FirstOrDefault() ?? _sensorsSeen;
 
         var pending = _model.Last?.Alerts.Count(a => a.Status == IntExt.Core.Ipc.VettedStatus.Pending) ?? 0;
-        var traffic = app.TrafficAlerts?.Recent.Count(a => a.Time > _trafficSeen) ?? 0;
-        var sensors = app.Sensors?.Recent.Count(a => a.Time > _sensorsSeen) ?? 0;
+        var traffic = IntExt.Core.Alerts.Unseen.Count(app.TrafficAlerts?.Recent, _trafficSeen);
+        var sensors = IntExt.Core.Alerts.Unseen.Count(app.Sensors?.Recent, _sensorsSeen);
         SetBadge(NetBadge, NetBadgeText, pending + traffic,
             $"{pending} da vagliare · {IntExt.Core.Counted.Of(traffic, "avviso di traffico nuovo", "avvisi di traffico nuovi")}");
         SetBadge(SysBadge, SysBadgeText, sensors, IntExt.Core.Counted.Of(sensors, "avviso dei sensori nuovo", "avvisi dei sensori nuovi"));

@@ -396,11 +396,13 @@ public sealed class SysOverviewView : UserControl
         _board.BatteryPercent = battery?.Percent;
         _board.BatteryCharging = battery?.Charging ?? false;
         _board.BatteryDetail = battery is { } bt ? BatteryState(bt, batteryReport) : "non letta da Windows";
-        // Allarme: un avviso dei sensori negli ultimi 10 minuti tinge di rosso la scena (senza esagerare).
-        var since = DateTimeOffset.Now.AddMinutes(-10);
-        var lastAlert = _sensors?.Recent.Where(a => a.Time >= since).MaxBy(a => a.Time);
-        _board.Alarm = lastAlert is not null;
-        _heroAlarm.Text = lastAlert is null ? "" : "▲ " + lastAlert.Title;
+        // Allarme: finché un sensore resta oltre la sua soglia. Il rosso va al pezzo che ha il problema, e si spegne alla
+        // lettura seguente quando il valore rientra o la soglia viene alzata; l'avviso resta negli elenchi. Prima durava
+        // dieci minuti dall'ultimo avviso, qualunque cosa succedesse, e colorava il componente più impegnato (1.3.0).
+        var alarms = _sensors?.Active ?? [];
+        _board.Alarms = OverviewAlarm.Parts(alarms);
+        _board.Alarm = alarms.Count > 0;
+        _heroAlarm.Text = alarms.Count == 0 ? "" : "▲ " + OverviewAlarm.Headline(alarms);
         _heroCpu.Text = s.CpuPercent.ToString("0", It) + "%";
         _heroCaption.Text = $"RAM {memory.ToString("0", It)}%" + (gpuTemp is null ? "" : " · GPU " + Degrees(gpuTemp))
             + $" · disco {s.DiskActivePercent.ToString("0", It)}%";
@@ -414,17 +416,20 @@ public sealed class SysOverviewView : UserControl
         }.Where(x => x is not null));
         if (_board.Paused) _board.Refresh();
 
+        // Come nel disegno: rossa la riga del componente in allarme, ambra quella del più impegnato.
         var busiest = _board.Busiest;
+        var alarmed = _board.Alarms;
+        Color Tone(AlarmParts part, Color normal) => (alarmed & part) != 0 ? UiParts.AlertColor : normal;
         Color Of(BoardPart part) => busiest == part ? UiParts.WarnColor : accent;
         _status.Children.Clear();
-        _status.Children.Add(OverviewMode.Row("CPU", s.CpuPercent.ToString("0", It) + "%", cpuTemp is null ? Average(_system.Cpu) : Degrees(cpuTemp) + " · " + Average(_system.Cpu), s.CpuPercent / 100, Of(BoardPart.Cpu)));
+        _status.Children.Add(OverviewMode.Row("CPU", s.CpuPercent.ToString("0", It) + "%", cpuTemp is null ? Average(_system.Cpu) : Degrees(cpuTemp) + " · " + Average(_system.Cpu), s.CpuPercent / 100, Tone(AlarmParts.Cpu, Of(BoardPart.Cpu))));
         _status.Children.Add(OverviewMode.Row("RAM", memory.ToString("0", It) + "%", memoryText, memory / 100, Of(BoardPart.Memory)));
         if (gpu is not null)
             _status.Children.Add(OverviewMode.Row("GPU", gpu.Utilization.ToString("0", It) + "%",
-                SystemView.ShortGpu(gpu.Name) + (gpuTemp is null ? "" : " · " + Degrees(gpuTemp)), gpu.Utilization / 100, accent));
+                SystemView.ShortGpu(gpu.Name) + (gpuTemp is null ? "" : " · " + Degrees(gpuTemp)), gpu.Utilization / 100, Tone(AlarmParts.Gpu, accent)));
         else if (gpuTemp is not null)
-            _status.Children.Add(OverviewMode.Row("GPU", Degrees(gpuTemp), "temperatura", gpuTemp.Value / 100, accent));
-        _status.Children.Add(OverviewMode.Row(_driveText, s.DiskActivePercent.ToString("0", It) + "% attivo", disk, s.DiskActivePercent / 100, Of(BoardPart.Disk)));
+            _status.Children.Add(OverviewMode.Row("GPU", Degrees(gpuTemp), "temperatura", gpuTemp.Value / 100, Tone(AlarmParts.Gpu, accent)));
+        _status.Children.Add(OverviewMode.Row(_driveText, s.DiskActivePercent.ToString("0", It) + "% attivo", disk, s.DiskActivePercent / 100, Tone(AlarmParts.Disk, Of(BoardPart.Disk))));
         _status.Children.Add(OverviewMode.Row("Rete", ByteFormat.Format((long)net) + "/s", netText, net / netPeak, accent));
         if (battery is { } bat && (_laptop || DeviceForm.Normalize(_settings.DeviceForm) == DeviceForm.Auto))
         {

@@ -54,7 +54,7 @@ public sealed class LineSpeed
     public static double ToBytesPerSecond(double mbps) => mbps * 1_000_000 / 8;
 }
 
-public sealed record ThresholdAlert(ThresholdRule Rule, string? Program, double Rate, double Limit, DateTimeOffset Since)
+public sealed record ThresholdAlert(ThresholdRule Rule, string? Program, double Rate, double Limit, DateTimeOffset Since, DateTimeOffset At)
 {
     public string Title => Rule.Kind switch
     {
@@ -65,7 +65,7 @@ public sealed record ThresholdAlert(ThresholdRule Rule, string? Program, double 
     };
 
     public string Text => Rule.IsPercent
-        ? $"{ByteFormat.Rate(Rate)} da {(int)Math.Round((DateTimeOffset.Now - Since).TotalSeconds)} s (soglia {ByteFormat.Rate(Limit)}, {Rule.Value:0}% della linea)."
+        ? $"{ByteFormat.Rate(Rate)} da {(int)Math.Round((At - Since).TotalSeconds)} s (soglia {ByteFormat.Rate(Limit)}, {Rule.Value:0}% della linea)."
         : $"{ByteFormat.Rate(Rate)} da oltre {Rule.Seconds} s (soglia {ByteFormat.Rate(Limit)}).";
 }
 
@@ -77,6 +77,7 @@ public sealed class ThresholdMonitor
 {
     private readonly Dictionary<(ThresholdKind, string), DateTimeOffset> _above = new();
     private readonly Dictionary<(ThresholdKind, string), DateTimeOffset> _fired = new();
+    private DateTimeOffset? _last;
 
     public TimeSpan Cooldown { get; init; } = TimeSpan.FromMinutes(10);
 
@@ -88,6 +89,16 @@ public sealed class ThresholdMonitor
         double totalSent,
         double totalReceived)
     {
+        // Tempo tornato indietro (orologio del PC corretto): i momenti ricordati finirebbero nel futuro e per tutta la
+        // durata del salto nessuna soglia scatterebbe. Si spostano della stessa misura, come per i sensori.
+        if (_last is { } before && now < before)
+        {
+            var jump = now - before;
+            foreach (var key in _above.Keys.ToList()) _above[key] += jump;
+            foreach (var key in _fired.Keys.ToList()) _fired[key] += jump;
+        }
+        _last = now;
+
         var alerts = new List<ThresholdAlert>();
         var active = new HashSet<(ThresholdKind, string)>();
         foreach (var rule in rules.Where(r => r.Enabled && r.Value > 0))
@@ -123,7 +134,7 @@ public sealed class ThresholdMonitor
             if (now - since < TimeSpan.FromSeconds(rule.Seconds)) return;
             if (_fired.TryGetValue(key, out var last) && now - last < Cooldown) return;
             _fired[key] = now;
-            alerts.Add(new ThresholdAlert(rule, program.Length == 0 ? null : program, rate, limit, since));
+            alerts.Add(new ThresholdAlert(rule, program.Length == 0 ? null : program, rate, limit, since, now));
         }
     }
 }
