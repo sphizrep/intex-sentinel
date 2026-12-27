@@ -260,7 +260,7 @@ internal static class ExampleData
         {
             ["3D"] = use, ["Copy"] = 1 + 5 * Wave(step, 12, 30), ["VideoDecode"] = 8 * Wave(step, 13, 60), ["VideoProcessing"] = 2 * Wave(step, 14, 25),
         };
-        var adapter = new GpuAdapterSample("0x00000000_0x0000E5E1", "Scheda video d'esempio (integrata)", GpuKind.Gpu, use, engines,
+        var adapter = new GpuAdapterSample("0x00000000_0x0000E5E1", "Grafica integrata d'esempio", GpuKind.Gpu, use, engines,
             DedicatedUsed: (long)((88 + 18 * Wave(step, 15, 80)) * mb), SharedUsed: (long)((470 + 90 * Wave(step, 16, 55)) * mb),
             DedicatedTotal: 128 * mb, SharedTotal: 7_936 * mb, Integrated: true);
         return new GpuSample([adapter], new Dictionary<int, double> { [Environment.ProcessId] = Math.Round(use * 0.7, 1), [4] = Math.Round(use * 0.2, 1) });
@@ -284,7 +284,7 @@ internal static class ExampleData
         var dbm = (int)Math.Round(-64 + 9 * Wave(step, 21, 30));
         return new WifiReading
         {
-            Time = DateTimeOffset.Now, Connected = true, Detailed = true, HasAdapter = true, Adapter = "Scheda Wi-Fi d'esempio",
+            Time = DateTimeOffset.Now, Connected = true, Detailed = true, HasAdapter = true, Adapter = "Wi-Fi d'esempio AX",
             Ssid = Ssid, Bssid = AccessPoints[0], Rssi = dbm, Quality = Math.Clamp(2 * (dbm + 100), 0, 100), Bars = 4,
             Channel = 44, FrequencyMhz = 5220, ChannelWidthMhz = 80, Security = WifiSecurity.Wpa2Personal, Cipher = "CCMP",
             RxMbps = 866, TxMbps = 780, PhyType = 10,

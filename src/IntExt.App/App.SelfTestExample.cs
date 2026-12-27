@@ -145,7 +145,12 @@ public partial class App
             {
                 window.OpenNav("NavDisks");
                 await Task.Delay(2500);
+                // La pagina resta dove l'ha lasciata la prova di «Pulizia», in fondo: i nomi dei dischi stanno in cima.
+                var page = window.SelfTestVisible<ScrollViewer>().Where(s => s.ScrollableHeight > 0.5 && s.ActualWidth > 600).MaxBy(s => s.ActualHeight);
+                page?.ScrollToTop();
+                await Task.Delay(900);
                 Photo("96-esempio-05-dischi");
+                Console.WriteLine("Esempio, Dischi: " + (page is null ? "la pagina non scorre" : $"la pagina scorre di {page.ScrollableHeight:0} px, foto dall'inizio"));
             });
 
             await Part("Sistema › Avvio e servizi, vista Servizi", async () =>
@@ -188,7 +193,7 @@ public partial class App
                     Console.WriteLine("Esempio, Collegamento in fondo: " + Bars());
                     page.ScrollToTop();
                 }
-                if (window.SelfTestVisible<Button>().FirstOrDefault(b => (b.Content as string)?.StartsWith("Mostra tutti i ", StringComparison.Ordinal) == true) is { } all)
+                if (window.SelfTestVisible<Button>().FirstOrDefault(b => (b.Content as string)?.StartsWith("Mostra tutti gli eventi", StringComparison.Ordinal) == true) is { } all)
                 {
                     Console.WriteLine($"Esempio, Collegamento: pulsante «{all.Content}»");
                     all.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
