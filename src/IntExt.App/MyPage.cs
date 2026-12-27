@@ -512,7 +512,8 @@ public static class MyPage
     /// <summary>Menu del pulsante «Aggiungi riquadro»: mini-panoramiche, grafici, strumenti e valori singoli.</summary>
     public static ContextMenu CatalogMenu()
     {
-        var menu = new ContextMenu();
+        // Larghezza minima: la voce più lunga, «Mini-panoramiche», toccava la freccia del suo sottomenu.
+        var menu = new ContextMenu { MinWidth = 210 };
         MenuItem Item(string header, Action add, string? tip = null)
         {
             var item = new MenuItem { Header = header, ToolTip = tip };

@@ -19,7 +19,7 @@ internal sealed class MyPageTemplatesWindow : Window
         Owner = owner;
         Icon = owner.Icon;
         Title = "Modelli di La mia pagina";
-        Width = 860;
+        Width = 980; // le anteprime hanno il posto per i nomi dei riquadri piccoli
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -91,9 +91,14 @@ internal sealed class MyPageTemplatesWindow : Window
         {
             var (row, col, span) = places[i];
             while (grid.RowDefinitions.Count <= row) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var label = new TextBlock { Text = MyPage.ShortName(widgets[i]), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis };
+            // Il nome sta su due righe prima di finire con i puntini: nei riquadri piccoli si leggeva «Memo…», «Consu…».
+            var label = new TextBlock
+            {
+                Text = MyPage.ShortName(widgets[i]), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap,
+                LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = 15, MaxHeight = 30, ToolTip = MyPage.ShortName(widgets[i]),
+            };
             label.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
-            var cell = new Border { Margin = new Thickness(2), Padding = new Thickness(7, 6, 7, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = label };
+            var cell = new Border { Margin = new Thickness(2), Padding = new Thickness(6, 6, 5, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = label };
             cell.SetResourceReference(Border.BackgroundProperty, "AppInsetBrush");
             cell.SetResourceReference(Border.BorderBrushProperty, "AppHairlineBrush");
             Grid.SetRow(cell, row);
