@@ -26,7 +26,8 @@ public static class Preferences
         ("NavDisks", "Sistema · Dischi · Salute e spazio"), ("NavDiskMap", "Sistema · Dischi · Mappa"),
         ("NavStartup", "Sistema · Avvio e servizi"), ("NavSensors", "Sistema · Sensori"),
         ("NavSysHistory", "Sistema · Storico"),
-        ("NavOpsPing", "Strumenti · Ping e percorso"), ("NavOpsPorts", "Strumenti · Porte"), ("NavOpsSpeed", "Strumenti · Throughput"), ("NavOpsRir", "Strumenti · RiR, BGP e DNS"),
+        ("NavOpsPing", "Strumenti · Ping e percorso"), ("NavOpsPorts", "Strumenti · Porte"), ("NavOpsSpeed", "Strumenti · Throughput · Rete di casa"),
+        ("NavNetSpeed", "Strumenti · Throughput · Internet"), ("NavOpsRir", "Strumenti · RiR, BGP e DNS"),
         ("NavOpsLog", "Strumenti · Registro"),
     ];
 

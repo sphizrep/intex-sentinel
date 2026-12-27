@@ -1,12 +1,13 @@
 using System.Text.Json;
+using IntExt.Core.NetOps.Iperf;
 
 namespace IntExt.Core.NetOps;
 
 /// <summary>
 /// Strumenti del Net-Ops Center (PublicIp = "Leggi IP pubblico" della Sentinella, solo a mano; Rir = scheda RiR Query, solo su
-/// "Cerca"; Throughput = test di throughput locale iperf3; i nuovi in fondo per non cambiare i numeri salvati).
+/// "Cerca"; Throughput = test di throughput locale iperf3; InternetSpeed = prova della linea verso un server pubblico; i nuovi in fondo per non cambiare i numeri salvati).
 /// </summary>
-public enum NetTool { Ping, Trace, Dns, Ports, Router, PublicIp, Rir, Throughput }
+public enum NetTool { Ping, Trace, Dns, Ports, Router, PublicIp, Rir, Throughput, InternetSpeed }
 
 /// <summary>Una prova fatta dall'utente nel Net-Ops Center, per il registro (storico delle prove).</summary>
 public sealed class NetOpsEntry
@@ -36,6 +37,8 @@ public sealed class NetOpsEntry
     public RirResult? Rir { get; set; }
     /// <summary>Test di throughput: velocità, opzioni, etichetta e (UDP) jitter e persi.</summary>
     public IntExt.Core.NetOps.Iperf.ThroughputResult? Throughput { get; set; }
+    /// <summary>Prova della linea Internet: velocità nei due versi, ping, server e collegamento del PC.</summary>
+    public IntExt.Core.NetOps.Iperf.InternetSpeedResult? InternetSpeed { get; set; }
 
     /// <summary>True se la prova misura la latenza verso il bersaglio (ping, o traceroute con tempi della destinazione).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -129,6 +132,22 @@ public sealed class NetOpsLog(NetOpsData data)
         .Select(g => (g.First().Target, g.Count(), g.Max(e => e.Time)))
         .OrderByDescending(t => t.Item2).ThenByDescending(t => t.Item3).ToList();
 
+    /// <summary>
+    /// Registra una prova della linea Internet. Il server non va tra i bersagli recenti: è scelto dall'app, non un indirizzo
+    /// da proporre in Ping o Porte.
+    /// </summary>
+    public NetOpsEntry AddInternetSpeed(DateTimeOffset time, InternetServer server, InternetSpeedResult result)
+    {
+        var entry = new NetOpsEntry
+        {
+            Time = time, Tool = NetTool.InternetSpeed, Target = server.Host, Summary = result.Summary, InternetSpeed = result,
+            Options = $"TCP · {result.Streams} flussi · {result.Seconds} s per verso", Ok = result.UploadMbps is not null,
+        };
+        Data.Entries.Insert(0, entry);
+        Prune(time);
+        return entry;
+    }
+
     public void Remember(string target)
     {
         if (string.IsNullOrWhiteSpace(target)) return;
@@ -154,6 +173,9 @@ public sealed class NetOpsLog(NetOpsData data)
         return all.Where(e => e.Time >= since && (book.Matches(e, target) || references.Any(r => book.SameDevice(e, r))))
             .OrderBy(e => e.Time).ToList();
     }
+
+    /// <summary>Prove della linea Internet, dalla più recente.</summary>
+    public IEnumerable<NetOpsEntry> InternetSpeedTests => Data.Entries.Where(e => e is { Tool: NetTool.InternetSpeed, InternetSpeed: not null });
 
     /// <summary>Ping passati verso lo stesso bersaglio, dal più vecchio (per il grafico "storico delle prove").</summary>
     public IReadOnlyList<NetOpsEntry> PingHistory(string target) => Data.Entries
@@ -241,6 +263,7 @@ public sealed class NetOpsLog(NetOpsData data)
         NetTool.PublicIp => "IP pubblico",
         NetTool.Rir => "RiR Query",
         NetTool.Throughput => "Throughput",
+        NetTool.InternetSpeed => "Velocità di Internet",
         _ => "Prova del router",
     };
 }

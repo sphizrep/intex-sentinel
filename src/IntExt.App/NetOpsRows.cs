@@ -104,7 +104,7 @@ public sealed class NetOpsLogRow(NetOpsEntry e) : LiveRow, ISearchable
     public string Tool => NetOpsLog.ToolName(Entry.Tool);
     public string Target => Entry.Target;
     /// <summary>Etichetta scelta per un test di throughput (es. "camera").</summary>
-    public string Label => Entry.Throughput?.Label ?? "";
+    public string Label => Entry.Throughput?.Label ?? Entry.InternetSpeed?.Label ?? "";
     public string Options => Entry.Options ?? "";
     public string Summary => Entry.Summary;
     public bool Bad => !Entry.Ok;
@@ -118,7 +118,7 @@ public sealed class NetOpsLogRow(NetOpsEntry e) : LiveRow, ISearchable
     public string LossText => (Entry.LossPercent ?? Entry.Throughput?.LossPercent) is { } v ? $"{v:0.#}%" : "";
     public int HopsOrder => Entry.Hops ?? -1;
     public string HopsText => Entry.Hops?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? "";
-    public string Hint => Entry.HopDetails is { Count: > 0 }
+    public string Hint => Entry.InternetSpeed is not null ? "Doppio clic: i dettagli di questa prova, in Throughput › Internet." : Entry.HopDetails is { Count: > 0 }
         ? "Doppio clic: la finestra del bersaglio (latenza e ultime prove). Clic: i passaggi del traceroute. Tasto destro: ripeti la prova."
         : "Doppio clic: la finestra del bersaglio (latenza e ultime prove). Tasto destro: ripeti la prova.";
     public string SearchText => $"{TimeText} {Tool} {Target} {Label} {Options} {Summary} {AvgText} {LossText}";

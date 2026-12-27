@@ -78,5 +78,11 @@ public sealed class ThroughputResult
                                  (Received ? " · ricevuta" : "");
 }
 
+/// <summary>Perché una prova non è partita: chi ha più server o più porte sa se conviene provarne un'altra.</summary>
+public enum ThroughputFailure { Other, Busy, Refused, Unreachable }
+
 /// <summary>Errore di una prova di throughput, già scritto per l'utente.</summary>
-public sealed class ThroughputException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class ThroughputException(string message, Exception? inner = null) : Exception(message, inner)
+{
+    public ThroughputFailure Failure { get; init; }
+}

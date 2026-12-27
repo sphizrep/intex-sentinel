@@ -9,7 +9,8 @@ namespace IntExt.Core.NetOps.Iperf;
 /// <summary>
 /// Client iperf3 scritto in C#: si collega a un <c>iperf3 -s</c> (o a un InteX in «Ricevi test») della rete di casa e misura
 /// quanti dati passano in TCP o UDP, nei due sensi, con uno o più flussi. Parte solo su richiesta dell'utente; verso
-/// indirizzi fuori dalla rete di casa si rifiuta. Niente amministratore, niente firewall su questo PC: le connessioni le apre
+/// indirizzi fuori dalla rete di casa si rifiuta, tranne i server pubblici di <see cref="InternetServers"/>, che hanno un
+/// ingresso a parte (<see cref="RunInternetAsync"/>). Niente amministratore, niente firewall su questo PC: le connessioni le apre
 /// lui verso l'altro PC (in UDP inverso i pacchetti arrivano come risposta sulla stessa «connessione»).
 /// </summary>
 public static class IperfClient
@@ -21,11 +22,24 @@ public static class IperfClient
     /// Esegue la prova. <paramref name="stop"/> la chiude prima del tempo ma con i risultati (come Ctrl+C in iperf3 dopo
     /// la fine regolare); <paramref name="sample"/> riceve la velocità di ogni secondo (da un thread qualunque).
     /// </summary>
-    public static async Task<ThroughputResult> RunAsync(ThroughputRequest r, Action<ThroughputSample>? sample = null,
+    public static Task<ThroughputResult> RunAsync(ThroughputRequest r, Action<ThroughputSample>? sample = null,
         Action<string>? status = null, CancellationToken stop = default)
     {
         if (!IperfWire.IsAllowedPeer(r.Address))
             throw new ThroughputException($"{r.Address} non è un dispositivo della rete di casa: il test di throughput è permesso solo nella rete locale.");
+        return ExecuteAsync(r, sample, status, stop);
+    }
+
+    /// <summary>Un verso della prova di Internet: solo verso un server dell'elenco fisso, su una sua porta e a un indirizzo pubblico.</summary>
+    public static Task<ThroughputResult> RunInternetAsync(InternetServer server, ThroughputRequest r, Action<ThroughputSample>? sample = null, CancellationToken stop = default)
+    {
+        if (!InternetServers.IsAllowed(server, r.Address, r.Port) || r.Udp || r.PairingCode is not null)
+            throw new ThroughputException($"{r.Address} non è uno dei server della prova di Internet.");
+        return ExecuteAsync(r, sample, null, stop);
+    }
+
+    private static async Task<ThroughputResult> ExecuteAsync(ThroughputRequest r, Action<ThroughputSample>? sample, Action<string>? status, CancellationToken stop)
+    {
         if (r.Seconds is < 1 or > ThroughputRequest.MaxSeconds) throw new ThroughputException($"Durata da 1 a {ThroughputRequest.MaxSeconds} secondi.");
         if (r.Streams is < 1 or > ThroughputRequest.MaxStreams) throw new ThroughputException($"Flussi da 1 a {ThroughputRequest.MaxStreams}.");
         if (r.Port is < 1 or > 65535) throw new ThroughputException("Porta non valida.");
@@ -70,7 +84,12 @@ public static class IperfClient
         }
         catch (SocketException ex)
         {
-            throw new ThroughputException(SocketText(ex, endpoint), ex);
+            throw new ThroughputException(SocketText(ex, endpoint), ex) { Failure = ex.SocketErrorCode switch
+            {
+                SocketError.ConnectionRefused => ThroughputFailure.Refused,
+                SocketError.TimedOut or SocketError.HostUnreachable or SocketError.NetworkUnreachable => ThroughputFailure.Unreachable,
+                _ => ThroughputFailure.Other,
+            } };
         }
         catch (TimeoutException ex)
         {
@@ -420,7 +439,7 @@ public static class IperfClient
         switch (state)
         {
             case IperfWire.AccessDenied:
-                throw new ThroughputException("Il server è occupato con un'altra prova (o ha rifiutato la richiesta). Riprova tra poco.");
+                throw new ThroughputException("Il server è occupato con un'altra prova (o ha rifiutato la richiesta). Riprova tra poco.") { Failure = ThroughputFailure.Busy };
             case IperfWire.ServerError:
                 var codes = new byte[8];
                 try { await ReadExactlyAsync(ctrl, codes, TimeSpan.FromSeconds(2)); }

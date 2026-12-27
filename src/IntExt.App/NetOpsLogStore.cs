@@ -38,6 +38,16 @@ public static class NetOpsLogStore
         AddedEvent.Handlers?.Invoke();
     }
 
+    /// <summary>Una prova della linea Internet finita: nel Registro, salvata, e chi la mostra si aggiorna.</summary>
+    public static NetOpsEntry AddInternetSpeed(IntExt.Core.NetOps.Iperf.InternetServer server, IntExt.Core.NetOps.Iperf.InternetSpeedResult result)
+    {
+        var entry = Shared.AddInternetSpeed(DateTimeOffset.Now, server, result);
+        Save();
+        ChangedEvent.Handlers?.Invoke();
+        AddedEvent.Handlers?.Invoke();
+        return entry;
+    }
+
     /// <summary>
     /// "Leggi IP pubblico" (solo a mano): la lettura va nell'archivio delle letture e nel Registro, con il confronto con la
     /// lettura precedente. <paramref name="error"/> = lettura non riuscita (solo nel Registro).

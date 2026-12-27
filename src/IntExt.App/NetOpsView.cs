@@ -471,6 +471,9 @@ public sealed partial class NetOpsView : UserControl
     /// <summary>Prova del router e IP pubblico dal registro: Rete di casa › Router.</summary>
     public Action? OpenRouter { get; set; }
 
+    /// <summary>Una prova della linea Internet dal registro: Throughput › Internet, sui dettagli di quella prova.</summary>
+    public Action<NetOpsEntry>? OpenInternetSpeed { get; set; }
+
     /// <summary>«Database ASN» (link dal traceroute): Impostazioni › Liste e database.</summary>
     public Action? OpenAsnDatabase { get; set; }
 
@@ -1180,9 +1183,10 @@ public sealed partial class NetOpsView : UserControl
             {
                 NetTool.PublicIp => "Apri le letture dell'IP pubblico",
                 NetTool.Rir => "Apri la ricerca salvata",
+                NetTool.InternetSpeed => "Apri i dettagli della prova",
                 _ => "Apri la finestra del bersaglio",
             }, () => OpenEntryWindow(row.Entry)));
-            menu.Items.Add(MenuGrammar.Plain("Ripeti la prova", () => Repeat(row.Entry)));
+            menu.Items.Add(MenuGrammar.Plain("Ripeti la prova", () => Repeat(row.Entry), row.Entry.Tool != NetTool.InternetSpeed));
             menu.Items.Add(MenuGrammar.Plain("Latenza storica di questo bersaglio", () => SelectLatencyTarget(row.Entry.Target), row.Entry.HasLatency));
             menu.Items.Add(new Separator());
             FillAddressItems(menu, row.Entry.Target);
@@ -1289,7 +1293,8 @@ public sealed partial class NetOpsView : UserControl
     /// <summary>Doppio clic su una riga del Registro: le letture dell'IP pubblico, oppure la finestra del bersaglio.</summary>
     private void OpenEntryWindow(NetOpsEntry entry)
     {
-        if (entry.Tool == NetTool.PublicIp) PublicIpWindow.Open(_log, Window.GetWindow(this));
+        if (entry.Tool == NetTool.InternetSpeed) OpenInternetSpeed?.Invoke(entry);
+        else if (entry.Tool == NetTool.PublicIp) PublicIpWindow.Open(_log, Window.GetWindow(this));
         else if (entry.Tool == NetTool.Rir)
         {
             if (entry.Rir is { } saved)
@@ -1313,6 +1318,7 @@ public sealed partial class NetOpsView : UserControl
     private void Repeat(NetOpsEntry entry)
     {
         if (entry.Tool is NetTool.Router or NetTool.PublicIp) { OpenRouter?.Invoke(); return; } // Rete di casa › Router (l'IP pubblico si legge solo col pulsante)
+        if (entry.Tool == NetTool.InternetSpeed) { OpenInternetSpeed?.Invoke(entry); return; } // si ripete da lì, dove è scritto chi riceve l'IP
         if (entry.Tool == NetTool.Dns) { SearchDns(entry.Target); return; }
         if (entry.Tool == NetTool.Rir) { Launch(NetTool.Rir, entry.Target, start: true); return; } // «Ripeti» = nuova ricerca, chiesta dall'utente
         if (entry.Tool == NetTool.Throughput) { RepeatThroughput(entry); return; }

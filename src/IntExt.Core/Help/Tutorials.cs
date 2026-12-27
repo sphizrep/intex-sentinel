@@ -680,10 +680,10 @@ public static class Tutorials
                 "Ogni analisi finisce nel Registro, da dove la puoi ripetere per vedere se qualcosa è cambiato."),
         }),
 
-        new("throughput", "Strumenti › Throughput", GroupTools, "Misurare quanti dati passano tra due PC di casa, «Ricevi test» e confronto.", "NavOpsSpeed", new TutorialStep[]
+        new("throughput", "Strumenti › Throughput › Rete di casa", GroupTools, "Misurare quanti dati passano tra due PC di casa, «Ricevi test» e confronto.", "NavOpsSpeed", new TutorialStep[]
         {
             new("page", "Cosa misura",
-                "Il test misura quanti dati passano davvero tra questo PC e un altro PC di casa: prova la rete di casa, non la linea Internet.",
+                "Il test misura quanti dati passano davvero tra questo PC e un altro PC di casa: prova la rete di casa. Per la linea c'è la scheda «Internet» accanto.",
                 Term: "Throughput"),
             new("card:Con chi", "Scegliere l'altro PC",
                 "Serve un altro PC che riceva il test. «Cerca InteX in casa» trova quelli con InteX Sentinel in ascolto; va bene anche un iperf3 qualunque.",
@@ -703,6 +703,22 @@ public static class Tutorials
             new("text:Svuota confronto", "Chiudere il confronto",
                 "«Svuota confronto» toglie i test dal grafico di confronto. I test restano nello storico.",
                 Optional: true),
+        }),
+
+        new("velocita-internet", "Strumenti › Throughput › Internet", GroupTools, "Misurare download, upload e ping della linea verso un server pubblico.", "NavNetSpeed", new TutorialStep[]
+        {
+            new("page", "Cosa misura",
+                "Scarica e invia dati veri verso un server pubblico, per vedere quanto va la linea. Non parte mai da sola: solo quando premi «Avvia»."),
+            new("card:Chi riceve il tuo indirizzo IP", "Chi riceve l'IP",
+                "Il gestore del server vede il tuo indirizzo IP pubblico, come ogni sito che visiti. Risultati ed etichetta restano su questo PC.",
+                Term: "IP pubblico"),
+            new("text:Server", "Scegliere il server",
+                "«Automatico» prova i server in ordine e si ferma al primo libero. Per confrontare prove di giorni diversi conviene scegliere sempre lo stesso."),
+            new("text:Avvia", "Lanciare la prova",
+                "Chiudi i download in corso, poi premi Avvia. Prima il download, poi l'upload: «Ferma» interrompe subito."),
+            new("card:Prove precedenti", "Leggere i risultati",
+                "Il doppio clic su una prova ne riapre i dettagli: velocità secondo per secondo, ping a linea piena e cosa può averla limitata.",
+                Term: "Ping a linea piena"),
         }),
 
         new("rir-dns", "Strumenti › RiR, BGP e DNS", GroupTools, "Chi possiede un indirizzo, da quali reti passa per raggiungerlo e la ricerca DNS di un nome.", "NavOpsRir", new TutorialStep[]
