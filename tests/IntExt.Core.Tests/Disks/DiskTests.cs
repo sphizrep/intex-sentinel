@@ -44,17 +44,28 @@ public class SmartParserTests
     }
 
     [Fact]
-    public void Nvme_temperature_is_the_hottest_real_sensor()
+    public void Nvme_temperature_is_the_composite_and_the_numbered_sensors_only_without_it()
     {
+        // I limiti dichiarati dal disco valgono per la Composite: il sensore del controller, più caldo, non la sostituisce.
         var log = new byte[512];
-        BinaryPrimitives.WriteUInt16LittleEndian(log.AsSpan(1), 273 + 41);   // composite
-        BinaryPrimitives.WriteUInt16LittleEndian(log.AsSpan(200), 273 + 39); // Temperature Sensor 1
-        BinaryPrimitives.WriteUInt16LittleEndian(log.AsSpan(202), 273 + 52); // Temperature Sensor 2 (controller)
-        Assert.Equal(52, NvmeHealthParser.Parse(log).TemperatureC);
+        BinaryPrimitives.WriteUInt16LittleEndian(log.AsSpan(1), 273 + 58);   // composite
+        BinaryPrimitives.WriteUInt16LittleEndian(log.AsSpan(200), 273 + 78); // Temperature Sensor 1 (controller)
+        BinaryPrimitives.WriteUInt16LittleEndian(log.AsSpan(202), 273 + 62); // Temperature Sensor 2
+        Assert.Equal(58, NvmeHealthParser.Parse(log).TemperatureC);
 
         var noSensors = new byte[512];
         BinaryPrimitives.WriteUInt16LittleEndian(noSensors.AsSpan(1), 273 + 41);
         Assert.Equal(41, NvmeHealthParser.Parse(noSensors).TemperatureC);
+
+        // Senza Composite (zero, o un valore senza senso) vale il più alto dei sensori numerati.
+        foreach (var missing in new[] { 0, 273 + 200 })
+        {
+            var noComposite = new byte[512];
+            BinaryPrimitives.WriteUInt16LittleEndian(noComposite.AsSpan(1), (ushort)missing);
+            BinaryPrimitives.WriteUInt16LittleEndian(noComposite.AsSpan(200), 273 + 39);
+            BinaryPrimitives.WriteUInt16LittleEndian(noComposite.AsSpan(202), 273 + 52);
+            Assert.Equal(52, NvmeHealthParser.Parse(noComposite).TemperatureC);
+        }
         Assert.Null(NvmeHealthParser.Parse(new byte[512]).TemperatureC);
     }
 

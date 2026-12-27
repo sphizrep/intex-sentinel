@@ -281,6 +281,46 @@ public class SensorTests
         Assert.Equal(["CPU Package", "Core Max", "Core Average", "E-Core #9"], SensorGroups.CpuTemperatures(IntelCpu(), 4).Select(k => k.Sensor.Name));
     }
 
+    private static SensorDto DiskTemp(string name, float? value, string disk = "Disco A") => S("Storage", "Temperatura", value, name, disk);
+
+    [Fact]
+    public void A_disk_with_a_composite_temperature_counts_only_for_that()
+    {
+        // Il controller a 78 °C con il disco a 58 °C: per riepiloghi, "più caldo" e avvisi il disco è a 58.
+        var sensors = new[]
+        {
+            DiskTemp("Composite Temperature", 58), DiskTemp("Temperature #1", 78), DiskTemp("Temperature #2", 62),
+            DiskTemp("Critical Temperature", 84), DiskTemp("Warning Temperature", 82),
+            DiskTemp("Temperature", 70, "Disco B"), DiskTemp("Temperature #2", 73, "Disco B"), // senza Composite: tutto come prima
+            DiskTemp("Composite Temperature", null, "Disco C"), DiskTemp("Temperature #1", 66, "Disco C"), // Composite non letta
+            S("Storage", "Ventola", 900, "Fan", "Disco A"),
+        };
+        var main = SensorGroups.Main(sensors);
+        Assert.Equal(["Disco A|Composite Temperature", "Disco B|Temperature", "Disco B|Temperature #2", "Disco C|Temperature #1", "Disco A|Fan"],
+            main.Select(s => $"{s.Hardware}|{s.Name}"));
+        Assert.True(SensorGroups.IsDiskComposite(sensors[0]));
+        Assert.False(SensorGroups.IsDiskComposite(sensors[1]));
+        Assert.False(SensorGroups.IsDiskComposite(S("Cpu", "Temperatura", 50, "Composite Temperature")));
+        // Gli altri sensori restano letture vere: si elencano e si possono mettere nel grafico.
+        Assert.True(SensorGroups.Plausible(sensors[1]));
+        Assert.True(SensorGroups.HasHistory(sensors[1]));
+
+        var rule = new SensorThresholdRule { Component = SensorGroups.Storage, Value = 75, Seconds = 0 };
+        var monitor = new SensorThresholdMonitor();
+        var now = DateTimeOffset.UtcNow;
+        Assert.Empty(monitor.Check(now, [rule], sensors));
+        Assert.Empty(monitor.Active);
+
+        // Quando è la Composite a superare la soglia, l'avviso nomina quella.
+        sensors[0] = DiskTemp("Composite Temperature", 76);
+        var alert = Assert.Single(monitor.Check(now.AddSeconds(1), [rule], sensors));
+        Assert.Equal("Composite Temperature", alert.Sensor.Name);
+
+        // Senza Composite ogni sensore del disco avvisa, come prima.
+        var old = new SensorThresholdMonitor();
+        Assert.Equal("Temperature #1", Assert.Single(old.Check(now, [rule], [DiskTemp("Temperature #1", 78), DiskTemp("Temperature #2", 62)])).Sensor.Name);
+    }
+
     [Fact]
     public void Without_package_or_maximum_every_processor_reading_counts()
     {

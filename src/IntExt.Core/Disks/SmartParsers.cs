@@ -21,7 +21,7 @@ public static class NvmeHealthParser
         return new SmartData
         {
             CriticalWarning = log[0],
-            TemperatureC = Hottest(log, kelvin),
+            TemperatureC = DiskTemperature(log, kelvin),
             AvailableSparePercent = log[3],
             AvailableSpareThreshold = log[4],
             WearPercent = log[5],
@@ -35,21 +35,19 @@ public static class NvmeHealthParser
     }
 
     /// <summary>
-    /// Temperatura del disco: la più alta fra la "Composite Temperature" (byte 1-2) e i sensori 1-8
-    /// (byte 200-215, 0 = sensore assente). Tutti in kelvin. Le soglie Warning/Critical del produttore
-    /// stanno nel log "Identify Controller" e qui non entrano mai.
+    /// Temperatura del disco: la "Composite Temperature" (byte 1-2), che è quella a cui si riferiscono i limiti del
+    /// produttore e che mostrano gli altri programmi. I sensori 1-8 (byte 200-215, 0 = sensore assente) misurano singoli
+    /// punti, spesso il controller, e contano (il più alto) solo se la Composite manca. Tutti in kelvin. Le soglie
+    /// Warning/Critical del produttore stanno nel log "Identify Controller" e qui non entrano mai.
     /// </summary>
-    private static int? Hottest(ReadOnlySpan<byte> log, int composite)
+    private static int? DiskTemperature(ReadOnlySpan<byte> log, int composite)
     {
+        // 0 = assente; sotto 0 °C o da 120 °C in su non è una lettura sensata per un disco acceso
+        static int? Celsius(int k) => k > 273 && k - 273 < 120 ? k - 273 : null;
+        if (Celsius(composite) is { } c) return c;
         int? best = null;
-        void Consider(int k)
-        {
-            if (k <= 273) return; // 0 = assente; sotto 0 °C non è una lettura sensata per un disco acceso
-            var c = k - 273;
-            if (c < 120 && (best is null || c > best)) best = c;
-        }
-        Consider(composite);
-        for (var i = 0; i < 8; i++) Consider(BinaryPrimitives.ReadUInt16LittleEndian(log[(200 + 2 * i)..]));
+        for (var i = 0; i < 8; i++)
+            if (Celsius(BinaryPrimitives.ReadUInt16LittleEndian(log[(200 + 2 * i)..])) is { } t && (best is null || t > best)) best = t;
         return best;
     }
 
