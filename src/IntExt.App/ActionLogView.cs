@@ -72,7 +72,7 @@ public sealed class ActionLogView : UserControl
     private readonly ObservableCollection<ActionListRow> _rows = new();
     private readonly TextBlock _count = Caption("");
     private readonly TextBlock _empty = Caption("", wrap: true);
-    private readonly SearchField _search = new() { Width = 220 };
+    private readonly SearchField _search = new() { MaxWidth = 220 };
     private readonly DataGrid _grid = new() { Margin = new Thickness(0, 10, 0, 0) };
     private IReadOnlyList<ActionEntry> _entries = [];
     private string? _problem;
@@ -105,6 +105,7 @@ public sealed class ActionLogView : UserControl
         _grid.Columns.Add(target);
         _grid.Columns.Add(TableCells.PillColumn("Esito", nameof(ActionListRow.Outcome), nameof(ActionListRow.OutcomeTone), nameof(ActionListRow.Outcome), new DataGridLength(120)));
         _grid.ItemsSource = _rows;
+        TableSetup.ApplyHeaderLook(_grid);
         TableSetup.StyleRows(_grid, nameof(ActionListRow.Details));
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += (_, e) =>

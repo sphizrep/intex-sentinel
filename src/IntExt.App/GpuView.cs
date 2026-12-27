@@ -21,7 +21,7 @@ public sealed class GpuProcessRow(GpuProcess item) : LiveRow, ISearchable
     public string Name => _item.Name;
     public int Pid => _item.Pid;
     public double Usage => _item.Usage;
-    public string UsageText => _item.Usage.ToString(_item.Usage < 10 ? "0.0" : "0", It) + " %";
+    public string UsageText => _item.Usage.ToString(_item.Usage < 10 ? "0.0" : "0", It) + "%";
     public string SearchText => $"{Name} {Pid}";
 
     public void Update(GpuProcess item)
@@ -47,7 +47,12 @@ public sealed class GpuView : UserControl
     private readonly TextBlock _enginesCaption = Caption("");
     private readonly LineChart _memory = new() { Compact = true, LookKey = "components.gpumem", FaintAxes = true, Format = v => ByteFormat.Format((long)v), EmptyText = "Nessun dato" };
     private readonly TextBlock _memoryCaption = Caption("");
-    private readonly LineChart _sensorChart = new() { ByteScale = false, Compact = true, LookKey = "components.gpusensors", FaintAxes = true, EmptyText = "Nessun sensore della scheda video" };
+    // L'asse è in gradi da subito: impostato solo all'arrivo dei sensori, senza servizio il grafico vuoto diceva «1 B/s».
+    private readonly LineChart _sensorChart = new()
+    {
+        ByteScale = false, Compact = true, LookKey = "components.gpusensors", FaintAxes = true, EmptyText = "Nessun sensore della scheda video",
+        Format = v => DisplayUnits.Temp(v),
+    };
     private readonly TextBlock _sensorCaption = Caption("");
     private readonly DataGrid _grid = new() { Margin = new Thickness(0, 10, 0, 0) };
     private readonly RowSync<GpuProcess, GpuProcessRow> _rows = new(p => p.Pid.ToString(CultureInfo.InvariantCulture), p => new GpuProcessRow(p), (r, p) => r.Update(p), paced: true);
@@ -75,7 +80,7 @@ public sealed class GpuView : UserControl
         _grid.Columns.Add(new DataGridTextColumn { Header = "PID", Binding = new System.Windows.Data.Binding(nameof(GpuProcessRow.Pid)), Width = new DataGridLength(70), SortMemberPath = nameof(GpuProcessRow.Pid) });
         _grid.Columns.Add(TableCells.Bar("GPU", nameof(GpuProcessRow.UsageText), nameof(GpuProcessRow.Usage), new DataGridLength(140), 100));
         _table = new TableSetup(_grid, _rows.Rows, null, nameof(GpuProcessRow.Usage), ListSortDirection.Descending).Remember("gpu-processes");
-        _table.CountChanged += () => _processCount.Text = _table.CountText + " programmi";
+        _table.CountChanged += () => _processCount.Text = _table.Counted("programma", "programmi");
 
         var enginesCard = Card(Stack(_engines, Header("Motori", _enginesCaption)));
         Note(enginesCard, "Ogni tipo di motore della scheda: 3D (giochi, interfaccia), Copia (trasferimenti di memoria), Decodifica e Codifica video " +
@@ -100,7 +105,7 @@ public sealed class GpuView : UserControl
 
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {
-            ("usage", "Uso della GPU", _usage),
+            ("usage", "GPU", _usage),
             ("engines", "Motori", enginesCard),
             ("memory", "Memoria della GPU", memoryCard),
             ("sensors", "Temperature e ventole", sensorCard),
@@ -263,7 +268,6 @@ public sealed class GpuView : UserControl
             capacity = Math.Max(capacity, range.Capacity);
             series.Add(ChartSeries.From(mine.Count > 0 ? sensor.Name : $"{sensor.Name} ({sensor.Hardware})", range, colors[series.Count % colors.Length]));
         }
-        _sensorChart.Format = v => DisplayUnits.Temp(v);
         _sensorChart.Capacity = capacity;
         _sensorChart.Series = series;
         _sensorChart.InvalidateVisual();

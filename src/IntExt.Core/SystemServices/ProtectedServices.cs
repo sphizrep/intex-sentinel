@@ -46,7 +46,7 @@ public static partial class ProtectedServices
     {
         var baseName = BaseName(name);
         if (string.Equals(baseName, AppIdentity.ServiceName, StringComparison.OrdinalIgnoreCase))
-            return "È il servizio di InteX Sentinel stesso: per fermarlo usa \"Esci\" dal menu dell'icona.";
+            return "È il servizio di InteX Sentinel stesso: per fermarlo usa «Esci» dal menu dell'icona.";
         if (Security.Contains(baseName))
             return "Fa parte dell'antivirus, del Firewall o della sicurezza di Windows: l'app non lo arresta e non lo modifica, " +
                    "così nessun programma può usarla per spegnere le difese del PC.";

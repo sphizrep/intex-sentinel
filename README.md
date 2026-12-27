@@ -21,9 +21,11 @@ collega a Internet solo per ciò che chiedi tu e per vedere se c'è una versione
 In alto a destra ci sono lo stato della protezione, gli **Avvisi** e le **Impostazioni**. Le sezioni che non interessano si
 possono nascondere: la protezione continua lo stesso. Tutorial e glossario sono in *Impostazioni › Guida e glossario*.
 
-Le pagine si sistemano con il pulsante **Personalizza** (Ctrl+E): prendi un riquadro e lo trascini dove vuoi, ne cambi
-larghezza e altezza dai bordi, lo nascondi con la ×. Fuori da «Personalizza» la pagina sta ferma. Nelle due Panoramiche e
-in Collegamento i riquadri si possono solo nascondere. Quello che cambi resta com'è da una sessione all'altra: disposizione
+Le pagine si sistemano con il pulsante **Personalizza** (Ctrl+E): prendi un riquadro e lo trascini dove vuoi (vicino al
+bordo la pagina scorre da sola), ne cambi larghezza e altezza dai bordi, lo nascondi con la × che sta sulla linguetta con
+il suo nome, sopra il riquadro. Fuori da «Personalizza» la pagina sta ferma. Nelle due Panoramiche i riquadri si possono
+solo nascondere, e in Collegamento l'anello del segnale con i suoi valori resta fermo in cima. Quello che cambi resta com'è
+da una sessione all'altra: disposizione
 delle pagine, colonne, ordinamenti e filtri delle tabelle, aspetto dei grafici, intervalli. In *Impostazioni › Generale*
 puoi salvare tutte le scelte in un file, per esempio per portarle su un altro PC, e riportare le pagine come appena
 installate.
@@ -123,6 +125,11 @@ interrogato con UPnP, in sola lettura.
 Per mostrare nome, canale e protezione del Wi-Fi le versioni recenti di Windows 11 chiedono il permesso *Posizione*: l'app
 lo spiega e lo chiede solo quando premi il pulsante.
 
+La percentuale del segnale Wi-Fi è calcolata dall'app a partire dai dBm misurati, sempre mostrati accanto: 100% da −45 dBm
+in su, 80% a −55, 60% a −67, 40% a −75, 20% a −82, 0% a −90, in linea retta fra un punto e l'altro. È più severa di quella
+di Windows, che con un segnale debole può ancora indicare un valore alto; quella di Windows resta nel suggerimento
+dell'anello del segnale.
+
 ## Sensori
 
 Temperature, ventole e consumi sono letti con
@@ -133,6 +140,13 @@ spenta in partenza, e si toglie da *App installate*.
 Per il processore contano *Core Average*, *Core Max* e *CPU Package*, dove ci sono: riepiloghi, temperatura più alta e avvisi
 partono da queste. I valori *Distance to TjMax* dicono quanti gradi mancano al limite del processore: si leggono nella lista,
 segnati come margine, ma non contano come temperature.
+
+Un avviso parte quando un sensore resta oltre la sua soglia per il tempo scelto in *Sensori › Soglie e avvisi*. Finché
+resta oltre, la Panoramica di Sistema colora di rosso il componente che ha il problema, e solo quello; il rosso si spegne
+quando il valore rientra o la soglia viene alzata, mentre gli avvisi già arrivati restano nel centro avvisi. La
+temperatura dei dischi ha una soglia sola, la stessa in *Dischi* e in *Sensori*: cambiarla in una pagina la cambia anche
+nell'altra. Durate e pause degli avvisi si contano con il cronometro del sistema, quindi non risentono di una correzione
+dell'orologio del PC.
 
 ## Sicurezza e privacy
 

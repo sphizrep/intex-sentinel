@@ -80,8 +80,22 @@ public sealed class UiSettings
     /// <summary>Intervallo del grafico dei sensori, in secondi.</summary>
     public int SensorRangeSeconds { get; set; } = 300;
 
-    /// <summary>Soglie degli avvisi sulla salute dei dischi (pagina Sistema · Dischi).</summary>
+    /// <summary>
+    /// Soglie degli avvisi sulla salute dei dischi (pagina Sistema · Dischi). La temperatura è la stessa della regola
+    /// dei dischi in <see cref="SensorThresholds"/>: vedi <see cref="UnifyDiskTemperature"/>.
+    /// </summary>
     public IntExt.Core.Disks.DiskHealthThresholds DiskThresholds { get; set; } = new();
+
+    /// <summary>
+    /// Una sola soglia per la temperatura dei dischi: dopo aver letto impostazioni da un file (all'avvio o importate),
+    /// se Dischi e Sensori hanno due numeri diversi ne resta uno (<see cref="IntExt.Core.Disks.DiskTemperatureLimit"/>).
+    /// Le due pagine poi lo tengono uguale a ogni modifica.
+    /// </summary>
+    public void UnifyDiskTemperature()
+    {
+        if (SensorThresholds is null || DiskThresholds is null) return;
+        DiskThresholds = IntExt.Core.Disks.DiskTemperatureLimit.Unify(SensorThresholds, DiskThresholds);
+    }
 
     /// <summary>Ultimo stato noto di ogni disco, per avvisare solo quando peggiora (chiave: modello e numero di serie).</summary>
     public Dictionary<string, IntExt.Core.Disks.DiskWatchState> DiskWatch { get; set; } = new();
@@ -287,6 +301,8 @@ public sealed class UiSettings
                 settings.HiddenStates.RemoveAll(h => string.Equals(h, ConnectionFilter.UdpState, StringComparison.OrdinalIgnoreCase));
                 settings.UdpFilterMigrated = true;
             }
+            // Fino alla 1.3.0 la temperatura dei dischi aveva due soglie separate, in Dischi e in Sensori.
+            settings.UnifyDiskTemperature();
             // Subito su disco: al prossimo avvio il file è già dello schema di adesso e non si riconverte (né si ricopia).
             if (file.Converted) settings.Save();
             return settings;

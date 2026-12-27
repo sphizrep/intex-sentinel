@@ -382,6 +382,137 @@ public partial class MainWindow
     }
 
     /// <summary>
+    /// Le linguette con il nome e la × e la barra in alto. Ogni linguetta deve stare sopra il suo riquadro senza coprirne
+    /// nessuno, e avere il suo spazio anche in cima alla pagina (quelle della prima riga non devono restare tagliate). Della
+    /// barra dice il nome della pagina e il suggerimento, che cambiano da pagina a pagina.
+    /// </summary>
+    /// <summary>
+    /// Le tabelle a schermo nella pagina aperta: quante sono, se hanno le intestazioni comuni, se un'intestazione è più
+    /// stretta del suo testo e se una tabella scorre di lato perché le colonne non ci stanno. I difetti sono in maiuscolo.
+    /// </summary>
+    internal string SelfTestTables()
+    {
+        if (CurrentPage() is not { } page) return "nessuna pagina";
+        SelfTestSettle();
+        var grids = new List<DataGrid>();
+        void Walk(DependencyObject node)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                if (child is UIElement { IsVisible: false }) continue;
+                if (child is DataGrid grid) grids.Add(grid);
+                else Walk(child);
+            }
+        }
+        Walk(page);
+        if (grids.Count == 0) return "nessuna";
+        var wrong = new List<string>();
+        foreach (var grid in grids)
+        {
+            var name = grid.Columns.OrderBy(c => c.DisplayIndex).Select(c => c.Header as string).FirstOrDefault(h => h is { Length: > 0 }) ?? "?";
+            if (!TableSetup.HasCommonHeaders(grid)) wrong.Add($"«{name}…»: INTESTAZIONI SENZA LO STILE COMUNE");
+            var headers = new List<System.Windows.Controls.Primitives.DataGridColumnHeader>();
+            ScrollViewer? scroll = null;
+            void Inside(DependencyObject node)
+            {
+                for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                {
+                    var child = VisualTreeHelper.GetChild(node, i);
+                    if (child is System.Windows.Controls.Primitives.DataGridColumnHeader { Column: not null, IsVisible: true } header) headers.Add(header);
+                    else if (child is DataGridRow) continue; // le righe non servono: solo intestazioni e scorrimento
+                    else
+                    {
+                        if (child is ScrollViewer s) scroll ??= s;
+                        Inside(child);
+                    }
+                }
+            }
+            Inside(grid);
+            foreach (var header in headers)
+                if (header.Content is string { Length: > 0 } text && header.ActualWidth + 0.5 < TableSetup.HeaderWidth(grid, text))
+                    wrong.Add($"«{name}…»: INTESTAZIONE STRETTA «{text}» ({header.ActualWidth:0} DI {TableSetup.HeaderWidth(grid, text):0})");
+            if (scroll is not null && scroll.ExtentWidth > scroll.ViewportWidth + 0.5)
+                wrong.Add($"«{name}…»: SCORRE DI LATO (COLONNE {scroll.ExtentWidth:0} IN {scroll.ViewportWidth:0})");
+            // L'ultima riga a schermo deve essere intera (WholeRows): una riga che comincia dentro la zona che scorre e
+            // finisce fuori è tagliata a metà.
+            if (scroll is not null && PageEditor.Descendants(scroll).OfType<ScrollContentPresenter>().FirstOrDefault() is { } body)
+                foreach (var row in PageEditor.Descendants(body).OfType<DataGridRow>().Where(r => r.IsVisible))
+                {
+                    var top = row.TranslatePoint(new Point(0, 0), body).Y;
+                    if (top >= body.ActualHeight - 1 || top + row.ActualHeight <= body.ActualHeight + 1.5) continue;
+                    wrong.Add($"«{name}…»: RIGA A METÀ IN FONDO ({body.ActualHeight - top:0} DI {row.ActualHeight:0})");
+                    break;
+                }
+        }
+        return wrong.Count == 0
+            ? $"{grids.Count}, intestazioni comuni e intere, nessuna scorre di lato, nessuna riga a metà"
+            : $"{grids.Count} · " + string.Join("; ", wrong);
+    }
+
+    internal string SelfTestTabs()
+    {
+        if (!_editing || _editPage is not { } page) return "fuori da «Personalizza»";
+        SelfTestSettle();
+        var cards = _editAdorners.Select(a => a.Adorner).OfType<RegionAdorner>().ToList();
+        Rect BoxOf(FrameworkElement e) => new(e.TranslatePoint(new Point(), this), e.RenderSize);
+        var boxes = cards.Select(c => (c.Region.Key, Box: BoxOf(c.Region.Element))).ToList();
+        var pageBox = BoxOf(page);
+        var wrong = new List<string>();
+        var tabs = 0;
+        foreach (var card in cards)
+        {
+            if (card.TabBox(this) is not { } tab) continue;
+            tabs++;
+            var key = card.Region.Key;
+            foreach (var (other, box) in boxes)
+            {
+                var over = Rect.Intersect(tab, box);
+                // Sul suo riquadro la linguetta si appoggia per due punti (il bordo della cornice): di più vuol dire coprirlo.
+                if (!over.IsEmpty && over.Width > 1 && over.Height > 2.5) wrong.Add($"LINGUETTA DI «{key}» SOPRA «{other}» PER {over.Height:0} PUNTI");
+            }
+            // Dentro una pagina che scorre: sopra l'inizio del contenuto non si arriva nemmeno scorrendo. Una linguetta
+            // sopra il bordo della pagina è un difetto solo se la pagina è all'inizio: più giù è soltanto fuori vista.
+            var scrolled = false;
+            for (DependencyObject? e = card.Region.Element; e is not null; e = VisualTreeHelper.GetParent(e))
+            {
+                if (e is ScrollViewer { VerticalOffset: > 0.5 }) scrolled = true;
+                if (e is ScrollContentPresenter { Content: UIElement content } && card.TabBox(content) is { } inside && inside.Top < -0.5)
+                {
+                    wrong.Add($"LINGUETTA DI «{key}» TAGLIATA IN CIMA ({-inside.Top:0} PUNTI)");
+                    break;
+                }
+            }
+            if (!scrolled && tab.Top < pageBox.Top - 0.5) wrong.Add($"LINGUETTA DI «{key}» FUORI DALLA PAGINA IN ALTO");
+        }
+        var bar = $"barra: «{EditPageName()}» · «{EditHint()}»" +
+                  (_hiddenStrip is { Visibility: Visibility.Visible } ? "" : " · senza la lista dei nascosti") +
+                  (_editResetButton is { IsVisible: true, IsEnabled: false } ? " · «Ripristina la pagina» spento" : "");
+        return (tabs == 0 ? "linguette: nessuna" : wrong.Count == 0 ? $"linguette: {tabs}, tutte sopra il loro riquadro" : $"linguette: {tabs} · " + string.Join("; ", wrong)) + "\n  " + bar;
+    }
+
+    /// <summary>
+    /// Nasconde con la × tutti i riquadri a schermo, uno dopo l'altro, finché la × lo permette: dove la pagina ha altro da
+    /// mostrare (la mappa di Rete › Panoramica) devono poter sparire tutti, e la lista in basso deve averli tutti.
+    /// </summary>
+    internal string SelfTestHideEvery()
+    {
+        if (!_editing) return "fuori da «Personalizza»";
+        var hidden = 0;
+        for (var i = 0; i < 12; i++)
+        {
+            SelfTestSettle();
+            if (CardOrder().FirstOrDefault(c => CanHide(c.Region)) is not { } card) break;
+            ShowRegion(card.Region, false);
+            hidden++;
+        }
+        SelfTestSettle();
+        var left = CardOrder().Count;
+        var listed = _hiddenStripItems?.Children.OfType<ButtonBase>().Count() ?? 0;
+        return $"{hidden} nascosti, {left} rimasti a schermo, {listed} nella lista · barra: «{EditHint()}»";
+    }
+
+    /// <summary>
     /// La promessa di «Personalizza»: ogni riquadro della vista aperta o è a schermo con la sua cornice, o sta nella lista
     /// dei riquadri nascosti. Dice quanti sono; quelli che la pagina non mostra adesso (un'altra vista, o dati che non ci
     /// sono) sono elencati a parte, e quelli che non tornano sono scritti in maiuscolo.

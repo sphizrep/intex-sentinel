@@ -41,6 +41,9 @@ public sealed class NetworkView : UserControl
         left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
         left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
+        // Tre elenchi corti per natura: con il minimo di nove righe ciascuno la pagina scorreva anche vuota.
+        FloorStack.SetMinRows(_rules, 6);
+        FloorStack.SetMinRows(_manual, 4);
         TableSetup.ApplyLook(_rules);
         _rules.Columns.Add(Text("Regola", nameof(FirewallRuleRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _rules.Columns.Add(Text("Direzione", nameof(FirewallRuleRow.Direction), 85));
@@ -74,6 +77,7 @@ public sealed class NetworkView : UserControl
         _manual.Columns.Add(Text("Prefisso / indirizzo", nameof(MainWindow.ManualRow.Range), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _manual.Columns.Add(Text("Nota", nameof(MainWindow.ManualRow.Note), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _manual.Columns.Add(Text("Aggiunto il", nameof(MainWindow.ManualRow.AddedText), 110));
+        TableEmptyState.Attach(_manual);
         var manualCard = Card("Blacklist manuale", Button("Gestisci…", openBlacklist),
             Caption("Indirizzi che hai aggiunto a mano: generano un alert come le liste pubbliche. Si aggiungono e tolgono da Protezione › Liste."),
             _manual).CardId("manual");
@@ -107,11 +111,13 @@ public sealed class NetworkView : UserControl
         right.Children.Add(settingsCard);
 
         var recent = new DataGrid();
+        FloorStack.SetMinRows(recent, 4);
         TableSetup.ApplyLook(recent);
         recent.Columns.Add(Text("Quando", nameof(TrafficAlertRow.TimeText), 110));
         recent.Columns.Add(Text("Avviso", nameof(TrafficAlertRow.Title), 200));
         recent.Columns.Add(Text("Dettagli", nameof(TrafficAlertRow.Text), new DataGridLength(1, DataGridLengthUnitType.Star)));
         recent.ItemsSource = alerts?.Recent;
+        TableEmptyState.Attach(recent);
         var recentCard = Card("Avvisi recenti", null, Caption("Dall'avvio dell'app."), recent).CardId("alerts");
         Grid.SetRow(recentCard, 2);
         right.Children.Add(recentCard);
@@ -138,15 +144,20 @@ public sealed class NetworkView : UserControl
             {
                 _ruleRows.Clear();
                 foreach (var r in list) _ruleRows.Add(new FirewallRuleRow(r));
+                // Senza regole lo dice la tabella, una volta sola: prima c'erano questa frase e sotto «Niente da segnalare».
+                TableEmptyState.SetEmptyText(_rules, "Nessuna regola", "Non hai bloccato nessuna destinazione e nessun programma");
                 _rulesInfo.Text = list.Count == 0
-                    ? "Nessuna regola: non hai bloccato nessuna destinazione."
-                    : $"{list.Count} regole, {list.Where(r => r.Program is null).Select(r => FirewallRuleRow.CleanAddress(r.RemoteAddresses)).Distinct().Count()} indirizzi " +
-                      $"e {list.Where(r => r.Program is not null).Select(r => r.Program!.ToUpperInvariant()).Distinct().Count()} programmi bloccati.";
+                    ? ""
+                    : $"{Counted.Of(list.Count, "regola", "regole")}: " +
+                      Counted.Of(list.Where(r => r.Program is null).Select(r => FirewallRuleRow.CleanAddress(r.RemoteAddresses)).Distinct().Count(), "indirizzo bloccato", "indirizzi bloccati") + " e " +
+                      Counted.Of(list.Where(r => r.Program is not null).Select(r => r.Program!.ToUpperInvariant()).Distinct().Count(), "programma bloccato", "programmi bloccati") + ".";
             }
             else
             {
+                TableEmptyState.SetEmptyText(_rules, "Regole non lette", "Riprova con «Aggiorna»");
                 _rulesInfo.Text = rules?.Error ?? "Servizio non raggiungibile: impossibile leggere le regole.";
             }
+            _rulesInfo.Visibility = _rulesInfo.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             var manual = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetBlacklistEntries));
             if (manual is { Ok: true, ManualEntries: { } entries })
                 _manual.ItemsSource = entries.Select(e => new MainWindow.ManualRow(e)).ToList();
@@ -160,7 +171,7 @@ public sealed class NetworkView : UserControl
     private async Task UnblockProgramAsync(string path)
     {
         var name = IntExt.Core.NetControl.ProgramRules.FileName(path);
-        if (MessageBox.Show(Window.GetWindow(this)!, $"Sbloccare {name}?\n\nIl servizio toglie dal Firewall di Windows le regole \"IntExtMonitor – Programma {name} …\".",
+        if (MessageBox.Show(Window.GetWindow(this)!, $"Sbloccare {name}?\n\nIl servizio toglie dal Firewall di Windows le regole «IntExtMonitor – Programma {name} …».",
                 "Sblocca programma", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.UnblockProgram, Text: path));
         if (response is not { Ok: true })
@@ -222,9 +233,9 @@ public sealed class NetworkView : UserControl
         var noDown = _settings.Line.DownloadMbps <= 0;
         var noUp = _settings.Line.UploadMbps <= 0;
         _lineWarning.Text = noDown && noUp
-            ? "Velocità della linea non indicata: gli avvisi \"Upload totale\" e \"Download totale\" sono spenti. Scrivila nelle due caselle qui sopra."
-            : noDown ? "Velocità in download non indicata: l'avviso \"Download totale\" è spento. Scrivila nella casella qui sopra."
-            : noUp ? "Velocità in upload non indicata: l'avviso \"Upload totale\" è spento. Scrivila nella casella qui sopra."
+            ? "Velocità della linea non indicata: gli avvisi «Upload totale» e «Download totale» sono spenti. Scrivila nelle due caselle qui sopra."
+            : noDown ? "Velocità in download non indicata: l'avviso «Download totale» è spento. Scrivila nella casella qui sopra."
+            : noUp ? "Velocità in upload non indicata: l'avviso «Upload totale» è spento. Scrivila nella casella qui sopra."
             : "";
         _lineWarning.Visibility = _lineWarning.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -280,6 +291,8 @@ public sealed class NetworkView : UserControl
             DockPanel.SetDock(action, Dock.Right);
             header.Children.Add(action);
         }
+        // Il punto luminoso prima del titolo, come nei riquadri delle altre pagine.
+        header.Children.Add(UiParts.TitleDot());
         var titleText = new TextBlock { Text = title };
         titleText.SetResourceReference(StyleProperty, "CardTitle");
         header.Children.Add(titleText);

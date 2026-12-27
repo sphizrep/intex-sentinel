@@ -68,6 +68,49 @@ internal static class UiParts
     }
 
     /// <summary>
+    /// Posto da lasciare a destra, dentro una zona che scorre, per la sua barra di scorrimento: la barra è larga 12 pixel
+    /// e si disegna sopra il contenuto (misurato nella build di prova), quindi senza questo spazio copre la fine delle righe.
+    /// </summary>
+    public const double ScrollBarRoom = 14;
+
+    /// <summary>
+    /// La riga sotto il valore di un riepilogo su due righe, invece che tagliata con «…» dopo la prima (revisione della
+    /// 1.3.0: sotto «Collegamento» si leggeva «… · questo PC 1…»). Il posto delle due righe è sempre tenuto: questi testi
+    /// cambiano mentre si guarda la pagina e, passando da una riga a due, sposterebbero tutto quello che sta sotto.
+    /// Va usata solo per i testi che di norma non stanno in una riga; oltre le due righe resta «…».
+    /// </summary>
+    public static TextBlock TwoLines(TextBlock detail)
+    {
+        detail.TextWrapping = TextWrapping.Wrap;
+        detail.TextTrimming = TextTrimming.CharacterEllipsis;
+        detail.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        void Fit()
+        {
+            // Altezza di riga fissa (un terzo più del carattere, come quella naturale): le due righe misurano sempre uguale.
+            var line = Math.Round(detail.FontSize * 4 / 3);
+            detail.LineHeight = line;
+            detail.MinHeight = detail.MaxHeight = line * 2;
+        }
+        Fit();
+        detail.Loaded += (_, _) => Fit(); // la misura del carattere arriva con lo stile, quando la scritta entra nella pagina
+        return detail;
+    }
+
+    /// <summary>
+    /// Un valore scritto più piccolo degli altri della stessa fila (un indirizzo, che grande non ci starebbe) prende
+    /// l'altezza di un valore grande e si appoggia sulla stessa linea di base: da solo stava più in alto e tirava su
+    /// anche la riga sotto (revisione della 1.3.0, «Access point» in Collegamento). Lo spazio è un margine e non un
+    /// bordo interno: l'alone dietro il valore (<see cref="Glowing"/>) segue il margine, il bordo interno no.
+    /// </summary>
+    public static void OnBigLine(TextBlock small, TextBlock big)
+    {
+        var top = Math.Round(big.FontFamily.Baseline * big.FontSize - small.FontFamily.Baseline * small.FontSize);
+        var bottom = Math.Round(big.FontFamily.LineSpacing * big.FontSize - top - small.FontFamily.LineSpacing * small.FontSize);
+        var margin = new Thickness(0, Math.Clamp(top, 0, 40), 0, Math.Clamp(bottom, 0, 40));
+        if (small.Margin != margin) small.Margin = margin;
+    }
+
+    /// <summary>
     /// Mette il puntino colorato davanti all'etichetta di un riepilogo già costruito (es. definito nello XAML):
     /// la voce è un Border il cui figlio è uno StackPanel che comincia con l'etichetta. Se la forma è diversa non fa nulla.
     /// </summary>
@@ -224,7 +267,37 @@ internal static class UiParts
         row.ToolTip = string.IsNullOrEmpty(text) ? null : text;
         // Trasparente e non vuoto: così la riga risponde al puntatore anche negli spazi tra una scritta e l'altra.
         row.Background ??= Brushes.Transparent;
-        foreach (var label in row.Children.OfType<TextBlock>()) label.Cursor = row.ToolTip is null ? null : Cursors.Help;
+        foreach (var label in Labels(row)) label.Cursor = row.ToolTip is null ? null : Cursors.Help;
+    }
+
+    /// <summary>
+    /// Il testo intero nel suggerimento, ma solo finché a schermo è tagliato con «…»: quando si legge tutto il
+    /// suggerimento resta quello di chi sta sotto (per esempio la spiegazione della riga del titolo). Va richiamato
+    /// quando cambia il testo o la larghezza della scritta.
+    /// </summary>
+    public static void TipIfTrimmed(TextBlock label)
+    {
+        var text = label.Text;
+        if (string.IsNullOrEmpty(text) || label.ActualWidth <= 0)
+        {
+            label.ToolTip = null;
+            return;
+        }
+        var whole = new FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture, label.FlowDirection,
+            new Typeface(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch), label.FontSize, Brushes.Black,
+            VisualTreeHelper.GetDpi(label).PixelsPerDip);
+        label.ToolTip = whole.WidthIncludingTrailingWhitespace > label.ActualWidth + 0.5 ? text : null;
+    }
+
+    /// <summary>Le scritte di una riga del titolo, anche quelle dentro un pannello della riga (nome e modello, dettaglio).</summary>
+    private static IEnumerable<TextBlock> Labels(Panel row)
+    {
+        foreach (var child in row.Children)
+        {
+            if (child is TextBlock label) yield return label;
+            else if (child is Panel inner)
+                foreach (var nested in Labels(inner)) yield return nested;
+        }
     }
 
     private static Panel? TitleRow(DependencyObject card)
@@ -240,10 +313,18 @@ internal static class UiParts
         return null;
     }
 
+    /// <summary>Il punto luminoso dei titoli, già agganciato a sinistra: per le intestazioni costruite a mano.</summary>
+    public static FrameworkElement TitleDot()
+    {
+        var dot = Beacon();
+        DockPanel.SetDock(dot, Dock.Left);
+        return dot;
+    }
+
     /// <summary>Intestazione di una scheda: titolo a sinistra, didascalia accanto, eventuale elemento a destra.</summary>
     public static DockPanel Header(string title, TextBlock? caption = null, UIElement? right = null)
     {
-        var header = new DockPanel();
+        var header = new HeaderRow(); // la casella «Cerca» a destra si accorcia prima che il titolo venga tagliato
         header.SetValue(TitleRowProperty, true);
         if (right is not null)
         {
@@ -291,6 +372,49 @@ internal static class UiParts
         }
         panel.Children.Add(fill);
         return panel;
+    }
+
+    /// <summary>
+    /// Barra in alto che va a capo, con un comando che resta sempre in fondo alla prima riga. Messo in coda agli altri,
+    /// in una finestra stretta andava a capo da solo: sul portatile «Esporta CSV…» occupava una riga intera di
+    /// Sistema › Storico. Il comando sta all'altezza del primo elemento della barra, come quando era in fila con loro.
+    /// </summary>
+    public static DockPanel BarWithEnd(Panel bar, FrameworkElement end)
+    {
+        var row = new DockPanel { Margin = bar.Margin };
+        bar.Margin = new Thickness(0);
+        var side = end.Margin;
+        end.VerticalAlignment = VerticalAlignment.Top;
+        void Level()
+        {
+            var first = bar.Children.OfType<FrameworkElement>().FirstOrDefault(c => c.IsVisible);
+            var top = first is null ? 0 : Math.Max(0, Math.Round((first.ActualHeight - end.ActualHeight) / 2));
+            if (Math.Abs(end.Margin.Top - top) > 0.5) end.Margin = new Thickness(side.Left, top, side.Right, 0);
+        }
+        bar.SizeChanged += (_, _) => Level();
+        end.SizeChanged += (_, _) => Level();
+        DockPanel.SetDock(end, Dock.Right);
+        row.Children.Add(end);
+        row.Children.Add(bar);
+        return row;
+    }
+
+    /// <summary>
+    /// Comandi che in una barra che va a capo restano sempre sulla stessa riga: «◀ periodo ▶ Oggi» andava a capo un pezzo
+    /// alla volta e nelle finestre di dettaglio «Oggi» restava da solo sulla seconda riga. La distanza dal comando che
+    /// precede (il margine sinistro del primo) passa al gruppo, così <see cref="FlowBar"/> la toglie a inizio riga.
+    /// </summary>
+    public static StackPanel Together(params FrameworkElement[] parts)
+    {
+        var group = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        if (parts.Length > 0)
+        {
+            var first = parts[0].Margin;
+            group.Margin = new Thickness(first.Left, 0, 0, 0);
+            parts[0].Margin = new Thickness(0, first.Top, first.Right, first.Bottom);
+        }
+        foreach (var part in parts) group.Children.Add(part);
+        return group;
     }
 
     public static Button Button(string text, Action click, bool accent = false)

@@ -87,7 +87,7 @@ public abstract class MyTile : IDisposable
     /// <summary>Come scrivere i valori di una linea secondo la sua unità (etichette degli assi e dettaglio).</summary>
     protected static Func<double, string> FormatOf(SeriesUnit unit) => unit switch
     {
-        SeriesUnit.Percent => v => $"{v:0} %",
+        SeriesUnit.Percent => v => $"{v:0}%",
         SeriesUnit.Rate => v => ByteFormat.Rate(v),
         SeriesUnit.Temperature => v => DisplayUnits.Temp(v),
         SeriesUnit.Rpm => v => $"{v:0} RPM",
@@ -226,11 +226,11 @@ public sealed class OverviewTile : MyTile
     private readonly List<(TextBlock Value, TextBlock Detail)> _rows = new();
     private readonly List<(RingGauge Ring, TextBlock Text)> _rings = new();
 
-    /// <summary>Segnale Wi-Fi dell'ultima ora (dBm spostati di +100, come in Net-Ops · Wi-Fi).</summary>
+    /// <summary>Segnale Wi-Fi dell'ultima ora, in percentuale sulla scala dell'app (come in Rete di casa › Collegamento).</summary>
     private readonly LineChart _wifiChart = new()
     {
-        Height = 70, Compact = true, ShowLegend = false, ByteScale = false, Maximum = 70, RangeSeconds = 3600, StepSeconds = 60, Capacity = 60,
-        TimeSpanLabel = "1 ora fa", NowLabel = "ora", EmptyText = "Nessun dato del segnale nell'ultima ora", Format = v => $"{v - 100:0} dBm",
+        Height = 70, Compact = true, ShowLegend = false, ByteScale = false, Maximum = 100, RangeSeconds = 3600, StepSeconds = 60, Capacity = 60,
+        TimeSpanLabel = "1 ora fa", NowLabel = "ora", EmptyText = "Nessun dato del segnale nell'ultima ora", Format = v => $"{v:0}%",
     };
 
     public OverviewTile(MyWidget widget) : base(widget)
@@ -418,7 +418,8 @@ public sealed class OverviewTile : MyTile
         {
             var (avg, _, _) = wifi.Watch.Series(3600, DateTimeOffset.Now);
             _wifiChart.Series = avg.Any(v => !double.IsNaN(v))
-                ? [new ChartSeries("Segnale", avg.Select(v => double.IsNaN(v) ? 0 : Math.Clamp(v + 100, 0, 70)).ToArray(), ThemeManager.ColorOf(Metric.Download))]
+                ? [new ChartSeries("Segnale", avg.Select(v => double.IsNaN(v) ? 0 : WifiSignal.Exact(v)).ToArray(), ThemeManager.ColorOf(Metric.Download))
+                       { Note = i => i >= 0 && i < avg.Length && !double.IsNaN(avg[i]) ? $"({WifiSignal.DbmText(avg[i])})" : null }]
                 : [];
         }
     }
@@ -430,7 +431,7 @@ public sealed class OverviewTile : MyTile
         if (router?.PingMs is { } ms)
             Set(0, NetTarget.Ms(ms), "risposta del router" + (router.PingAt is { } at ? " alle " + at.ToLocalTime().ToString("HH:mm") : ""),
                 ms > 50 ? UiParts.WarnColor : UiParts.GoodColor);
-        else Set(0, router?.PingFailed == true ? "Non risponde" : "—", router?.PingFailed == true ? "il router non ha risposto all'ultimo controllo" : "premi Aggiorna ora per misurarlo",
+        else Set(0, router?.PingFailed == true ? "Non risponde" : "—", router?.PingFailed == true ? "il router non ha risposto all'ultimo controllo" : "premi «Aggiorna ora» per misurarlo",
             router?.PingFailed == true ? UiParts.AlertColor : null);
         if (lan is null) { Set(1, "—"); Set(2, "—"); }
         else
@@ -456,7 +457,7 @@ public sealed class OverviewTile : MyTile
         var now = DateTimeOffset.Now;
         var here = lan.Book.Devices.Where(d => !d.IsSelf && (lan.CurrentNetwork is null || d.Network == lan.CurrentNetwork)).ToList();
         var online = here.Count(d => lan.Book.IsOnline(d, now));
-        Set(0, online.ToString(CultureInfo.CurrentCulture), $"su {here.Count} conosciuti in questa rete");
+        Set(0, online.ToString(CultureInfo.CurrentCulture), $"su {Counted.Of(here.Count, "conosciuto", "conosciuti")} in questa rete");
         var today = here.Where(d => d.FirstSeen.ToLocalTime().Date == now.Date).ToList();
         Set(1, today.Count.ToString(CultureInfo.CurrentCulture),
             today.Count == 0 ? "nessun dispositivo nuovo" : string.Join(", ", today.Take(2).Select(d => LanDeviceBook.DisplayName(d, LanMonitor.VendorOf(d)))),
@@ -556,6 +557,8 @@ public sealed class ChartTile : MyTile
         }
         _chart.Capacity = Math.Max(2, capacity);
         _chart.StepSeconds = step;
+        // Una linea sola che si chiama come il riquadro: la legenda ripeterebbe il titolo.
+        _chart.ShowLegend = !(series.Count == 1 && series[0].Name == Title);
         _chart.Series = series;
     }
 
@@ -625,7 +628,7 @@ public sealed class PingTile : MyTile
     private readonly LineChart _chart = new()
     {
         Height = 84, Compact = true, FaintAxes = true, NowLabel = "ultimo", ByteScale = false, ChartStyle = HistoryChartStyle.Bars, TimeSpanLabel = "primo",
-        Format = v => NetTarget.Ms(v), EmptyText = "Premi Ping per provare",
+        Format = v => NetTarget.Ms(v), EmptyText = "Premi «Ping» per provare",
     };
     private readonly TextBlock _stats = UiParts.Caption("", wrap: true);
     private readonly TextBlock _next = UiParts.Caption("");

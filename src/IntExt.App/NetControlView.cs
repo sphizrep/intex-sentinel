@@ -30,11 +30,11 @@ public sealed class NetControlView : UserControl
     private readonly RowSync<IntExt.Core.Programs.KnownProgramDto, KnownProgramRow> _knownRows =
         new(KnownProgramRow.KeyOf, d => new KnownProgramRow(d), (r, d) => r.Update(d));
     private readonly DataGrid _knownGrid = new() { Margin = new Thickness(0, 10, 0, 0) };
-    private readonly SearchField _knownSearch = new() { Width = 180 };
+    private readonly SearchField _knownSearch = new() { MaxWidth = 180 };
     private readonly TableSetup _knownTable;
     private readonly TextBlock _knownCount = Caption("");
     private readonly TextBlock _knownState = Caption("", wrap: true);
-    private readonly SearchField _blockSearch = new() { Width = 180 }, _quotaSearch = new() { Width = 180 };
+    private readonly SearchField _blockSearch = new() { MaxWidth = 180 }, _quotaSearch = new() { MaxWidth = 180 };
     private readonly TableSetup _blockTable, _quotaTable;
     private readonly TextBlock _blockCount = Caption(""), _quotaCount = Caption("");
     private readonly TextBlock _status = Caption("", wrap: true);
@@ -66,12 +66,12 @@ public sealed class NetControlView : UserControl
         blockRight.Children.Add(_blockSearch);
         blockRight.Children.Add(Button("Blocca un programma…", async () => await BlockAsync(null), accent: true));
         var blockCard = Card(Stack(_blockGrid, Header("Programmi bloccati", _blockCount, blockRight),
-            Caption("Programmi interi bloccati nel Firewall di Windows (regole \"IntExtMonitor – Programma …\"). Tasto destro per sbloccare.", wrap: true))).CardId("blocked");
+            Caption("Programmi interi bloccati nel Firewall di Windows (regole «IntExtMonitor – Programma …»). Tasto destro per sbloccare.", wrap: true))).CardId("blocked");
 
         // ---- Quote ----
         _quotaGrid.Columns.Add(TableCells.Named("Quota", nameof(QuotaRow.Target), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _quotaGrid.Columns.Add(Column("Periodo", nameof(QuotaRow.PeriodText), new DataGridLength(105)));
-        _quotaGrid.Columns.Add(Column("Usati", nameof(QuotaRow.UsedText), new DataGridLength(85), nameof(QuotaRow.Percent)));
+        _quotaGrid.Columns.Add(Column("Usati", nameof(QuotaRow.UsedText), new DataGridLength(85), nameof(QuotaRow.Used)));
         _quotaGrid.Columns.Add(Column("Limite", nameof(QuotaRow.LimitText), new DataGridLength(85), nameof(QuotaRow.Limit)));
         _quotaGrid.Columns.Add(TableCells.Bar("Consumo", nameof(QuotaRow.PercentText), nameof(QuotaRow.Percent), new DataGridLength(150), 100, fill: WarnBrush));
         _quotaGrid.Columns.Add(Column("Al superamento", nameof(QuotaRow.ActionText), new DataGridLength(120)));
@@ -120,6 +120,7 @@ public sealed class NetControlView : UserControl
         _eventGrid.Columns.Add(new DataGridTextColumn { Header = "Avviso", Binding = new Binding(nameof(QuotaEventRow.Title)), Width = new DataGridLength(260) });
         _eventGrid.Columns.Add(new DataGridTextColumn { Header = "Dettagli", Binding = new Binding(nameof(QuotaEventRow.Text)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
         _eventGrid.IsReadOnly = true;
+        TableEmptyState.Attach(_eventGrid);
         var eventCard = Card(Stack(_eventGrid, Header("Avvisi delle quote", Caption("registrati dal servizio, anche a finestra chiusa")))).CardId("alerts");
 
         // ---- Riepilogo ----
@@ -210,7 +211,7 @@ public sealed class NetControlView : UserControl
         _kpiHistory.Text = ByteFormat.Format(data.DatabaseBytes);
         _kpiHistoryDetail.Text = data.HistoryProblem is { } p ? "non disponibile: " + p : $"conservato {data.RetentionDays} giorni · apri i report";
         _status.Text = $"Aggiornato alle {DateTime.Now:HH:mm:ss}, ogni 10 secondi mentre la pagina è aperta. " +
-                       "Regole, quote e storico restano attivi anche a finestra chiusa, finché il servizio è in esecuzione (cioè fino a \"Esci\").";
+                       "Regole, quote e storico restano attivi anche a finestra chiusa, finché il servizio è in esecuzione (cioè fino a «Esci»).";
         UpdateCounts();
     }
 
@@ -248,7 +249,7 @@ public sealed class NetControlView : UserControl
         else
             menu.Items.Add(MenuGrammar.Plain($"Sblocca {name}…", async () =>
             {
-                if (!NetControlDialogs.Confirm(Owner, $"Sbloccare {name}?\n\nIl servizio toglie dal Firewall di Windows le regole \"IntExtMonitor – Programma {name} …\" " +
+                if (!NetControlDialogs.Confirm(Owner, $"Sbloccare {name}?\n\nIl servizio toglie dal Firewall di Windows le regole «IntExtMonitor – Programma {name} …» " +
                                                       "e il programma potrà di nuovo usare la rete.", "Sblocca programma")) return;
                 NetControlDialogs.ShowResult(Owner, await _model.SendAsync(new IpcRequest(IpcRequestKind.UnblockProgram, Text: dto.Path)));
                 await LoadAsync();
@@ -263,10 +264,10 @@ public sealed class NetControlView : UserControl
 
     private void UpdateCounts()
     {
-        if (_knownTable is not null) _knownCount.Text = _knownTable.CountText + " programmi";
+        if (_knownTable is not null) _knownCount.Text = _knownTable.Counted("programma", "programmi");
         // Come in Avvio e servizi: un filtro salvato può chiamarla prima che esista la seconda tabella.
-        if (_blockTable is not null) _blockCount.Text = _blockTable.CountText + " programmi";
-        if (_quotaTable is not null) _quotaCount.Text = _quotaTable.CountText + " quote";
+        if (_blockTable is not null) _blockCount.Text = _blockTable.Counted("programma", "programmi");
+        if (_quotaTable is not null) _quotaCount.Text = _quotaTable.Counted("quota", "quote");
     }
 
     // ---------------- Azioni ----------------
@@ -304,7 +305,7 @@ public sealed class NetControlView : UserControl
 
     private async Task UnblockAsync(ProgramBlockDto dto)
     {
-        var message = $"Sbloccare {dto.FileName}?\n\nIl servizio toglie dal Firewall di Windows le regole \"IntExtMonitor – Programma {dto.FileName} …\" " +
+        var message = $"Sbloccare {dto.FileName}?\n\nIl servizio toglie dal Firewall di Windows le regole «IntExtMonitor – Programma {dto.FileName} …» " +
                       "e il programma potrà di nuovo usare la rete." +
                       (dto.QuotaId is not null ? "\n\nIl blocco l'aveva creato una quota: la quota resta, ma per questo periodo non bloccherà di nuovo." : "");
         if (!NetControlDialogs.Confirm(Owner, message, "Sblocca programma")) return;
@@ -326,7 +327,7 @@ public sealed class NetControlView : UserControl
         }));
         menu.Items.Add(MenuGrammar.Plain("Elimina", async () =>
         {
-            var message = $"Eliminare la quota \"{q.Target}, {QuotaPeriods.Label(q.Period).ToLowerInvariant()}\"?" +
+            var message = $"Eliminare la quota «{q.Target}, {QuotaPeriods.Label(q.Period).ToLowerInvariant()}»?" +
                           (row.Dto.Blocked ? $"\n\nIl blocco che aveva creato su {q.Target} viene tolto dal Firewall di Windows." : "");
             if (!NetControlDialogs.Confirm(Owner, message, "Elimina quota")) return;
             NetControlDialogs.ShowResult(Owner, await _model.SendAsync(new IpcRequest(IpcRequestKind.DeleteQuota, Text: q.Id)));

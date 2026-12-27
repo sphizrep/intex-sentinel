@@ -25,7 +25,7 @@ public sealed class StartupView : UserControl
     private readonly RowSync<StartupEntryDto, StartupRow> _startupRows = new(StartupRow.KeyOf, d => new StartupRow(d), (r, d) => r.Update(d));
     private readonly RowSync<ServiceDto, ServiceRow> _serviceRows = new(ServiceRow.KeyOf, d => new ServiceRow(d), (r, d) => r.Update(d));
     private readonly DataGrid _startupGrid = new(), _serviceGrid = new();
-    private readonly SearchField _startupSearch = new() { Width = 220 }, _serviceSearch = new() { Width = 220 };
+    private readonly SearchField _startupSearch = new() { MaxWidth = 220 }, _serviceSearch = new() { MaxWidth = 220 };
     private readonly TextBlock _startupCount = Caption(""), _serviceCount = Caption("");
     private readonly TextBlock _startupStatus = Caption("", wrap: true), _serviceStatus = Caption("", wrap: true);
     private readonly CheckBox _showWindows = new() { Content = "Mostra attività di Windows", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
@@ -50,7 +50,7 @@ public sealed class StartupView : UserControl
         _startupGrid.Columns.Add(TableCells.Named("Nome", nameof(StartupRow.Name), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
         _startupGrid.Columns.Add(TableCells.Text("Stato", nameof(StartupRow.StateText), nameof(StartupRow.StateText), new DataGridLength(100)));
         _startupGrid.Columns.Add(PillColumn("Dove", nameof(StartupRow.LocationText), new DataGridLength(200)));
-        _startupGrid.Columns.Add(TableCells.Text("Quando", nameof(StartupRow.WhenText), nameof(StartupRow.WhenText), new DataGridLength(150)));
+        _startupGrid.Columns.Add(TableCells.Text("Quando", nameof(StartupRow.WhenText), nameof(StartupRow.WhenText), new DataGridLength(190)));
         _startupGrid.Columns.Add(TableCells.Text("Editore", nameof(StartupRow.Publisher), nameof(StartupRow.Publisher), new DataGridLength(160)));
         _startupGrid.Columns.Add(TableCells.Text("Comando", nameof(StartupRow.Command), nameof(StartupRow.Command), new DataGridLength(2, DataGridLengthUnitType.Star)));
         _startupTable = new TableSetup(_startupGrid, _startupRows.Rows, _startupSearch, nameof(StartupRow.Name), ListSortDirection.Ascending).AllowMultiSelect().Remember("startup");
@@ -83,7 +83,7 @@ public sealed class StartupView : UserControl
         _serviceGrid.Columns.Add(TableCells.Text("Tipo di avvio", nameof(ServiceRow.StartModeText), nameof(ServiceRow.StartModeOrder), new DataGridLength(160)));
         _serviceGrid.Columns.Add(TableCells.Text("Account", nameof(ServiceRow.Account), nameof(ServiceRow.Account), new DataGridLength(130)));
         _serviceGrid.Columns.Add(TableCells.Text("PID", nameof(ServiceRow.PidText), nameof(ServiceRow.Pid), new DataGridLength(70)));
-        _serviceGrid.Columns.Add(TableCells.Text("Nome breve", nameof(ServiceRow.Name), nameof(ServiceRow.Name), new DataGridLength(140)));
+        _serviceGrid.Columns.Add(TableCells.Text("Nome breve", nameof(ServiceRow.Name), nameof(ServiceRow.Name), new DataGridLength(170)));
         _serviceGrid.Columns.Add(TableCells.Text("Descrizione", nameof(ServiceRow.Description), nameof(ServiceRow.Description), new DataGridLength(2, DataGridLengthUnitType.Star)));
         _serviceTable = new TableSetup(_serviceGrid, _serviceRows.Rows, _serviceSearch, nameof(ServiceRow.DisplayName), ListSortDirection.Ascending).AllowMultiSelect().Remember("services");
         _serviceTable.SetExtraFilter(o => _onlyRunning.IsChecked != true || o is ServiceRow { IsRunning: true }, nameof(ServiceRow.IsRunning));
@@ -233,8 +233,8 @@ public sealed class StartupView : UserControl
     {
         // Chiamata anche durante la costruzione (un filtro per colonna salvato riapplica la prima tabella
         // quando la seconda non esiste ancora): le tabelle possono essere ancora null.
-        if (_startupTable is not null) _startupCount.Text = _startupTable.CountText + " voci" + _startupTable.Note;
-        if (_serviceTable is not null) _serviceCount.Text = _serviceTable.CountText + " servizi" + _serviceTable.Note;
+        if (_startupTable is not null) _startupCount.Text = _startupTable.Counted("voce", "voci") + _startupTable.Note;
+        if (_serviceTable is not null) _serviceCount.Text = _serviceTable.Counted("servizio", "servizi") + _serviceTable.Note;
 
         var entries = _startupRows.Rows.Select(r => r.Dto).ToList();
         if (entries.Count > 0)
@@ -242,7 +242,7 @@ public sealed class StartupView : UserControl
             var visible = entries.Where(e => !e.IsWindows).ToList();
             _kpiStartup.Text = visible.Count(e => e.Enabled && e.Location != StartupLocation.Task).ToString();
             var disabled = visible.Count(e => !e.Enabled);
-            _kpiStartupDetail.Text = disabled == 0 ? "nessuna voce disattivata" : $"{disabled} disattivate · si possono riattivare";
+            _kpiStartupDetail.Text = disabled == 0 ? "nessuna voce disattivata" : $"{IntExt.Core.Counted.Of(disabled, "voce disattivata · si può riattivare", "voci disattivate · si possono riattivare")}";
             var tasks = visible.Where(e => e.Location == StartupLocation.Task).ToList();
             _kpiTasks.Text = tasks.Count(t => t.Enabled).ToString();
             _kpiTasksDetail.Text = $"più {entries.Count(e => e.IsWindows)} attività di Windows, protette";
@@ -284,7 +284,7 @@ public sealed class StartupView : UserControl
     }
 
     private const string MultiHint =
-        "Ctrl+clic, Maiusc+clic o Ctrl+A (\"Seleziona tutti\") per sceglierne più di uno: il tasto destro agisce allora su tutti, saltando quelli protetti.";
+        "Ctrl+clic, Maiusc+clic o Ctrl+A («Seleziona tutti») per sceglierne più di uno: il tasto destro agisce allora su tutti, saltando quelli protetti.";
 
     private static string StartupName(StartupEntryDto d) => StartupLocations.DisplayName(d.Location, d.Name);
 
@@ -336,7 +336,7 @@ public sealed class StartupView : UserControl
             StartupLocation.Packaged => (enable ? "segnata come attiva" : "segnata come disattivata dall'utente") + ", come fa il Task Manager per le app dello Store",
             _ => enable ? "segnata come attiva in StartupApproved" : "segnata come disattivata in StartupApproved, come fa il Task Manager",
         };
-        var message = $"{(enable ? "Attivare" : "Disattivare")} all'avvio \"{StartupLocations.DisplayName(dto.Location, dto.Name)}\"?\n\n" +
+        var message = $"{(enable ? "Attivare" : "Disattivare")} all'avvio «{StartupLocations.DisplayName(dto.Location, dto.Name)}»?\n\n" +
                       $"La voce verrà {what}. Niente viene cancellato: si può {(enable ? "disattivare" : "riattivare")} in ogni momento." +
                       (StartupLocations.IsMachineWide(dto.Location) ? "\n\nVale per tutti gli utenti del PC: la modifica la fa il servizio di InteX Sentinel (amministratore)." : "") +
                       (enable ? "" : "\n\nIl programma non verrà chiuso adesso: semplicemente non partirà al prossimo accesso.") +
@@ -533,7 +533,7 @@ public sealed class StartupView : UserControl
         if (action != ServiceAction.Start)
         {
             var dependents = ProtectedServices.RunningDependents(dto, all);
-            var message = $"{(action == ServiceAction.Stop ? "Arrestare" : "Riavviare")} \"{dto.DisplayName}\" ({dto.Name})?\n\n" +
+            var message = $"{(action == ServiceAction.Stop ? "Arrestare" : "Riavviare")} «{dto.DisplayName}» ({dto.Name})?\n\n" +
                           (dependents.Count > 0
                               ? $"Verranno arrestati anche i servizi che dipendono da questo:\n{string.Join("\n", dependents.Take(12).Select(d => "• " + d.DisplayName))}" +
                                 (dependents.Count > 12 ? $"\n… e altri {dependents.Count - 12}" : "") +
@@ -553,7 +553,7 @@ public sealed class StartupView : UserControl
     private async Task SetStartModeAsync(ServiceDto dto, ServiceStartMode mode)
     {
         if (mode == dto.StartMode) return;
-        var message = $"Cambiare il tipo di avvio di \"{dto.DisplayName}\" da {ServiceLabels.Label(dto.StartMode)} a {ServiceLabels.Label(mode)}?\n\n" +
+        var message = $"Cambiare il tipo di avvio di «{dto.DisplayName}» da {ServiceLabels.Label(dto.StartMode)} a {ServiceLabels.Label(mode)}?\n\n" +
                       (mode == ServiceStartMode.Disabled
                           ? "Un servizio disabilitato non parte più, nemmeno se un programma o Windows ne ha bisogno. " +
                             "Se qualcosa smette di funzionare, rimetti il tipo di avvio precedente.\n\n"

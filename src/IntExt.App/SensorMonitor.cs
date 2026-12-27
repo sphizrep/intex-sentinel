@@ -16,6 +16,9 @@ public sealed class SensorMonitor(DashboardModel model, UiSettings settings) : I
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
     private readonly SensorThresholdMonitor _thresholds = new();
     private readonly Dictionary<string, MetricHistory> _history = new();
+    // Tempo che non segue l'orologio del PC: se viene corretto (a mano o dalla rete), durate e pause delle soglie e i
+    // secondi dello storico restano quelli veri. L'ora scritta negli avvisi è quella dell'orologio.
+    private readonly SteadyClock _steady = new();
     private DateTimeOffset? _lastSample;
     private int _tick;
     private bool _busy;
@@ -45,6 +48,12 @@ public sealed class SensorMonitor(DashboardModel model, UiSettings settings) : I
 
     /// <summary>Avvisi recenti, il più nuovo in cima (al massimo 100).</summary>
     public ObservableCollection<SensorAlertRow> Recent { get; } = new();
+
+    /// <summary>
+    /// Allarmi in corso adesso: sensori oltre la soglia da almeno il tempo della regola, con le soglie di adesso.
+    /// Si svuota quando i valori rientrano, quando la soglia viene alzata o spenta e quando il servizio non risponde.
+    /// </summary>
+    public IReadOnlyList<SensorAlert> Active => _thresholds.Active;
 
     private readonly ScopedEvent<Action> _updatedEvent = new();
 
@@ -82,6 +91,7 @@ public sealed class SensorMonitor(DashboardModel model, UiSettings settings) : I
             if (response is not { Ok: true, Sensors: { } s })
             {
                 Error = response?.Error ?? "Servizio non raggiungibile.";
+                _thresholds.Unknown();
                 _updatedEvent.Handlers?.Invoke();
                 return;
             }
@@ -90,8 +100,9 @@ public sealed class SensorMonitor(DashboardModel model, UiSettings settings) : I
 
             // Lo storico conta un campione al secondo: una lettura vale per i secondi passati dalla precedente.
             var now = DateTimeOffset.Now;
-            var seconds = _lastSample is { } last ? (int)Math.Clamp(Math.Round((now - last).TotalSeconds), 1, 30) : 1;
-            _lastSample = now;
+            var steady = _steady.Now;
+            var seconds = _lastSample is { } last ? (int)Math.Clamp(Math.Round((steady - last).TotalSeconds), 1, 30) : 1;
+            _lastSample = steady;
             SecondsCollected += seconds;
             foreach (var (sensor, key) in SensorGroups.UniqueKeys(s.Sensors))
             {
@@ -106,11 +117,12 @@ public sealed class SensorMonitor(DashboardModel model, UiSettings settings) : I
                 for (var i = 0; i < seconds; i++) Power.Add(watts);
             }
 
-            foreach (var alert in _thresholds.Check(now, settings.SensorThresholds, s.Sensors))
+            foreach (var alert in _thresholds.Check(steady, settings.SensorThresholds, s.Sensors))
             {
                 Recent.Insert(0, new SensorAlertRow(now, alert.Title, alert.Text));
                 while (Recent.Count > 100) Recent.RemoveAt(Recent.Count - 1);
-                _raisedEvent.Handlers?.Invoke(alert);
+                // Un avviso nato dai dati d'esempio della prova con le foto resta nell'elenco, ma non diventa una notifica di Windows.
+                if (ServiceClient.Example is null) _raisedEvent.Handlers?.Invoke(alert);
             }
             _updatedEvent.Handlers?.Invoke();
         }

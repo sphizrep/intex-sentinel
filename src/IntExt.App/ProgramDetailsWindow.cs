@@ -25,7 +25,7 @@ public sealed class ProgramDetailsWindow : Window
         _program = program;
         Owner = owner;
         Icon = owner.Icon;
-        Title = $"Programma – {program}";
+        Title = $"{program} · dettagli del programma";
         Width = 860;
         Height = 700;
         MinWidth = 560;
@@ -105,7 +105,7 @@ public sealed class ProgramDetailsWindow : Window
         _model.Rates.Totals.TryGetValue(_program, out var totals);
         _info.Text =
             (path is null ? "" : path + "\n") +
-            (pids.Count == 0 ? "Nessuna connessione aperta in questo momento" : $"PID {string.Join(", ", pids)} · {connections.Count} connessioni aperte") + "\n" +
+            (pids.Count == 0 ? "Nessuna connessione aperta in questo momento" : $"PID {string.Join(", ", pids)} · {Counted.Of(connections.Count, "connessione aperta", "connessioni aperte")}") + "\n" +
             $"Da quando l'app è aperta: inviati {ByteFormat.Format(totals.Sent)}, ricevuti {ByteFormat.Format(totals.Received)}";
 
         var span = MetricChart.Span(_range);

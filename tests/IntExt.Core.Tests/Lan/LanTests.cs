@@ -266,6 +266,29 @@ public class LanDeviceBookTests
     }
 
     [Fact]
+    public void Devices_of_a_network_the_pc_has_left_are_not_online()
+    {
+        var book = new LanDeviceBook(new LanBookData());
+        book.BeginSweep("home", "a", T0);
+        book.Apply("home", [O("00:03:93:00:00:01", "192.168.1.2")], T0, true);
+        var home = book.Find("home", "00:03:93:00:00:01")!;
+        book.SetHere("home");
+        Assert.True(book.IsOnline(home, T0.AddMinutes(1)));
+
+        // Il PC passa a un'altra rete: quella di casa non viene più scansionata, e il suo dispositivo restava «Acceso» per giorni.
+        var away = T0.AddDays(2);
+        book.SetHere("hotspot");
+        book.BeginSweep("hotspot", "b", away);
+        book.Apply("hotspot", [O("00:03:93:00:00:07", "10.0.0.7")], away, true);
+        Assert.False(book.IsOnline(home, away.AddMinutes(1)));
+        Assert.True(book.IsOnline(book.Find("hotspot", "00:03:93:00:00:07")!, away.AddMinutes(1)));
+
+        // Senza nessuna rete di casa non c'è niente di acceso.
+        book.SetHere(null);
+        Assert.False(book.IsOnline(book.Find("hotspot", "00:03:93:00:00:07")!, away.AddMinutes(2)));
+    }
+
+    [Fact]
     public void Rename_known_forget_and_names_to_ask()
     {
         var book = new LanDeviceBook(new LanBookData());

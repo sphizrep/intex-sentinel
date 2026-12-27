@@ -14,6 +14,12 @@ public sealed record ChartSeries(string Name, double[] Values, Color Color, bool
 
     /// <summary>True se c'è la fascia minimo–picco da disegnare.</summary>
     public bool HasBand => !Dashed && Min is { } lo && Max is { } hi && lo.Length == Values.Length && hi.Length == Values.Length;
+
+    /// <summary>
+    /// Testo in più per il punto sotto il mouse, scritto dopo il valore (null = niente): ad esempio i dBm da cui viene la
+    /// percentuale del segnale Wi-Fi. Vale per le linee; nelle colonne ogni colonna riassume più punti.
+    /// </summary>
+    public Func<int, string?>? Note { get; init; }
 }
 
 public sealed record BarItem(string Label, double Sent, double Received);
@@ -56,6 +62,25 @@ internal static class ChartShapes
         var b = new LinearGradientBrush(Color.FromArgb(alpha, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B), 90);
         b.Freeze();
         return b;
+    }
+
+    /// <summary>Rettangolo di un numero dell'asse scritto dentro il grafico, con un filo d'aria ai lati.</summary>
+    public static Rect LabelBox(Point at, FormattedText label) => new(at.X - 3, at.Y + 1, label.Width + 6, Math.Max(1, label.Height - 2));
+
+    /// <summary>
+    /// Ritaglio per le linee di un grafico con i numeri dell'asse scritti dentro: tutto il grafico meno i rettangoli dei
+    /// numeri. Dietro un numero la linea si interrompe, come una curva di livello sotto la sua quota, invece di passargli
+    /// sopra (nella 1.3.0 «512 MB» finiva sotto la linea della memoria della GPU). Il riempimento sotto la linea resta
+    /// intero. Null se non ci sono numeri: niente ritaglio.
+    /// </summary>
+    public static Geometry? Around(Size chart, IReadOnlyList<Rect> labels)
+    {
+        if (labels.Count == 0) return null;
+        var all = new GeometryGroup { FillRule = FillRule.EvenOdd };
+        all.Children.Add(new RectangleGeometry(new Rect(-40, -40, chart.Width + 80, chart.Height + 80)));
+        foreach (var label in labels) all.Children.Add(new RectangleGeometry(label));
+        all.Freeze();
+        return all;
     }
 
     /// <summary>
@@ -137,12 +162,16 @@ internal static class ChartShapes
         return g;
     }
 
-    /// <summary>Arrotonda un massimo a 1, 2, 2,5, 5 o 10 × 10^n (per °C, RPM, percentuali).</summary>
+    /// <summary>
+    /// Arrotonda un massimo a 1, 1,5, 2, 2,5, 3, 4, 5, 6, 8 o 10 × 10^n (per °C, RPM, millisecondi, percentuali). Fino
+    /// alla 1.3.0 i gradini erano solo 1, 2, 2,5, 5 e 10: una temperatura di 51 °C finiva su una scala di 100 °C, con la
+    /// linea a metà altezza e mezzo grafico vuoto sopra. Ora la scala sarebbe 60 °C.
+    /// </summary>
     public static double NiceDecimal(double v)
     {
         if (v <= 1) return 1;
         var exp = Math.Pow(10, Math.Floor(Math.Log10(v)));
-        foreach (var m in new[] { 1, 2, 2.5, 5, 10 })
+        foreach (var m in new[] { 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10 })
             if (v <= m * exp) return m * exp;
         return 10 * exp;
     }
@@ -293,6 +322,9 @@ public sealed class LineChart : FrameworkElement
     public event Action<string>? LegendRightClicked;
 
     private readonly List<(Rect Area, string Name)> _legend = new();
+
+    /// <summary>Dove stanno i numeri dell'asse scritti dentro il grafico: le linee ci si interrompono dietro.</summary>
+    private readonly List<Rect> _axisLabels = new();
     private Rect _plot;
 
     protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
@@ -345,6 +377,7 @@ public sealed class LineChart : FrameworkElement
         var w = ActualWidth;
         var h = ActualHeight;
         _legend.Clear();
+        _axisLabels.Clear();
         var faint = Compact && FaintAxes;
         if (w < 80 || h < (faint ? 36 : 60)) return;
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); // riceve il mouse su tutta l'area
@@ -376,29 +409,48 @@ public sealed class LineChart : FrameworkElement
         var banded = _shown.SelectMany(s => style != HistoryChartStyle.Bars && s.HasBand ? s.Max!.Concat(look.Axis is null ? [] : s.Min!) : s.Values);
         (_axisMin, _axisMax) = ChartAxis.Range(look, banded, ByteScale ? ChartShapes.NiceBytes : ChartShapes.NiceDecimal, Maximum > 0 ? Maximum : null);
         var max = _axisMax;
-        var yLabelW = Compact ? 0 : Math.Max(ChartText.Make(this, Format(max), 11, fg).Width, 40) + 6;
+        // Righe dell'asse: solo quelle che l'etichetta sa dire per intero, e non più di quante ne stanno nell'altezza.
+        // Senza nemmeno un campione niente numeri sull'asse: la scala sarebbe inventata («1 °C» e «0 °C» accanto a
+        // «Nessuna temperatura del processore»). Resta la riga di base.
+        var measured = _shown.Any(s => s.Values.Length > 0);
+        var ticks = Compact || !measured ? [] : AxisTicks.Pick(_axisMin, max, Format, AxisTicks.Most(Math.Max(10, h - legendH - 22), AxisLabelHeight));
+        var tickLabels = ticks.Select(t => ChartText.Make(this, t.Label, 11, fg)).ToList();
+        var yLabelW = Compact ? 0 : Math.Max(tickLabels.Select(l => l.Width).DefaultIfEmpty(0).Max(), 40) + 6;
+        // Nei grafici piccoli senza assi la scala è una scritta sola («scala 100 °C»). Sta fuori dal grafico: sulla riga
+        // della legenda se c'è posto, altrimenti in uno spazio suo sopra il grafico. Fino alla 1.3.0 era scritta dentro, in
+        // alto a sinistra, e le linee le passavano sopra.
+        var scale = Compact && !faint
+            ? ChartText.Make(this, _axisMin > 0 ? $"scala {Format(_axisMin)}–{Format(max)}" : "scala " + Format(max), 10.5, fg)
+            : null;
+        var scaleOnLegend = scale is not null && !noLegend && lx + scale.Width + 4 <= w;
+        var scaleRoom = scale is null || scaleOnLegend ? 0 : ScaleRoom;
         var plot = faint
             ? new Rect(0, legendH + 4, Math.Max(10, w - 8), Math.Max(10, h - legendH - 4 - FaintAxisHeight))
             : Compact
-            ? new Rect(0, legendH + 6, Math.Max(10, w - 10), Math.Max(10, h - legendH - 12))
+            ? new Rect(0, legendH + 6 + scaleRoom, Math.Max(10, w - 10), Math.Max(10, h - legendH - 12 - scaleRoom))
             : new Rect(yLabelW, legendH + 4, Math.Max(10, w - yLabelW - 4), Math.Max(10, h - legendH - 22));
         _plot = plot;
 
         if (faint) DrawFaintAxes(dc, plot, max, fg, look.HideGrid);
         else
         {
-            for (var i = 0; i <= 4; i++)
-            {
-                var y = plot.Bottom - plot.Height * i / 4;
-                if (!look.HideGrid || i == 0) dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
-                if (Compact) continue;
-                var label = ChartText.Make(this, Format(_axisMin + (max - _axisMin) * i / 4), 11, fg);
-                dc.DrawText(label, new Point(plot.Left - label.Width - 6, y - label.Height / 2));
-            }
             if (Compact)
+                for (var i = 0; i <= 4; i++)
+                {
+                    var y = plot.Bottom - plot.Height * i / 4;
+                    if (!look.HideGrid || i == 0) dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+                }
+            for (var i = 0; i < ticks.Count; i++)
+            {
+                var y = plot.Bottom - plot.Height * ticks[i].Fraction;
+                if (!look.HideGrid || i == 0) dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+                dc.DrawText(tickLabels[i], new Point(plot.Left - tickLabels[i].Width - 6, y - tickLabels[i].Height / 2));
+            }
+            if (!Compact && ticks.Count == 0) dc.DrawLine(gridPen, new Point(plot.Left, plot.Bottom), new Point(plot.Right, plot.Bottom));
+            if (scale is not null)
             {
                 dc.PushOpacity(0.6);
-                dc.DrawText(ChartText.Make(this, _axisMin > 0 ? $"scala {Format(_axisMin)}–{Format(max)}" : "scala " + Format(max), 10.5, fg), new Point(plot.Left + 2, plot.Top + 2));
+                dc.DrawText(scale, scaleOnLegend ? new Point(w - scale.Width - 2, 4) : new Point(plot.Left + 2, plot.Top - scale.Height - 1));
                 dc.Pop();
             }
             else
@@ -427,6 +479,7 @@ public sealed class LineChart : FrameworkElement
             };
             var alpha = (byte)(style == HistoryChartStyle.Area ? (_shown.Count <= 2 ? 0x60 : 0x38) : 0x40);
             var width = ChartLook.LineWidth();
+            var around = ChartShapes.Around(new Size(w, h), _axisLabels);
             foreach (var s in _shown)
             {
                 if (s.Values.Length < 2) continue;
@@ -440,7 +493,9 @@ public sealed class LineChart : FrameworkElement
                 }
                 if (fill && !s.Dashed)
                     dc.DrawGeometry(ChartShapes.Fade(s.Color, alpha), null, ChartShapes.Line(pts, plot.Bottom));
+                if (around is not null) dc.PushClip(around);
                 ChartShapes.GlowLine(dc, ChartShapes.Line(pts), s.Color, width, s.Dashed);
+                if (around is not null) dc.Pop();
             }
         }
 
@@ -471,23 +526,40 @@ public sealed class LineChart : FrameworkElement
     /// <summary>Spazio sotto il grafico per le etichette del tempo con <see cref="FaintAxes"/>.</summary>
     private const double FaintAxisHeight = 13;
 
+    /// <summary>Spazio sopra un grafico piccolo per la scritta della scala, quando non sta sulla riga della legenda.</summary>
+    private const double ScaleRoom = 10;
+
+    /// <summary>Posto che un'etichetta dell'asse (corpo 11) chiede in altezza per non toccare quella accanto.</summary>
+    internal const double AxisLabelHeight = 16;
+
     /// <summary>
-    /// Assi accennati (stile "Costellazione"): griglia a puntini orizzontale (0, metà, massimo) e verticale (quarti di tempo),
-    /// valori piccoli in trasparenza appoggiati sulle righe a sinistra, tempo sotto. Le etichette si diradano nei riquadri stretti.
+    /// Assi accennati (stile "Costellazione"): griglia a puntini orizzontale (una riga per numero) e verticale (quarti di
+    /// tempo), valori piccoli in trasparenza appoggiati sulle righe a sinistra, tempo sotto. Righe e numeri si diradano
+    /// nei riquadri bassi, le etichette del tempo in quelli stretti.
     /// </summary>
     private void DrawFaintAxes(DrawingContext dc, Rect plot, double max, Brush fg, bool hideGrid)
     {
         var grid = ChartShapes.DottedGrid(this);
         dc.DrawLine(grid, new Point(plot.Left, plot.Bottom), new Point(plot.Right, plot.Bottom));
-        var rows = plot.Height >= 70 ? 4 : 2;
         dc.PushOpacity(0.55);
-        for (var i = 1; i <= rows; i++)
+        // Le righe sono quelle dei numeri, come nei grafici delle risorse: quante ne stanno nell'altezza, e solo le
+        // divisioni che l'etichetta sa dire per intero (con un massimo di 1 °C usciva due volte «1 °C»). Fino alla 1.3.0
+        // i numeri erano al più due, metà e cima, anche nei riquadri alti, che restavano con righe senza numero.
+        // Ogni numero sta appeso sotto la sua riga: con quello in cima sotto e gli altri sopra, i primi due finivano
+        // attaccati («100 MB/s» e «75 MB/s» come due righe di testo) e gli altri larghi.
+        // Senza nemmeno un campione la scala è inventata (un «1 °C» da solo sopra «Nessun sensore della scheda video»):
+        // niente numeri, restano i tempi.
+        IEnumerable<AxisTicks.Tick> ticks = _shown.Any(s => s.Values.Length > 0)
+            ? AxisTicks.Pick(_axisMin, max, Format, MetricChart.FaintLines(plot.Height)).Skip(1)
+            : [];
+        foreach (var tick in ticks)
         {
-            var y = Math.Round(plot.Bottom - plot.Height * i / rows) + 0.5;
+            var y = Math.Round(plot.Bottom - plot.Height * tick.Fraction) + 0.5;
             if (!hideGrid) dc.DrawLine(grid, new Point(plot.Left, y), new Point(plot.Right, y));
-            if (rows == 4 && i % 2 == 1) continue; // nei riquadri più alti le righe intermedie restano senza numero
-            var label = ChartText.Make(this, Format(_axisMin + (max - _axisMin) * i / rows), 9.5, fg);
-            dc.DrawText(label, new Point(plot.Left + 2, i == rows ? y + 1 : y - label.Height));
+            var label = ChartText.Make(this, tick.Label, 9.5, fg);
+            var at = new Point(plot.Left + 2, y + 1);
+            dc.DrawText(label, at);
+            _axisLabels.Add(ChartShapes.LabelBox(at, label));
         }
         dc.Pop();
 
@@ -504,11 +576,15 @@ public sealed class LineChart : FrameworkElement
                 : span > 0 ? MetricChart.Ago(span * (1 - (double)i / parts)) : null;
             if (text is null) continue;
             var label = ChartText.Make(this, text, 9.5, fg);
-            var lx = i == 0 ? plot.Left : i == parts ? plot.Right - label.Width : x - label.Width / 2;
+            // L'ultima scritta («adesso») si ferma prima del punto bianco dell'ultimo valore, che a zero le finiva sopra.
+            var lx = i == 0 ? plot.Left : i == parts ? plot.Right - label.Width - NowDotRoom : x - label.Width / 2;
             dc.DrawText(label, new Point(lx, plot.Bottom + 1));
         }
         dc.Pop();
     }
+
+    /// <summary>Spazio lasciato al punto bianco dell'ultimo valore accanto alla scritta «adesso».</summary>
+    internal const double NowDotRoom = 7;
 
     /// <summary>
     /// Colonne: i campioni sono raccolti in gruppi (uno ogni pochi secondi o minuti, secondo la larghezza) e per
@@ -618,7 +694,8 @@ public sealed class LineChart : FrameworkElement
             var v = s.Values[i];
             dc.DrawEllipse(ChartShapes.Solid(s.Color), ring,
                 new Point(x0 + i * step, plot.Bottom - Frac(v) * plot.Height), 4, 4);
-            found.Add((s.Color, s.HasBand ? $"{s.Name}  {Format(v)}  (picco {Format(s.Max![i])})" : $"{s.Name}  {Format(v)}", v));
+            var note = s.Note?.Invoke(i);
+            found.Add((s.Color, (s.HasBand ? $"{s.Name}  {Format(v)}  (picco {Format(s.Max![i])})" : $"{s.Name}  {Format(v)}") + (note is null ? "" : "  " + note), v));
         }
         // Con molte serie (es. dieci programmi) si mostrano le più alte, per non coprire tutto il grafico.
         const int most = 8;

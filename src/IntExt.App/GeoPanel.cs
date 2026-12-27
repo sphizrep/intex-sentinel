@@ -39,7 +39,8 @@ public sealed class GeoPanel
         _country.ToolTip = "Solo il Paese (le linee vanno al centro del Paese). Download circa 8 MB, circa 16 MB sul disco.";
         _city.Checked += (_, _) => GeoStore.WantedKind = GeoPrecision.City;
         _country.Checked += (_, _) => GeoStore.WantedKind = GeoPrecision.Country;
-        _update = Button("Aggiorna database geografico", () => _ = GeoStore.UpdateAsync(), accent: true);
+        // Sulla pagina il pulsante in evidenza è uno solo, «Aggiorna tutto»: quelli dei riquadri sono normali.
+        _update = Button("Aggiorna database geografico", () => _ = GeoStore.UpdateAsync());
         _update.ToolTip = "Scarica adesso il file del mese da DB-IP (download.db-ip.com). È un file intero uguale per tutti:\n" +
                           "nessun indirizzo esce dal PC, il confronto avviene qui.";
         _delete = Button("Elimina database", () =>
@@ -52,7 +53,8 @@ public sealed class GeoPanel
         _warning.Foreground = WarnBrush;
         _warning.Margin = new Thickness(0, 6, 0, 0);
         _numbers.Margin = new Thickness(0, 4, 0, 0);
-        var link = new Hyperlink(new Run(GeoSources.Attribution)) { NavigateUri = GeoSources.AttributionUrl };
+        // Spazi non separabili: il collegamento va a capo intero, mai spezzato a metà.
+        var link = new Hyperlink(new Run(GeoSources.Attribution.Replace(' ', '\u00A0'))) { NavigateUri = GeoSources.AttributionUrl };
         link.RequestNavigate += (_, e) => Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
         var sources = Caption("Fonte: DB-IP Lite (db-ip.com), aggiornata dal fornitore una volta al mese, licenza CC BY 4.0. " +
                               "Il confronto con gli indirizzi avviene sul PC: nessun indirizzo viene inviato. ", wrap: true);
@@ -65,8 +67,11 @@ public sealed class GeoPanel
         kind.Children.Add(_city);
         kind.Children.Add(_country);
         var body = new StackPanel();
-        body.Children.Add(Header("Database geografico", Caption("posizione delle destinazioni sulla mappa")));
-        body.Children.Add(_enabled);
+        // L'interruttore a destra del titolo, come nel riquadro del database ASN.
+        // Nella finestra stretta la frase accanto al titolo finisce con i puntini, invece di essere tagliata a metà.
+        var about = Caption("posizione delle destinazioni sulla mappa");
+        about.TextTrimming = TextTrimming.CharacterEllipsis;
+        body.Children.Add(Header("Database geografico", about, _enabled));
         body.Children.Add(kind);
         body.Children.Add(Caption("Ultimo aggiornamento"));
         body.Children.Add(_when);

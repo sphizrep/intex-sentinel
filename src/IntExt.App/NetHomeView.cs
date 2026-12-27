@@ -30,7 +30,8 @@ public sealed class NetHomeView : Grid
     private readonly StackPanel _heavy = new();
     private readonly StackPanel _recent = new();
     private string _mapSummary = "";
-    private string _heavySignature = "", _recentSignature = "";
+    // Null finché l'elenco non è stato disegnato una volta: anche quello vuoto ha la sua riga («Nessun avviso…»).
+    private string? _heavySignature, _recentSignature;
 
     public ConnectionMapView Map { get; }
 
@@ -56,7 +57,7 @@ public sealed class NetHomeView : Grid
         Children.Add(_warning);
 
         var kpis = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 10) };
-        kpis.Children.Add(Kpi("Connessioni attive", _connections, _connectionsDetail, click: () => open(Target.Connections), motifMetric: Metric.Cpu,
+        kpis.Children.Add(Kpi("Connessioni attive", _connections, TwoLines(_connectionsDetail), click: () => open(Target.Connections), motifMetric: Metric.Cpu,
             toolTip: "Connessioni verso altri computer adesso (escluse le porte solo in ascolto). Clic: Rete › Connessioni."));
         kpis.Children.Add(Kpi("Traffico adesso", _traffic, _trafficDetail, click: () => open(Target.Connections), motifMetric: Metric.Download,
             toolTip: "Ricevuti e inviati in questo secondo da tutti i programmi."));
@@ -70,14 +71,22 @@ public sealed class NetHomeView : Grid
         SetRow(Map, 2);
         Children.Add(Map);
 
-        var side = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-        side.Children.Add(SectionTitle("Più pesanti ora"));
-        side.Children.Add(_heavy);
-        var all = LinkButton("Tutte le connessioni", () => open(Target.Connections));
-        side.Children.Add(all);
-        side.Children.Add(SectionTitle("Ultimi avvisi"));
-        side.Children.Add(_recent);
-        side.Children.Add(LinkButton("Apri tutti gli avvisi", () => open(Target.Alerts)));
+        // I due elenchi della Panoramica stanno sopra i Paesi della mappa: sono tre riquadri che in «Personalizza» si
+        // possono nascondere (non spostare: le Panoramiche restano come sono). La mappa resta sempre.
+        var heavy = new StackPanel();
+        heavy.Children.Add(ConnectionMapView.SideTitle("Più pesanti ora"));
+        heavy.Children.Add(_heavy);
+        heavy.Children.Add(LinkButton("Tutte le connessioni", () => open(Target.Connections)));
+        var recent = new StackPanel();
+        recent.Children.Add(ConnectionMapView.SideTitle("Ultimi avvisi"));
+        recent.Children.Add(_recent);
+        recent.Children.Add(LinkButton("Apri tutti gli avvisi", () => open(Target.Alerts)));
+        // Da ferma la colonna finisce dopo una riga intera di un elenco o dopo un elenco intero, mai a metà (WholeRowsZone).
+        var side = WholeRowsZone.Rows(new StackPanel());
+        side.Children.Add(ConnectionMapView.SideBox(heavy, "heavy", "Più pesanti ora"));
+        side.Children.Add(ConnectionMapView.SideBox(recent, "alerts", "Ultimi avvisi"));
+        WholeRowsZone.Rows(_heavy);
+        WholeRowsZone.Rows(_recent);
         Map.SideTop.Content = side;
 
         model.Updated += OnUpdated;
@@ -99,17 +108,11 @@ public sealed class NetHomeView : Grid
         if (IsVisible) RenderRecent();
     });
 
-    private static TextBlock SectionTitle(string text)
-    {
-        var t = new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
-        return t;
-    }
-
     private static Button LinkButton(string text, Action click)
     {
         var b = Button(text, click);
         b.HorizontalAlignment = HorizontalAlignment.Left;
-        b.Margin = new Thickness(0, 0, 0, 14);
+        b.Margin = new Thickness(0, 2, 0, 0); // lo spazio sotto lo dà il riquadro dell'elenco
         b.Padding = new Thickness(10, 3, 10, 3);
         return b;
     }
@@ -119,7 +122,7 @@ public sealed class NetHomeView : Grid
         var active = s.Connections.Where(c => IntExt.Core.Connections.RemoteAddresses.HasDestination(c.RemoteAddress)).ToList();
         _connections.Text = active.Count.ToString("N0");
         var programs = active.Select(c => c.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        _connectionsDetail.Text = $"{programs:N0} programmi" + (_mapSummary.Length > 0 ? " · " + _mapSummary : "");
+        _connectionsDetail.Text = Counted.Of(programs, "programma", "programmi") + (_mapSummary.Length > 0 ? " · " + _mapSummary : "");
         _connectionsDetail.ToolTip = _connectionsDetail.Text;
 
         var down = _model.Rates.TotalReceived.ToArray();
@@ -141,7 +144,7 @@ public sealed class NetHomeView : Grid
         _blocked.Text = s.Vetted.Count(v => v.Status == VettedStatus.Blocked).ToString("N0");
         _blockedDetail.Text = s.BlockCounterProblem is { } problem
             ? $"conteggio non attivo: {problem}"
-            : $"{s.BlockedAttemptsLastDay:N0} tentativi fermati in 24 ore · Apri Protezione";
+            : $"{Counted.Of(s.BlockedAttemptsLastDay, "tentativo fermato", "tentativi fermati")} in 24 ore · Apri Protezione";
         _blockedDetail.ToolTip = _blockedDetail.Text;
 
         _warning.Visibility = s.ShieldWarning is null ? Visibility.Collapsed : Visibility.Visible;
@@ -153,7 +156,11 @@ public sealed class NetHomeView : Grid
         RenderRecent();
     }
 
-    /// <summary>Le tre connessioni con più traffico in questo secondo (prima nella panoramica col globo).</summary>
+    /// <summary>
+    /// I tre collegamenti con più traffico in questo secondo (prima nella panoramica col globo). Le connessioni dello stesso
+    /// programma verso la stessa destinazione contano come una riga sola, con il traffico sommato: fino alla 1.3.0 un
+    /// programma con tre connessioni allo stesso sito riempiva l'elenco con tre righe uguali.
+    /// </summary>
     private void RenderHeavy(Snapshot s, bool counters)
     {
         var top = new List<(string Program, string Destination, double Rate)>();
@@ -165,9 +172,11 @@ public sealed class NetHomeView : Grid
                 var rate = sent.Length > 0 ? sent[^1] + received[^1] : 0;
                 if (rate > 0) top.Add((c.ProcessName, c.Host ?? c.RemoteAddress, rate));
             }
-        var rows = top.OrderByDescending(t => t.Rate).Take(3).ToList();
+        var rows = top.GroupBy(t => (t.Program, t.Destination))
+            .Select(g => (g.Key.Program, g.Key.Destination, Rate: g.Sum(t => t.Rate)))
+            .OrderByDescending(t => t.Rate).Take(3).ToList();
         // Si ridisegna solo se cambia l'elenco (non a ogni secondo per un valore che oscilla di pochi byte).
-        var signature = string.Join("|", rows.Select(r => $"{r.Program}>{r.Destination}>{ByteFormat.Format((long)r.Rate)}"));
+        var signature = counters + "|" + string.Join("|", rows.Select(r => $"{r.Program}>{r.Destination}>{ByteFormat.Format((long)r.Rate)}"));
         if (signature == _heavySignature) return;
         _heavySignature = signature;
         _heavy.Children.Clear();

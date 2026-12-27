@@ -27,7 +27,7 @@ public sealed class ProcessesView : UserControl
     private readonly DispatcherTimer _timer = UiScope.Track(new() { Interval = TimeSpan.FromSeconds(2) });
     private readonly RowSync<ProcessDto, ProcessRow> _rows = new(ProcessRow.KeyOf, d => new ProcessRow(d), (r, d) => r.Update(d), paced: true);
     private readonly DataGrid _grid = new();
-    private readonly SearchField _search = new() { Width = 240 };
+    private readonly SearchField _search = new() { MaxWidth = 240 };
     private readonly TextBlock _count = Caption("");
     private readonly TextBlock _status = Caption("", wrap: true);
     private readonly TextBlock _cpu = Big(), _memory = Big(), _disk = Big(), _network = Big();
@@ -44,7 +44,7 @@ public sealed class ProcessesView : UserControl
 
         _grid.Columns.Add(TableCells.Named("Nome", nameof(ProcessRow.Name), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
         _grid.Columns.Add(Column("PID", nameof(ProcessRow.Pid), nameof(ProcessRow.Pid), new DataGridLength(70)));
-        _grid.Columns.Add(Column("Utente", nameof(ProcessRow.User), nameof(ProcessRow.User), new DataGridLength(110)));
+        _grid.Columns.Add(Column("Utente", nameof(ProcessRow.User), nameof(ProcessRow.User), new DataGridLength(130)));
         _grid.Columns.Add(TableCells.Bar("CPU", nameof(ProcessRow.CpuText), nameof(ProcessRow.Cpu), new DataGridLength(120), 100));
         _grid.Columns.Add(TableCells.Bar("Memoria", nameof(ProcessRow.MemoryText), nameof(ProcessRow.Memory), new DataGridLength(130), 8.0 * 1024 * 1024 * 1024,
             fill: ChartShapes.Solid(ThemeManager.ColorOf(Metric.Memory))));
@@ -148,9 +148,9 @@ public sealed class ProcessesView : UserControl
     {
         // Il processo "CPU inutilizzata" (PID 0) misura il tempo libero della CPU: non va sommato.
         var busy = data.Processes.Where(p => p.ProcessId != 0).ToList();
-        _cpu.Text = busy.Sum(p => p.CpuPercent).ToString("0", It) + " %";
+        _cpu.Text = busy.Sum(p => p.CpuPercent).ToString("0", It) + "%";
         var top = busy.MaxBy(p => p.CpuPercent);
-        _cpuDetail.Text = top is { CpuPercent: > 0.5 } ? $"il più attivo: {top.Name} ({top.CpuPercent:0} %)" : $"{data.LogicalProcessors} processori logici";
+        _cpuDetail.Text = top is { CpuPercent: > 0.5 } ? $"il più attivo: {top.Name} ({top.CpuPercent:0}%)" : Counted.Of(data.LogicalProcessors, "processore logico", "processori logici");
         _memory.Text = ByteFormat.Format(busy.Sum(p => p.PrivateBytes));
         var heavy = busy.MaxBy(p => p.PrivateBytes);
         _memoryDetail.Text = heavy is null ? "" : $"il più pesante: {heavy.Name} ({ByteFormat.Format(heavy.PrivateBytes)})";
@@ -167,10 +167,10 @@ public sealed class ProcessesView : UserControl
 
     private const string Hint =
         "Tasto destro su un processo per terminarlo, cambiarne la priorità, vederne le connessioni o aprirne la cartella. " +
-        "Ctrl+clic o Maiusc+clic per sceglierne più di uno, Ctrl+A (o \"Seleziona tutti\") per tutti quelli visibili: " +
+        "Ctrl+clic o Maiusc+clic per sceglierne più di uno, Ctrl+A (o «Seleziona tutti») per tutti quelli visibili: " +
         "il tasto destro agisce allora su tutti insieme, saltando i processi protetti.";
 
-    private void UpdateCount() => _count.Text = _table.CountText + " processi" + _table.Note;
+    private void UpdateCount() => _count.Text = _table.Counted("processo", "processi") + _table.Note;
 
     // ---------------- Menu ----------------
 
@@ -218,8 +218,8 @@ public sealed class ProcessesView : UserControl
     private void BuildBulkMenu(ContextMenu menu, List<ProcessDto> dtos)
     {
         var editable = dtos.Count(d => SkipReason(d) is null);
-        menu.Items.Add(MenuGrammar.Header($"{dtos.Count} processi selezionati" + (editable < dtos.Count ? $" ({dtos.Count - editable} protetti, verranno saltati)" : "")));
-        menu.Items.Add(MenuGrammar.Plain($"Termina i {editable} processi", async () => await KillManyAsync(dtos, tree: false), editable > 0));
+        menu.Items.Add(MenuGrammar.Header($"{dtos.Count} processi selezionati" + (editable < dtos.Count ? $" ({Counted.Of(dtos.Count - editable, "protetto, verrà saltato", "protetti, verranno saltati")})" : "")));
+        menu.Items.Add(MenuGrammar.Plain(editable == 1 ? "Termina il processo non protetto" : $"Termina {Counted.The(editable)} {editable} processi", async () => await KillManyAsync(dtos, tree: false), editable > 0));
         menu.Items.Add(MenuGrammar.Plain("Termina gli alberi (anche i processi figli)", async () => await KillManyAsync(dtos, tree: true), editable > 0));
         var priority = new MenuItem { Header = "Priorità di tutti", IsEnabled = editable > 0 };
         foreach (var p in ProcessPriorities.Selectable.Reverse())
@@ -257,12 +257,13 @@ public sealed class ProcessesView : UserControl
         }
         if (todo.Count == 0) return;
 
-        var message = $"Terminare {todo.Count} processi" + (tree ? $" e i loro {children.Count} processi figli" : "") + "?\n\n" +
+        var message = $"Terminare {Counted.Of(todo.Count, "processo", "processi")}" +
+                      (tree ? $" e {Counted.Of(children.Count, "processo figlio", "processi figli")}" : "") + "?\n\n" +
                       BulkText.List(todo.Select(NameOf)) +
                       BulkText.SkippedNote(plan) +
                       (tree && children.Any(c => c.ProtectedReason is not null) ? "\n\nI processi figli protetti non verranno chiusi." : "") +
                       "\n\nI dati non salvati in questi programmi andranno persi.";
-        var answer = MessageBox.Show(Window.GetWindow(this)!, message, $"Termina {todo.Count} processi",
+        var answer = MessageBox.Show(Window.GetWindow(this)!, message, $"Termina {Counted.Of(todo.Count, "processo", "processi")}",
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
@@ -287,7 +288,7 @@ public sealed class ProcessesView : UserControl
         var plan = BulkPlan<ProcessDto>.Of(dtos, NameOf, SkipReason);
         var todo = plan.Todo.Where(d => d.Priority != priority).ToList();
         if (todo.Count == 0) return;
-        var message = $"Impostare la priorità {ProcessPriorities.Label(priority)} per {todo.Count} processi?\n\n" +
+        var message = $"Impostare la priorità {ProcessPriorities.Label(priority)} per {Counted.Of(todo.Count, "processo", "processi")}?\n\n" +
                       BulkText.List(todo.Select(NameOf)) + BulkText.SkippedNote(plan);
         var answer = MessageBox.Show(Window.GetWindow(this)!, message, "Priorità",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
@@ -325,7 +326,8 @@ public sealed class ProcessesView : UserControl
     {
         var children = tree ? DescendantsOf(dto) : [];
         var message = tree
-            ? $"Terminare {dto.Name} (PID {dto.ProcessId}) e i suoi {children.Count} processi figli?\n\n" +
+            ? $"Terminare {dto.Name} (PID {dto.ProcessId})" +
+              (children.Count == 0 ? "? Non ha processi figli.\n\n" : children.Count == 1 ? " e il suo processo figlio?\n\n" : $" e i suoi {children.Count} processi figli?\n\n") +
               (children.Count > 0 ? string.Join("\n", children.Take(12).Select(c => $"• {c.Name} (PID {c.ProcessId})")) +
                                     (children.Count > 12 ? $"\n… e altri {children.Count - 12}" : "") + "\n\n" : "")
             : $"Terminare {dto.Name} (PID {dto.ProcessId})?\n\n";

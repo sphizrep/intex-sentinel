@@ -10,6 +10,9 @@ namespace IntExt.App;
 public sealed class TrafficAlerts(UiSettings settings)
 {
     private readonly ThresholdMonitor _monitor = new();
+    // Durate e pause delle soglie si contano con un tempo che non segue l'orologio del PC: se viene corretto mentre un
+    // programma è sopra la soglia, «da oltre 30 secondi» non diventa vero (o falso) per il salto dell'ora.
+    private readonly IntExt.Core.SteadyClock _steady = new();
 
     /// <summary>Avvisi recenti, il più nuovo in cima (al massimo 100).</summary>
     public ObservableCollection<TrafficAlertRow> Recent { get; } = new();
@@ -36,7 +39,7 @@ public sealed class TrafficAlerts(UiSettings settings)
     public void Check(TrafficRates rates, DateTimeOffset now)
     {
         if (rates.SecondsCollected < 2) return;
-        var alerts = _monitor.Check(now, settings.TrafficThresholds, settings.Line, rates.LatestProgramRates,
+        var alerts = _monitor.Check(_steady.Now, settings.TrafficThresholds, settings.Line, rates.LatestProgramRates,
             rates.TotalSentLong.Last, rates.TotalReceivedLong.Last);
         foreach (var a in alerts)
         {

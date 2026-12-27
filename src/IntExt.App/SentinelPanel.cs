@@ -17,7 +17,7 @@ public sealed class SentinelPanel
     private readonly LanMonitor _monitor;
     private readonly RowSync<SentinelEvent, SentinelRow> _rows;
     private readonly DataGrid _grid = new();
-    private readonly SearchField _search = new() { Width = 220 };
+    private readonly SearchField _search = new() { MaxWidth = 220 };
     private readonly TextBlock _count = Caption("");
     private readonly TableSetup _table;
     private readonly TextBlock _link = Big(), _router = Big(), _dns = Big(), _dhcp = Big(), _review = Big();
@@ -51,7 +51,7 @@ public sealed class SentinelPanel
         _grid.Columns.Add(TableCells.Text("Volte", nameof(SentinelRow.Count), nameof(SentinelRow.Count), new DataGridLength(60)));
         _table = new TableSetup(_grid, _rows.Rows, _search, nameof(SentinelRow.LastAt), ListSortDirection.Descending).AllowMultiSelect().Remember("sentinel");
         _table.SetExtraFilter(o => _onlyReview.IsChecked != true || o is SentinelRow { IsToReview: true }, nameof(SentinelRow.StatusOrder));
-        _table.CountChanged += () => _count.Text = _table.CountText + " voci" + _table.Note;
+        _table.CountChanged += () => _count.Text = _table.Counted("voce", "voci") + _table.Note;
         TableSetup.StyleRows(_grid, nameof(SentinelRow.ToolTipText), nameof(SentinelRow.IsToReview), WarnBrush);
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += OnMenu;
@@ -84,7 +84,7 @@ public sealed class SentinelPanel
 
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 10) };
         for (var i = 0; i < 5; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        kpis.Children.Add(At(Kpi("Collegamento", _link, _linkDetail, motifMetric: Metric.Download,
+        kpis.Children.Add(At(Kpi("Collegamento", _link, TwoLines(_linkDetail), motifMetric: Metric.Download,
             toolTip: "Come esce il PC: cavo (Ethernet), Wi-Fi o rete mobile, più l'eventuale VPN. Letto dalle impostazioni di rete di Windows.\n" +
                      "In Wi-Fi anche nome della rete, segnale, banda e protezione. Clic: Rete di casa › Collegamento.",
             click: () => WifiMonitor.OpenPage(_link)), 0, 0));
@@ -103,7 +103,7 @@ public sealed class SentinelPanel
 
         var note = Caption("La sentinella usa quello che Windows sa già (tabella ARP, impostazioni della scheda di rete): nessun pacchetto in più, " +
                            "nessun dato fuori dal PC, nessun permesso di amministratore. Router, indirizzi contesi, DNS e DHCP si sorvegliano solo " +
-                           "sulle reti confermate come di casa. Ogni situazione avvisa una volta; tasto destro → \"È normale, non avvisarmi più\".", wrap: true);
+                           "sulle reti confermate come di casa. Ogni situazione avvisa una volta; tasto destro → «È normale, non avvisarmi più».", wrap: true);
         note.Margin = new Thickness(0, 6, 0, 0);
         Card = UiParts.Card(Stack(_grid, Header("Sentinella della rete", _count, right), kpis, options, note));
     }
@@ -142,7 +142,7 @@ public sealed class SentinelPanel
         var s = _monitor.Sentinel;
         _rows.Apply(s.Data.Events.ToList(), force: true);
         _table.Refresh();
-        _count.Text = _table.CountText + " voci" + _table.Note;
+        _count.Text = _table.Counted("voce", "voci") + _table.Note;
 
         var link = s.Link;
         _link.Text = link.KindText;
@@ -215,7 +215,7 @@ public sealed class SentinelPanel
     {
         var answer = MessageBox.Show(Window.GetWindow(_grid)!,
             (events.Count == 1 ? "Togliere questa voce dal registro?" : $"Togliere {events.Count} voci dal registro?") +
-            "\n\nLe scelte \"È normale\" restano valide. Una situazione da vagliare ancora presente verrà segnalata di nuovo.",
+            "\n\nLe scelte «È normale» restano valide. Una situazione da vagliare ancora presente verrà segnalata di nuovo.",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         foreach (var x in events) _monitor.Sentinel.Remove(x);

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
@@ -85,6 +86,13 @@ public sealed partial class TableSetup
         _view.LiveFilteringProperties.Add(nameof(ISearchable.SearchText));
         grid.ItemsSource = _view;
 
+        // Il conteggio segue anche le righe che arrivano o spariscono da sole, non solo ricerca, filtri e selezione: dove la
+        // pagina non lo riscriveva a mano restava quello della tabella ancora vuota («Applicazioni 0 app» sopra una tabella piena).
+        // La vista avvisa per le righe che si vedono, la collezione anche per quelle che un filtro nasconde («3 di 12»); alla
+        // collezione ci si iscrive senza trattenerla, così le righe del modello non tengono in vita una finestra chiusa.
+        ((INotifyCollectionChanged)_view).CollectionChanged += OnRowsChanged;
+        if (rows is INotifyCollectionChanged source) CollectionChangedEventManager.AddHandler(source, OnRowsChanged);
+
         // Segna la colonna ordinata all'inizio con la freccia.
         foreach (var c in grid.Columns)
             if (c.SortMemberPath == sortBy)
@@ -150,6 +158,20 @@ public sealed partial class TableSetup
         _view.IsLiveSorting = !hold;
         // Al rilascio le righe tornano nell'ordine giusto in un colpo solo.
         if (!hold) _view.Refresh();
+    }
+
+    private bool _countQueued;
+
+    /// <summary>Una volta per giro e non a ogni riga: una tabella che si riempie cambia centinaia di righe di seguito.</summary>
+    private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Move || _countQueued) return;
+        _countQueued = true;
+        _grid.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            _countQueued = false;
+            if (_view.SourceCollection is not null) CountChanged?.Invoke(); // vista già staccata: finestra chiusa
+        });
     }
 
     /// <summary>
@@ -288,55 +310,10 @@ public sealed partial class TableSetup
         grid.Background = Brushes.Transparent;
         grid.EnableRowVirtualization = true;
         Accessibility.Track(grid);
+        WholeRows.Attach(grid);
         if (CellStyle(live: false) is { } cell) grid.CellStyle = cell;
         if (grid.RowStyle is null && Application.Current?.TryFindResource("AppRow") is Style row) grid.RowStyle = row;
-        grid.ColumnHeaderStyle ??= HeaderStyle(grid);
-    }
-
-    private static Style? _header;
-
-    /// <summary>Intestazioni discrete: testo piccolo e secondario sopra la linea sottile (il resto resta quello Fluent).</summary>
-    private static Style? HeaderStyle(FrameworkElement anchor)
-    {
-        if (_header is not null) return _header;
-        if (anchor.TryFindResource(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader)) is not Style fluent) return null;
-        var style = new Style(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader), fluent);
-        style.Setters.Add(new Setter(Control.FontSizeProperty, 11.0));
-        style.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
-        style.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 30.0));
-        style.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("TextFillColorSecondaryBrush")));
-        // Stile "Costellazione": intestazioni in maiuscoletto grigio, discrete (il testo dell'intestazione resta quello
-        // originale per filtri, colonne nascoste e copia: cambia solo come viene mostrato).
-        style.Setters.Add(new Setter(ContentControl.ContentTemplateSelectorProperty, new CapsHeaderSelector()));
-        return _header = style;
-    }
-
-    /// <summary>Mostra in maiuscolo le intestazioni di testo; le altre (caselle, icone) restano come sono.</summary>
-    private sealed class CapsHeaderSelector : DataTemplateSelector
-    {
-        private static DataTemplate? _caps;
-
-        public override DataTemplate? SelectTemplate(object item, DependencyObject container)
-        {
-            if (item is not string) return null;
-            if (_caps is not null) return _caps;
-            var text = new FrameworkElementFactory(typeof(TextBlock));
-            text.SetBinding(TextBlock.TextProperty, new Binding { Converter = new CapsConverter() });
-            text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
-            text.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            _caps = new DataTemplate { VisualTree = text };
-            _caps.Seal();
-            return _caps;
-        }
-    }
-
-    private sealed class CapsConverter : System.Windows.Data.IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
-            value is string s ? s.ToUpper(System.Globalization.CultureInfo.GetCultureInfo("it-IT")) : value;
-
-        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
-            Binding.DoNothing;
+        ApplyHeaderLook(grid);
     }
 
     // ---------------- Filtri per colonna ----------------
@@ -478,6 +455,9 @@ public sealed partial class TableSetup
 
     /// <summary>"12" oppure "3 di 12" quando ricerca o filtri nascondono delle righe.</summary>
     public string CountText => _view.Count == _all.Count ? _all.Count.ToString("N0") : $"{_view.Count:N0} di {_all.Count:N0}";
+
+    /// <summary>Il conteggio con il suo nome: «12 programmi», «3 di 12 programmi», «1 programma» (il nome segue il totale).</summary>
+    public string Counted(string one, string many) => CountText + " " + IntExt.Core.Counted.Word(_all.Count, one, many);
 
     /// <summary>
     /// La tabella si riempie solo dopo un pulsante (Ping, Traceroute, Analizza…): vuota dice «Premi «<paramref name="button"/>» per iniziare»

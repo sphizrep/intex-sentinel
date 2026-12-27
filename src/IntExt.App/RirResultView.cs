@@ -49,7 +49,7 @@ public sealed class RirResultView : UserControl
     private readonly Grid _registration = new() { Margin = new Thickness(0, 6, 0, 0) };
     private readonly TextBlock _prefixesCaption = Caption(""), _neighboursCaption = Caption(""), _historyCaption = Caption("", wrap: true),
         _registrationCaption = Caption(""), _footer = Caption("", wrap: true);
-    private readonly SearchField _prefixSearch = new() { Width = 180 };
+    private readonly SearchField _prefixSearch = new() { MaxWidth = 180 };
     private List<PrefixLine> _allPrefixes = [];
 
     /// <summary>Clic su un ASN o un prefisso nelle tabelle: nuova ricerca (solo se l'utente poi preme Cerca).</summary>
@@ -306,11 +306,16 @@ public sealed class RirResultView : UserControl
 
     private static string Day(DateTimeOffset? t) => t is { } v ? v.LocalDateTime.ToString("dd/MM/yyyy") : "—";
 
-    private static DataGrid MakeGrid(double maxHeight) => new()
+    private static DataGrid MakeGrid(double maxHeight)
     {
-        AutoGenerateColumns = false, IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column, MaxHeight = maxHeight, MinHeight = 80,
-        Margin = new Thickness(0, 8, 0, 0), CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Single,
-    };
+        var grid = new DataGrid
+        {
+            AutoGenerateColumns = false, IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column, MaxHeight = maxHeight, MinHeight = 80,
+            Margin = new Thickness(0, 8, 0, 0), CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Single,
+        };
+        TableSetup.ApplyHeaderLook(grid); // intestazioni come nelle altre tabelle dell'app
+        return grid;
+    }
 
     /// <summary>Colonna di testo; <paramref name="sortBy"/> = proprietà con il valore vero da ordinare (numero, data, indirizzo).</summary>
     private static DataGridTextColumn Col(string header, string path, double star, string? sortBy = null) => new()

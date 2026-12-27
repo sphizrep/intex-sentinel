@@ -82,7 +82,7 @@ public sealed class ProcessMonitor(ConnectionTracker tracker, ILogger<ProcessMon
 
     public string? SetPriority(int pid, long createTime, ProcessPriority priority)
     {
-        if (!ProcessPriorities.IsSelectable(priority)) return "Priorità non consentita: \"Tempo reale\" può bloccare il PC.";
+        if (!ProcessPriorities.IsSelectable(priority)) return "Priorità non consentita: «Tempo reale» può bloccare il PC.";
         var (target, all, error) = Find(pid, createTime);
         if (target is null) return error;
         if (ReasonFor(target, OwnProcessIds(all)) is { } reason)

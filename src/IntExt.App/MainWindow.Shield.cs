@@ -116,18 +116,18 @@ public partial class MainWindow
         var text = new System.Text.StringBuilder();
         if (turningOnAuto)
             text.AppendLine($"Blocco automatico per «{card.Name}»: alla prima connessione verso una destinazione della lista il servizio " +
-                            "crea subito le due regole del Firewall di Windows (\"IntExtMonitor – Blocca <IP>\") e il filtro gemello dell'app, " +
-                            "chiude le connessioni aperte e poi ti avvisa con il pulsante Consenti. Se la voce è un dominio blocca tutti i suoi " +
+                            "crea subito le due regole del Firewall di Windows («IntExtMonitor – Blocca <IP>») e il filtro gemello dell'app, " +
+                            "chiude le connessioni aperte e poi ti avvisa con il pulsante «Consenti». Se la voce è un dominio blocca tutti i suoi " +
                             "indirizzi (anche IPv6) e quelli nuovi che il DNS darà in seguito.\n" +
                             "Il blocco arriva appena il servizio vede la connessione (entro un secondo circa): quella prima connessione " +
-                            "può riuscire, le successive no. Per fermare anche la prima usa \"Blocco preventivo\".");
+                            "può riuscire, le successive no. Per fermare anche la prima usa «Blocco preventivo».");
         if (turningOnPreventive)
             text.AppendLine(card.Kind == BlacklistKind.Domain
                 ? $"Blocco preventivo per «{card.Name}»: appena Windows risolve un dominio della lista, il servizio blocca gli indirizzi " +
                   "restituiti, prima che il programma si colleghi. Il blocco avviene subito dopo la risposta del DNS, quindi i primi " +
                   "pacchetti possono passare."
                 : $"Blocco preventivo per «{card.Name}»: il servizio crea in anticipo regole del Firewall di Windows con tutti gli " +
-                  "indirizzi pubblici della lista (\"IntExtMonitor – Preventivo …\", poche regole da 1000 voci, uscita ed entrata). " +
+                  "indirizzi pubblici della lista («IntExtMonitor – Preventivo …», poche regole da 1000 voci, uscita ed entrata). " +
                   "Le aggiorna a ogni download e le toglie quando spegni l'opzione. Le reti di casa non sono mai incluse.");
         if (card.Kind == BlacklistKind.Domain)
             text.AppendLine().AppendLine("Attenzione: il firewall blocca indirizzi, non nomi. Se un dominio della lista sta su un indirizzo " +
@@ -138,7 +138,7 @@ public partial class MainWindow
         text.AppendLine().AppendLine("Router, DNS, aggiornamenti di Windows e dei browser, certificati dei siti, antivirus e GitHub non vengono mai bloccati " +
                                      "da soli: ricevi un avviso e decidi tu.");
         text.AppendLine().Append("Le destinazioni che hai segnato Consentite in Destinazioni vagliate non vengono mai bloccate in automatico; " +
-                                 "quelle che hai sbloccato a mano (stato \"Sbloccata\") non vengono ribloccate da sole: ricevi l'avviso con Blocca e Consenti. " +
+                                 "quelle che hai sbloccato a mano (stato «Sbloccata») non vengono ribloccate da sole: ricevi l'avviso con Blocca e Consenti. " +
                                  "Non servono permessi nuovi: le regole le crea il servizio già installato. Continuare?");
         return MessageBox.Show(this, text.ToString(), "Scudo · regole automatiche del firewall",
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
@@ -308,7 +308,7 @@ public partial class MainWindow
             {
                 if (_dto is null) return "";
                 if (_sending) return "Applicazione in corso…";
-                if (Dirty) return "Scelta non ancora applicata: premi Applica.";
+                if (Dirty) return "Scelta non ancora applicata: premi «Applica».";
                 var text = "Attivo: " + ModeName(_dto.Mode) + (_dto.Preventive && _dto.Mode != ListMode.Off ? " + blocco preventivo" : "");
                 return _savedAt is { } at ? text + $", salvato alle {at.LocalDateTime:HH:mm}" : text;
             }
@@ -352,7 +352,7 @@ public partial class MainWindow
 
         public string RangesText => _dto is null ? "" :
             _mode == ListMode.Off && _dto.Ranges == 0 ? "spenta"
-            : _dto.Ranges > 0 ? $"{_dto.Ranges:N0} {(_dto.Kind == BlacklistKind.Domain ? "domini" : "voci")}"
+            : _dto.Ranges > 0 ? _dto.Kind == BlacklistKind.Domain ? IntExt.Core.Counted.Of(_dto.Ranges, "dominio", "domini") : IntExt.Core.Counted.Of(_dto.Ranges, "voce", "voci")
             : _dto.Id == ManualBlacklist.Id ? "vuota" : "non scaricata";
 
         private bool _updatingLocal;
@@ -384,7 +384,7 @@ public partial class MainWindow
             _dto.Id == ManualBlacklist.Id ? "aggiunti da te"
             : _mode == ListMode.Off ? "spenta: non viene scaricata"
             : Updating ? "download in corso…"
-            : (_dto.LastUpdate is { } t ? $"aggiornata il {t.LocalDateTime:dd/MM HH:mm} · {ListFreshness.Age(t, DateTimeOffset.Now)}" : "mai scaricata: premi Aggiorna")
+            : (_dto.LastUpdate is { } t ? $"aggiornata il {t.LocalDateTime:dd/MM HH:mm} · {ListFreshness.Age(t, DateTimeOffset.Now)}" : "mai scaricata: premi «Aggiorna»")
               + (Stale && _dto.LastUpdate is not null ? " ⚠" : "")
               + (_dto.UpdateError is { } err ? $"\n⚠ {err}" : "");
 
@@ -403,7 +403,7 @@ public partial class MainWindow
         public string PreventiveText => _dto is null || !_preventive ? "" :
             _dto.PreventiveProblem is { } p ? $"⚠ {p}"
             : Kind == BlacklistKind.Domain ? "attivo: blocca al primo nome risolto"
-            : _dto.PreventiveRules > 0 ? $"attivo: {_dto.PreventiveRules} regole nel firewall" : "in applicazione…";
+            : _dto.PreventiveRules > 0 ? $"attivo: {IntExt.Core.Counted.Of(_dto.PreventiveRules, "regola", "regole")} nel firewall" : "in applicazione…";
 
         public string Tip => _dto?.Description is { Length: > 0 } d ? d : Name;
 

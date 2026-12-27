@@ -54,8 +54,23 @@ public sealed class GpuPanel : IDisposable
         _timer = new Timer(_ => Tick(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
     }
 
+    private volatile bool _example;
+
+    /// <summary>
+    /// Solo la prova con le foto (vedi <see cref="ExampleData"/>): una lettura d'esempio, trattata come quelle dei
+    /// contatori di Windows, che da qui in poi non vengono più letti; con null si torna alle letture vere.
+    /// </summary>
+    internal void ShowExample(GpuSample? sample)
+    {
+        _example = sample is not null;
+        if (sample is null) return;
+        Failure = null;
+        Apply(sample);
+    }
+
     private void Tick()
     {
+        if (_example) return;
         if (Interlocked.Exchange(ref _busy, 1) == 1) return; // lettura precedente ancora in corso
         try
         {
@@ -70,12 +85,13 @@ public sealed class GpuPanel : IDisposable
                 _timer?.Dispose();
                 _ui.InvokeAsync(() =>
                 {
+                    if (_example) return;
                     Failure = ex.Message;
                     _updatedEvent.Handlers?.Invoke();
                 });
                 return;
             }
-            _ui.InvokeAsync(() => Apply(sample));
+            _ui.InvokeAsync(() => { if (!_example) Apply(sample); });
         }
         finally
         {

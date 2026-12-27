@@ -130,6 +130,10 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
         run: |
+          # Lo schermo del runner è 1024×768 e Windows non lascia una finestra più larga dello schermo: la finestra di prova
+          # (1600×1000) restava larga 1024, molto più stretta di quella di un PC vero. Se il comando manca si va avanti così.
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null; Write-Host "Schermo portato a 1920×1080." }
+          catch { Write-Host "Schermo non cambiato: $($_.Exception.Message)" }
           $dir = Join-Path $env:RUNNER_TEMP 'layout-shots'
           $out = Join-Path $env:RUNNER_TEMP 'layout-test.txt'
           $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList '--self-test-layout', "`"$dir`"" -PassThru -NoNewWindow -RedirectStandardOutput $out

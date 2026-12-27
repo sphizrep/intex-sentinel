@@ -23,6 +23,20 @@ public static partial class HardwareNames
         return s.Length == 0 ? null : s;
     }
 
+    /// <summary>
+    /// Nome corto della scheda video per legende e riquadri: "NVIDIA GeForce RTX 3060 Ti" → "RTX 3060 Ti",
+    /// "Intel(R) Arc(TM) 140V GPU" → "Intel Arc 140V GPU", "AMD Radeon(TM) RX 6600" → "Radeon RX 6600"; al massimo 28 caratteri.
+    /// Gli spazi si ricompattano: tolti i marchi restavano due spazi di fila ("AMD Radeon (TM) Graphics").
+    /// </summary>
+    public static string ShortGpu(string name)
+    {
+        var s = name.Replace("(R)", "", StringComparison.OrdinalIgnoreCase).Replace("(TM)", "", StringComparison.OrdinalIgnoreCase);
+        s = Spaces().Replace(s, " ").Trim();
+        if (s.StartsWith("NVIDIA GeForce ", StringComparison.OrdinalIgnoreCase)) s = s["NVIDIA GeForce ".Length..];
+        else if (s.StartsWith("AMD Radeon", StringComparison.OrdinalIgnoreCase)) s = s["AMD ".Length..];
+        return s.Length > 28 ? s[..28].TrimEnd() + "…" : s;
+    }
+
     [GeneratedRegex(@"\b\d+-Core Processor\b|\bProcessor\b|\bCPU\b|@\s*[\d.,]+\s*GHz", RegexOptions.IgnoreCase)]
     private static partial Regex CpuNoise();
 

@@ -46,7 +46,6 @@ public sealed class DisksView : UserControl
         _spacePanel = BuildSpace();
         _healthPanel = BuildHealth();
         _cleanupPanel = BuildCleanup();
-        _cleanupPanel.Height = 440;
         _cleanupPanel.Margin = new Thickness(0, 8, 0, 0);
         _cleanupExpander.Content = _cleanupPanel;
         _cleanupExpander.ToolTip = "Scegli cosa pulire, guarda l'anteprima e poi conferma: nulla viene cancellato senza la tua conferma.";
@@ -88,6 +87,7 @@ public sealed class DisksView : UserControl
         {
             UpdateIoWatch();
             if (!IsVisible) { _scanTimer.Stop(); return; }
+            ShowTemperatureLimit();
             ShowDisks();
             await _monitor.PollAsync();
             await LoadScanAsync(); // un'analisi può essere partita prima o essere finita mentre la pagina era chiusa
@@ -124,16 +124,19 @@ public sealed class DisksView : UserControl
     /// <summary>Altezza dell'analisi dello spazio (volumi, cartelle, tipi e file più grandi).</summary>
     private const double SpaceHeight = 620;
 
+    /// <summary>Altezza minima della Pulizia aperta: cresce se all'elenco «Cosa pulire» ne serve di più.</summary>
+    private const double CleanupHeight = 440;
+
     private void ShowDisks()
     {
         var data = _monitor.Latest;
         _spaceStatus.Text = _monitor.Error ?? (data is null ? "Lettura dei volumi…" :
-            $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. \"Analizza\" conta cartelle e file del volume: legge solo nomi e dimensioni.");
+            $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. «Analizza» conta cartelle e file del volume: legge solo nomi e dimensioni.");
         _healthStatus.Text = _monitor.Error is { } error
             ? "I dati dei dischi non sono arrivati: " + error + "\nI dati SMART li legge il servizio di InteX Sentinel (installato con l'app, " +
-              "ha già i permessi di amministratore). Controlla in Sistema · Avvio e servizi che \"InteX Sentinel\" sia in esecuzione, poi premi \"Rileggi i dischi\"."
+              "ha già i permessi di amministratore). Controlla in Sistema · Avvio e servizi che «InteX Sentinel» sia in esecuzione, poi premi «Rileggi i dischi»."
             : data is null ? "Lettura dei dischi in corso…"
-            : $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. Ogni disco ha il suo \"libretto\" SMART: ore di accensione, temperatura, usura, " +
+            : $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. Ogni disco ha il suo «libretto» SMART: ore di accensione, temperatura, usura, " +
               "settori danneggiati ed errori. Da questi l'app dà un giudizio e ti avvisa se peggiora.";
         if (_monitor.Error is null) _healthStatus.ClearValue(TextBlock.ForegroundProperty);
         else _healthStatus.Foreground = WarnBrush;
@@ -147,7 +150,7 @@ public sealed class DisksView : UserControl
 
         var total = data.Volumes.Where(v => v.DriveType == "Locale").ToList();
         _kpiFree.Text = ByteFormat.Format(total.Sum(v => v.FreeBytes));
-        _kpiFreeDetail.Text = $"su {ByteFormat.Format(total.Sum(v => v.TotalBytes))} in {total.Count} volumi locali";
+        _kpiFreeDetail.Text = $"su {ByteFormat.Format(total.Sum(v => v.TotalBytes))} in {Counted.Of(total.Count, "volume locale", "volumi locali")}";
         if (data.Volumes.MaxBy(v => v.UsedFraction) is { } full)
         {
             _kpiFull.Text = $"{full.Root.TrimEnd('\\')} {full.UsedFraction:P0}";
@@ -160,7 +163,7 @@ public sealed class DisksView : UserControl
         var worst = known.Count > 0 ? known.Max() : DiskHealthLevel.Unknown;
         _kpiHealth.Text = DiskHealthRules.Label(worst);
         _kpiHealth.Foreground = LevelBrush(worst);
-        _kpiHealthDetail.Text = $"{data.Disks.Count} dischi · {levels.Count(l => l == DiskHealthLevel.Good)} buoni" +
+        _kpiHealthDetail.Text = $"{Counted.Of(data.Disks.Count, "disco", "dischi")} · {Counted.Of(levels.Count(l => l == DiskHealthLevel.Good), "buono", "buoni")}" +
                                 (levels.Count(l => l == DiskHealthLevel.Unknown) is var u and > 0 ? $" · {u} senza dati SMART" : "");
     }
 
@@ -187,6 +190,8 @@ public sealed class DisksView : UserControl
     private Border _scanCard = null!;
     private ColumnFilterButton _largeFilter = null!;
     private string _scanRelPath = "";
+    /// <summary>Volume delle righe a schermo ("" finché non è arrivata un'analisi).</summary>
+    private string _scanRoot = "";
     private long _scanPathBytes;
 
     private DockPanel BuildSpace()
@@ -247,6 +252,7 @@ public sealed class DisksView : UserControl
         _scanPath.Margin = new Thickness(10, 0, 10, 0);
         _scanPath.VerticalAlignment = VerticalAlignment.Center;
         _scanTitle.VerticalAlignment = VerticalAlignment.Center;
+        header.Children.Add(UiParts.TitleDot());
         header.Children.Add(_scanTitle);
         header.Children.Add(_scanPath);
 
@@ -264,12 +270,13 @@ public sealed class DisksView : UserControl
         lists.Children.Add(At(Stack(_largeGrid, Header("", Caption("File più grandi (tutto il volume) · tasto destro per aprirne la cartella"), _largeFilter)), 2, 2));
         lists.Margin = new Thickness(0, 10, 0, 0);
         _scanStatus.Margin = new Thickness(0, 6, 0, 0);
-        _scanStatus.Text = "Scegli \"Analizza\" su un volume: il servizio conta cartelle e file, anche quelli di sistema. Non apre i file e non cancella nulla.";
+        _scanStatus.Text = "Scegli «Analizza» su un volume: il servizio conta cartelle e file, anche quelli di sistema. Non apre i file e non cancella nulla.";
         _scanCard = Card(Stack(lists, header, _scanStatus));
         _scanCard.Margin = new Thickness(0, 12, 0, 0);
 
-        _volumes.Margin = new Thickness(0, 0, 0, 0);
-        _spaceStatus.Margin = new Thickness(0, 0, 0, 8);
+        // Rientrati come il testo dentro i riquadri veri: senza, in «Personalizza» la cornice passava sulla prima lettera.
+        _volumes.Margin = new Thickness(8, 6, 8, 0);
+        _spaceStatus.Margin = new Thickness(8, 6, 8, 8);
         var top = new StackPanel();
         top.Children.Add(_volumes);
         top.Children.Add(_spaceStatus);
@@ -318,7 +325,7 @@ public sealed class DisksView : UserControl
             if (v.UsedFraction >= 0.9)
                 info.Children.Add(new TextBlock
                 {
-                    Text = "Quasi pieno: con meno del 10 % libero un SSD rallenta molto.", FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                    Text = "Quasi pieno: con meno del 10% libero un SSD rallenta molto.", FontSize = 12, TextWrapping = TextWrapping.Wrap,
                     Foreground = ChartShapes.Solid(Color.FromRgb(0xFF, 0xB2, 0x7A)), Margin = new Thickness(0, 0, 0, 6),
                 });
             var root = v.Root;
@@ -343,17 +350,21 @@ public sealed class DisksView : UserControl
             ShowResult(response);
             return;
         }
+        // Un altro volume: le tre tabelle ripartono vuote. Con Apply([]) le righe dell'analisi di prima restavano
+        // attenuate sotto il titolo di quella nuova, e per sempre se il volume era piccolo e finiva subito (1.3.0).
         _scanRelPath = "";
-        _folderRows.Apply([], force: true);
-        _extRows.Apply([], force: true);
-        _largeRows.Apply([], force: true);
+        _scanAsk++;
+        _folderRows.Clear();
+        _extRows.Clear();
+        _largeRows.Clear();
         await LoadScanAsync();
     }
 
     private async Task NavigateAsync(string relPath)
     {
         _scanRelPath = relPath;
-        _folderRows.Apply([], force: true); // cartella diversa: righe nuove, non aggiornamenti
+        _scanAsk++;
+        _folderRows.Clear(); // cartella diversa: righe nuove, non aggiornamenti
         await LoadScanAsync();
     }
 
@@ -364,6 +375,8 @@ public sealed class DisksView : UserControl
     }
 
     private bool _loadingScan;
+    /// <summary>Cresce a ogni richiesta dell'utente (un altro volume, un'altra cartella): una risposta partita prima è vecchia.</summary>
+    private int _scanAsk;
     private bool _scanSeenRunning;
     private int _scanFailures;
     private const int MaxScanFailures = 30; // 30 tentativi ogni 2 secondi = un minuto
@@ -374,7 +387,15 @@ public sealed class DisksView : UserControl
         _loadingScan = true;
         try
         {
-            var response = await _monitor.SendAsync(new IpcRequest(IpcRequestKind.GetDiskScan, Text: _scanRelPath));
+            // Se mentre si aspettava la risposta l'utente ha chiesto altro, quella risposta riguarda la cartella di prima:
+            // si richiede, invece di rimetterla nella tabella appena svuotata (e di perdere il doppio clic).
+            IpcResponse? response;
+            int asked;
+            do
+            {
+                asked = _scanAsk;
+                response = await _monitor.SendAsync(new IpcRequest(IpcRequestKind.GetDiskScan, Text: _scanRelPath));
+            } while (asked != _scanAsk);
             if (response is not { Ok: true, DiskScan: { } scan })
             {
                 // Un'analisi in corso non si abbandona per una risposta mancata (PC molto occupato, servizio che si riavvia):
@@ -396,6 +417,14 @@ public sealed class DisksView : UserControl
                 return;
             }
             _scanFailures = 0;
+            if (!string.Equals(scan.Root, _scanRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                // Un volume diverso da quello a schermo (analisi partita mentre la pagina era chiusa): tabelle vuote anche qui.
+                _scanRoot = scan.Root;
+                _folderRows.Clear();
+                _extRows.Clear();
+                _largeRows.Clear();
+            }
             _scanRelPath = scan.Path;
             _scanPathBytes = scan.PathBytes;
             _folderRows.Apply(scan.Children);
@@ -406,12 +435,19 @@ public sealed class DisksView : UserControl
             _scanUp.IsEnabled = scan.Path.Length > 0;
 
             var running = scan.State == DiskScanState.Running;
+            if (!running)
+            {
+                // Analisi ferma: non arriveranno altri dati a far uscire le righe sparite nell'ultimo passaggio.
+                _folderRows.Settle();
+                _extRows.Settle();
+                _largeRows.Settle();
+            }
             _scanSeenRunning = running;
             _scanStop.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
             var elapsed = (scan.FinishedAt ?? DateTimeOffset.Now) - scan.StartedAt;
-            var counted = $"{scan.Files:N0} file in {scan.Folders:N0} cartelle, {ByteFormat.Format(scan.Bytes)}";
-            var notes = (scan.Inaccessible > 0 ? $" · {scan.Inaccessible:N0} cartelle non leggibili" : "") +
-                        (scan.LinksSkipped > 0 ? $" · {scan.LinksSkipped:N0} collegamenti non seguiti" : "");
+            var counted = $"{scan.Files:N0} file in {Counted.Of(scan.Folders, "cartella", "cartelle")}, {ByteFormat.Format(scan.Bytes)}";
+            var notes = (scan.Inaccessible > 0 ? $" · {Counted.Of(scan.Inaccessible, "cartella non leggibile", "cartelle non leggibili")}" : "") +
+                        (scan.LinksSkipped > 0 ? $" · {Counted.Of(scan.LinksSkipped, "collegamento non seguito", "collegamenti non seguiti")}" : "");
             _scanStatus.Text = scan.State switch
             {
                 DiskScanState.Running => $"Analisi in corso ({elapsed:mm\\:ss}): {counted}{notes}. I numeri crescono mentre procede; va piano di proposito per lasciare il disco libero agli altri programmi.",
@@ -443,14 +479,16 @@ public sealed class DisksView : UserControl
         var t = _settings.DiskThresholds;
         _wearWarn.Text = t.WearWarningPercent.ToString();
         _wearCritical.Text = t.WearCriticalPercent.ToString();
-        _tempWarn.Text = t.TemperatureWarningC.ToString();
+        ShowTemperatureLimit();
         _reallocCritical.Text = t.ReallocatedCriticalCount.ToString();
 
         var form = new StackPanel();
-        form.Children.Add(Title("Soglie degli avvisi"));
+        form.Children.Add(Header("Soglie degli avvisi"));
         form.Children.Add(FieldRow("Usura: attenzione da", _wearWarn, "%"));
         form.Children.Add(FieldRow("Usura: critico da", _wearCritical, "%"));
-        form.Children.Add(FieldRow("Temperatura: attenzione da", _tempWarn, "°C"));
+        // «Oltre», come nella pagina Sensori: è la stessa soglia e si confronta allo stesso modo.
+        form.Children.Add(FieldRow("Temperatura: attenzione oltre", _tempWarn, "°C"));
+        _tempWarn.ToolTip = "Da 30 a 100 °C. È la stessa soglia di Sensori › Soglie e avvisi › «Dischi: temperatura oltre».";
         form.Children.Add(FieldRow("Settori riallocati: critico da", _reallocCritical, ""));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
         var save = Button("Salva soglie", SaveThresholds, accent: true);
@@ -469,14 +507,15 @@ public sealed class DisksView : UserControl
         _thresholdStatus.Margin = new Thickness(0, 8, 0, 0);
         _thresholdStatus.Text = "Ricevi una notifica quando un disco passa ad Attenzione o Critico, e quando aumentano settori danneggiati o errori. " +
                                 "Il controllo si ripete ogni 30 minuti mentre l'app è aperta, anche con la dashboard chiusa. " +
-                                "Gli avvisi sulla temperatura in tempo reale restano nella pagina Sensori.";
+                                "La soglia della temperatura è una sola: è la stessa di Sensori › Soglie e avvisi, e cambiarla qui o lì è uguale. " +
+                                "Lì scegli anche dopo quanti secondi arriva l'avviso in tempo reale.";
         form.Children.Add(_thresholdStatus);
         var formCard = Card(form).CardId("thresholds");
 
         _alerts.ItemsSource = _monitor.Recent;
         _alerts.ItemTemplate = AlertTemplate();
         var alertsCard = Card(Stack(new ScrollViewer { Content = _alerts, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 320 },
-            Title("Avvisi recenti"), Caption("Da quando l'app è aperta."))).CardId("alerts");
+            Header("Avvisi recenti"), Caption("Da quando l'app è aperta."))).CardId("alerts");
         alertsCard.Margin = new Thickness(0, 12, 0, 0);
 
         var side = new DockPanel { Width = 330, Margin = new Thickness(12, 0, 0, 0) };
@@ -487,8 +526,9 @@ public sealed class DisksView : UserControl
         var refresh = Button("Rileggi i dischi", async () => await _monitor.PollAsync());
         refresh.HorizontalAlignment = HorizontalAlignment.Left;
         refresh.Margin = new Thickness(0, 0, 0, 10);
-        _healthStatus.Margin = new Thickness(0, 0, 0, 10);
-        var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        // Rientrati come il testo dentro i riquadri veri: senza, in «Personalizza» la cornice passava sulla prima lettera.
+        _healthStatus.Margin = new Thickness(8, 6, 8, 10);
+        var tools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 8, 10) };
         refresh.Margin = new Thickness(0);
         tools.Children.Add(refresh);
         _ioToggle.Margin = new Thickness(16, 0, 0, 0);
@@ -540,12 +580,28 @@ public sealed class DisksView : UserControl
         u.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(u, Dock.Right);
         DockPanel.SetDock(box, Dock.Right);
-        var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+        // A capo nella colonna stretta: prima la casella copriva la fine di «Temperatura: attenzione da».
+        var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
         row.Children.Add(u);
         row.Children.Add(box);
         row.Children.Add(l);
         return row;
     }
+
+    /// <summary>
+    /// La soglia della temperatura è la stessa della pagina Sensori e si può cambiare anche da lì: quando questa pagina
+    /// torna a schermo la casella mostra il valore di adesso (senza toccare le altre, che possono avere un numero non
+    /// ancora salvato).
+    /// </summary>
+    private void ShowTemperatureLimit()
+    {
+        var now = _settings.DiskThresholds.TemperatureWarningC;
+        if (now == _tempShown) return;
+        _tempShown = now;
+        _tempWarn.Text = now.ToString();
+    }
+
+    private int? _tempShown;
 
     private void SaveThresholds()
     {
@@ -557,9 +613,11 @@ public sealed class DisksView : UserControl
         }
         var t = new DiskHealthThresholds { WearWarningPercent = ww, WearCriticalPercent = wc, TemperatureWarningC = tw, ReallocatedCriticalCount = rc }.Sanitized();
         _settings.DiskThresholds = t;
+        DiskTemperatureLimit.FromDisks(_settings.SensorThresholds, t); // la stessa soglia vale per l'avviso dei Sensori
         _settings.Save();
         _wearWarn.Text = t.WearWarningPercent.ToString();
         _wearCritical.Text = t.WearCriticalPercent.ToString();
+        _tempShown = t.TemperatureWarningC;
         _tempWarn.Text = t.TemperatureWarningC.ToString();
         _reallocCritical.Text = t.ReallocatedCriticalCount.ToString();
         _thresholdStatus.Text = "Soglie salvate.";
@@ -599,11 +657,19 @@ public sealed class DisksView : UserControl
         else Grid.SetColumnSpan(panel, 2);
         outer.Children.Add(top);
 
-        var head = new DockPanel();
-        var badge = new TextBlock { Text = DiskHealthRules.Label(level), FontWeight = FontWeights.SemiBold, FontSize = 18, Foreground = LevelBrush(level), VerticalAlignment = VerticalAlignment.Center };
-        DockPanel.SetDock(badge, Dock.Right);
+        // Lo stato sta subito dopo il nome del disco: all'estremità destra del riquadro sembrava riferirsi ad altro.
+        var head = new NameRow();
+        var badge = new TextBlock
+        {
+            Text = DiskHealthRules.Label(level), FontWeight = FontWeights.SemiBold, FontSize = 18, Foreground = LevelBrush(level),
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0),
+        };
+        var model = Title(disk.Model);
+        model.TextTrimming = TextTrimming.CharacterEllipsis;
+        model.VerticalAlignment = VerticalAlignment.Center;
+        model.SizeChanged += (_, _) => TipIfTrimmed(model); // il nome intero al passaggio del mouse, solo se è accorciato
+        head.Children.Add(model);
         head.Children.Add(badge);
-        head.Children.Add(Title(disk.Model));
         outer.Children.Insert(0, head);
 
         var chips = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
@@ -637,7 +703,7 @@ public sealed class DisksView : UserControl
             var t = _settings.DiskThresholds;
             Fact("Ore di accensione", s.PowerOnHours is { } h ? $"{h:N0} h" + (h >= 24 ? $" ({h / 24.0 / 365:0.#} anni)" : "") : null);
             Fact("Accensioni", s.PowerCycles?.ToString("N0"));
-            Fact("Temperatura", s.TemperatureC is { } c ? DisplayUnits.Temp(c) : null, s.TemperatureC >= t.TemperatureWarningC ? WarnBrush : null);
+            Fact("Temperatura", s.TemperatureC is { } c ? DisplayUnits.Temp(c) : null, s.TemperatureC > t.TemperatureWarningC ? WarnBrush : null);
             Fact("Usura", s.WearPercent is { } w ? $"{w}%" : null, s.WearPercent >= t.WearCriticalPercent ? AlertBrush : s.WearPercent >= t.WearWarningPercent ? WarnBrush : null);
             Fact("Riserva disponibile", s.AvailableSparePercent is { } sp ? $"{sp}%" + (s.AvailableSpareThreshold is { } m ? $" (min {m}%)" : "") : null);
             Fact("Settori riallocati", s.ReallocatedSectors?.ToString("N0"), s.ReallocatedSectors > 0 ? WarnBrush : null);
@@ -822,7 +888,7 @@ public sealed class DisksView : UserControl
         }
         io.Children.Add(grid);
         if (disk.Apps.Any(a => a.Name.StartsWith("Sistema", StringComparison.Ordinal)))
-            io.Children.Add(Caption("\"Sistema\" sono letture e scritture che Windows fa per conto suo (file di paging, indicizzazione, cache) " +
+            io.Children.Add(Caption("«Sistema» sono letture e scritture che Windows fa per conto suo (file di paging, indicizzazione, cache) " +
                                     "o che non si possono attribuire a un programma.", wrap: true));
     }
 
@@ -887,16 +953,17 @@ public sealed class DisksView : UserControl
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
         buttons.Children.Add(_previewButton);
         buttons.Children.Add(_cleanButton);
-        _cleanupStatus.Text = "Scegli le categorie e premi Anteprima: vedrai quanti file e quanto spazio, senza cancellare nulla. " +
-                              "Poi \"Pulisci\" chiede conferma e cancella solo i file dell'anteprima che non sono cambiati nel frattempo. " +
+        _cleanupStatus.Text = "Scegli le categorie e premi «Anteprima»: vedrai quanti file e quanto spazio, senza cancellare nulla. " +
+                              "Poi «Pulisci» chiede conferma e cancella solo i file dell'anteprima che non sono cambiati nel frattempo. " +
                               "I file eliminati non vanno nel Cestino.";
         var left = new StackPanel();
-        left.Children.Add(Title("Cosa pulire"));
+        left.Children.Add(Header("Cosa pulire"));
         left.Children.Add(new Border { Height = 8 });
         left.Children.Add(list);
         left.Children.Add(buttons);
         left.Children.Add(_cleanupStatus);
-        var leftCard = Card(new ScrollViewer { Content = left, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        var leftScroll = new ScrollViewer { Content = left, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var leftCard = Card(leftScroll);
 
         _cleanupGrid.Columns.Add(TableCells.Text("Categoria", nameof(CleanupFileRow.Category), nameof(CleanupFileRow.Category), new DataGridLength(170)));
         _cleanupGrid.Columns.Add(TableCells.Text("Dimensione", nameof(CleanupFileRow.SizeText), nameof(CleanupFileRow.Bytes), new DataGridLength(90)));
@@ -904,15 +971,31 @@ public sealed class DisksView : UserControl
         _cleanupGrid.Columns.Add(TableCells.Text("File", nameof(CleanupFileRow.Path), nameof(CleanupFileRow.Path), new DataGridLength(1, DataGridLengthUnitType.Star)));
         TableSetup.ApplyLook(_cleanupGrid);
         TableSetup.StyleRows(_cleanupGrid, nameof(CleanupFileRow.Path));
-        var rightCard = Card(Stack(_cleanupGrid, Title("File più grandi dell'anteprima"),
+        // Si riempie solo con «Anteprima»: finché non è stata fatta lo dice la tabella, invece di restare bianca.
+        TableEmptyState.SetStartHint(_cleanupGrid, "Anteprima");
+        TableEmptyState.Attach(_cleanupGrid);
+        var rightCard = Card(Stack(_cleanupGrid, Header("File più grandi dell'anteprima"),
             Caption("Per ogni categoria i 30 file più grandi che verrebbero eliminati.")));
 
-        var grid = new Grid();
+        var grid = new Grid { Height = CleanupHeight };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.Children.Add(At(leftCard, 0, 0));
         grid.Children.Add(At(rightCard, 0, 2));
+        // La Pulizia è alta quanto serve a «Cosa pulire»: l'elenco delle categorie si vede intero, senza una barra di
+        // scorrimento sua dentro la pagina che scorre già. La tabella accanto riceve la stessa altezza, sempre precisa
+        // (con un'altezza libera creerebbe tutte le righe insieme). I 2 px in più evitano una barra per un arrotondamento.
+        // L'altezza che conta è quella che l'elenco chiede (ExtentHeight), non quella che occupa: dentro una zona che
+        // scorre un contenuto corto viene steso fino a riempirla, e seguendo quella misura la Pulizia cresceva di 2 px a
+        // ogni giro, senza fermarsi (vista nella build di prova: pagina alta quasi 6000 px).
+        leftScroll.ScrollChanged += (_, e) =>
+        {
+            if (e.ExtentHeightChange == 0) return;
+            var frame = leftCard.Margin.Top + leftCard.Margin.Bottom + leftCard.Padding.Top + leftCard.Padding.Bottom
+                        + leftCard.BorderThickness.Top + leftCard.BorderThickness.Bottom;
+            grid.Height = Math.Max(CleanupHeight, Math.Ceiling(e.ExtentHeight + frame) + 2);
+        };
         return grid;
     }
 
@@ -930,6 +1013,7 @@ public sealed class DisksView : UserControl
         _cleanButton.Content = "Pulisci…";
         foreach (var s in _categorySizes.Values) s.Text = "";
         _cleanupGrid.ItemsSource = null;
+        TableEmptyState.SetStartHint(_cleanupGrid, "Anteprima");
         _cleanupStatus.Text = "Hai cambiato le categorie: rifai l'anteprima prima di pulire.";
     }
 
@@ -1001,14 +1085,17 @@ public sealed class DisksView : UserControl
                              (p.SkippedRecentFiles > 0 ? $"\n+ {p.SkippedRecentFiles:N0} recenti esclusi ({ByteFormat.Format(p.SkippedRecentBytes)})" : "");
             }
             _cleanupGrid.ItemsSource = previews.SelectMany(p => p.Largest.Select(f => new CleanupFileRow(f, p.Name))).ToList();
+            // Anteprima fatta: se non ha trovato file la tabella non deve più dire di premere «Anteprima».
+            TableEmptyState.SetStartHint(_cleanupGrid, null);
+            TableEmptyState.SetEmptyText(_cleanupGrid, "Nessun file da eliminare", "Nelle categorie scelte non c'è niente da pulire");
 
             var files = previews.Sum(p => p.Files);
             var bytes = previews.Sum(p => p.Bytes);
             _kpiClean.Text = ByteFormat.Format(bytes);
             _kpiCleanDetail.Text = $"{files:N0} file nelle categorie scelte";
             var notes = new List<string>();
-            if (previews.Sum(p => p.LinksSkipped) is var links and > 0) notes.Add($"{links:N0} collegamenti o junction non seguiti");
-            if (previews.Sum(p => p.Inaccessible) is var blocked and > 0) notes.Add($"{blocked:N0} cartelle non leggibili saltate");
+            if (previews.Sum(p => p.LinksSkipped) is var links and > 0) notes.Add(Counted.Of(links, "collegamento o junction non seguito", "collegamenti o junction non seguiti"));
+            if (previews.Sum(p => p.Inaccessible) is var blocked and > 0) notes.Add(Counted.Of(blocked, "cartella non leggibile saltata", "cartelle non leggibili saltate"));
             if (previews.Any(p => p.Truncated)) notes.Add("anteprima limitata a 200.000 file per categoria: ripeti la pulizia dopo");
             _cleanupStatus.Text = $"Anteprima: {files:N0} file, {ByteFormat.Format(bytes)} da liberare." +
                                   (notes.Count > 0 ? " Note: " + string.Join("; ", notes) + "." : "") +
@@ -1083,10 +1170,10 @@ public sealed class DisksView : UserControl
         _cleanupGrid.ItemsSource = null;
         _kpiClean.Text = "–";
         _kpiCleanDetail.Text = $"liberati {ByteFormat.Format(freed)} poco fa";
-        _cleanupStatus.Text = $"Pulizia finita: {deleted:N0} file eliminati, {ByteFormat.Format(freed)} liberati." +
-                              (inUse > 0 ? $" {inUse:N0} file erano in uso o protetti e sono rimasti." : "") +
-                              (changed > 0 ? $" {changed:N0} file erano cambiati dopo l'anteprima e non sono stati toccati." : "") +
-                              (failed > 0 ? $" {failed:N0} file non si sono potuti eliminare." : "") +
+        _cleanupStatus.Text = $"Pulizia finita: {deleted:N0} file {Counted.Word(deleted, "eliminato", "eliminati")}, {ByteFormat.Format(freed)} liberati." +
+                              (inUse > 0 ? $" {inUse:N0} file {Counted.Word(inUse, "era in uso o protetto ed è rimasto", "erano in uso o protetti e sono rimasti")}." : "") +
+                              (changed > 0 ? $" {changed:N0} file {Counted.Word(changed, "era cambiato dopo l'anteprima e non è stato toccato", "erano cambiati dopo l'anteprima e non sono stati toccati")}." : "") +
+                              (failed > 0 ? $" {failed:N0} file non si {Counted.Word(failed, "è potuto", "sono potuti")} eliminare." : "") +
                               (problems.Count > 0 ? "\n" + string.Join("\n", problems) : "");
         await _monitor.PollAsync();
     }

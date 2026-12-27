@@ -22,7 +22,7 @@ public sealed class DestinationDetailsWindow : Window
         _model = model;
         _address = address;
         Owner = owner;
-        Title = $"Dettagli – {address}";
+        Title = $"{address} · dettagli della destinazione";
         SetResourceReference(BackgroundProperty, "AppPageBrush"); // fondo della palette scelta
         Width = 760;
         Height = 680;
@@ -40,6 +40,7 @@ public sealed class DestinationDetailsWindow : Window
         _grid.IsReadOnly = true;
         _grid.HeadersVisibility = DataGridHeadersVisibility.Column;
         _grid.GridLinesVisibility = DataGridGridLinesVisibility.None;
+        TableSetup.ApplyHeaderLook(_grid); // intestazioni come nelle altre tabelle dell'app
         _grid.Columns.Add(new DataGridTextColumn { Header = "Quando", Binding = new System.Windows.Data.Binding(nameof(AttemptRow.TimeText)), Width = 150, SortMemberPath = nameof(AttemptRow.Time) });
         _grid.Columns.Add(new DataGridTextColumn { Header = "Programma", Binding = new System.Windows.Data.Binding(nameof(AttemptRow.Program)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
         _grid.Columns.Add(new DataGridTextColumn { Header = "Porta remota", Binding = new System.Windows.Data.Binding(nameof(AttemptRow.RemotePort)), Width = 100 });

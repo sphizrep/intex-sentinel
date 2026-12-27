@@ -22,6 +22,7 @@ public sealed class CardBoard
     private readonly RowsPanel _panel = new();
     private readonly UiSettings _settings;
     private HashSet<string> _hidden = new();
+    private readonly HashSet<string> _absent = new();
     private List<LayoutRow> _rows = new();
     private bool _fit;
 
@@ -51,9 +52,12 @@ public sealed class CardBoard
         return live;
     }
 
-    /// <summary>Riquadri nell'ordine iniziale, con titolo e se sono nascosti.</summary>
+    /// <summary>
+    /// Riquadri nell'ordine iniziale, con titolo e se sono nascosti. Quelli che su questo PC non hanno niente da mostrare
+    /// (<see cref="SetPresent"/>) non ci sono: «Personalizza» non li elenca, nemmeno fra i nascosti.
+    /// </summary>
     public IEnumerable<(string Key, string Title, bool Hidden, FrameworkElement Card)> Cards =>
-        _order.Select(k => (k, _cards[k].Title, _hidden.Contains(k), _cards[k].Card));
+        _order.Where(k => !_absent.Contains(k)).Select(k => (k, _cards[k].Title, _hidden.Contains(k), _cards[k].Card));
 
     /// <summary>
     /// Righe alte quanto il loro contenuto invece di dividersi l'altezza della pagina (Sentinella e router: testi e
@@ -115,11 +119,27 @@ public sealed class CardBoard
     /// </summary>
     public void Apply(PageEdit? edit)
     {
-        var hidden = (edit?.Hidden ?? []).Where(_cards.ContainsKey).ToHashSet();
-        if (hidden.Count >= _order.Length) hidden.Clear();
-        _hidden = hidden;
+        _hidden = (edit?.Hidden ?? []).Where(_cards.ContainsKey).ToHashSet();
+        KeepOneShown();
         _rows = edit?.Rows is { Count: > 0 } rows ? RowLayout.Normalize(rows, _order) : InitialRows();
         Show();
+    }
+
+    /// <summary>
+    /// Un riquadro che su questo PC non ha niente da mostrare (la NPU dove non c'è) esce dalla pagina senza passare per
+    /// i nascosti: non è una scelta di chi usa l'app. Nelle righe tiene il suo posto, così quando serve torna dov'era.
+    /// </summary>
+    public void SetPresent(string key, bool present)
+    {
+        if (!_cards.ContainsKey(key) || !(present ? _absent.Remove(key) : _absent.Add(key))) return;
+        KeepOneShown();
+        Show();
+    }
+
+    /// <summary>Una pagina non resta vuota: se la disposizione nasconde tutti i riquadri che ci sono, li mostra tutti.</summary>
+    private void KeepOneShown()
+    {
+        if (_order.All(k => _hidden.Contains(k) || _absent.Contains(k))) _hidden.Clear();
     }
 
     /// <summary>
@@ -141,7 +161,7 @@ public sealed class CardBoard
         _grid.VerticalAlignment = _fit ? VerticalAlignment.Top : VerticalAlignment.Stretch;
         if (_fit) _grid.Height = double.NaN;
         // Un riquadro nascosto esce dal pannello ma resta nelle righe: rimesso, torna dov'era.
-        _panel.SetItems(_order.Where(k => !_hidden.Contains(k)).Select(k => (k, (UIElement)_cards[k].Card)));
+        _panel.SetItems(_order.Where(k => !_hidden.Contains(k) && !_absent.Contains(k)).Select(k => (k, (UIElement)_cards[k].Card)));
         _panel.SetRows(_rows);
         FitHeight();
     }

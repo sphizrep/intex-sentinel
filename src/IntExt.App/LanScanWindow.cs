@@ -104,16 +104,16 @@ public sealed class LanScanWindow : Window
             case LanScanStep.Ping:
                 _bar.IsIndeterminate = false;
                 _bar.Value = p.Total > 0 ? (double)p.Done / p.Total : 0;
-                _detail.Text = $"{p.Done} di {p.Total} indirizzi provati · {p.Found} dispositivi hanno risposto";
+                _detail.Text = $"{p.Done} di {p.Total} indirizzi provati · {IntExt.Core.Counted.Of(p.Found, "dispositivo ha risposto", "dispositivi hanno risposto")}";
                 break;
             case LanScanStep.Names:
                 _bar.IsIndeterminate = false;
                 _bar.Value = p.Total > 0 ? (double)p.Done / p.Total : 0;
-                _detail.Text = $"Nome chiesto a {p.Done} di {p.Total} dispositivi (NetBIOS e mDNS, solo dentro la rete di casa)";
+                _detail.Text = $"Nome chiesto a {p.Done} di {IntExt.Core.Counted.Of(p.Total, "dispositivo", "dispositivi")} (NetBIOS e mDNS, solo dentro la rete di casa)";
                 break;
             case LanScanStep.Identify:
                 _bar.IsIndeterminate = true;
-                _detail.Text = "Domanda \"come ti presenti?\" a tutta la rete di casa (mDNS e SSDP, pochi secondi): " +
+                _detail.Text = "Domanda «come ti presenti?» a tutta la rete di casa (mDNS e SSDP, pochi secondi): " +
                                "stampanti, TV, decoder e altoparlanti rispondono con tipo e modello.";
                 break;
             case LanScanStep.Done:
@@ -122,9 +122,9 @@ public sealed class LanScanWindow : Window
                 _title.Text = "Scansione completata";
                 if (_monitor.LastSummary is { } s)
                 {
-                    _detail.Text = $"Rete {s.Network} · durata {s.Duration.TotalSeconds:0} secondi";
-                    _summary.Text = $"{s.Online} dispositivi accesi · {s.New} nuovi in questa scansione · {s.Unknown} da riconoscere" +
-                                    $"\n{s.Identified} si sono presentati con tipo o modello";
+                    _detail.Text = $"Rete {s.Network} · durata {IntExt.Core.Counted.Of((long)Math.Round(s.Duration.TotalSeconds), "secondo", "secondi")}";
+                    _summary.Text = $"{IntExt.Core.Counted.Of(s.Online, "dispositivo acceso", "dispositivi accesi")} · {IntExt.Core.Counted.Of(s.New, "nuovo", "nuovi")} in questa scansione · {s.Unknown} da riconoscere" +
+                                    $"\n{s.Identified} {IntExt.Core.Counted.Word(s.Identified, "si è presentato", "si sono presentati")} con tipo o modello";
                     _unknown.Visibility = s.Unknown > 0 ? Visibility.Visible : Visibility.Collapsed;
                 }
                 else

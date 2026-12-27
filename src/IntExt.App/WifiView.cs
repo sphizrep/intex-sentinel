@@ -36,19 +36,31 @@ public sealed class WifiView : UserControl
         _standardDetail = Caption(""), _bssidDetail = Caption("");
     private readonly LineChart _chart = new()
     {
-        LookKey = "wifi.signal", Height = 210, ByteScale = false, Maximum = 70, EmptyText = "Nessun dato del segnale nel periodo",
-        // Il grafico parte da zero: i dBm si spostano di +100 (−100 dBm = 0, −30 dBm = 70) e si rimettono a posto nelle etichette.
-        Format = v => $"{v - 100:0} dBm",
+        // Il segnale si disegna in percentuale, sulla scala dell'app (WifiSignal): i dBm restano nel riquadro sotto il mouse.
+        // Chiave nuova rispetto al grafico in dBm (era "wifi.signal"): un asse scelto a mano lì era in un'altra unità.
+        LookKey = "wifi.percent", Height = 210, ByteScale = false, Maximum = 100, EmptyText = "Nessun dato del segnale nel periodo",
+        Format = v => $"{v:0}%",
     };
     private readonly TextBlock _chartCaption = Caption("");
     private readonly TextBlock _stats = Caption("", wrap: true);
     private readonly StackPanel _apList = new();
     private readonly TextBlock _apCaption = Caption("");
     private readonly StackPanel _events = new();
+    /// <summary>
+    /// Eventi mostrati di norma. Prima l'elenco stava in una finestrella alta 330 con la sua barra, accanto a quella
+    /// della pagina, e l'ultimo evento restava tagliato a metà (revisione della 1.3.0): ora si vedono gli ultimi, interi,
+    /// e gli altri si aprono con il pulsante sotto l'elenco; a scorrere è la pagina.
+    /// </summary>
+    private const int EventsShort = 6;
+    private const int EventsMost = 40;
+    private bool _allEvents;
     private readonly StackPanel _networks = new();
     // Il riquadro del permesso si ricostruisce a ogni lettura: per «Personalizza» il riquadro è il suo posto, che resta.
     private readonly ContentControl _consentHost = new ContentControl { Focusable = false }.CardId("consent", "Permesso «Posizione» di Windows");
-    private readonly FrameworkElement _connectedPart;
+    // Con il Wi-Fi collegato: in cima l'anello del segnale e i valori, che restano fermi; sotto, fra gli altri riquadri
+    // della pagina, lo storico e gli access point.
+    private readonly FrameworkElement _connectedTop;
+    private readonly Border _chartCard, _apCard;
     private readonly Border _emptyCard;
     private readonly TextBlock _emptyTitle = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _emptyText = Caption("", wrap: true);
@@ -112,20 +124,20 @@ public sealed class WifiView : UserControl
         }
         _chart.NowLabel = "ora";
         _stats.Margin = new Thickness(0, 6, 0, 0);
-        var chartCard = Card(Stack(_chart, Header("Storico del segnale", _chartCaption, ranges), _stats)).CardId("signal");
+        _chartCard = Card(Stack(_chart, Header("Storico del segnale", _chartCaption, ranges), _stats)).CardId("signal");
         DockPanel.SetDock(_stats, Dock.Bottom);
-        chartCard.Margin = new Thickness(0, 0, 0, 12);
+        _chartCard.Margin = new Thickness(0, 0, 0, 12);
+        _chartCard.ShowCard(false); // finché la prima lettura non dice che il Wi-Fi è collegato
 
         // ---- Access point della rete ----
-        var apCard = Card(Stack(new ScrollViewer { Content = _apList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 220 },
+        _apCard = Card(Stack(new ScrollViewer { Content = _apList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 220 },
             Header("Access point visti su questa rete", _apCaption))).CardId("accessPoints");
+        _apCard.ShowCard(false);
 
-        var left = new StackPanel();
-        left.Children.Add(hero);
-        left.Children.Add(kpis);
-        left.Children.Add(chartCard);
-        left.Children.Add(apCard);
-        _connectedPart = left;
+        var top = new StackPanel { Visibility = Visibility.Collapsed };
+        top.Children.Add(hero);
+        top.Children.Add(kpis);
+        _connectedTop = top;
 
         // ---- Non collegato ----
         var emptyStack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 460 };
@@ -140,10 +152,9 @@ public sealed class WifiView : UserControl
         _emptyCard.MinHeight = 240;
         _emptyCard.Margin = new Thickness(0, 0, 0, 12);
 
-        // ---- Colonna destra: eventi, reti conosciute, privacy, opzioni ----
+        // ---- Colonna destra: eventi, reti conosciute, opzioni ----
         var right = new StackPanel();
-        right.Children.Add(Card(Stack(new ScrollViewer { Content = _events, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 330 },
-            Header("Eventi del Wi-Fi"))).CardId("events"));
+        right.Children.Add(Card(Stack(_events, Header("Eventi del Wi-Fi"))).CardId("events"));
         var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute", Caption("tasto destro: dimentica, avvisi")))).CardId("networks");
         networksCard.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(networksCard);
@@ -151,25 +162,33 @@ public sealed class WifiView : UserControl
                               "nessuna scansione attiva, nessuna domanda al router, nessun permesso di amministratore.", wrap: true);
         privacy.Margin = new Thickness(0, 12, 0, 0);
         privacy.Foreground = GoodBrush;
-        right.Children.Add(privacy);
         var options = OptionsCard();
         options.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(options);
 
-        var body = new Grid();
-        body.ColumnDefinitions.Add(new ColumnDefinition());
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360) });
-        var leftHost = new StackPanel();
-        leftHost.Children.Add(_wired.Card);
+        // I riquadri, su due colonne finché non li si sposta. In questa griglia ci sono solo loro: così in «Personalizza»
+        // passano alle righe come nelle altre pagine (PageEditor.ShowRows mette le righe al posto della griglia, e lì non
+        // deve restare altro). L'anello con i valori sta sopra e la nota sotto, fuori dalla griglia: quelli restano fermi.
+        var cards = new Grid();
+        cards.ColumnDefinitions.Add(new ColumnDefinition());
+        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360) });
+        var left = new StackPanel();
+        left.Children.Add(_wired.Card);
         _consentHost.ShowCard(false); // finché la prima lettura non dice che serve
-        leftHost.Children.Add(_consentHost);
-        leftHost.Children.Add(_emptyCard);
-        leftHost.Children.Add(_connectedPart);
-        body.Children.Add(At(leftHost, 0, 0));
-        body.Children.Add(At(right, 0, 2));
+        left.Children.Add(_consentHost);
+        left.Children.Add(_emptyCard);
+        left.Children.Add(_chartCard);
+        left.Children.Add(_apCard);
+        cards.Children.Add(At(left, 0, 0));
+        cards.Children.Add(At(right, 0, 2));
+        var body = new StackPanel();
+        body.Children.Add(_connectedTop);
+        body.Children.Add(cards);
+        body.Children.Add(privacy);
 
-        Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 6, 0) };
+        // A destra il posto della barra di scorrimento della pagina: copriva la fine delle righe delle reti conosciute.
+        Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, ScrollBarRoom, 0) };
 
         _wired.Read += ShowEmptyState;
         if ((Application.Current as App)?.Lan is { } lan)
@@ -195,7 +214,7 @@ public sealed class WifiView : UserControl
         ShowLastMeasure();
         // Con le letture ogni 2 secondi si aggiornano subito segnale e grafico; elenchi ed eventi (con i loro menu del tasto
         // destro) solo ogni 10 secondi, così un menu aperto non viene chiuso a metà.
-        if (DateTime.UtcNow - _lastFull >= WifiMonitor.ReadEvery || _wifi.Last is not { Connected: true } || _connectedPart.Visibility != Visibility.Visible) Reload();
+        if (DateTime.UtcNow - _lastFull >= WifiMonitor.ReadEvery || _wifi.Last is not { Connected: true } || _connectedTop.Visibility != Visibility.Visible) Reload();
         else
         {
             ReloadConnected(_wifi.Last);
@@ -251,14 +270,16 @@ public sealed class WifiView : UserControl
         var watch = _wifi.Watch;
         var enabled = WifiMonitor.Enabled;
         var connected = enabled && r is { Connected: true };
-        _connectedPart.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
+        _connectedTop.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
+        _chartCard.ShowCard(connected);
+        _apCard.ShowCard(connected);
         var link = (Application.Current as App)?.Lan?.Sentinel.Link;
         _wired.Follow(link?.Kind == LinkKind.Ethernet ? link.Adapter : null, IsVisible);
         ShowEmptyState();
         if (!enabled)
         {
             _emptyTitle.Text = "Sorveglianza del Wi-Fi spenta";
-            _emptyText.Text = "L'interruttore «Sorveglia il Wi-Fi» nelle opzioni qui a destra è spento: la scheda Wi-Fi non viene letta.";
+            _emptyText.Text = "L'interruttore «Sorveglia il Wi-Fi», nel riquadro «Dettagli del Wi-Fi», è spento: la scheda Wi-Fi non viene letta.";
         }
         else if (r is null)
         {
@@ -274,7 +295,7 @@ public sealed class WifiView : UserControl
         {
             var cable = (Application.Current as App)?.Lan?.Sentinel.Link.Kind == LinkKind.Ethernet;
             _emptyTitle.Text = cable ? "Stai usando il cavo (Ethernet)" : "Il Wi-Fi non è collegato";
-            _emptyText.Text = "La scheda Wi-Fi non è collegata a una rete. Qui sotto restano lo storico e gli eventi dell'ultima rete Wi-Fi usata." +
+            _emptyText.Text = "La scheda Wi-Fi non è collegata a una rete. Restano gli eventi e l'elenco delle reti Wi-Fi conosciute." +
                               (watch.Data.LastSsid is { } last && watch.Data.LastConnectedAt is { } at
                                   ? $"\nUltima rete: {last} · {at.LocalDateTime:dd/MM HH:mm}" : "");
         }
@@ -301,9 +322,17 @@ public sealed class WifiView : UserControl
         _ring.Bars = r.Bars;
         _ring.Dbm = dbm;
         _ring.DbmEstimated = r.RssiEstimated;
-        _ring.ToolTip = r.RssiEstimated
-            ? "dBm stimati dalla qualità: la scheda rinnova il valore misurato solo ogni tanto (a ogni scansione; «Misura ora» lo rinnova subito)"
-            : null;
+        // La percentuale è quella dell'app, calcolata dai dBm. Quella di Windows resta qui, con una riga sul perché è diversa.
+        _ring.ToolTip = pct is null ? null : string.Join("\n", new[]
+        {
+            "Percentuale calcolata dai dBm: 100% da -45 dBm in su, 0% a -90 dBm.",
+            r.Quality is { } quality && quality != pct
+                ? $"Windows indica {quality}%: è la qualità dichiarata dalla scheda, su una scala più generosa, per questo può essere più alta."
+                : null,
+            r.RssiEstimated
+                ? "dBm stimati dalla qualità: la scheda rinnova il valore misurato solo ogni tanto (a ogni scansione; «Misura ora» lo rinnova subito)."
+                : null,
+        }.Where(x => x is not null));
         _ring.InvalidateVisual();
         var detailed = r.Detailed;
         _caption.Text = "Rete Wi-Fi collegata";
@@ -344,7 +373,10 @@ public sealed class WifiView : UserControl
         _standard.Text = std;
         _standardDetail.Text = code;
         _bssid.Text = r.Bssid ?? "—";
-        _bssid.FontSize = 15;
+        // L'indirizzo grande come gli altri valori non ci sta: è scritto più piccolo, ma sulla loro stessa linea. Senza
+        // indirizzo (permesso della posizione negato) il trattino resta grande come gli altri trattini della fila.
+        _bssid.FontSize = r.Bssid is null ? _band.FontSize : 15;
+        OnBigLine(_bssid, _band);
         var changesToday = _wifi.Watch.Data.Events.Count(e => e.Kind == WifiEventKind.ApChanged && e.At.LocalDateTime.Date == DateTime.Today && e.Ssid == r.Ssid);
         _bssidDetail.Text = string.Join(" · ", new[]
         {
@@ -362,24 +394,27 @@ public sealed class WifiView : UserControl
         // Prima della prima lettura del periodo non si disegna nulla (la linea parte da destra), invece di una riga a zero.
         var lead = Array.FindIndex(all, v => !double.IsNaN(v));
         var avg = lead <= 0 ? all : all[lead..];
-        var shifted = avg.Select(v => double.IsNaN(v) ? 0 : Math.Clamp(v + 100, 0, 70)).ToArray();
-        var threshold = Enumerable.Repeat((double)(_wifi.Watch.Data.WeakDbm + 100), avg.Length).ToArray();
+        // Dai dBm medi alla percentuale dell'app; i dBm di ogni punto restano nel riquadro sotto il mouse.
+        var percent = avg.Select(v => double.IsNaN(v) ? 0 : WifiSignal.Exact(v)).ToArray();
+        var weakDbm = _wifi.Watch.Data.WeakDbm;
+        var threshold = Enumerable.Repeat(WifiSignal.Exact(weakDbm), avg.Length).ToArray();
         _chart.Capacity = all.Length;
         _chart.RangeSeconds = _range;
         _chart.StepSeconds = step;
         _chart.TimeSpanLabel = Ranges.First(x => x.Seconds == _range).Label + " fa";
         _chart.Series = avg.Any(v => !double.IsNaN(v))
-            ? [new ChartSeries("Segnale", shifted, ThemeManager.ColorOf(Metric.Download)),
-               new ChartSeries($"Soglia segnale debole {_wifi.Watch.Data.WeakDbm} dBm", threshold, WarnColor, Dashed: true)]
+            ? [new ChartSeries("Segnale", percent, ThemeManager.ColorOf(Metric.Download))
+                   { Note = i => i >= 0 && i < avg.Length && !double.IsNaN(avg[i]) ? $"({WifiSignal.DbmText(avg[i])})" : null },
+               new ChartSeries($"Soglia segnale debole {WifiSignal.Text(weakDbm)}", threshold, WarnColor, Dashed: true)]
             : [];
-        var weakStep = _wifi.Last is { Rssi: null, Quality: null } ? " · senza permesso: dBm stimati dalle tacche" : "";
+        var weakStep = _wifi.Last is { Rssi: null, Quality: null } ? " · senza permesso: stimato dalle tacche" : "";
         var every = step < 60 ? $"{step} s" : step < 3600 ? step / 60 + " min" : "ora";
-        _chartCaption.Text = (step < 60 ? "dBm letti" : "dBm medi") + $" · un punto ogni {every}{weakStep}";
+        _chartCaption.Text = (step < 60 ? "percentuale dai dBm letti" : "percentuale dai dBm medi") + $" · un punto ogni {every}{weakStep}";
         var (mean, min, minAt, weak, drops) = _wifi.Watch.Stats(_range, now);
         _stats.Text = mean is null ? "" : string.Join("   ", new[]
         {
-            $"Media {mean:0} dBm",
-            min is { } m ? $"Minimo {m:0} dBm" + (minAt is { } t ? $" alle {t.LocalDateTime:HH:mm}" + (t.LocalDateTime.Date != DateTime.Today ? $" del {t.LocalDateTime:dd/MM}" : "") : "") : null,
+            $"Media {WifiSignal.Text(mean.Value)}",
+            min is { } m ? $"Minimo {WifiSignal.Text(m)}" + (minAt is { } t ? $" alle {t.LocalDateTime:HH:mm}" + (t.LocalDateTime.Date != DateTime.Today ? $" del {t.LocalDateTime:dd/MM}" : "") : "") : null,
             $"Sotto soglia {(weak < 60 ? weak + " min" : $"{weak / 60} h {weak % 60} min")}",
             $"Disconnessioni {drops}",
             "Cambi di access point " + _wifi.Watch.Data.Events.Count(e => e.Kind == WifiEventKind.ApChanged && e.At > now - TimeSpan.FromSeconds(_range)),
@@ -431,10 +466,25 @@ public sealed class WifiView : UserControl
                 };
                 if (i == 5 && !ap.Known) t.Foreground = WarnBrush;
             }
+            else
+            {
+                t.FontSize = 11;
+                t.FontWeight = FontWeights.SemiBold;
+                t.VerticalAlignment = VerticalAlignment.Center;
+            }
             t.Margin = new Thickness(0, 4, 8, 4);
             grid.Children.Add(At(t, 0, i));
         }
-        if (ap is null) return grid;
+        if (ap is null)
+        {
+            // La riga dei titoli è quella delle tabelle dell'app: maiuscolo piccolo sulla fascia, con la linea sotto,
+            // e allineata alle righe (che rientrano di 6).
+            grid.Margin = new Thickness();
+            var head = new Border { Child = grid, Padding = new Thickness(6, 0, 0, 0), MinHeight = 30, BorderThickness = new Thickness(0, 0, 0, 1), Margin = new Thickness(0, 0, 0, 2) };
+            head.SetResourceReference(Border.BackgroundProperty, "DataGridHeaderBackground");
+            head.SetResourceReference(Border.BorderBrushProperty, "DataGridHeaderBorderBrush");
+            return head;
+        }
         var row = new Border { Child = grid, Padding = new Thickness(6, 0, 0, 0), Background = Brushes.Transparent };
         if (current)
         {
@@ -462,7 +512,8 @@ public sealed class WifiView : UserControl
     private void ReloadEvents()
     {
         _events.Children.Clear();
-        var list = _wifi.Watch.Data.Events.OrderByDescending(e => e.At).Take(40).ToList();
+        var recent = _wifi.Watch.Data.Events.OrderByDescending(e => e.At).Take(EventsMost).ToList();
+        var list = _allEvents ? recent : recent.Take(EventsShort).ToList();
         if (list.Count == 0)
         {
             _events.Children.Add(Caption("Nessun evento ancora: cambi di rete o di access point, segnale debole e avvisi compaiono qui.", wrap: true));
@@ -492,6 +543,17 @@ public sealed class WifiView : UserControl
             row.Children.Add(text);
             _events.Children.Add(row);
         }
+        if (recent.Count <= EventsShort) return;
+        // Il numero sta fra parentesi: «tutti i 11 eventi» e «tutti i 8 eventi» erano sbagliati (gli 11, gli 8).
+        var more = Button(_allEvents ? $"Mostra solo gli ultimi {EventsShort}" : $"Mostra tutti gli eventi ({recent.Count})", () =>
+        {
+            _allEvents = !_allEvents;
+            ReloadEvents();
+        });
+        more.Margin = new Thickness(0, 0, 0, 2);
+        more.HorizontalAlignment = HorizontalAlignment.Left;
+        more.ToolTip = $"L'elenco tiene gli ultimi {EventsMost} eventi.";
+        _events.Children.Add(more);
     }
 
     private void ReloadNetworks()
@@ -657,8 +719,12 @@ public sealed class WifiView : UserControl
         body.Children.Add(Toggle(WifiMonitor.WeakKey, true, "Avviso segnale debole", "Quando il segnale resta sotto la soglia per il tempo scelto."));
         var threshold = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(28, 0, 0, 6) };
         threshold.Children.Add(Caption("sotto "));
-        threshold.Children.Add(NumberBox(_wifi.Watch.Data.WeakDbm, -95, -50, v => _wifi.Watch.Data.WeakDbm = v, " dBm"));
-        threshold.Children.Add(Caption("  per "));
+        // La soglia si sceglie in dBm, la misura vera; accanto c'è la percentuale che le corrisponde sulla scala dell'app.
+        var thresholdPercent = Caption("");
+        void ShowThresholdPercent() => thresholdPercent.Text = $" ({WifiSignal.Percent(_wifi.Watch.Data.WeakDbm)}%)  per ";
+        threshold.Children.Add(NumberBox(_wifi.Watch.Data.WeakDbm, -95, -50, v => { _wifi.Watch.Data.WeakDbm = v; ShowThresholdPercent(); }, " dBm"));
+        ShowThresholdPercent();
+        threshold.Children.Add(thresholdPercent);
         threshold.Children.Add(NumberBox(_wifi.Watch.Data.WeakSeconds, 10, 600, v => _wifi.Watch.Data.WeakSeconds = v, " s"));
         body.Children.Add(threshold);
         body.Children.Add(Toggle(WifiMonitor.ApChangeKey, false, "Notifica anche i cambi di access point (spento: solo negli eventi)",

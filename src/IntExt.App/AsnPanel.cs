@@ -31,7 +31,8 @@ public sealed class AsnPanel
     {
         _enabled.IsChecked = AsnStore.Enabled;
         _enabled.Click += (_, _) => AsnStore.Enabled = _enabled.IsChecked == true;
-        _update = Button("Aggiorna database ASN", () => _ = AsnStore.UpdateAsync(), accent: true);
+        // Sulla pagina il pulsante in evidenza è uno solo, «Aggiorna tutto»: quelli dei riquadri sono normali.
+        _update = Button("Aggiorna database ASN", () => _ = AsnStore.UpdateAsync());
         _update.ToolTip = "Scarica adesso iptoasn.com (blocchi IP → reti), i nomi delle reti del RIPE e i file dei 5 registri (RIR).\n" +
                           "Circa 20 MB di download. Si scaricano file interi uguali per tutti: nessun indirizzo esce dal PC.";
         _delete = Button("Elimina database", () =>
@@ -51,7 +52,9 @@ public sealed class AsnPanel
         var buttons = Inline(_update, _delete);
         buttons.Margin = new Thickness(0, 8, 0, 0);
         var body = new StackPanel();
-        body.Children.Add(Header("Database ASN", Caption("nomi delle reti nel traceroute"), _enabled));
+        var about = Caption("nomi delle reti nel traceroute");
+        about.TextTrimming = TextTrimming.CharacterEllipsis;
+        body.Children.Add(Header("Database ASN", about, _enabled));
         body.Children.Add(Caption("Ultimo aggiornamento"));
         body.Children.Add(_when);
         body.Children.Add(_age);

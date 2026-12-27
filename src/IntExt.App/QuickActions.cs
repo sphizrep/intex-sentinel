@@ -78,7 +78,7 @@ internal static class QuickActions
         root.Items.Add(Item("Apri le cartelle condivise", () => Open($@"\\{ip}\"), v4 && !device.IsSelf, "Apre \\\\" + ip + " in Esplora file (condivisioni di Windows o di un NAS)."));
         root.Items.Add(Item("Desktop remoto", () => RemoteDesktop(ip), v4 && !device.IsSelf, "Apre Connessione Desktop remoto di Windows verso il dispositivo (porta 3389)."));
         root.Items.Add(Item("Accendi da remoto (Wake-on-LAN)", () => _ = WakeAsync(owner, monitor, device), !device.IsSelf && MacAddresses.Normalize(device.Mac) is not null,
-            "Manda il \"pacchetto magico\" nella rete di casa: accende PC e NAS che hanno il Wake-on-LAN attivo."));
+            "Manda il «pacchetto magico» nella rete di casa: accende PC e NAS che hanno il Wake-on-LAN attivo."));
         if (launch is not null)
         {
             root.Items.Add(new Separator());

@@ -62,6 +62,9 @@ public partial class MainWindow
         // ---- Pagina Blacklist ----
         TableSetup.ApplyLook(BlacklistEntriesGrid);
         TableSetup.ApplyLook(ManualGrid);
+        // Tabelle semplici, senza ricerca né filtri propri: anche loro dicono qualcosa quando non hanno righe.
+        TableEmptyState.Attach(BlacklistEntriesGrid);
+        TableEmptyState.Attach(ManualGrid);
         BlacklistSearch.Changed += () => { _blacklistDelay.Stop(); _blacklistDelay.Start(); };
         _blacklistDelay.Tick += async (_, _) =>
         {
@@ -80,7 +83,7 @@ public partial class MainWindow
             nameof(ConnectionRow.State));
 
         var hiddenStates = _settings.HiddenStates.Count;
-        StatesButtonText.Text = hiddenStates == 0 ? "Stati: tutti" : $"Stati: {hiddenStates} nascosti";
+        StatesButtonText.Text = hiddenStates == 0 ? "Stati: tutti" : $"Stati: {IntExt.Core.Counted.Of(hiddenStates, "nascosto", "nascosti")}";
         var total = _settings.ExcludedAddresses.Count;
         var active = _settings.ExcludedAddresses.Count(x => x.Enabled);
         ExclusionsButtonText.Text = total == 0 ? "Indirizzi esclusi: nessuno"
@@ -249,9 +252,10 @@ public partial class MainWindow
     private void ConnectionsMenu(ContextMenu menu, IReadOnlyList<ConnectionRow> rows)
     {
         var addresses = rows.Select(r => r.RemoteAddress).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        menu.Items.Add(MenuGrammar.Header($"{rows.Count} connessioni selezionate ({addresses.Count} indirizzi)"));
+        menu.Items.Add(MenuGrammar.Header($"{rows.Count} connessioni selezionate ({IntExt.Core.Counted.Of(addresses.Count, "indirizzo", "indirizzi")})"));
         var allHighlighted = addresses.All(_highlighted.Contains);
-        menu.Items.Add(Item(allHighlighted ? "Togli l'evidenziazione da questi indirizzi" : "Evidenzia le connessioni verso questi indirizzi", () =>
+        menu.Items.Add(Item(allHighlighted ? IntExt.Core.Counted.Word(addresses.Count, "Togli l'evidenziazione da questo indirizzo", "Togli l'evidenziazione da questi indirizzi")
+            : IntExt.Core.Counted.Word(addresses.Count, "Evidenzia le connessioni verso questo indirizzo", "Evidenzia le connessioni verso questi indirizzi"), () =>
         {
             foreach (var ip in addresses)
                 if (allHighlighted) _highlighted.Remove(ip); else _highlighted.Add(ip);
@@ -265,7 +269,7 @@ public partial class MainWindow
             foreach (var r in rows) _hiddenKeys.Add(r.Key);
             ApplyConnectionFilter();
         }));
-        menu.Items.Add(Item($"Escludi questi {addresses.Count} indirizzi dalla tabella", () => AddExclusions(string.Join(",", addresses))));
+        menu.Items.Add(Item(addresses.Count == 1 ? "Escludi questo indirizzo dalla tabella" : $"Escludi questi {addresses.Count} indirizzi dalla tabella", () => AddExclusions(string.Join(",", addresses))));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Copia gli indirizzi", () => QuickActions.Copy(string.Join(Environment.NewLine, addresses))).In(MenuBand.Copy));
         if (_connectionsTable is { } table) menu.Items.Add(table.SelectAllMenuItem());
@@ -292,13 +296,13 @@ public partial class MainWindow
     {
         if (rows.Count == 0) return;
         var block = kind == IpcRequestKind.Block;
-        var message = $"{(block ? "Bloccare" : "Sbloccare")} {rows.Count} destinazioni?\n\n" +
+        var message = $"{(block ? "Bloccare" : "Sbloccare")} {IntExt.Core.Counted.Of(rows.Count, "destinazione", "destinazioni")}?\n\n" +
                       BulkText.List(rows.Select(r => r.Host.Length > 0 ? $"{r.Address} ({r.Host})" : r.Address)) + "\n\n" +
                       (block
                           ? "Per ogni indirizzo il servizio di InteX Sentinel (amministratore) crea due regole del Firewall di Windows, " +
-                            "in entrata e in uscita, chiamate \"IntExtMonitor – Blocca <indirizzo>\": è lo stesso blocco del pulsante Blocca, ripetuto per ognuna."
+                            "in entrata e in uscita, chiamate «IntExtMonitor – Blocca <indirizzo>»: è lo stesso blocco del pulsante «Blocca», ripetuto per ognuna."
                           : "Per ogni indirizzo il servizio di InteX Sentinel (amministratore) rimuove le regole del Firewall di Windows " +
-                            "\"IntExtMonitor – Blocca <indirizzo>\" che aveva creato. Alla prossima connessione verso questi indirizzi l'alert ricomparirà.") +
+                            "«IntExtMonitor – Blocca <indirizzo>» che aveva creato. Alla prossima connessione verso questi indirizzi l'alert ricomparirà.") +
                       "\n\nPuoi cambiare idea in ogni momento dalla lista Vagliate.";
         var answer = MessageBox.Show(this, message, block ? "Blocca destinazioni" : "Sblocca destinazioni",
             MessageBoxButton.YesNo, block ? MessageBoxImage.Question : MessageBoxImage.Warning, MessageBoxResult.No);
@@ -387,10 +391,13 @@ public partial class MainWindow
         {
             BlacklistCount.Text = "servizio non in esecuzione";
             BlacklistEntriesGrid.ItemsSource = null;
+            TableEmptyState.SetEmptyText(BlacklistEntriesGrid, "Liste non lette", "Il servizio non è in esecuzione");
             _blacklistLoaded = false;
             return;
         }
         BlacklistEntriesGrid.ItemsSource = browse.Entries;
+        if (BlacklistSearch.Text.Length > 0) TableEmptyState.SetEmptyText(BlacklistEntriesGrid, "Nessuna corrispondenza", "Non è in nessuna lista");
+        else TableEmptyState.ClearEmptyText(BlacklistEntriesGrid);
         BlacklistCount.Text = browse.Total > browse.Entries.Count
             ? $"{browse.Entries.Count:N0} di {browse.Total:N0}: affina la ricerca per vederle tutte"
             : browse.Total == 0 && BlacklistSearch.Text.Length > 0 ? "nessuna corrispondenza: non è in nessuna lista" : $"{browse.Total:N0}";

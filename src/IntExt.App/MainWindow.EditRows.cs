@@ -50,6 +50,7 @@ public partial class MainWindow
     {
         ExitRowsChrome();
         _rowsTargets.Clear();
+        ClearTabRoom();
         if (_editPage is not { } page) return;
         page.UpdateLayout();
 
@@ -99,6 +100,7 @@ public partial class MainWindow
         CancelRegionDrag();
         ExitRowsChrome();
         _rowsTargets.Clear();
+        ClearTabRoom();
     }
 
     private void ShowRowsChrome(RowsTarget t)
@@ -205,9 +207,25 @@ public partial class MainWindow
         _dragFrom = from;
         _drop = null;
         from.SetDragging(true);
+        ShowTabs(false);
+    }
+
+    /// <summary>Le linguette di tutti i riquadri: spariscono finché se ne trascina uno (vedi <see cref="RegionAdorner.SetTabShown"/>).</summary>
+    private void ShowTabs(bool shown)
+    {
+        foreach (var (adorner, _) in _editAdorners) (adorner as RegionAdorner)?.SetTabShown(shown);
     }
 
     private void MoveRegionDrag(Point screen)
+    {
+        if (_dragFrom is null) return;
+        _dragPointer = screen;
+        ShowDropAt(screen);
+        FollowDragScroll();
+    }
+
+    /// <summary>Mostra dove cadrebbe il riquadro trascinato, con il mouse in quel punto dello schermo.</summary>
+    private void ShowDropAt(Point screen)
     {
         if (_dragFrom is null) return;
         if (_myPageEdit is { } my)
@@ -220,6 +238,80 @@ public partial class MainWindow
         t.Chrome?.SetMark(_drop?.Mark);
     }
 
+    // ---------------- Scorrere mentre si trascina ----------------
+
+    /// <summary>Ultimo punto del mouse durante un trascinamento, sullo schermo.</summary>
+    private Point _dragPointer;
+    private System.Windows.Threading.DispatcherTimer? _dragScrollTimer;
+
+    /// <summary>Fascia in alto e in basso della pagina in cui, trascinando un riquadro, la pagina scorre da sola.</summary>
+    private const double DragScrollZone = 56;
+
+    /// <summary>
+    /// Trascinando un riquadro vicino al bordo alto o basso della pagina, la pagina scorre da quella parte: più ci si
+    /// avvicina al bordo (o lo si supera) più va veloce. Senza, un riquadro non si poteva portare in una riga fuori dalla
+    /// vista: bisognava lasciarlo a metà strada, scorrere e riprenderlo. Scorre a tempo, anche a mouse fermo.
+    /// </summary>
+    private void FollowDragScroll()
+    {
+        if (DragScrollStep() == 0)
+        {
+            _dragScrollTimer?.Stop();
+            return;
+        }
+        if (_dragScrollTimer is null)
+        {
+            _dragScrollTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(20) };
+            _dragScrollTimer.Tick += (_, _) => DragScrollTick();
+        }
+        _dragScrollTimer.Start();
+    }
+
+    private void DragScrollTick()
+    {
+        var step = _dragFrom is null ? 0 : DragScrollStep();
+        if (step == 0 || DragScroller() is not { } scroll)
+        {
+            _dragScrollTimer?.Stop();
+            return;
+        }
+        var before = scroll.VerticalOffset;
+        scroll.ScrollToVerticalOffset(Math.Clamp(before + step, 0, scroll.ScrollableHeight));
+        scroll.UpdateLayout();
+        if (Math.Abs(scroll.VerticalOffset - before) < 0.5)
+        {
+            _dragScrollTimer?.Stop(); // arrivati in cima o in fondo
+            return;
+        }
+        // La pagina è scorsa sotto il mouse fermo: la linea va dove il riquadro cadrebbe adesso.
+        ShowDropAt(_dragPointer);
+    }
+
+    /// <summary>La cornice che fa scorrere la pagina del riquadro trascinato, se ha dove scorrere.</summary>
+    private ScrollViewer? DragScroller()
+    {
+        for (DependencyObject? e = _dragFrom?.Region.Element; e is not null; e = VisualTreeHelper.GetParent(e))
+            if (e is ScrollViewer { ScrollableHeight: > 0.5 } scroll && PresentationSource.FromVisual(scroll) is not null) return scroll;
+        return null;
+    }
+
+    /// <summary>Di quanto scorrere a ogni passo: negativo in su, positivo in giù, zero lontano dai bordi.</summary>
+    private double DragScrollStep()
+    {
+        if (DragScroller() is not { } scroll) return 0;
+        var y = scroll.PointFromScreen(_dragPointer).Y;
+        var height = scroll.ActualHeight;
+        if (height < DragScrollZone * 3) return 0; // una pagina così bassa sarebbe tutta fascia
+        var depth = y < DragScrollZone ? (DragScrollZone - y) / DragScrollZone
+            : y > height - DragScrollZone ? (y - (height - DragScrollZone)) / DragScrollZone : 0;
+        if (depth <= 0) return 0;
+        var up = y < DragScrollZone;
+        if (up ? scroll.VerticalOffset <= 0.5 : scroll.VerticalOffset >= scroll.ScrollableHeight - 0.5) return 0;
+        // Da 3 a 18 punti ogni 20 millesimi di secondo: lento per fermarsi sulla riga giusta, svelto per attraversare la pagina.
+        var speed = 3 + 15 * Math.Min(1, depth) * Math.Min(1, depth);
+        return up ? -speed : speed;
+    }
+
     /// <summary>Lascia il riquadro dove dice la linea; senza linea (o con <paramref name="commit"/> false) resta dov'era.</summary>
     private void EndRegionDrag(bool commit)
     {
@@ -227,8 +319,10 @@ public partial class MainWindow
         var drop = _drop;
         _dragFrom = null;
         _drop = null;
+        _dragScrollTimer?.Stop();
         if (from is null) return;
         from.SetDragging(false);
+        ShowTabs(true);
         if (_myPageEdit is { } my)
         {
             my.EndDrop(commit);
@@ -258,14 +352,23 @@ public partial class MainWindow
         var lines = panel.Lines;
         if (lines.Count == 0) return null;
         const double half = RowsPanel.Gap / 2;
+        // Fra due righe c'è anche lo spazio delle linguette: la metà è quella di tutto lo spazio.
+        var halfRow = panel.RowSpace / 2;
         var width = panel.ActualWidth;
         var end = lines[^1].Top + lines[^1].Height;
 
         RowsDrop NewRow(int at)
         {
-            // La linea sta nello spazio sopra la prima riga che resterà sotto quella nuova; in fondo, sotto l'ultima.
+            // La linea sta a metà dello spazio sopra la prima riga che resterà sotto quella nuova; in fondo, sotto l'ultima.
             var below = lines.Where(l => l.Row >= at).Select(l => (double?)l.Top).FirstOrDefault();
-            var y = Math.Clamp(below is { } top ? top - half : end + half, DropMarkThickness / 2, Math.Max(DropMarkThickness / 2, panel.ActualHeight - DropMarkThickness / 2));
+            double y;
+            if (below is { } top)
+            {
+                var over = lines.Where(l => l.Top < top).Select(l => (double?)(l.Top + l.Height)).LastOrDefault();
+                y = over is { } bottom ? (bottom + top) / 2 : top / 2;
+            }
+            else y = end + half;
+            y = Math.Clamp(y, DropMarkThickness / 2, Math.Max(DropMarkThickness / 2, panel.ActualHeight - DropMarkThickness / 2));
             return new RowsDrop(null, false, at, new Rect(0, y - DropMarkThickness / 2, width, DropMarkThickness));
         }
 
@@ -274,7 +377,7 @@ public partial class MainWindow
         else if (p.Y >= end) drop = NewRow(lines[^1].Row + 1);
         else
         {
-            var line = lines.FirstOrDefault(l => p.Y < l.Top + l.Height + half, lines[^1]);
+            var line = lines.FirstOrDefault(l => p.Y < l.Top + l.Height + halfRow, lines[^1]);
             var cards = line.Cards.Select(k => (Key: k, Rect: panel.RectOf(k))).Where(c => c.Rect is not null).Select(c => (c.Key, Rect: c.Rect!.Value)).ToList();
             if (cards.Count == 0 || line.Row >= t.Rows.Count) return null;
             var over = cards.FirstOrDefault(c => p.X < c.Rect.Right + half, cards[^1]);
@@ -332,7 +435,9 @@ public partial class MainWindow
         }
         _editPage?.UpdateLayout();
         UpdateCardOrder();
-        region.Element.BringIntoView();
+        // Con il riquadro resta a schermo anche la sua linguetta, che gli sta sopra.
+        var rise = _myPageEdit is null ? RowsPanel.TabRise : 0;
+        region.Element.BringIntoView(new Rect(0, -rise, region.Element.ActualWidth, region.Element.ActualHeight + rise));
         if (card is not null) Announce(card, AutomationProperties.GetItemStatus(card));
         return true;
     }

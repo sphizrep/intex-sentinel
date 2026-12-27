@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using IntExt.Core;
+using IntExt.Core.Charts;
 using IntExt.Core.Ipc;
 using IntExt.Core.NetControl;
 using static IntExt.App.UiParts;
@@ -29,7 +30,7 @@ public sealed class HistoryView : UserControl
     private readonly TextBlock _chartCaption = Caption("");
     private readonly DataGrid _programGrid = new() { Margin = new Thickness(0, 10, 0, 0) };
     private readonly DataGrid _destGrid = new() { Margin = new Thickness(0, 10, 0, 0) };
-    private readonly SearchField _programSearch = new() { Width = 170 }, _destSearch = new() { Width = 170 };
+    private readonly SearchField _programSearch = new() { MaxWidth = 170 }, _destSearch = new() { MaxWidth = 170 };
     private readonly System.Collections.ObjectModel.ObservableCollection<HistoryTotalRow> _programs = new(), _destinations = new();
     private readonly TableSetup _programTable, _destTable;
     private readonly TextBlock _programCount = Caption(""), _destCount = Caption("");
@@ -37,7 +38,7 @@ public sealed class HistoryView : UserControl
     private readonly TextBlock _kpiTotalDetail = Caption(""), _kpiSentDetail = Caption(""), _kpiReceivedDetail = Caption(""), _kpiPeakDetail = Caption("");
     private readonly TextBox _retention = new() { Width = 56, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
     private readonly TextBlock _status = Caption("", wrap: true);
-    private DateTime _anchor = DateTime.Today;
+    private readonly HistoryAnchor _anchor = new();
     private string? _program;
     private HistoryReportDto? _report;
     private bool _loading;
@@ -50,13 +51,14 @@ public sealed class HistoryView : UserControl
         // Periodi uguali in tutti gli storici: 1 giorno, 1 settimana, 2 settimane, 1 mese, 3 mesi.
         _span.Changed += async _ => await LoadAsync();
         // Intervalli reali o calendario (Impostazioni › Generale): si riparte dal periodo che arriva ad adesso.
-        HistoryPeriods.Changed += async () => { _anchor = DateTime.Today; await LoadAsync(); };
-        var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
+        HistoryPeriods.Changed += async () => { _anchor.Today(); await LoadAsync(); };
+        var bar = new FlowBar { Margin = new Thickness(0, 0, 0, 12) };
         bar.Children.Add(Inset(_span));
-        bar.Children.Add(Button("◀", async () => { Move(-1); await LoadAsync(); }));
-        bar.Children.Add(_periodLabel);
-        bar.Children.Add(Button("▶", async () => { Move(1); await LoadAsync(); }));
-        bar.Children.Add(Button("Oggi", async () => { _anchor = DateTime.Today; await LoadAsync(); }));
+        bar.Children.Add(Together(
+            Button("◀", async () => { Move(-1); await LoadAsync(); }),
+            _periodLabel,
+            Button("▶", async () => { Move(1); await LoadAsync(); }),
+            Button("Oggi", async () => { _anchor.Today(); await LoadAsync(); })));
         var clear = new Button { Content = "✕", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Torna a tutti i programmi" };
         clear.Click += async (_, _) => { _program = null; await LoadAsync(); };
         var chipPanel = new StackPanel { Orientation = Orientation.Horizontal };
@@ -67,7 +69,8 @@ public sealed class HistoryView : UserControl
         _filterChip.Margin = new Thickness(14, 0, 0, 0);
         _filterChip.Visibility = Visibility.Collapsed;
         bar.Children.Add(_filterChip);
-        bar.Children.Add(Button("Esporta CSV…", Export));
+        // «Esporta CSV…» resta in fondo alla prima riga, anche quando gli altri comandi vanno a capo.
+        var top = UiParts.BarWithEnd(bar, Button("Esporta CSV…", Export));
 
         // ---- Riepilogo ----
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
@@ -83,9 +86,9 @@ public sealed class HistoryView : UserControl
 
         // ---- Tabelle ----
         _programGrid.Columns.Add(TableCells.Named("Programma", nameof(HistoryTotalRow.Label), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _programGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.Total)));
-        _programGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.Total)));
-        _programGrid.Columns.Add(TableCells.Bar("Totale", nameof(HistoryTotalRow.TotalText), nameof(HistoryTotalRow.Share), new DataGridLength(150), 100));
+        _programGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.SentBytes)));
+        _programGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.ReceivedBytes)));
+        _programGrid.Columns.Add(HistoryTotalRow.TotalColumn());
         _programTable = new TableSetup(_programGrid, _programs, _programSearch, nameof(HistoryTotalRow.Total), ListSortDirection.Descending).Remember("history-programs");
         _programTable.CountChanged += UpdateCounts;
         TableSetup.StyleRows(_programGrid, nameof(HistoryTotalRow.Hint));
@@ -99,9 +102,9 @@ public sealed class HistoryView : UserControl
 
         _destGrid.Columns.Add(Column("Destinazione", nameof(HistoryTotalRow.Label), 130, null));
         _destGrid.Columns.Add(Column("Host", nameof(HistoryTotalRow.Detail), 0, null, star: true));
-        _destGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.Total)));
-        _destGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.Total)));
-        _destGrid.Columns.Add(TableCells.Bar("Totale", nameof(HistoryTotalRow.TotalText), nameof(HistoryTotalRow.Share), new DataGridLength(150), 100));
+        _destGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.SentBytes)));
+        _destGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.ReceivedBytes)));
+        _destGrid.Columns.Add(HistoryTotalRow.TotalColumn());
         _destTable = new TableSetup(_destGrid, _destinations, _destSearch, nameof(HistoryTotalRow.Total), ListSortDirection.Descending).Remember("history-destinations");
         _destTable.CountChanged += UpdateCounts;
         _destGrid.ContextMenu = new ContextMenu();
@@ -139,7 +142,7 @@ public sealed class HistoryView : UserControl
         var root = new DockPanel();
         DockPanel.SetDock(keep, Dock.Bottom);
         root.Children.Add(keep);
-        root.Children.Add(Stack(tables, bar, kpis, chartCard));
+        root.Children.Add(Stack(tables, top, kpis, chartCard));
         Content = root;
 
         IsVisibleChanged += async (_, _) =>
@@ -197,14 +200,14 @@ public sealed class HistoryView : UserControl
         return panel;
     }
 
-    private void Move(int step) => _anchor = HistorySpans.Move(_span.Value, _anchor, step);
+    private void Move(int step) => _anchor.Move(_span.Value, step);
 
     /// <summary>Un giorno: un intervallo per ora; periodi più lunghi: uno per giorno.</summary>
     private ReportKind Kind => _span.Value == HistorySpan.Day ? ReportKind.Day : ReportKind.Week;
 
     private (DateTimeOffset From, DateTimeOffset To) Range()
     {
-        var (start, end) = HistorySpans.Range(_span.Value, _anchor);
+        var (start, end) = HistorySpans.Range(_span.Value, _anchor.Day);
         var zone = TimeZoneInfo.Local;
         return (QuotaPeriods.At(start, zone), QuotaPeriods.At(end, zone));
     }
@@ -216,7 +219,7 @@ public sealed class HistoryView : UserControl
         try
         {
             var (from, to) = Range();
-            var (start, end) = HistorySpans.Range(_span.Value, _anchor);
+            var (start, end) = HistorySpans.Range(_span.Value, _anchor.Day);
             _periodLabel.Text = HistorySpans.Title(_span.Value, start, end);
             var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetHistoryReport, Text: _program)
             {
@@ -250,7 +253,8 @@ public sealed class HistoryView : UserControl
         _destTable.Refresh();
 
         _kpiTotal.Text = ByteFormat.Format(total);
-        _kpiTotalDetail.Text = $"{report.Programs.Count} programmi · {report.Destinations.Count} destinazioni";
+        // Le righe delle due tabelle qui sotto: i programmi omonimi raggruppati contano una volta, come nella tabella.
+        _kpiTotalDetail.Text = $"{Counted.Of(_programs.Count, "programma", "programmi")} · {Counted.Of(_destinations.Count, "destinazione", "destinazioni")}";
         _kpiSent.Text = ByteFormat.Format(report.Sent);
         _kpiSentDetail.Text = total == 0 ? "" : $"{100.0 * report.Sent / total:0}% del totale";
         _kpiReceived.Text = ByteFormat.Format(report.Received);
@@ -273,8 +277,8 @@ public sealed class HistoryView : UserControl
 
     private void UpdateCounts()
     {
-        _programCount.Text = _programTable.CountText + " programmi";
-        _destCount.Text = _destTable.CountText + " destinazioni";
+        _programCount.Text = _programTable.Counted("programma", "programmi");
+        _destCount.Text = _destTable.Counted("destinazione", "destinazioni");
     }
 
     // Un gruppo di programmi omonimi (o uno senza percorso) si filtra per nome: prende tutte le copie.
@@ -287,7 +291,7 @@ public sealed class HistoryView : UserControl
     }
 
     private void OpenProgramWindow(HistoryTotalRow row) =>
-        new ProgramHistoryWindow(_model, KeyOf(row), row.Label, _span.Value, _anchor, Window.GetWindow(this)).Show();
+        new ProgramHistoryWindow(_model, KeyOf(row), row.Label, _span.Value, _anchor.Day, Window.GetWindow(this)).Show();
 
     private void OnProgramMenu(object sender, ContextMenuEventArgs e)
     {
@@ -487,13 +491,11 @@ public sealed class HistoryChart : FrameworkElement
         var max = ChartShapes.NiceBytes(Math.Max(1, _buckets.Max(b => Math.Max(showSent ? b.Sent : 0, showReceived ? b.Received : 0))));
         var plotH = h - Bottom - Top;
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        const int lines = 4;
-
-        for (var g = 0; g <= lines; g++)
+        foreach (var tick in AxisTicks.Pick(0, max, v => ByteFormat.Format((long)v), AxisTicks.Most(plotH, LineChart.AxisLabelHeight)))
         {
-            var y = Top + plotH * (1 - (double)g / lines);
-            if (!look.HideGrid || g == 0) dc.DrawLine(grid, new Point(Left, y), new Point(w, y));
-            var label = Format(ByteFormat.Format((long)(max * g / lines)), text, dpi);
+            var y = Top + plotH * (1 - tick.Fraction);
+            if (!look.HideGrid || tick.Fraction == 0) dc.DrawLine(grid, new Point(Left, y), new Point(w, y));
+            var label = Format(tick.Label, text, dpi);
             dc.DrawText(label, new Point(Left - 8 - label.Width, y - label.Height / 2));
         }
 

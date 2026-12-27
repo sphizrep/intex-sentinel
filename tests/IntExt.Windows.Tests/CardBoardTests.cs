@@ -157,6 +157,39 @@ public class CardBoardTests
     });
 
     [Fact]
+    public void A_card_this_pc_has_nothing_to_show_in_leaves_the_page_without_being_listed_as_hidden() => Sta.Run(() =>
+    {
+        var (host, cards) = Cards("a", "npu", "c");
+        var board = new CardBoard(new UiSettings(), Page, host, 3, cards);
+
+        board.SetPresent("npu", false);
+
+        Assert.False(IsInside(cards[1].Card, host));
+        Assert.Equal(["a", "c"], board.Cards.Select(c => c.Key)); // «Personalizza» non lo elenca nemmeno fra i nascosti
+        Assert.Equal(["a,npu,c"], Shape(board)); // nelle righe tiene il suo posto
+
+        board.SetPresent("npu", true);
+
+        Assert.True(IsInside(cards[1].Card, host));
+        Assert.Equal(["a", "npu", "c"], board.Cards.Select(c => c.Key));
+    });
+
+    [Fact]
+    public void A_page_is_never_empty_even_if_the_only_card_left_out_of_the_hidden_ones_is_missing_on_this_pc() => Sta.Run(() =>
+    {
+        var settings = new UiSettings();
+        settings.PageEdits[Page] = new PageEdit { Hidden = ["a"] };
+        var (host, cards) = Cards("a", "npu");
+        var board = new CardBoard(settings, Page, host, 2, cards);
+        Assert.False(IsInside(cards[0].Card, host));
+
+        board.SetPresent("npu", false);
+
+        Assert.True(IsInside(cards[0].Card, host));
+        Assert.All(board.Cards, c => Assert.False(c.Hidden));
+    });
+
+    [Fact]
     public void Cards_the_saved_rows_do_not_know_go_to_the_end_and_unknown_ones_are_ignored() => Sta.Run(() =>
     {
         var settings = new UiSettings();

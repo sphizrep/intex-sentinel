@@ -185,6 +185,6 @@ public sealed class NetOpsTargetWindow : Window
             .OrderByDescending(e => e.Time).Take(MaxRows).ToList();
         _rows.Clear();
         foreach (var e in entries) _rows.Add(new NetOpsLogRow(e));
-        _count.Text = entries.Count == MaxRows ? $"le ultime {MaxRows}" : $"{entries.Count} prove";
+        _count.Text = entries.Count == MaxRows ? $"le ultime {MaxRows}" : Counted.Of(entries.Count, "prova", "prove");
     }
 }

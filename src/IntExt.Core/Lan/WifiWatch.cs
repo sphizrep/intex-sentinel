@@ -72,7 +72,11 @@ public sealed class WifiReading
     /// <summary>Segnale in dBm, o stimato dalla qualità (Windows: 0% = −100 dBm, 100% = −50 dBm).</summary>
     public int? SignalDbm => Rssi ?? (Quality is { } q ? q / 2 - 100 : null);
 
-    public int? SignalPercent => Quality ?? (Rssi is { } r ? Math.Clamp((r + 100) * 2, 0, 100) : null);
+    /// <summary>
+    /// La percentuale che si mostra: calcolata dai dBm sulla scala dell'app (<see cref="WifiSignal"/>), non la qualità
+    /// dichiarata a Windows (<see cref="Quality"/>), che resta solo come informazione in più.
+    /// </summary>
+    public int? SignalPercent => WifiSignal.Percent(SignalDbm);
 }
 
 /// <summary>Che cosa è successo al Wi-Fi.</summary>
@@ -242,7 +246,7 @@ public sealed class WifiWatch
             {
                 if (_weakAlerted && _weakSince is { } since)
                     raised.Add(Add(now, WifiEventKind.SignalBack, r.Ssid ?? _ssid, r.Bssid, "Segnale tornato buono",
-                        $"Segnale debole per {Duration(now - since)}, ora {d} dBm."));
+                        $"Segnale debole per {Duration(now - since)}, ora {WifiSignal.Text(d)}."));
                 _weakSince = null;
                 _weakAlerted = false;
             }
@@ -250,7 +254,7 @@ public sealed class WifiWatch
             {
                 _weakAlerted = true;
                 var e = Add(now, WifiEventKind.WeakSignal, r.Ssid ?? _ssid, r.Bssid, "Segnale Wi-Fi debole",
-                    $"{(r.Rssi is null && r.Quality is null ? $"{r.Bars} tacche su 5" : $"{d} dBm")} da più di {Data.WeakSeconds} secondi" +
+                    $"{(r.Rssi is null && r.Quality is null ? $"{r.Bars} tacche su 5" : WifiSignal.Text(d))} da più di {Data.WeakSeconds} secondi" +
                     (r.Ssid is { } s ? $" su {s}" : "") + ". La connessione può rallentare o cadere.");
                 e.Notify = options.Weak && !(Data.WeakMutedUntil is { } until && now < until);
                 raised.Add(e);
@@ -595,8 +599,8 @@ public sealed class WifiWatch
         return a != 0 && b != 0 && a != b ? $", {BandName(old.FrequencyMhz, old.Channel)} → {BandName(to.FrequencyMhz, to.Channel)}" : "";
     }
 
-    public static string Duration(TimeSpan t) => t.TotalMinutes < 1 ? $"{Math.Max(1, (int)t.TotalSeconds)} secondi"
-        : t.TotalHours < 1 ? $"{(int)t.TotalMinutes} minuti" : $"{(int)t.TotalHours} h {t.Minutes} min";
+    public static string Duration(TimeSpan t) => t.TotalMinutes < 1 ? Counted.Of(Math.Max(1, (int)t.TotalSeconds), "secondo", "secondi")
+        : t.TotalHours < 1 ? Counted.Of((int)t.TotalMinutes, "minuto", "minuti") : $"{(int)t.TotalHours} h {t.Minutes} min";
 
     // ---------------- Interno ----------------
 

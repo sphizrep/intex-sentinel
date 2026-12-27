@@ -5,6 +5,17 @@ namespace IntExt.Core.Tests;
 
 public partial class TutorialsTests
 {
+    /// <summary>
+    /// I tutorial delle pagine hanno per titolo il percorso intero dalla sezione («Rete › Protezione › Liste»), come nel
+    /// resto dell'app: nella 1.3.0 alcuni partivano dalla sezione e altri dalla scheda («Protezione › Liste»).
+    /// </summary>
+    [Fact]
+    public void Page_titles_start_with_their_section()
+    {
+        string[] sections = [Tutorials.GroupNet, Tutorials.GroupHome, Tutorials.GroupSystem, Tutorials.GroupTools];
+        Assert.All(Tutorials.All.Where(t => sections.Contains(t.Group)), t => Assert.StartsWith(t.Group + " › ", t.Title));
+    }
+
     [Fact]
     public void Tutorials_have_unique_ids_and_complete_steps()
     {

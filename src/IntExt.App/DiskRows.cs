@@ -21,7 +21,7 @@ public sealed class FolderRow(FolderEntryDto dto, long parentBytes) : LiveRow, I
     public string ShareText => _parent > 0 ? $"{Share:P1}" : "";
     public bool CanOpen => !_dto.IsFilesHere && _dto.HasChildren;
     public string ToolTipText => _dto.IsFilesHere
-        ? $"{_dto.Files:N0} file che stanno direttamente in questa cartella"
+        ? $"{_dto.Files:N0} file che {Counted.Word(_dto.Files, "sta", "stanno")} direttamente in questa cartella"
         : $"{_dto.Name}: {SizeText} in {_dto.Files:N0} file" + (CanOpen ? "\nDoppio clic per aprirla" : "");
     public string SearchText => _dto.Name;
 

@@ -22,14 +22,17 @@ public static class ProgramGrouping
     public static IReadOnlyList<HistoryTotalDto> Apply(string table, IEnumerable<HistoryTotalDto> programs) =>
         IsOn(table) ? ProgramGroups.Group(programs) : programs.Select(p => p with { Label = ProgramGroups.Display(p.Label) }).ToList();
 
-    /// <summary>Pulsante acceso/spento per l'intestazione della tabella.</summary>
+    /// <summary>
+    /// Casella accesa/spenta per l'intestazione della tabella. È una casella e non un pulsante: da acceso un pulsante
+    /// diventava verde pieno e sembrava un invito a premere, mentre qui si legge uno stato.
+    /// </summary>
     public static ToggleButton Toggle(string table, Action changed)
     {
-        var button = new ToggleButton
+        var button = new CheckBox
         {
             Content = "Raggruppa",
             IsChecked = IsOn(table),
-            Padding = new Thickness(8, 2, 8, 2),
+            MinWidth = 0, // lo stile Fluent delle caselle riserva 120 px
             VerticalAlignment = VerticalAlignment.Center,
             ToolTip = "Acceso: i programmi con lo stesso nome (es. due Discord.exe da cartelle diverse) sono sommati in una riga; " +
                       "passa sulla riga per vedere i percorsi. Spento: una riga per ogni copia.",

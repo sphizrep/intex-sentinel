@@ -24,7 +24,7 @@ public sealed class AlertsView : UserControl
     private readonly ObservableCollection<AlertListRow> _rows = new();
     private readonly WrapPanel _types = new() { Margin = new Thickness(0, 8, 0, 0) };
     private readonly TextBlock _count = Caption("");
-    private readonly SearchField _search = new() { Width = 220 };
+    private readonly SearchField _search = new() { MaxWidth = 220 };
     private readonly DataGrid _grid = new() { Margin = new Thickness(0, 10, 0, 0) };
     private AlertCategory? _category;
     private int _days = 7;
@@ -55,14 +55,15 @@ public sealed class AlertsView : UserControl
 
         _grid.AutoGenerateColumns = false;
         _grid.IsReadOnly = true;
-        _grid.Columns.Add(TableCells.Text("Quando", nameof(AlertListRow.TimeText), nameof(AlertListRow.Time), new DataGridLength(150)));
+        _grid.Columns.Add(TableCells.Text("Quando", nameof(AlertListRow.TimeText), nameof(AlertListRow.Time), new DataGridLength(200))); // ci sta anche «dal … al …» degli avvisi uniti
         _grid.Columns.Add(TableCells.PillColumn("Tipo", nameof(AlertListRow.Type), nameof(AlertListRow.Tone), nameof(AlertListRow.Type), new DataGridLength(120)));
         var what = TableCells.Text("Cosa è successo", nameof(AlertListRow.What), nameof(AlertListRow.What), new DataGridLength(1, DataGridLengthUnitType.Star));
         what.MinWidth = 260;
         _grid.Columns.Add(what);
-        _grid.Columns.Add(TableCells.Text("Dove", nameof(AlertListRow.Place), nameof(AlertListRow.Place), new DataGridLength(220)));
+        _grid.Columns.Add(TableCells.Text("Dove", nameof(AlertListRow.Place), nameof(AlertListRow.Place), new DataGridLength(270))); // «Rete › Protezione › Programmi e quote» per intero
         _grid.Columns.Add(ActionColumn());
         _grid.ItemsSource = _rows;
+        TableSetup.ApplyHeaderLook(_grid);
         TableSetup.StyleRows(_grid, nameof(AlertListRow.Details));
         _grid.MouseDoubleClick += (_, _) => { if (_grid.SelectedItem is AlertListRow r) _open(r.Entry); };
         _grid.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnAction));
@@ -185,10 +186,12 @@ public sealed class AlertsView : UserControl
     private void BuildTypes(List<AlertEntry> entries)
     {
         _types.Children.Clear();
-        AddType(null, $"Tutti · {entries.Count}");
+        // I numeri contano le righe che la tabella mostrerebbe con quel filtro: gli avvisi uguali e vicini sono una riga sola.
+        // Prima contavano gli avvisi uno per uno, e «Tutti · 19» stava sopra una tabella da «18 avvisi».
+        AddType(null, $"Tutti · {AlertJournal.Grouped(entries).Count}");
         foreach (var c in Enum.GetValues<AlertCategory>())
         {
-            var count = entries.Count(e => e.Category == c);
+            var count = AlertJournal.Grouped(entries.Where(e => e.Category == c)).Count;
             if (c == AlertCategory.Confirmation && count == 0 && _category != c) continue; // quasi mai: solo quando serve
             AddType(c, $"{AlertLog.Label(c)} · {count}");
         }

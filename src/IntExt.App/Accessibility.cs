@@ -201,7 +201,11 @@ public static class Accessibility
     private static void ApplyRows()
     {
         foreach (var w in Grids)
-            if (w.TryGetTarget(out var grid)) grid.MinRowHeight = RowHeight;
+            if (w.TryGetTarget(out var grid))
+            {
+                grid.MinRowHeight = RowHeight;
+                WholeRows.Later(grid); // righe più alte o più basse: cambia quante ne stanno intere
+            }
     }
 
     // ---------------- Colori degli stati ----------------

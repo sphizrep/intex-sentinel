@@ -43,6 +43,17 @@ public static class PageCard
 
     public static bool? GetShown(DependencyObject element) => (bool?)element.GetValue(ShownProperty);
 
+    /// <summary>
+    /// Il riquadro si può nascondere anche quando è l'ultimo a schermo, perché la pagina ha altro da mostrare che non è un
+    /// riquadro (la mappa di Rete › Panoramica, con i suoi tre elenchi a destra). Senza, almeno un riquadro resta sempre.
+    /// </summary>
+    public static readonly DependencyProperty OptionalProperty =
+        DependencyProperty.RegisterAttached("Optional", typeof(bool), typeof(PageCard), new PropertyMetadata(false));
+
+    public static bool GetOptional(DependencyObject element) => (bool)element.GetValue(OptionalProperty);
+
+    public static void SetOptional(DependencyObject element, bool value) => element.SetValue(OptionalProperty, value);
+
     /// <summary>Dà al riquadro il suo nome fisso (e, se serve, il titolo per «Personalizza») e lo restituisce.</summary>
     public static T CardId<T>(this T element, string id, string? title = null) where T : FrameworkElement
     {

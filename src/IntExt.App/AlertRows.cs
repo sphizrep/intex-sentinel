@@ -35,7 +35,8 @@ public sealed class AlertRow(AlertDto dto) : INotifyPropertyChanged, ISearchable
     public string Program => _dto.ProcessName;
     public string? ProgramPath => _dto.ProcessPath;
     public string Address => _dto.RemoteAddress;
-    public string Destination => _dto.Host is null ? $"{_dto.RemoteAddress}:{_dto.RemotePort}" : $"{_dto.Host} ({_dto.RemoteAddress}:{_dto.RemotePort})";
+    public string Destination => IntExt.Core.Connections.EndpointText.Of(_dto.RemoteAddress, _dto.RemotePort) is var endpoint && _dto.Host is null
+        ? endpoint : $"{_dto.Host} ({endpoint})";
     public string Blacklists => string.Join(", ", _dto.Blacklists) + (_dto.Domain is { } d ? $" ({d})" : "");
 
     /// <summary>Stato, con l'origine per i blocchi decisi dallo scudo e per gli alert dallo storico.</summary>

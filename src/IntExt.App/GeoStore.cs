@@ -319,7 +319,7 @@ public static class GeoStore
         await using var counted = new ProgressStream(input, total, percent =>
         {
             Percent = percent;
-            Progress = $"DB-IP {(kind == GeoPrecision.City ? "City" : "Country")} Lite: {percent} %";
+            Progress = $"DB-IP {(kind == GeoPrecision.City ? "City" : "Country")} Lite: {percent}%";
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => ChangedEvent.Handlers?.Invoke());
         });
         await using var gzip = new GZipStream(counted, CompressionMode.Decompress);

@@ -31,7 +31,7 @@ public sealed partial class NetOpsView
     private readonly TextBox _tpLabel = new() { MinWidth = 180, MaxLength = 60, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ComboBox _tpFound = new() { MinWidth = 240, VerticalAlignment = VerticalAlignment.Center, IsEnabled = false };
     private readonly TextBlock _tpFoundNote = Caption("", wrap: true);
-    private readonly LineChart _tpChart = new() { LookKey = "netops.throughput", ByteScale = false, EmptyText = "Premi Avvia per misurare", MinHeight = 190, ShowLegend = false };
+    private readonly LineChart _tpChart = new() { LookKey = "netops.throughput", ByteScale = false, EmptyText = "Premi «Avvia» per misurare", MinHeight = 190, ShowLegend = false };
     private readonly TextBlock _tpResult = Caption("", wrap: true), _tpChartCaption = Caption(CompareCaption);
     private readonly List<double> _tpSamples = new();
     private string _tpSampleTitle = "Velocità";
@@ -96,7 +96,8 @@ public sealed partial class NetOpsView
             if (r.NeedsCode) { _tpCode.Focus(); _tpFoundNote.Text = $"Scrivi il codice di 6 cifre che vedi su {r.Name}."; }
             else { _tpCode.Text = ""; _tpFoundNote.Text = $"{r.Name} accetta prove senza codice."; }
         };
-        var row1 = new WrapPanel();
+        // Otto punti sotto il titolo: prima il pulsante gli stava attaccato, diversamente dal riquadro «Ricevi test».
+        var row1 = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         row1.Children.Add(find);
         row1.Children.Add(_tpFound);
         var row2 = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
@@ -206,7 +207,9 @@ public sealed partial class NetOpsView
             {
                 var usable = selected.Where(r => HasSeconds(r.Entry)).Select(r => r.Entry).ToList();
                 var inCompare = selected.Where(r => IsCompared(r.Entry)).Select(r => r.Entry).ToList();
-                items.Add(MenuGrammar.Plain(usable.Count == selected.Count ? $"Confronta i {usable.Count} test selezionati" : $"Confronta i {usable.Count} test selezionati con i secondi salvati",
+                items.Add(MenuGrammar.Plain(usable.Count == selected.Count
+                        ? $"Confronta {IntExt.Core.Counted.The(usable.Count)} {usable.Count} test selezionati"
+                        : $"Confronta {IntExt.Core.Counted.The(usable.Count)} {usable.Count} test selezionati con i secondi salvati",
                     () => SetCompared(usable, true), usable.Count > 0));
                 items.Add(MenuGrammar.Plain("Togli i selezionati dal confronto", () => SetCompared(inCompare, false), inCompare.Count > 0));
             }
@@ -256,7 +259,7 @@ public sealed partial class NetOpsView
     {
         _toolTitle.Text = "Test di throughput";
         _toolNote.Text = "Quanti dati passano davvero tra questo PC e un altro PC di casa (iperf3): via cavo, Wi-Fi e router. " +
-                         "L'altro PC fa da server con «Ricevi test» di InteX o con «iperf3 -s». Solo nella rete di casa, solo quando premi Avvia.";
+                         "L'altro PC fa da server con «Ricevi test» di InteX o con «iperf3 -s». Solo nella rete di casa, solo quando premi «Avvia».";
         _options.Children.Add(_tpProto);
         _options.Children.Add(_tpDir);
         _options.Children.Add(_tpSeconds);
@@ -560,7 +563,7 @@ public sealed partial class NetOpsView
                 Launch(NetTool.Throughput, entry.Target, start: false);
                 _status.Text = r.Received
                     ? "Questa prova l'aveva lanciata l'altro PC verso questo: per ripeterla da qui, sull'altro PC accendi «Ricevi test»."
-                    : "Sull'altro PC accendi «Ricevi test» e scrivi qui il suo nuovo codice di 6 cifre, poi premi Avvia.";
+                    : "Sull'altro PC accendi «Ricevi test» e scrivi qui il suo nuovo codice di 6 cifre, poi premi «Avvia».";
                 _tpCode.Text = "";
                 return;
             }

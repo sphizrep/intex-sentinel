@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using IntExt.Core;
+using IntExt.Core.Disks;
 using IntExt.Core.Ipc;
 using IntExt.Core.Sensors;
 
@@ -32,13 +33,29 @@ public sealed class SensorsView : UserControl
     private readonly TextBlock _hottest = Big();
     private readonly TextBlock _fans = Big();
     private readonly TextBlock _hottestName = Caption("");
+    // Sotto un numero che manca («—») c'è scritto perché: senza, «GPU —» e «Ventole —» sembravano un guasto.
+    private readonly TextBlock _cpuNote = Caption(""), _gpuNote = Caption(""), _fansNote = Caption("");
     private readonly Border _banner;
     private readonly TextBlock _status = Caption("");
     private readonly StackPanel _groups = new();
-    private readonly LineChart _chart = new() { Margin = new Thickness(0, 10, 0, 0), ByteScale = false, EmptyText = "Nessun dato nel periodo" };
+    // Finché non arriva una lettura l'asse è già in gradi, non nei byte al secondo che il grafico scrive di suo.
+    private readonly LineChart _chart = new()
+    {
+        Margin = new Thickness(0, 10, 0, 0), ByteScale = false, EmptyText = "Nessun dato nel periodo",
+        Format = v => SensorGroups.WithUnit(v.ToString("0", It), SensorGroups.Unit(SensorGroups.Temperature)),
+    };
     private readonly TextBlock _chartCaption = Caption("");
     private readonly StackPanel _rules = new();
     private readonly StackPanel _recent = new();
+
+    /// <summary>Altezza minima del riquadro del grafico: titolo, scelte e un grafico che si legge.</summary>
+    private const double ChartFloor = 250;
+
+    /// <summary>
+    /// Avvisi recenti mostrati sotto le soglie. Il riquadro è alto quanto il suo contenuto, quindi l'elenco non può
+    /// crescere senza fine: gli altri si leggono nel centro avvisi, dove finiscono tutti.
+    /// </summary>
+    private const int RecentShown = 6;
 
     private readonly Dictionary<string, SensorLine> _lines = new();
     private readonly Dictionary<string, TextBlock> _summaries = new();
@@ -56,14 +73,17 @@ public sealed class SensorsView : UserControl
 
         // ---- Riepilogo in alto ----
         var kpis = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 12) };
-        kpis.Children.Add(Kpi("CPU", _cpu).CardId("kpi.cpu"));
-        kpis.Children.Add(Kpi("GPU", _gpu).CardId("kpi.gpu"));
-        kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName).CardId("kpi.hottest"));
-        kpis.Children.Add(Kpi("Ventole", _fans, last: true).CardId("kpi.fans"));
-        UiParts.Decorate((Border)kpis.Children[0], MotifKind.Grid, metric: Metric.Cpu);
-        UiParts.Decorate((Border)kpis.Children[1], MotifKind.Hexagons, metric: Metric.Memory);
-        UiParts.Decorate((Border)kpis.Children[2], MotifKind.Triangles, UiParts.WarnColor);
-        UiParts.Decorate((Border)kpis.Children[3], MotifKind.Rings, metric: Metric.Download);
+        // Il nome è scritto qui: con il puntino l'etichetta scende di un livello e «Personalizza», che prende il primo
+        // testo del riquadro, troverebbe prima il valore («52 °C»).
+        kpis.Children.Add(Kpi("CPU", _cpu, detail: _cpuNote).CardId("kpi.cpu", "CPU"));
+        kpis.Children.Add(Kpi("GPU", _gpu, detail: _gpuNote).CardId("kpi.gpu", "GPU"));
+        kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName).CardId("kpi.hottest", "Sensore più caldo"));
+        kpis.Children.Add(Kpi("Ventole", _fans, last: true, detail: _fansNote).CardId("kpi.fans", "Ventole"));
+        // Il puntino colorato accanto all'etichetta, come nei numeri in alto delle altre pagine.
+        UiParts.AddBeacon((Border)kpis.Children[0], metric: Metric.Cpu);
+        UiParts.AddBeacon((Border)kpis.Children[1], metric: Metric.Memory);
+        UiParts.AddBeacon((Border)kpis.Children[2], UiParts.WarnColor);
+        UiParts.AddBeacon((Border)kpis.Children[3], metric: Metric.Download);
 
         _banner = new Border
         {
@@ -71,7 +91,7 @@ public sealed class SensorsView : UserControl
             {
                 TextWrapping = TextWrapping.Wrap,
                 Text = "Driver PawnIO non installato: vedi solo GPU e dischi. Per CPU, scheda madre e ventole riapri " +
-                       "l'installer di InteX Sentinel (anche quello della versione attuale) e spunta \"Installa il driver PawnIO\".",
+                       "l'installer di InteX Sentinel (anche quello della versione attuale) e spunta «Installa il driver PawnIO».",
             },
             Padding = new Thickness(14, 10, 14, 10),
             CornerRadius = new CornerRadius(10),
@@ -87,6 +107,7 @@ public sealed class SensorsView : UserControl
         grouping.Children.Add(Segment("Per tipo", settings.SensorsByKind, () => SetGrouping(true)));
         var listHeader = new DockPanel();
         listHeader.Children.Add(grouping);
+        listHeader.Children.Add(UiParts.TitleDot());
         listHeader.Children.Add(Title("Temperature e ventole"));
         _status.Margin = new Thickness(10, 0, 10, 0);
         _status.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -111,6 +132,7 @@ public sealed class SensorsView : UserControl
         DockPanel.SetDock(rangeBar, Dock.Right);
         var chartHeader = new DockPanel();
         chartHeader.Children.Add(rangeBar);
+        chartHeader.Children.Add(UiParts.TitleDot());
         chartHeader.Children.Add(Title("Andamento"));
         _chartCaption.Margin = new Thickness(10, 0, 10, 0);
         _chartCaption.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -166,15 +188,18 @@ public sealed class SensorsView : UserControl
         reset.Click += (_, _) =>
         {
             _settings.SensorThresholds = SensorThresholdRule.Suggested();
+            DiskLimitChanged(); // la soglia dei dischi è la stessa della pagina Dischi: torna consigliata anche lì
             _settings.Save();
             BuildRules();
         };
         DockPanel.SetDock(reset, Dock.Right);
         var rulesHeader = new DockPanel();
         rulesHeader.Children.Add(reset);
+        rulesHeader.Children.Add(UiParts.TitleDot());
         rulesHeader.Children.Add(Title("Soglie e avvisi"));
         var rulesCaption = Caption("Ricevi una notifica di Windows quando un sensore resta oltre la soglia per il tempo indicato, anche a dashboard chiusa. " +
-                                   "Dopo un avviso, lo stesso sensore non avvisa di nuovo per 10 minuti.");
+                                   "Dopo un avviso, lo stesso sensore non avvisa di nuovo per 10 minuti. " +
+                                   "La soglia dei dischi è la stessa della pagina Dischi.");
         rulesCaption.TextWrapping = TextWrapping.Wrap;
         rulesCaption.Margin = new Thickness(0, 6, 0, 8);
         var recentTitle = Caption("Avvisi recenti");
@@ -184,14 +209,18 @@ public sealed class SensorsView : UserControl
         rulesBody.Children.Add(_rules);
         rulesBody.Children.Add(recentTitle);
         rulesBody.Children.Add(_recent);
-        var rulesScroll = new ScrollViewer { Content = rulesBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        // La barra di scorrimento serve solo se in «Personalizza» si dà al riquadro meno altezza di quella che gli serve.
+        var rulesScroll = new FullHeightScroll(rulesBody);
         var rulesCard = Card(Stack(Dock.Top, rulesScroll, rulesHeader, rulesCaption)).CardId("rules");
 
         // ---- Disposizione: lista a sinistra, grafico e soglie a destra (le misure si cambiano in «Personalizza») ----
+        // Le soglie hanno l'altezza che serve loro, senza scorrere dentro il riquadro: fino alla 1.3.0 si dividevano lo
+        // spazio col grafico e sul portatile restavano in una finestrella di 150 px. Il grafico prende il resto, mai meno
+        // di quanto serve per leggerlo; se la finestra è più bassa scorre la pagina intera.
         var right = new Grid();
-        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1.2, GridUnitType.Star), MinHeight = 150 });
+        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = ChartFloor });
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(RowsPanel.Gap) });
-        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star), MinHeight = 130 });
+        right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Place(right, chartCard, 0, 0);
         Place(right, rulesCard, 2, 0);
 
@@ -226,6 +255,7 @@ public sealed class SensorsView : UserControl
         }
         IsVisibleChanged += async (_, _) =>
         {
+            if (IsVisible) BuildRules(); // la soglia dei dischi può essere stata cambiata dalla pagina Dischi
             if (_monitor is null) return;
             _monitor.Watch(this, IsVisible);
             if (!IsVisible) return;
@@ -249,18 +279,25 @@ public sealed class SensorsView : UserControl
             return;
         }
         _banner.Visibility = s.DriverInstalled ? Visibility.Collapsed : Visibility.Visible;
-        _status.Text = _monitor.Error ?? s.Error ?? $"{s.Sensors.Count} sensori · aggiornato alle {s.Time.ToLocalTime():HH:mm:ss}";
+        _status.Text = _monitor.Error ?? s.Error ?? $"{Counted.Of(s.Sensors.Count, "sensore", "sensori")} · aggiornato alle {s.Time.ToLocalTime():HH:mm:ss}";
 
         var temps = SensorGroups.Main(s.Sensors).Where(x => x.Kind == SensorGroups.Temperature).ToList();
-        _cpu.Text = Temp(temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Cpu).Select(x => x.Value).Max());
-        _gpu.Text = Temp(temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Gpu).Select(x => x.Value).Max());
+        var cpu = temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Cpu).Select(x => x.Value).Max();
+        var gpu = temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Gpu).Select(x => x.Value).Max();
+        _cpu.Text = Temp(cpu);
+        _gpu.Text = Temp(gpu);
+        const string needsDriver = "serve il driver PawnIO: vedi l'avviso qui sopra";
+        Why(_cpuNote, cpu is null, s.DriverInstalled ? "il processore non espone la temperatura" : needsDriver);
+        Why(_gpuNote, gpu is null, "la scheda video non espone la temperatura", "Succede con molte schede integrate nel processore.");
         var hot = temps.MaxBy(x => x.Value);
         // Il nome da solo spesso non dice nulla ("Temperature"): si indica anche il componente e il suo modello.
         _hottest.Text = Temp(hot?.Value);
         _hottestName.Text = hot is null ? "" : $"{SensorGroups.ComponentOf(hot)} · {hot.Hardware} · {hot.Name}";
         _hottestName.ToolTip = _hottestName.Text;
         var fans = s.Sensors.Where(x => x.Kind == SensorGroups.Fan).ToList();
-        _fans.Text = fans.Count == 0 ? "—" : $"{fans.Count(f => f.Value > 0)} di {fans.Count} attive";
+        _fans.Text = fans.Count == 0 ? "—" : $"{fans.Count(f => f.Value > 0)} di {fans.Count} {Counted.Word(fans.Count, "attiva", "attive")}";
+        Why(_fansNote, fans.Count == 0, s.DriverInstalled ? "il PC non fa leggere le ventole" : needsDriver,
+            s.DriverInstalled ? "Succede su molti portatili: la scheda madre non espone la velocità delle ventole." : null);
 
         // Le versioni precedenti potevano aver messo nel grafico una soglia ("Critical Temperature"): si toglie.
         var thresholds = SensorGroups.UniqueKeys(s.Sensors).Where(k => SensorGroups.IsThreshold(k.Sensor)).Select(k => k.Key).ToHashSet();
@@ -354,11 +391,11 @@ public sealed class SensorsView : UserControl
 
     private static string Summary(List<SensorDto> sensors)
     {
-        var parts = new List<string> { sensors.Count == 1 ? "1 sensore" : $"{sensors.Count} sensori" };
+        var parts = new List<string> { Counted.Of(sensors.Count, "sensore", "sensori") };
         var hottest = SensorGroups.Main(sensors).Where(x => x.Kind == SensorGroups.Temperature).Select(x => x.Value).Max();
         if (hottest is not null) parts.Add($"max {Temp(hottest)}");
         var fans = sensors.Where(x => x.Kind == SensorGroups.Fan).ToList();
-        if (fans.Count > 0) parts.Add($"{fans.Count(f => f.Value > 0)} di {fans.Count} ventole attive");
+        if (fans.Count > 0) parts.Add($"{fans.Count(f => f.Value > 0)} di {Counted.Of(fans.Count, "ventola attiva", "ventole attive")}");
         return string.Join(" · ", parts);
     }
 
@@ -391,7 +428,7 @@ public sealed class SensorsView : UserControl
             series.Add(ChartSeries.From(name, range, ColorOf(key)));
             _legendKeys[name] = key;
         }
-        _chart.Format = v => v.ToString("0", It) + " " + unit;
+        _chart.Format = v => SensorGroups.WithUnit(v.ToString("0", It), unit);
         _chart.Capacity = capacity;
         _chart.TimeSpanLabel = $"{span} fa";
         _chart.RangeSeconds = _range;
@@ -399,12 +436,18 @@ public sealed class SensorsView : UserControl
         _chart.Series = series;
         _chart.InvalidateVisual();
 
+        // Finché lo storico è più corto dell'intervallo la didascalia lo dice in breve («raccolti 4 min su 5 min»): la
+        // frase lunga («ultimi 5 min · raccolti finora 4 min») finiva tagliata con i puntini proprio sull'unità, accanto
+        // ai pulsanti dell'intervallo. Per esteso sta nel suggerimento.
         var collected = _monitor.SecondsCollected;
+        var partial = shown.Count > 0 && collected < _range;
+        var soFar = MetricChart.Span(Math.Max(1, collected));
         _chartCaption.Text = shown.Count == 0
             ? "scegli uno o più sensori dalla lista"
-            : collected >= _range
-                ? $"{Plural(kind).ToLower(It)} · ultimi {span}"
-                : $"{Plural(kind).ToLower(It)} · ultimi {span} · raccolti finora {MetricChart.Span(Math.Max(1, collected))}";
+            : partial
+                ? $"{Plural(kind).ToLower(It)} · raccolti {soFar} su {span}"
+                : $"{Plural(kind).ToLower(It)} · ultimi {span}";
+        _chartCaption.ToolTip = partial ? $"Il grafico copre gli ultimi {span}: finora ne sono stati raccolti {soFar}." : null;
     }
 
     // ---------------- Colori e tipo di grafico ----------------
@@ -425,7 +468,7 @@ public sealed class SensorsView : UserControl
         var sensor = SensorGroups.UniqueKeys(s.Sensors).FirstOrDefault(k => k.Key == key).Sensor;
         if (sensor is null || SensorGroups.IsThreshold(sensor)) return false;
         menu.Items.Clear();
-        menu.Items.Add(MenuGrammar.Header($"Colore di \"{sensor.Name}\" nel grafico"));
+        menu.Items.Add(MenuGrammar.Header($"Colore di «{sensor.Name}» nel grafico"));
         var custom = _settings.SensorColors.ContainsKey(key);
         foreach (var item in ColorMenu.Items(ColorOf(key), custom, c => SetColor(key, c), "Colore automatico"))
             menu.Items.Add(item);
@@ -496,19 +539,29 @@ public sealed class SensorsView : UserControl
         _rules.Children.Clear();
         foreach (var rule in _settings.SensorThresholds)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            // Due pezzi che stanno in fila finché c'è posto: in un riquadro stretto (tre affiancati in «Personalizza»)
+            // «per oltre … secondi» scende sulla riga sotto, sotto il nome della soglia, invece di uscire tagliato.
+            var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 6) };
+            var what = new StackPanel { Orientation = Orientation.Horizontal };
+            var howLong = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24, 0, 0, 0) };
             var check = new CheckBox { IsChecked = rule.Enabled, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
             check.Click += (_, _) =>
             {
                 rule.Enabled = check.IsChecked == true;
                 _settings.Save();
             };
-            row.Children.Add(check);
-            row.Children.Add(new TextBlock { Text = rule.Label, MinWidth = 210, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-            row.Children.Add(NumberBox(rule.Value, v => rule.Value = v));
-            row.Children.Add(new TextBlock { Text = rule.Unit + "  per oltre", VerticalAlignment = VerticalAlignment.Center });
-            row.Children.Add(NumberBox(rule.Seconds, v => rule.Seconds = (int)Math.Clamp(v, 0, 3600)));
-            row.Children.Add(new TextBlock { Text = "secondi", VerticalAlignment = VerticalAlignment.Center });
+            what.Children.Add(check);
+            what.Children.Add(new TextBlock { Text = rule.Label, MinWidth = 210, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+            var value = DiskTemperatureLimit.IsRule(rule) ? NumberBox(rule.Value, v => SetDiskLimit(rule, v)) : NumberBox(rule.Value, v => rule.Value = v);
+            if (DiskTemperatureLimit.IsRule(rule))
+                value.ToolTip = "Da 30 a 100 °C. È la stessa soglia di Dischi › «Temperatura: attenzione oltre».";
+            what.Children.Add(value);
+            what.Children.Add(new TextBlock { Text = rule.Unit, MinWidth = 30, VerticalAlignment = VerticalAlignment.Center });
+            howLong.Children.Add(new TextBlock { Text = "per oltre", VerticalAlignment = VerticalAlignment.Center });
+            howLong.Children.Add(NumberBox(rule.Seconds, v => rule.Seconds = (int)Math.Clamp(v, 0, 3600)));
+            howLong.Children.Add(new TextBlock { Text = "secondi", VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(what);
+            row.Children.Add(howLong);
             _rules.Children.Add(row);
         }
     }
@@ -523,7 +576,7 @@ public sealed class SensorsView : UserControl
             _recent.Children.Add(none);
             return;
         }
-        foreach (var alert in _monitor.Recent.Take(30))
+        foreach (var alert in _monitor.Recent.Take(RecentShown))
         {
             var text = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
             var time = new Run(alert.TimeText + "  ");
@@ -533,9 +586,37 @@ public sealed class SensorsView : UserControl
             text.Inlines.Add(new Run("  " + alert.Text));
             _recent.Children.Add(text);
         }
+        if (_monitor.Recent.Count > RecentShown)
+        {
+            var more = Caption($"{IntExt.Core.Counted.Of(_monitor.Recent.Count - RecentShown, "altro avviso", "altri avvisi")} nel centro avvisi (pulsante «Avvisi» in alto).");
+            more.HorizontalAlignment = HorizontalAlignment.Left;
+            _recent.Children.Add(more);
+        }
     }
 
-    private TextBox NumberBox(double value, Action<double> set)
+    /// <summary>
+    /// La temperatura dei dischi ha una soglia sola, la stessa della pagina Dischi: un numero intero tra 30 e 100 °C.
+    /// Un valore fuori misura (anche lo zero, che per le altre regole vuol dire «spenta») non viene preso e resta quello
+    /// di prima: per spegnere l'avviso c'è la spunta. Così un numero scritto per sbaglio non fa scattare la salute dei dischi.
+    /// </summary>
+    private double SetDiskLimit(SensorThresholdRule rule, double typed)
+    {
+        if (!DiskTemperatureLimit.IsValid(typed)) return rule.Value;
+        rule.Value = DiskTemperatureLimit.Whole(typed);
+        DiskLimitChanged();
+        return rule.Value;
+    }
+
+    /// <summary>Porta la soglia dei dischi nelle soglie della pagina Dischi e fa rivalutare subito la salute dei dischi.</summary>
+    private void DiskLimitChanged()
+    {
+        var before = _settings.DiskThresholds;
+        _settings.DiskThresholds = DiskTemperatureLimit.FromSensors(_settings.SensorThresholds, before);
+        if (_settings.DiskThresholds != before) (Application.Current as App)?.Disks?.Check();
+    }
+
+    /// <summary>Una casella per un numero. <paramref name="set"/> salva il valore e restituisce quello rimasto davvero.</summary>
+    private TextBox NumberBox(double value, Func<double, double> set)
     {
         var box = new TextBox
         {
@@ -550,8 +631,7 @@ public sealed class SensorsView : UserControl
         {
             if (double.TryParse(box.Text.Replace('.', ','), NumberStyles.Float, It, out var v) && v >= 0)
             {
-                value = v;
-                set(v);
+                value = set(v);
                 _settings.Save();
                 if (_monitor?.Latest is { } s) UpdateList(s.Sensors);
             }
@@ -635,6 +715,13 @@ public sealed class SensorsView : UserControl
         var t = new TextBlock { Text = "—", TextTrimming = TextTrimming.CharacterEllipsis };
         t.SetResourceReference(StyleProperty, "BigValue");
         return t;
+    }
+
+    /// <summary>Scrive sotto un numero che manca il motivo, e lo toglie quando il numero c'è.</summary>
+    private static void Why(TextBlock note, bool missing, string reason, string? more = null)
+    {
+        note.Text = missing ? reason : "";
+        note.ToolTip = missing ? (more is null ? reason : reason + ". " + more) : null;
     }
 
     private static Border Kpi(string label, TextBlock value, bool last = false, TextBlock? detail = null)
@@ -730,8 +817,9 @@ public sealed class SensorsView : UserControl
             }
             else
             {
+                // Il bordo del quadratino vuoto col colore della griglia quasi non si vedeva: è una casella da spuntare.
                 _swatch.Fill = Brushes.Transparent;
-                _swatch.SetResourceReference(Shape.StrokeProperty, "AppGridBrush");
+                _swatch.SetResourceReference(Shape.StrokeProperty, "TextFillColorTertiaryBrush");
                 _swatch.StrokeThickness = 1.5;
             }
         }
@@ -740,7 +828,7 @@ public sealed class SensorsView : UserControl
         {
             SensorGroups.Temperature => DisplayUnits.Temp(x, "0.0"),
             SensorGroups.Fan => x.ToString("0", It) + " RPM",
-            _ => x.ToString("0", It) + " %",
+            _ => x.ToString("0", It) + "%",
         };
     }
 }

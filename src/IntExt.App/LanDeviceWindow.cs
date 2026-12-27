@@ -31,10 +31,10 @@ public sealed class LanDeviceWindow : Window
         Icon = owner.Icon;
         var vendor = LanMonitor.VendorOf(device);
         var display = LanDeviceBook.DisplayName(device, vendor);
-        Title = "Scheda del dispositivo – " + display;
+        Title = display + " · scheda del dispositivo";
         SetResourceReference(BackgroundProperty, "AppPageBrush");
         Width = 820;
-        Height = 700;
+        Height = 716; // con tutti i campi pieni a 700 il contenuto scorreva per 5 pixel (misurato nella build di prova)
         MinWidth = 600;
         MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -135,7 +135,7 @@ public sealed class LanDeviceWindow : Window
         Field(form, 1, 0, "Proprietario", _owner, "Di chi è (facoltativo).");
         var notesLabel = Label("Note");
         notesLabel.VerticalAlignment = VerticalAlignment.Top;
-        notesLabel.Margin = new Thickness(0, 14, 12, 0);
+        notesLabel.Margin = new Thickness(0, 16, 14, 0);
         form.Children.Add(At(notesLabel, 2, 0));
         _notes.Margin = new Thickness(0, 10, 0, 0);
         Grid.SetColumnSpan(_notes, 4);
@@ -237,10 +237,17 @@ public sealed class LanDeviceWindow : Window
         return t;
     }
 
-    private static TextBlock Label(string text) => new()
+    /// <summary>
+    /// Etichetta di un campo di «I tuoi dati», nello stesso stile di quelle di «Identità» e «Come si presenta in rete»:
+    /// nella stessa finestra c'erano etichette grigie sopra e in grassetto sotto (revisione della 1.3.0).
+    /// </summary>
+    private static TextBlock Label(string text)
     {
-        Text = text, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 10, 12, 0),
-    };
+        var label = Caption(text);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.Margin = new Thickness(0, 10, 14, 0);
+        return label;
+    }
 
     private static void Field(Grid form, int row, int column, string label, Control input, string hint)
     {

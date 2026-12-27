@@ -32,14 +32,14 @@ public sealed class ResourceHistoryView : UserControl
     private readonly TextBlock _kpiCpu = Big(), _kpiMemory = Big(), _kpiDisk = Big(), _kpiNet = Big();
     private readonly TextBlock _kpiCpuDetail = Caption(""), _kpiMemoryDetail = Caption(""), _kpiDiskDetail = Caption(""), _kpiNetDetail = Caption("");
     private readonly DataGrid _grid = new() { Margin = new Thickness(0, 10, 0, 0), MinHeight = 80 };
-    private readonly SearchField _search = new() { Width = 170 };
+    private readonly SearchField _search = new() { MaxWidth = 170 };
     private readonly System.Collections.ObjectModel.ObservableCollection<ResourceAppRow> _apps = new();
     private readonly TableSetup _table;
     private readonly TextBlock _appCount = Caption("");
     private readonly TextBox _retention = new() { Width = 56, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
     private readonly TextBlock _status = Caption("", wrap: true);
     private readonly List<RadioButton> _styleButtons = new();
-    private DateTime _anchor = DateTime.Today;
+    private readonly HistoryAnchor _anchor = new();
     private string? _app;
     private ResourceHistoryDto? _report;
     private bool _loading;
@@ -54,13 +54,14 @@ public sealed class ResourceHistoryView : UserControl
         // Periodi uguali in tutti gli storici: 1 giorno, 1 settimana, 2 settimane, 1 mese, 3 mesi.
         _span.Changed += async _ => { _view.Reset(quiet: true); await LoadAsync(); };
         // Intervalli reali o calendario (Impostazioni › Generale): si riparte dal periodo che arriva ad adesso.
-        HistoryPeriods.Changed += async () => { _anchor = DateTime.Today; _view.Reset(quiet: true); await LoadAsync(); };
-        var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
+        HistoryPeriods.Changed += async () => { _anchor.Today(); _view.Reset(quiet: true); await LoadAsync(); };
+        var bar = new FlowBar { Margin = new Thickness(0, 0, 0, 12) };
         bar.Children.Add(Inset(_span));
-        bar.Children.Add(Button("◀", async () => { Move(-1); _view.Reset(quiet: true); await LoadAsync(); }));
-        bar.Children.Add(_periodLabel);
-        bar.Children.Add(Button("▶", async () => { Move(1); _view.Reset(quiet: true); await LoadAsync(); }));
-        bar.Children.Add(Button("Oggi", async () => { _anchor = DateTime.Today; _view.Reset(quiet: true); await LoadAsync(); }));
+        bar.Children.Add(Together(
+            Button("◀", async () => { Move(-1); _view.Reset(quiet: true); await LoadAsync(); }),
+            _periodLabel,
+            Button("▶", async () => { Move(1); _view.Reset(quiet: true); await LoadAsync(); }),
+            Button("Oggi", async () => { _anchor.Today(); _view.Reset(quiet: true); await LoadAsync(); })));
         var clear = new Button { Content = "✕", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Torna al PC intero" };
         clear.Click += async (_, _) => { _app = null; await LoadAsync(); };
         var chipPanel = new StackPanel { Orientation = Orientation.Horizontal };
@@ -75,7 +76,8 @@ public sealed class ResourceHistoryView : UserControl
         bar.Children.Add(_view.Bar());
         foreach (var c in new[] { _cpu, _memory, _disk, _net, _power, _writes, _gpu }) _view.Attach(c);
         _view.Changed += async () => await LoadAsync();
-        bar.Children.Add(Button("Esporta CSV…", Export));
+        // «Esporta CSV…» resta in fondo alla prima riga, anche quando gli altri comandi vanno a capo.
+        var top = UiParts.BarWithEnd(bar, Button("Esporta CSV…", Export));
 
         // ---- Riepilogo ----
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
@@ -95,7 +97,7 @@ public sealed class ResourceHistoryView : UserControl
         Note(powerCard, SystemView.PowerNote);
         var gpuCard = Card(Stack(_gpu, Header("GPU", _gpuCaption)));
         Note(gpuCard, "Utilizzo della scheda video più usata in ogni istante, come in Gestione attività (l'NPU non è compresa).\n" +
-                      "Registrato dal servizio dalla 0.18 in poi: i periodi precedenti restano vuoti.");
+                      "Nei periodi più vecchi, raccolti dalle prime versioni dell'app, questo dato manca.");
         var writesCard = Card(Stack(_writes, Header("Scritture su disco", _writesCaption)));
         Note(writesCard, "Temporanee: cartelle temporanee, cache di browser e app, file di paging e di ibernazione.\n" +
                          "Permanenti: tutto il resto (documenti, programmi, impostazioni, database…).\n" +
@@ -117,7 +119,7 @@ public sealed class ResourceHistoryView : UserControl
         _grid.MouseDoubleClick += (_, e) =>
         {
             if (e.ChangedButton == System.Windows.Input.MouseButton.Left && _grid.SelectedItem is ResourceAppRow row)
-                new AppHistoryWindow(_model, row.Dto.Key, row.Name, Kind, _anchor, Window.GetWindow(this)).Show();
+                new AppHistoryWindow(_model, row.Dto.Key, row.Name, Kind, _anchor.Day, Window.GetWindow(this)).Show();
         };
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += (_, e) =>
@@ -125,13 +127,13 @@ public sealed class ResourceHistoryView : UserControl
             if (_grid.SelectedItem is not ResourceAppRow row) { e.Handled = true; return; }
             _grid.ContextMenu.Items.Clear();
             _grid.ContextMenu.Items.Add(MenuGrammar.Item($"Apri la finestra di {row.Name}",
-                () => new AppHistoryWindow(_model, row.Dto.Key, row.Name, Kind, _anchor, Window.GetWindow(this)).Show(), bold: true));
+                () => new AppHistoryWindow(_model, row.Dto.Key, row.Name, Kind, _anchor.Day, Window.GetWindow(this)).Show(), bold: true));
             _grid.ContextMenu.Items.Add(MenuGrammar.Plain($"Mostra solo {row.Name} in questa pagina", async () => await FilterAsync(row)));
             if (row.Dto.Path is { } path) _grid.ContextMenu.Items.Add(MenuGrammar.Plain("Copia percorso", () => Clipboard.SetText(path)).In(MenuBand.Copy));
         };
         var appsCard = Card(Stack(_grid, Header("App che hanno consumato di più", _appCount, Inline(new ColumnFilterButton(_table, "sys-history-apps"), _search)),
             Caption("Ogni minuto il servizio salva le app più pesanti per CPU, memoria, disco e rete (fino a 25). " +
-                    "\"Letti\" e \"Scritti\" contano tutte le letture e scritture dell'app, anche quelle servite dalla cache di Windows. " +
+                    "«Letti» e «Scritti» contano tutte le letture e scritture dell'app, anche quelle servite dalla cache di Windows. " +
                     "Doppio clic su un'app: la sua finestra con i grafici. Tasto destro › Mostra solo: filtra questa pagina.", wrap: true)));
 
         // ---- Conservazione ----
@@ -147,10 +149,10 @@ public sealed class ResourceHistoryView : UserControl
 
         // Pagina: barra e riepilogo in alto, conservazione in basso, in mezzo i riquadri (scorrono da soli se non ci stanno).
         var page = new DockPanel();
-        DockPanel.SetDock(bar, Dock.Top);
+        DockPanel.SetDock(top, Dock.Top);
         DockPanel.SetDock(kpis, Dock.Top);
         DockPanel.SetDock(keep, Dock.Bottom);
-        page.Children.Add(bar);
+        page.Children.Add(top);
         page.Children.Add(kpis);
         page.Children.Add(keep);
         var host = new Grid();
@@ -234,12 +236,12 @@ public sealed class ResourceHistoryView : UserControl
 
     private HistorySpan Kind => _span.Value;
 
-    private void Move(int step) => _anchor = HistorySpans.Move(Kind, _anchor, step);
+    private void Move(int step) => _anchor.Move(Kind, step);
 
     private (DateTimeOffset From, DateTimeOffset To, int Bucket) Range()
     {
         var zone = TimeZoneInfo.Local;
-        var (start, end) = HistorySpans.Range(Kind, _anchor);
+        var (start, end) = HistorySpans.Range(Kind, _anchor.Day);
         return (QuotaPeriods.At(start, zone), QuotaPeriods.At(end, zone), BucketFor(Kind));
     }
 
@@ -260,7 +262,7 @@ public sealed class ResourceHistoryView : UserControl
         try
         {
             var (from, to, bucket) = Range();
-            var (start, end) = HistorySpans.Range(Kind, _anchor);
+            var (start, end) = HistorySpans.Range(Kind, _anchor.Day);
             _periodLabel.Text = HistorySpans.Title(Kind, start, end);
             var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetResourceHistory, Text: _app)
             {
@@ -369,8 +371,12 @@ public sealed class ResourceHistoryView : UserControl
             _kpiDisk.Text = on.Count == 0 ? "—" : Pct(Avg(p => p.DiskAvg));
             var read = on.Sum(p => p.ReadPerSecond * p.Minutes * 60);
             var written = on.Sum(p => p.WritePerSecond * p.Minutes * 60);
+            // La divisione fra temporanei e permanenti si conta solo mentre la sua opzione è accesa: fra parentesi accanto
+            // al totale va solo se copre tutto il periodo registrato. Accesa da poco, «14 GB scritti (temporanei 157 MB,
+            // permanenti 148 MB)» sembrava una somma che non torna (1.3.0); i numeri parziali restano sotto il loro grafico.
+            var splitCovers = on.All(p => p.TemporaryWritePerSecond is not null);
             _kpiDiskDetail.Text = on.Count == 0 ? "" : $"{ByteFormat.Format((long)read)} letti · {ByteFormat.Format((long)written)} scritti" +
-                (r.TemporaryWriteBytes is { } tw && r.PermanentWriteBytes is { } pw ? $" (temporanei {ByteFormat.Format(tw)}, permanenti {ByteFormat.Format(pw)})" : "");
+                (splitCovers && r.TemporaryWriteBytes is { } tw && r.PermanentWriteBytes is { } pw ? $" (temporanei {ByteFormat.Format(tw)}, permanenti {ByteFormat.Format(pw)})" : "");
             var received = on.Sum(p => p.ReceivedPerSecond * p.Minutes * 60);
             var sent = on.Sum(p => p.SentPerSecond * p.Minutes * 60);
             _kpiNet.Text = on.Count == 0 ? "—" : ByteFormat.Format((long)(received + sent));
@@ -388,7 +394,7 @@ public sealed class ResourceHistoryView : UserControl
         _powerCaption.Text = r.EnergyWh is { } wh
             ? $"energia stimata nel periodo {SystemView.Energy(wh)}" + (powerPeak is null ? "" : $" · picco {powerPeak.PowerMax!.Value.ToString("0", It)} W") +
               (r.AppPoints is null ? "" : " · di tutto il PC") + " · stima per difetto (passa qui per i dettagli)"
-            : "nessuna lettura nel periodo: il PC non espone sensori di potenza, oppure lo storico è stato raccolto prima della 0.16.2";
+            : "nessuna lettura nel periodo: il PC non espone sensori di potenza, oppure lo storico è stato raccolto da una delle prime versioni dell'app";
 
         // ---- GPU (di tutto il PC, come il consumo) ----
         var hasGpu = c.Points.Select(p => p.GpuAvg is not null).ToArray();
@@ -400,14 +406,16 @@ public sealed class ResourceHistoryView : UserControl
         var gpuOn = r.Points.Where(p => p.GpuAvg is not null && p.Minutes > 0).ToList();
         var gpuPeak = gpuOn.MaxBy(p => p.GpuMax);
         _gpuCaption.Text = gpuOn.Count == 0
-            ? "nessuna lettura nel periodo: storico raccolto prima della 0.18, oppure Windows non espone le schede video"
+            ? "nessuna lettura nel periodo: Windows non espone le schede video, oppure lo storico è stato raccolto da una delle prime versioni dell'app"
             : $"scheda più usata, media {Pct(gpuOn.Average(p => p.GpuAvg!.Value))} e picco (tratteggio)" +
               (gpuPeak is null ? "" : $" · picco {Pct(gpuPeak.GpuMax!.Value)}") + (r.AppPoints is null ? "" : " · di tutto il PC");
 
         ShowWrites(r, c, starts, span);
 
         if (!_retention.IsKeyboardFocusWithin) _retention.Text = r.RetentionDays.ToString(It);
-        var covered = r.RecordedMinutes >= 60 ? $"{r.RecordedMinutes / 60.0:0.#} ore registrate nel periodo" : $"{r.RecordedMinutes} minuti registrati nel periodo";
+        var covered = r.RecordedMinutes == 60 ? "1 ora registrata nel periodo"
+            : r.RecordedMinutes > 60 ? $"{r.RecordedMinutes / 60.0:0.#} ore registrate nel periodo"
+            : Counted.Of(r.RecordedMinutes, "minuto registrato", "minuti registrati") + " nel periodo";
         _status.Text = $"{covered}. Database {ByteFormat.Format(r.DatabaseBytes)}" +
                        (r.Oldest is { } o ? $", dati dal {o.ToLocalTime():dd/MM/yyyy}" : ", ancora vuoto") +
                        $". Un dato al minuto per {r.MinuteDays} giorni, poi uno all'ora. Salvato solo su questo PC " +
@@ -438,8 +446,11 @@ public sealed class ResourceHistoryView : UserControl
         {
             var unk = r.UnknownWriteBytes ?? 0;
             var total = Math.Max(1, tmp + perm + unk);
+            // Se nel periodo l'opzione non è stata sempre accesa questi numeri sono più piccoli delle scritture totali: lo dice.
+            var partial = r.Points.Any(p => p.Minutes > 0 && p.TemporaryWritePerSecond is null);
             _writesCaption.Text = $"temporanee {ByteFormat.Format(tmp)} ({100.0 * tmp / total:0}%) · permanenti {ByteFormat.Format(perm)} ({100.0 * perm / total:0}%)" +
                                   (unk > 0 ? $" · non classificate {ByteFormat.Format(unk)}" : "") +
+                                  (partial ? " · contate solo con l'opzione accesa" : "") +
                                   (r.AppPoints is null ? "" : " · di tutto il PC") +
                                   (state is null ? "" : " · " + state);
         }

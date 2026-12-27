@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using IntExt.Core;
 using IntExt.Core.Hardware;
@@ -45,7 +44,15 @@ public sealed class SysOverviewView : UserControl
     private readonly TextBlock _fansDetail = UiParts.Caption("");
     private readonly TextBlock _battery = UiParts.Big();
     private readonly TextBlock _batteryDetail = UiParts.Caption("");
-    private readonly UniformGrid _health = new() { Rows = 1, Margin = new Thickness(0, 0, 0, 12) };
+    /// <summary>
+    /// I nove numeri della vista classica, su una griglia sola di cinque colonne: sopra i cinque dell'uso, sotto i
+    /// quattro della salute, con «Temperatura più alta» larga due colonne (sotto ha il nome del sensore, che è lungo).
+    /// Prima erano due file indipendenti, una da cinque e una da quattro, e le linee fra i numeri non cadevano mai
+    /// una sotto l'altra (revisione della 1.3.0).
+    /// </summary>
+    private readonly Grid _tiles = new() { Margin = new Thickness(0, 0, 0, 12) };
+    /// <summary>Riga dei numeri della salute e colonna di «Ventole» (sui portatili «Batteria») nella griglia dei numeri.</summary>
+    private const int HealthRow = 2, FansColumn = 2;
     private readonly FrameworkElement _fansKpi;
     private readonly FrameworkElement _batteryKpi;
     private bool _laptop;
@@ -59,11 +66,11 @@ public sealed class SysOverviewView : UserControl
     private void ApplyForm()
     {
         _laptop = PowerState.Form(_settings).IsLaptop;
-        var tile = _laptop ? _batteryKpi : _fansKpi;
-        if (_health.Children.Count > 1 && !ReferenceEquals(_health.Children[1], tile))
+        var (tile, other) = _laptop ? (_batteryKpi, _fansKpi) : (_fansKpi, _batteryKpi);
+        if (_tiles.Children.Contains(other))
         {
-            _health.Children.RemoveAt(1);
-            _health.Children.Insert(1, tile);
+            _tiles.Children.Remove(other);
+            _tiles.Children.Add(UiParts.At(tile, HealthRow, FansColumn));
         }
         _board.BatteryMode = _laptop;
     }
@@ -75,7 +82,7 @@ public sealed class SysOverviewView : UserControl
         _batteryReportAt = DateTime.UtcNow;
         try
         {
-            _batteryReport = BatteryInfo.Read();
+            _batteryReport = PowerState.BatteryReport();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -116,6 +123,12 @@ public sealed class SysOverviewView : UserControl
     private readonly TextBlock _alertsDetail = UiParts.Caption("");
     private readonly StackPanel _list = new();
     private readonly StackPanel _components = new();
+    // Vista classica, riquadri senza niente da elencare: lo stesso stato vuoto delle tabelle, al centro del riquadro,
+    // invece di una riga di testo in alto e il resto bianco (revisione della 1.3.0: «metà pagina vuota»). Quello delle
+    // temperature è senza disegno e in alto: dietro di lui c'è già il logo in filigrana, e la costellazione gli finiva sopra.
+    private readonly EmptyNotice _listEmpty = new("Nessun avviso", "Tutti i sensori sono sotto le soglie da quando l'app è aperta.")
+        { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+    private readonly EmptyNotice _componentsEmpty = new("Nessuna temperatura", "") { Plain = true, Visibility = Visibility.Collapsed };
     private readonly TextBlock _componentsCaption = UiParts.Caption("");
     private string _signature = "?";
 
@@ -143,17 +156,23 @@ public sealed class SysOverviewView : UserControl
         _sensors = sensors;
         _settings = settings;
 
-        var usage = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 12) };
+        for (var i = 0; i < 5; i++) _tiles.ColumnDefinitions.Add(new ColumnDefinition());
+        _tiles.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _tiles.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
+        _tiles.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var usage = new List<FrameworkElement>();
         const string toResources = "Clic per la scheda Risorse.";
-        usage.Children.Add(UiParts.Kpi("CPU", _cpu, _cpuDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Grid, motifMetric: Metric.Cpu));
-        usage.Children.Add(UiParts.Kpi("Memoria", _memory, _memoryDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Hexagons, motifMetric: Metric.Memory));
-        usage.Children.Add(UiParts.Kpi("Disco", _disk, _diskDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Rings, motifMetric: Metric.Disk));
-        usage.Children.Add(UiParts.Kpi("GPU", _gpu, _gpuDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Triangles, motifMetric: Metric.Gpu));
-        usage.Children.Add(UiParts.Kpi("Rete", _net, _netDetail, last: true, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Waves, motifMetric: Metric.Download));
+        usage.Add(UiParts.Kpi("CPU", _cpu, _cpuDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Grid, motifMetric: Metric.Cpu));
+        usage.Add(UiParts.Kpi("Memoria", _memory, _memoryDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Hexagons, motifMetric: Metric.Memory));
+        usage.Add(UiParts.Kpi("Disco", _disk, _diskDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Rings, motifMetric: Metric.Disk));
+        usage.Add(UiParts.Kpi("GPU", _gpu, _gpuDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Triangles, motifMetric: Metric.Gpu));
+        usage.Add(UiParts.Kpi("Rete", _net, _netDetail, last: true, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Waves, motifMetric: Metric.Download));
 
-        var health = _health;
+        for (var i = 0; i < usage.Count; i++) _tiles.Children.Add(UiParts.At(usage[i], 0, i));
         const string toSensors = "Clic per la scheda Sensori.";
-        health.Children.Add(UiParts.Kpi("Temperatura più alta", _hottest, _hottestDetail, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Triangles, motifColor: UiParts.WarnColor));
+        var hottest = UiParts.Kpi("Temperatura più alta", _hottest, _hottestDetail, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Triangles, motifColor: UiParts.WarnColor);
+        Grid.SetColumnSpan(hottest, 2);
+        _tiles.Children.Add(UiParts.At(hottest, HealthRow, 0));
         // Portatili (0.23.0, 1.1.1): al posto delle ventole, che sui portatili quasi mai si leggono, la batteria. Portatile o
         // fisso lo decide PowerState.Form (batteria + telaio; un fisso con gruppo di continuità resta fisso; scelta in Impostazioni).
         _batteryKpi = UiParts.Kpi("Batteria", _battery, _batteryDetail, motif: MotifKind.Rings, motifColor: UiParts.GoodColor,
@@ -162,17 +181,17 @@ public sealed class SysOverviewView : UserControl
         _fansKpi = UiParts.Kpi("Ventole", _fans, _fansDetail, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Rings, motifMetric: Metric.Cpu);
         _laptop = PowerState.Form(settings).IsLaptop;
         _board.BatteryMode = _laptop;
-        health.Children.Add(_laptop ? _batteryKpi : _fansKpi);
-        health.Children.Add(UiParts.Kpi("Soglie attive", _rules, _rulesDetail, click: () => open(Target.Sensors), motif: MotifKind.Zigzag, motifColor: UiParts.GoodColor,
-            toolTip: "Soglie degli avvisi sui sensori. Clic per modificarle nella scheda Sensori."));
-        health.Children.Add(UiParts.Kpi("Avvisi dei sensori", _alerts, _alertsDetail, last: true, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Hexagons, motifColor: UiParts.WarnColor));
+        _tiles.Children.Add(UiParts.At(_laptop ? _batteryKpi : _fansKpi, HealthRow, FansColumn));
+        _tiles.Children.Add(UiParts.At(UiParts.Kpi("Soglie attive", _rules, _rulesDetail, click: () => open(Target.Sensors), motif: MotifKind.Zigzag, motifColor: UiParts.GoodColor,
+            toolTip: "Soglie degli avvisi sui sensori. Clic per modificarle nella scheda Sensori."), HealthRow, 3));
+        _tiles.Children.Add(UiParts.At(UiParts.Kpi("Avvisi dei sensori", _alerts, _alertsDetail, last: true, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Hexagons, motifColor: UiParts.WarnColor), HealthRow, 4));
 
         var listCard = UiParts.Card(UiParts.Stack(
-            new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 10, 0, 0) },
+            WithEmpty(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 10, 0, 0) }, _listEmpty),
             UiParts.Header("Avvisi", UiParts.Caption("prima ciò che è oltre soglia adesso, poi gli avvisi dal più recente")))).CardId("alerts");
 
         var componentsCard = UiParts.Card(UiParts.Stack(
-            new ScrollViewer { Content = _components, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) },
+            WithEmpty(new ScrollViewer { Content = _components, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) }, _componentsEmpty),
             UiParts.Header("Temperature per componente", _componentsCaption, UiParts.Button("Apri i grafici", () => open(Target.Charts))))).CardId("components");
 
         var main = new Grid();
@@ -182,7 +201,7 @@ public sealed class SysOverviewView : UserControl
         main.Children.Add(UiParts.At(listCard, 0, 0));
         main.Children.Add(UiParts.At(componentsCard, 0, 2));
 
-        _classicView = UiParts.Stack(main, usage, health);
+        _classicView = UiParts.Stack(main, _tiles);
         _dynamicView = BuildDynamic(open);
         var views = new Grid();
         views.Children.Add(_classicView);
@@ -301,7 +320,7 @@ public sealed class SysOverviewView : UserControl
             }
             var top = data.Processes.Where(p => p.ProcessId != 0).MaxBy(p => p.CpuPercent);
             _topProcess.Text = top is null ? "—"
-                : $"{top.Name} · CPU {top.CpuPercent.ToString("0", It)} % · RAM {ByteFormat.Format(top.WorkingSet)}";
+                : $"{top.Name} · CPU {top.CpuPercent.ToString("0", It)}% · RAM {ByteFormat.Format(top.WorkingSet)}";
         }
         catch (Exception ex)
         {
@@ -377,14 +396,16 @@ public sealed class SysOverviewView : UserControl
         _board.BatteryPercent = battery?.Percent;
         _board.BatteryCharging = battery?.Charging ?? false;
         _board.BatteryDetail = battery is { } bt ? BatteryState(bt, batteryReport) : "non letta da Windows";
-        // Allarme: un avviso dei sensori negli ultimi 10 minuti tinge di rosso la scena (senza esagerare).
-        var since = DateTimeOffset.Now.AddMinutes(-10);
-        var lastAlert = _sensors?.Recent.Where(a => a.Time >= since).MaxBy(a => a.Time);
-        _board.Alarm = lastAlert is not null;
-        _heroAlarm.Text = lastAlert is null ? "" : "▲ " + lastAlert.Title;
-        _heroCpu.Text = s.CpuPercent.ToString("0", It) + " %";
-        _heroCaption.Text = $"RAM {memory.ToString("0", It)} %" + (gpuTemp is null ? "" : " · GPU " + Degrees(gpuTemp))
-            + $" · disco {s.DiskActivePercent.ToString("0", It)} %";
+        // Allarme: finché un sensore resta oltre la sua soglia. Il rosso va al pezzo che ha il problema, e si spegne alla
+        // lettura seguente quando il valore rientra o la soglia viene alzata; l'avviso resta negli elenchi. Prima durava
+        // dieci minuti dall'ultimo avviso, qualunque cosa succedesse, e colorava il componente più impegnato (1.3.0).
+        var alarms = _sensors?.Active ?? [];
+        _board.Alarms = OverviewAlarm.Parts(alarms);
+        _board.Alarm = alarms.Count > 0;
+        _heroAlarm.Text = alarms.Count == 0 ? "" : "▲ " + OverviewAlarm.Headline(alarms);
+        _heroCpu.Text = s.CpuPercent.ToString("0", It) + "%";
+        _heroCaption.Text = $"RAM {memory.ToString("0", It)}%" + (gpuTemp is null ? "" : " · GPU " + Degrees(gpuTemp))
+            + $" · disco {s.DiskActivePercent.ToString("0", It)}%";
         var hot = new[] { cpuTemp, gpuTemp, diskTemp }.Where(t => t is not null).Max();
         _heroRight.Text = string.Join("\n", new[]
         {
@@ -395,25 +416,29 @@ public sealed class SysOverviewView : UserControl
         }.Where(x => x is not null));
         if (_board.Paused) _board.Refresh();
 
+        // Come nel disegno: rossa la riga del componente in allarme, ambra quella del più impegnato.
         var busiest = _board.Busiest;
+        var alarmed = _board.Alarms;
+        Color Tone(AlarmParts part, Color normal) => (alarmed & part) != 0 ? UiParts.AlertColor : normal;
         Color Of(BoardPart part) => busiest == part ? UiParts.WarnColor : accent;
         _status.Children.Clear();
-        _status.Children.Add(OverviewMode.Row("CPU", s.CpuPercent.ToString("0", It) + "%", cpuTemp is null ? Average(_system.Cpu) : Degrees(cpuTemp) + " · " + Average(_system.Cpu), s.CpuPercent / 100, Of(BoardPart.Cpu)));
+        _status.Children.Add(OverviewMode.Row("CPU", s.CpuPercent.ToString("0", It) + "%", cpuTemp is null ? Average(_system.Cpu) : Degrees(cpuTemp) + " · " + Average(_system.Cpu), s.CpuPercent / 100, Tone(AlarmParts.Cpu, Of(BoardPart.Cpu))));
         _status.Children.Add(OverviewMode.Row("RAM", memory.ToString("0", It) + "%", memoryText, memory / 100, Of(BoardPart.Memory)));
         if (gpu is not null)
             _status.Children.Add(OverviewMode.Row("GPU", gpu.Utilization.ToString("0", It) + "%",
-                SystemView.ShortGpu(gpu.Name) + (gpuTemp is null ? "" : " · " + Degrees(gpuTemp)), gpu.Utilization / 100, accent));
+                SystemView.ShortGpu(gpu.Name) + (gpuTemp is null ? "" : " · " + Degrees(gpuTemp)), gpu.Utilization / 100, Tone(AlarmParts.Gpu, accent)));
         else if (gpuTemp is not null)
-            _status.Children.Add(OverviewMode.Row("GPU", Degrees(gpuTemp), "temperatura", gpuTemp.Value / 100, accent));
-        _status.Children.Add(OverviewMode.Row(_driveText, s.DiskActivePercent.ToString("0", It) + "% attivo", disk, s.DiskActivePercent / 100, Of(BoardPart.Disk)));
+            _status.Children.Add(OverviewMode.Row("GPU", Degrees(gpuTemp), "temperatura", gpuTemp.Value / 100, Tone(AlarmParts.Gpu, accent)));
+        _status.Children.Add(OverviewMode.Row(_driveText, s.DiskActivePercent.ToString("0", It) + "% attivo", disk, s.DiskActivePercent / 100, Tone(AlarmParts.Disk, Of(BoardPart.Disk))));
         _status.Children.Add(OverviewMode.Row("Rete", ByteFormat.Format((long)net) + "/s", netText, net / netPeak, accent));
         if (battery is { } bat && (_laptop || DeviceForm.Normalize(_settings.DeviceForm) == DeviceForm.Auto))
         {
             // Portatile: la batteria al posto dell'alimentatore. Fisso: la batteria che Windows vede è il gruppo di continuità.
             var name = _laptop ? "Batteria" : "Gruppo di continuità";
             var color = ((SolidColorBrush)BatteryBrush(bat)).Color;
-            _status.Children.Add(OverviewMode.Row(name, bat.Percent + "%", BatteryState(bat, batteryReport) + (_laptop ? " · " + BatteryHealth(batteryReport) : ""),
-                bat.Percent / 100.0, color, _laptop ? BatteryHealthNote : UpsNote));
+            // Stato su una riga e salute sulla seguente: tutto di fila non stava nell'elenco e finiva con «…».
+            _status.Children.Add(OverviewMode.Row(name, bat.Percent + "%", BatteryState(bat, batteryReport) + (_laptop ? "\n" + BatteryHealth(batteryReport) : ""),
+                bat.Percent / 100.0, color, _laptop ? BatteryHealthNote : UpsNote, wrap: true));
         }
         if (watts is { } psu && !_laptop)
         {
@@ -470,12 +495,12 @@ public sealed class SysOverviewView : UserControl
 
     private static void Percent(TextBlock target, double value, Metric metric)
     {
-        target.Text = value.ToString("0", It) + " %";
+        target.Text = value.ToString("0", It) + "%";
         target.Foreground = value >= 90 ? UiParts.AlertBrush : ChartShapes.Solid(ThemeManager.ColorOf(metric));
     }
 
     private static string Average(MetricHistory history) =>
-        history.Stats(300) is { } stats ? $"media {stats.Average.ToString("0", It)} % · picco {stats.Max.ToString("0", It)} % (5 min)" : "";
+        history.Stats(300) is { } stats ? $"media {stats.Average.ToString("0", It)}% · picco {stats.Max.ToString("0", It)}% (5 min)" : "";
 
     private void RenderSensors()
     {
@@ -492,6 +517,8 @@ public sealed class SysOverviewView : UserControl
             _hottestDetail.Text = _sensors?.Error ?? "lettura dei sensori…";
             _rulesDetail.Text = "";
             RenderList([], recent);
+            // Finché la prima lettura non è arrivata non si sa ancora se manca qualcosa: il riquadro resta in attesa.
+            NoTemperatures(_sensors?.Error);
             return;
         }
 
@@ -522,7 +549,7 @@ public sealed class SysOverviewView : UserControl
             _ => $"{over.Count} sensori oltre soglia adesso",
         };
 
-        RenderComponents(temps);
+        RenderComponents(temps, s.DriverInstalled ? "Il PC non ne fa leggere nessuna." : "Serve il driver PawnIO: lo spiega la scheda Sensori.");
         RenderList(over!, recent);
     }
 
@@ -550,22 +577,41 @@ public sealed class SysOverviewView : UserControl
                 $"{sensor.Name} ({sensor.Hardware}) · soglia {rule.Value.ToString("0", It)} {rule.Unit}", null, null));
         foreach (var alert in recent.Take(_settings.OverviewDynamic ? 8 : 50))
             target.Children.Add(OverviewMode.EventRow(UiParts.WarnBrush, alert.Time, alert.Title, alert.Text, null, null));
-        if (target.Children.Count == 0)
+        _listEmpty.Visibility = _list.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (target.Children.Count == 0 && _settings.OverviewDynamic)
             target.Children.Add(UiParts.Caption("Nessun avviso: tutti i sensori sono sotto le soglie da quando l'app è aperta.", wrap: true));
     }
 
+    /// <summary>Il riquadro delle temperature senza niente da mostrare: lo dice lo stato vuoto, con il motivo. Null lo toglie.</summary>
+    private void NoTemperatures(string? why)
+    {
+        if (why is not null)
+        {
+            _components.Children.Clear();
+            _componentsCaption.Text = "";
+            _componentsEmpty.Detail = why;
+        }
+        _componentsEmpty.Visibility = why is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>Un elenco e, sopra, il suo stato vuoto: sta al centro del riquadro quando l'elenco non ha righe.</summary>
+    private static Grid WithEmpty(ScrollViewer list, EmptyNotice empty)
+    {
+        var both = new Grid();
+        both.Children.Add(list);
+        both.Children.Add(empty);
+        return both;
+    }
+
     /// <summary>Per ogni componente: la temperatura più alta, con una barra che la confronta con la soglia.</summary>
-    private void RenderComponents(List<SensorDto> temps)
+    private void RenderComponents(List<SensorDto> temps, string whyNone)
     {
         _components.Children.Clear();
         var groups = temps.GroupBy(SensorGroups.ComponentOf)
             .OrderBy(g => SensorGroups.Order.ToList().IndexOf(g.Key)).ToList();
         _componentsCaption.Text = groups.Count == 0 ? "" : "la più alta di ogni componente, rispetto alla soglia";
-        if (groups.Count == 0)
-        {
-            _components.Children.Add(UiParts.Caption("Nessuna temperatura disponibile.", wrap: true));
-            return;
-        }
+        NoTemperatures(groups.Count == 0 ? whyNone : null);
+        if (groups.Count == 0) return;
         foreach (var group in groups)
         {
             var value = group.Max(x => x.Value) ?? 0;

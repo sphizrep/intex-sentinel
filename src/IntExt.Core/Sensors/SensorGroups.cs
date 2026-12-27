@@ -75,6 +75,10 @@ public static partial class SensorGroups
         _ => "%",
     };
 
+    /// <summary>Numero e unità insieme: «1200 RPM» con lo spazio, «37%» senza, come nel resto dell'app.</summary>
+    public static string WithUnit(string number, string unit) =>
+        unit.Length == 0 ? number : unit == "%" ? number + unit : $"{number} {unit}";
+
     /// <summary>
     /// Il "sensore" è in realtà una soglia fissa dichiarata dal componente e non una misura? Succede soprattutto
     /// con i dischi NVMe, che oltre a "Composite Temperature" e "Temperature #1/#2" riportano "Warning Temperature"
@@ -115,6 +119,14 @@ public static partial class SensorGroups
         Temperature => IsMargin(s) ? v >= 0 && v < 200 : v > 0 && v < 120,
         _ => v >= 0,
     };
+
+    /// <summary>
+    /// Il minimo di una temperatura è rimasto fermo a una lettura senza senso (zero o meno)? Alcuni dischi danno zero alla
+    /// prima lettura, o mentre dormono, e quello zero restava come minimo per sempre («0,0 °C» in Sensori, 1.3.0). Conta
+    /// solo con una lettura vera in corso; soglie e margini restano fuori: per un margine, zero vuol dire limite raggiunto.
+    /// </summary>
+    public static bool MinIsStuck(SensorDto s) =>
+        s.Kind == Temperature && !IsThreshold(s) && !IsMargin(s) && s.Min is <= 0 && s.Value is > 0;
 
     private const string CpuPackage = "CPU Package";
     private const string CoreMax = "Core Max";

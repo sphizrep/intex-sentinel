@@ -41,6 +41,38 @@ public class ThresholdTests
     }
 
     [Fact]
+    public void The_line_alert_says_how_long_from_the_check_times_not_from_the_pc_clock()
+    {
+        var m = new ThresholdMonitor();
+        var near = LineSpeed.ToBytesPerSecond(100) * 0.9;
+        m.Check(T0, Rules, Line, new Dictionary<string, (double, double)>(), 0, near);
+        var fired = Assert.Single(m.Check(T0.AddSeconds(75), Rules, Line, new Dictionary<string, (double, double)>(), 0, near));
+        // T0 è nel passato rispetto a oggi: con l'ora del PC il testo direbbe migliaia di secondi.
+        Assert.Contains(" da 75 s ", fired.Text);
+    }
+
+    [Fact]
+    public void A_clock_set_back_keeps_the_time_already_spent_above_and_the_pause_between_alerts()
+    {
+        var m = new ThresholdMonitor();
+        var busy = Program("app.exe", 2 * ByteFormat.MB);
+        m.Check(T0, Rules, Line, busy, 0, 0);
+        m.Check(T0.AddSeconds(20), Rules, Line, busy, 0, 0);
+
+        // Un'ora indietro dopo venti secondi sopra la soglia: ne mancano dieci, non un'ora e dieci secondi.
+        var back = T0.AddSeconds(20).AddHours(-1);
+        Assert.Empty(m.Check(back.AddSeconds(5), Rules, Line, busy, 0, 0));
+        Assert.Single(m.Check(back.AddSeconds(15), Rules, Line, busy, 0, 0));
+
+        // E l'avviso seguente arriva dopo dieci minuti, anche se nel frattempo l'ora torna indietro un'altra volta
+        // (del tempo passato tra le due letture a cavallo del salto non si può sapere nulla: qui è un secondo).
+        var again = back.AddSeconds(15).AddHours(-2);
+        Assert.Empty(m.Check(again.AddSeconds(1), Rules, Line, busy, 0, 0));
+        Assert.Empty(m.Check(again.AddSeconds(300), Rules, Line, busy, 0, 0));
+        Assert.Single(m.Check(again.AddSeconds(601), Rules, Line, busy, 0, 0));
+    }
+
+    [Fact]
     public void Total_rules_inactive_without_line_speed()
     {
         var m = new ThresholdMonitor();

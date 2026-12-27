@@ -24,7 +24,7 @@ public sealed class AppHistoryWindow : Window
     private readonly TextBlock _cpuCaption = Caption(""), _memoryCaption = Caption(""), _diskCaption = Caption(""), _netCaption = Caption("");
     private readonly TextBlock _period = new() { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 10, 0), MinWidth = 190, TextAlignment = TextAlignment.Center };
     private readonly TextBlock _summary = Caption("", wrap: true), _status = Caption("", wrap: true);
-    private DateTime _anchor;
+    private readonly HistoryAnchor _anchor;
     private bool _loading;
     private readonly HistoryViewState _view = new("appHistoryView");
 
@@ -32,7 +32,7 @@ public sealed class AppHistoryWindow : Window
     {
         _model = model;
         _app = app;
-        _anchor = anchor;
+        _anchor = new HistoryAnchor(anchor);
         if (owner is not null)
         {
             Owner = owner;
@@ -40,7 +40,7 @@ public sealed class AppHistoryWindow : Window
         }
         Title = $"{name} · storico delle risorse";
         SetResourceReference(BackgroundProperty, "AppPageBrush");
-        Width = 920;
+        Width = 1000; // periodi e «◀ periodo ▶ Oggi» sulla prima riga, la vista dei grafici sulla seconda
         Height = 720;
         MinWidth = 600;
         MinHeight = 480;
@@ -48,19 +48,20 @@ public sealed class AppHistoryWindow : Window
         _span = new HistorySpanBar("appHistorySpan", span);
         _span.Changed += async _ => { _view.Reset(quiet: true); await LoadAsync(); };
         // Intervalli reali o calendario cambiati altrove: si riparte da adesso (staccato alla chiusura della finestra).
-        Action periods = async () => { _anchor = DateTime.Today; _view.Reset(quiet: true); await LoadAsync(); };
+        Action periods = async () => { _anchor.Today(); _view.Reset(quiet: true); await LoadAsync(); };
         HistoryPeriods.Changed += periods;
         Closed += (_, _) => HistoryPeriods.Changed -= periods;
 
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = name, FontSize = 20, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
         if (app != name) header.Children.Add(Caption(app, wrap: true));
-        var bar = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var bar = new FlowBar { Margin = new Thickness(0, 10, 0, 0) };
         bar.Children.Add(Inset(_span));
-        bar.Children.Add(Button("◀", async () => { _anchor = HistorySpans.Move(_span.Value, _anchor, -1); _view.Reset(quiet: true); await LoadAsync(); }));
-        bar.Children.Add(_period);
-        bar.Children.Add(Button("▶", async () => { _anchor = HistorySpans.Move(_span.Value, _anchor, 1); _view.Reset(quiet: true); await LoadAsync(); }));
-        bar.Children.Add(Button("Oggi", async () => { _anchor = DateTime.Today; _view.Reset(quiet: true); await LoadAsync(); }));
+        bar.Children.Add(Together(
+            Button("◀", async () => { _anchor.Move(_span.Value, -1); _view.Reset(quiet: true); await LoadAsync(); }),
+            _period,
+            Button("▶", async () => { _anchor.Move(_span.Value, 1); _view.Reset(quiet: true); await LoadAsync(); }),
+            Button("Oggi", async () => { _anchor.Today(); _view.Reset(quiet: true); await LoadAsync(); })));
         bar.Children.Add(_view.Bar());
         foreach (var c in new[] { _cpu, _memory, _disk, _net }) _view.Attach(c);
         _view.Changed += async () => await LoadAsync();
@@ -110,7 +111,7 @@ public sealed class AppHistoryWindow : Window
         try
         {
             var span = _span.Value;
-            var (start, end) = HistorySpans.Range(span, _anchor);
+            var (start, end) = HistorySpans.Range(span, _anchor.Day);
             _period.Text = HistorySpans.Title(span, start, end);
             var zone = TimeZoneInfo.Local;
             var from = QuotaPeriods.At(start, zone);

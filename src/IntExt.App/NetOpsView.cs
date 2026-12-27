@@ -55,24 +55,25 @@ public sealed partial class NetOpsView : UserControl
                   "e un pacchetto che non torna entro il tempo massimo scelto conta come perso. 100 ping in pochi secondi.\n" +
                   "Nota: alcuni router e server rispondono a pochi ping al secondo, quindi in modalità rapida qualche perdita può essere solo un loro limite." };
     /// <summary>Ping ripetuto ogni 5, 15 o 60 minuti verso il bersaglio scritto (come in La mia pagina; gira in <see cref="PingRepeat"/>).</summary>
-    private readonly ComboBox _pingRepeat = PingRepeat.Combo(PingRepeat.NetOpsMinutes, 140);
+    private readonly ComboBox _pingRepeat = PingRepeat.Combo(PingRepeat.NetOpsMinutes);
     private readonly ComboBox _pingTimeout = Choice(("attesa 1 s", 1000), ("attesa 500 ms", 500), ("attesa 250 ms", 250), ("attesa 100 ms", 100));
     private readonly ObservableCollection<PingRow> _pingRows = new();
     private readonly DataGrid _pingGrid = new();
-    private readonly LineChart _pingChart = new() { LookKey = "netops.ping", ByteScale = false, EmptyText = "Premi Avvia per il primo ping", Height = 190 };
-    private readonly LineChart _pingHistory = new() { LookKey = "netops.history", ByteScale = false, EmptyText = "Nessuna prova precedente verso questo indirizzo", Height = 150 };
+    private readonly LineChart _pingChart = new() { LookKey = "netops.ping", ByteScale = false, EmptyText = "Premi «Avvia» per il primo ping", Height = 190 };
+    private readonly LineChart _pingHistory = new() { LookKey = "netops.history", ByteScale = false, EmptyText = "Nessuna prova precedente verso questo indirizzo", Height = 190 }; // alto come il grafico accanto
     private readonly TextBlock _pingStats = Caption("", wrap: true), _pingHistoryCaption = Caption("");
     private readonly List<double?> _pingReplies = new();
     private FrameworkElement _pingPanel = null!;
 
     // ---- Traceroute ----
-    private readonly RadioButton _modeTrace = new() { Content = "Traceroute", GroupName = "traceMode", IsChecked = true, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
+    // «Una volta» e non «Traceroute»: la parola è già nella scelta fra Ping e Traceroute, un livello più su.
+    private readonly RadioButton _modeTrace = new() { Content = "Una volta", GroupName = "traceMode", IsChecked = true, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
         ToolTip = "Il percorso passo per passo: 3 prove per passaggio, come tracert." };
     private readonly RadioButton _modeMtr = new() { Content = "Ripetuto (MTR)", GroupName = "traceMode", Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center,
         ToolTip = "Ripete il percorso un giro al secondo e mostra le perdite di ogni passaggio: dice se un problema è in casa, dall'operatore o più avanti." };
     private readonly ComboBox _mtrRounds = Choice(("10 giri", 10), ("30 giri", 30), ("100 giri", 100));
     private readonly CheckBox _traceNames = new() { Content = "Nomi dei passaggi", IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
-        ToolTip = "Chiede al DNS di Windows il nome di ogni router del percorso (es. \"ae1.milano.operatore.net\"): aiuta a capire dove si è.\n" +
+        ToolTip = "Chiede al DNS di Windows il nome di ogni router del percorso (es. «ae1.milano.operatore.net»): aiuta a capire dove si è.\n" +
                   "Spenta: solo indirizzi, nessuna domanda in più." };
     private readonly ObservableCollection<HopRow> _hopRows = new();
     private readonly DataGrid _hopGrid = new();
@@ -87,7 +88,10 @@ public sealed partial class NetOpsView : UserControl
 
     // ---- RiR Query ----
     private readonly RirResultView _rirView = new();
-    private readonly TextBlock _rirNote = Caption("", wrap: true);
+    // Prima della prima ricerca: lo stesso stato vuoto delle tabelle che si riempiono con un pulsante, non una riga di testo.
+    private readonly EmptyNotice _rirNote = new("Premi «Cerca» per iniziare",
+        "Scrivi in alto un indirizzo, un prefisso o un ASN. Esempi: 8.8.8.8 · 1.1.1.0/24 · AS3269.",
+        "Dal traceroute: tasto destro su un passaggio → «Cerca in RiR Query». Dopo la ricerca scegli fra «Chi è», «Show route» (percorsi AS) e «Propagazione» (albero delle reti).");
     private FrameworkElement _rirPanel = null!;
 
     // ---- Porte ----
@@ -101,7 +105,7 @@ public sealed partial class NetOpsView : UserControl
     // ---- Registro ----
     private readonly ObservableCollection<NetOpsLogRow> _logRows = new();
     private readonly DataGrid _logGrid = new();
-    private readonly SearchField _logSearch = new() { Width = 220 };
+    private readonly SearchField _logSearch = new() { MaxWidth = 220 };
     private readonly TextBlock _logCount = Caption("");
     private TableSetup _logTable = null!;
     private FrameworkElement _logPanel = null!;
@@ -120,9 +124,10 @@ public sealed partial class NetOpsView : UserControl
     private readonly DnsLookupCard _dns;
     private DockPanel _bar = null!;
     private Grid _kpis = null!;
-    private readonly ToggleButton _guide = new()
+    // Una casella, non un pulsante: da acceso il pulsante era verde pieno, l'unico della pagina, e sembrava un invito a premere.
+    private readonly ToggleButton _guide = new CheckBox
     {
-        Content = "Riepilogo e istruzioni", Padding = new Thickness(10, 3, 10, 3), VerticalAlignment = VerticalAlignment.Center, IsChecked = true,
+        Content = "Riepilogo e istruzioni", MinWidth = 0, VerticalAlignment = VerticalAlignment.Center, IsChecked = true,
         ToolTip = "Mostra o nasconde il riepilogo in alto e la spiegazione dello strumento.\nCon la finestra bassa si chiude da solo, per lasciare spazio ai risultati.",
     };
     private bool _guideTouched;
@@ -320,6 +325,9 @@ public sealed partial class NetOpsView : UserControl
         // Prova del router e IP pubblico non sono strumenti di questa pagina (Rete di casa › Router): si mostra il registro.
         if (tool is NetTool.Router or NetTool.PublicIp) tool = null;
         SwapTargetFor(tool);
+        // Gli strumenti condividono la stessa pagina che scorre: ognuno si apre dall'inizio, non dal punto in cui era
+        // rimasto quello di prima (il Registro si apriva a metà, senza il suo titolo).
+        if (_tool != tool && Content is ScrollViewer scroll) scroll.ScrollToTop();
         _tool = tool;
         UpdatePair(tool);
         _pingPanel.Visibility = Vis(tool == NetTool.Ping);
@@ -359,7 +367,7 @@ public sealed partial class NetOpsView : UserControl
                 _toolTitle.Text = "RiR, BGP e DNS";
                 _toolNote.Text = "Una sola ricerca per un indirizzo, un prefisso o una rete (ASN): chi lo possiede (titolare, registro, prefissi annunciati, vicini, " +
                                  "RPKI, storico), come è annunciato in Internet (show route con i percorsi AS) e da quali reti passa (propagazione), " +
-                                 "da RIPE Stat e dal server RDAP del registro. Si cerca solo quando premi Cerca o un comando che lo chiede («Show route» accanto a un prefisso, doppio clic su una pillola AS); ogni ricerca va nel Registro.";
+                                 "da RIPE Stat e dal server RDAP del registro. Si cerca solo quando premi «Cerca» o un comando che lo chiede («Show route» accanto a un prefisso, doppio clic su una pillola AS); ogni ricerca va nel Registro.";
                 break;
             case NetTool.Dns:
                 _toolTitle.Text = "RiR, BGP e DNS";
@@ -377,7 +385,7 @@ public sealed partial class NetOpsView : UserControl
                 break;
             case NetTool.Ports:
                 _toolTitle.Text = "Analisi delle porte";
-                _toolNote.Text = "Quali servizi ha accesi un dispositivo di casa (pagina web, cartelle condivise, desktop remoto, stampa...). Solo su richiesta e solo nella rete di casa.";
+                _toolNote.Text = "Quali servizi ha accesi un dispositivo di casa (pagina web, cartelle condivise, desktop remoto, stampa…). Solo su richiesta e solo nella rete di casa.";
                 _options.Children.Add(_portsQuick);
                 _options.Children.Add(_portsFull);
                 break;
@@ -511,7 +519,8 @@ public sealed partial class NetOpsView : UserControl
     /// <summary>Che cosa uscirà dal PC lanciando lo strumento: si scrive sotto il bersaglio prima di premere Avvia.</summary>
     private void UpdateScope()
     {
-        if (_tool is null) { _scope.Text = ""; return; }
+        // La ricerca DNS ha la sua casella dentro il riquadro: questa riga parlerebbe dell'elenco della casella nascosta.
+        if (_tool is null or NetTool.Dns) { _scope.Text = ""; return; }
         if (_tool == NetTool.Rir)
         {
             var rir = RirQueryTarget.Parse(_target.Text, out var rirError);
@@ -679,7 +688,11 @@ public sealed partial class NetOpsView : UserControl
         _pingStats.Margin = new Thickness(0, 4, 0, 0);
 
         var chartCard = Card(Stack(_pingChart, Header("Tempo di risposta", Caption("un punto per ping · a zero = pacchetto perso")), _pingStats)).CardId("ping.chart");
-        var historyCard = Card(Stack(_pingHistory, Header("Storico delle prove", _pingHistoryCaption))).CardId("ping.history");
+        // A sinistra, fra titolo e grafico, c'è la riga dei numeri del ping: a destra lo stesso spazio resta vuoto, così i
+        // due grafici affiancati cominciano e finiscono alla stessa altezza anche quando quella riga va a capo.
+        var historyGap = new Border { Margin = _pingStats.Margin };
+        historyGap.SetBinding(HeightProperty, new Binding(nameof(ActualHeight)) { Source = _pingStats });
+        var historyCard = Card(Stack(_pingHistory, Header("Storico delle prove", _pingHistoryCaption), historyGap)).CardId("ping.history");
         var tableCard = Card(Stack(_pingGrid, Header("Risposte"))).CardId("ping.replies");
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
@@ -757,7 +770,7 @@ public sealed partial class NetOpsView : UserControl
         ];
         var lossy = history.Count(e => e.LossPercent is >= 10);
         _pingHistoryCaption.Text = history.Count == 0 ? target
-            : $"{target} · {history.Count} prove, una per punto" + (lossy > 0 ? $" · {lossy} con molte perdite" : "");
+            : $"{target} · {Counted.Of(history.Count, "prova", "prove")}, una per punto" + (lossy > 0 ? $" · {lossy} con molte perdite" : "");
     }
 
     // ================= Traceroute =================
@@ -773,11 +786,11 @@ public sealed partial class NetOpsView : UserControl
         _hopGrid.Columns.Add(_countryColumn);
         _hopGrid.Columns.Add(TableCells.Text("Dove", nameof(HopRow.ScopeText), nameof(HopRow.ScopeText), new DataGridLength(130)));
         _hopGrid.Columns.Add(TableCells.Bar("Persi", nameof(HopRow.LossText), nameof(HopRow.Loss), new DataGridLength(110), 100, fill: WarnBrush));
-        _hopGrid.Columns.Add(TableCells.Text("Ultimo", nameof(HopRow.LastText), nameof(HopRow.LastText), new DataGridLength(80)));
-        _hopGrid.Columns.Add(TableCells.Text("Medio", nameof(HopRow.AvgText), nameof(HopRow.AvgOrder), new DataGridLength(80)));
-        _hopGrid.Columns.Add(TableCells.Text("Migliore", nameof(HopRow.BestText), nameof(HopRow.BestText), new DataGridLength(80)));
-        _hopGrid.Columns.Add(TableCells.Text("Peggiore", nameof(HopRow.WorstText), nameof(HopRow.WorstText), new DataGridLength(80)));
-        _hopGrid.Columns.Add(TableCells.Text("Jitter", nameof(HopRow.JitterText), nameof(HopRow.JitterText), new DataGridLength(80)));
+        _hopGrid.Columns.Add(TableCells.Text("Ultimo", nameof(HopRow.LastText), nameof(HopRow.LastOrder), new DataGridLength(84)));
+        _hopGrid.Columns.Add(TableCells.Text("Medio", nameof(HopRow.AvgText), nameof(HopRow.AvgOrder), new DataGridLength(84)));
+        _hopGrid.Columns.Add(TableCells.Text("Migliore", nameof(HopRow.BestText), nameof(HopRow.BestOrder), new DataGridLength(84)));
+        _hopGrid.Columns.Add(TableCells.Text("Peggiore", nameof(HopRow.WorstText), nameof(HopRow.WorstOrder), new DataGridLength(84)));
+        _hopGrid.Columns.Add(TableCells.Text("Jitter", nameof(HopRow.JitterText), nameof(HopRow.JitterOrder), new DataGridLength(84)));
         _hopGrid.Columns.Add(TableCells.Text("Risposte", nameof(HopRow.SentText), nameof(HopRow.SentText), new DataGridLength(80)));
         new TableSetup(_hopGrid, _hopRows, null, nameof(HopRow.Ttl), ListSortDirection.Ascending).Remember("netops-trace").StartWith("Avvia");
         TableSetup.StyleRows(_hopGrid, nameof(HopRow.Hint), nameof(HopRow.Flagged), AlertBrush);
@@ -857,7 +870,7 @@ public sealed partial class NetOpsView : UserControl
         var loss = RouteVerdict.LossStart(hops);
         // Latenza della destinazione finale (se ha risposto) per il grafico della latenza storica.
         var destination = hops.FirstOrDefault(h => h.IsDestination)?.Stats;
-        Record(NetTool.Trace, target.Text, $"{hops.Count} passaggi" + (reached ? "" : ", destinazione muta") + (loss is { } l ? $", perdite dal passaggio {l}" : ""),
+        Record(NetTool.Trace, target.Text, Counted.Of(hops.Count, "passaggio", "passaggi") + (reached ? "" : ", destinazione muta") + (loss is { } l ? $", perdite dal passaggio {l}" : ""),
             reached && loss is null, mtr ? $"MTR {done} giri" : "traceroute", destination, hops, ip);
         _status.Text = (cancel.IsCancellationRequested ? "Fermato. " : "Finito. ") + verdict;
     }
@@ -952,11 +965,11 @@ public sealed partial class NetOpsView : UserControl
         await Dispatcher.InvokeAsync(() => { }); // le ultime righe arrivate
         var risky = _portRows.Where(r => r.IsRisky).Select(r => $"{r.Port} {r.Service}").ToList();
         _portVerdict.Text = (open.Count == 0 ? "Nessuna porta aperta tra quelle provate: il dispositivo non offre servizi, oppure li protegge con un suo firewall."
-                                             : $"{open.Count} porte aperte su {checkedCount:N0} provate.") +
+                                             : $"{Counted.Of(open.Count, "porta aperta", "porte aperte")} su {checkedCount:N0} provate.") +
                             (risky.Count > 0 ? $" Da controllare: {string.Join(", ", risky)} (servizi che di solito andrebbero spenti)." : "");
-        Record(NetTool.Ports, target.Text, open.Count == 0 ? "nessuna porta aperta" : $"{open.Count} aperte: " + string.Join(", ", open.OrderBy(o => o.Port).Take(8).Select(o => o.Port)) + (open.Count > 8 ? "…" : ""),
+        Record(NetTool.Ports, target.Text, open.Count == 0 ? "nessuna porta aperta" : $"{open.Count} {Counted.Word(open.Count, "aperta", "aperte")}: " + string.Join(", ", open.OrderBy(o => o.Port).Take(8).Select(o => o.Port)) + (open.Count > 8 ? "…" : ""),
             risky.Count == 0, depth == PortScanDepth.Full ? "completa" : "rapida");
-        _status.Text = (cancel.IsCancellationRequested ? "Fermata. " : "Finita. ") + $"{checkedCount:N0} porte provate.";
+        _status.Text = (cancel.IsCancellationRequested ? "Fermata. " : "Finita. ") + Counted.Of(checkedCount, "porta provata", "porte provate") + ".";
     }
 
     // ================= Rete (ASN) nel traceroute =================
@@ -1010,7 +1023,7 @@ public sealed partial class NetOpsView : UserControl
         if (_hopRows.Count == 0) return;
         var segments = AsnPath.Summarize(_hopRows.Select(r => (r.Ttl, r.Hop.Address, r.Asn)));
         if (segments.Count == 0) return;
-        var label = Caption($"PERCORSO PER RETE · {AsnPath.Networks(segments)} reti   ");
+        var label = Caption($"PERCORSO PER RETE · {Counted.Of(AsnPath.Networks(segments), "rete", "reti")}   ");
         label.VerticalAlignment = VerticalAlignment.Center;
         _asnPath.Children.Add(label);
         for (var i = 0; i < segments.Count; i++)
@@ -1022,7 +1035,7 @@ public sealed partial class NetOpsView : UserControl
                 Text = seg.Label, Margin = new Thickness(0, 2, 0, 2), VerticalAlignment = VerticalAlignment.Center,
                 Tone = seg.Private ? Color.FromRgb(0x8A, 0x98, 0xAD) : seg.Asn is null ? WarnColor : Palette(seg.Asn.Value),
                 ToolTip = (seg.FirstTtl == seg.LastTtl ? $"Passaggio {seg.FirstTtl}" : $"Passaggi {seg.FirstTtl}–{seg.LastTtl}") +
-                          (seg.Asn is { } n ? $"\nDoppio clic: cerca AS{n} in RiR Query (solo se poi premi Cerca)." : ""),
+                          (seg.Asn is { } n ? $"\nDoppio clic: cerca AS{n} in RiR Query (solo se poi premi «Cerca»)." : ""),
             };
             if (seg.Asn is { } asn)
                 pill.MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) Launch(NetTool.Rir, $"AS{asn}", false); };
@@ -1040,11 +1053,8 @@ public sealed partial class NetOpsView : UserControl
 
     private void BuildRir()
     {
-        _rirNote.Margin = new Thickness(0, 0, 0, 10);
-        _rirNote.Text = "Nessuna ricerca ancora. Esempi: 8.8.8.8 · 1.1.1.0/24 · AS3269. Dal traceroute: tasto destro su un passaggio → «Cerca in RiR Query». " +
-                        "Dopo la ricerca scegli fra «Chi è», «Show route» (percorsi AS) e «Propagazione» (albero delle reti).";
         _rirView.Visibility = Visibility.Collapsed;
-        _rirView.Prefill = text => { _target.Text = text; _status.Text = $"«{text}» scritto nella ricerca: premi Cerca per cercarlo."; };
+        _rirView.Prefill = text => { _target.Text = text; _status.Text = $"«{text}» scritto nella ricerca: premi «Cerca» per cercarlo."; };
         _rirView.Search = text =>
         {
             if (_running is not null) { _status.Text = "C'è già una prova in corso: aspetta che finisca, poi riprova."; return; }
@@ -1135,15 +1145,15 @@ public sealed partial class NetOpsView : UserControl
         _logGrid.Columns.Add(TableCells.Text("Strumento", nameof(NetOpsLogRow.Tool), nameof(NetOpsLogRow.Tool), new DataGridLength(130)));
         _logGrid.Columns.Add(TableCells.Text("Bersaglio", nameof(NetOpsLogRow.Target), nameof(NetOpsLogRow.Target), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _logGrid.Columns.Add(TableCells.Text("Etichetta", nameof(NetOpsLogRow.Label), nameof(NetOpsLogRow.Label), new DataGridLength(100)));
-        _logGrid.Columns.Add(TableCells.Text("Opzioni", nameof(NetOpsLogRow.Options), nameof(NetOpsLogRow.Options), new DataGridLength(120)));
-        _logGrid.Columns.Add(TableCells.Text("Medio", nameof(NetOpsLogRow.AvgText), nameof(NetOpsLogRow.AvgOrder), new DataGridLength(70)));
-        _logGrid.Columns.Add(TableCells.Text("Minimo", nameof(NetOpsLogRow.MinText), nameof(NetOpsLogRow.MinOrder), new DataGridLength(70)));
-        _logGrid.Columns.Add(TableCells.Text("Massimo", nameof(NetOpsLogRow.MaxText), nameof(NetOpsLogRow.MaxOrder), new DataGridLength(75)));
+        _logGrid.Columns.Add(TableCells.Text("Opzioni", nameof(NetOpsLogRow.Options), nameof(NetOpsLogRow.Options), new DataGridLength(170)));
+        _logGrid.Columns.Add(TableCells.Text("Medio", nameof(NetOpsLogRow.AvgText), nameof(NetOpsLogRow.AvgOrder), new DataGridLength(82)));
+        _logGrid.Columns.Add(TableCells.Text("Minimo", nameof(NetOpsLogRow.MinText), nameof(NetOpsLogRow.MinOrder), new DataGridLength(82)));
+        _logGrid.Columns.Add(TableCells.Text("Massimo", nameof(NetOpsLogRow.MaxText), nameof(NetOpsLogRow.MaxOrder), new DataGridLength(86)));
         _logGrid.Columns.Add(TableCells.Text("Persi", nameof(NetOpsLogRow.LossText), nameof(NetOpsLogRow.LossOrder), new DataGridLength(60)));
         _logGrid.Columns.Add(TableCells.Text("Passaggi", nameof(NetOpsLogRow.HopsText), nameof(NetOpsLogRow.HopsOrder), new DataGridLength(75)));
         _logGrid.Columns.Add(TableCells.Text("Esito", nameof(NetOpsLogRow.Summary), nameof(NetOpsLogRow.Summary), new DataGridLength(1.6, DataGridLengthUnitType.Star)));
         _logTable = new TableSetup(_logGrid, _logRows, _logSearch, nameof(NetOpsLogRow.Time), ListSortDirection.Descending).AllowMultiSelect().Remember("netops-log");
-        _logTable.CountChanged += () => _logCount.Text = _logTable.CountText + " prove" + _logTable.Note;
+        _logTable.CountChanged += () => _logCount.Text = _logTable.Counted("prova", "prove") + _logTable.Note;
         TableSetup.StyleRows(_logGrid, nameof(NetOpsLogRow.Hint), nameof(NetOpsLogRow.Bad), WarnBrush);
         _logGrid.Margin = new Thickness(0, 10, 0, 0);
         // Doppio clic: una mini finestra separata del bersaglio, come per le connessioni (latenza storica con il periodo e
@@ -1225,7 +1235,7 @@ public sealed partial class NetOpsView : UserControl
         _logRows.Clear();
         foreach (var e in _log.Entries) _logRows.Add(new NetOpsLogRow(e));
         _logTable.Refresh();
-        _logCount.Text = _logTable.CountText + " prove";
+        _logCount.Text = _logTable.Counted("prova", "prove");
         FillLatencyTargets();
     }
 
@@ -1239,7 +1249,7 @@ public sealed partial class NetOpsView : UserControl
     {
         var current = prefer ?? (_latencyTarget.SelectedItem as LatencyChoice)?.Target;
         var since = LatencySince(DateTimeOffset.Now);
-        var choices = _log.LatencyTargets(since).Select(t => new LatencyChoice(t.Target, $"{t.Target} · {t.Count} prove")).ToList();
+        var choices = _log.LatencyTargets(since).Select(t => new LatencyChoice(t.Target, $"{t.Target} · {Counted.Of(t.Count, "prova", "prove")}")).ToList();
         _latencyTarget.ItemsSource = choices;
         _latencyTarget.SelectedItem = choices.FirstOrDefault(c => string.Equals(c.Target, current, StringComparison.OrdinalIgnoreCase)) ?? choices.FirstOrDefault();
         if (choices.Count == 0) ReloadLatency();
@@ -1322,7 +1332,7 @@ public sealed partial class NetOpsView : UserControl
     private void ClearLog()
     {
         if (_log.Entries.Count == 0) return;
-        var answer = MessageBox.Show(Window.GetWindow(this)!, $"Cancellare le {_log.Entries.Count} prove del registro e gli indirizzi usati di recente?",
+        var answer = MessageBox.Show(Window.GetWindow(this)!, (_log.Entries.Count == 1 ? "Cancellare l'unica prova del registro" : $"Cancellare le {_log.Entries.Count} prove del registro") + " e gli indirizzi usati di recente?",
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         _log.Clear();
@@ -1342,7 +1352,9 @@ public sealed partial class NetOpsView : UserControl
         _kpiLossDetail.Text = ping is null ? "" : ping.Summary;
         if (ping?.LossPercent is >= 10) _kpiLoss.Foreground = WarnBrush; else _kpiLoss.ClearValue(TextBlock.ForegroundProperty);
         var trace = _log.Entries.FirstOrDefault(e => e.Tool == NetTool.Trace);
-        _kpiRoute.Text = trace is null ? "—" : trace.Summary.Split(' ')[0];
+        // «12 passaggi»: prima restava solo «12», un numero senza unità.
+        _kpiRoute.Text = trace is null ? "—"
+            : (trace.Hops ?? trace.HopDetails?.Count) is { } hopCount ? Counted.Of(hopCount, "passaggio", "passaggi") : trace.Summary.Split(", ")[0];
         _kpiRouteDetail.Text = trace is null ? "nessun traceroute ancora" : $"{trace.Target} · " + (trace.Ok ? "percorso sano" : string.Join(", ", trace.Summary.Split(", ").Skip(1)));
         if (_lan is not null)
         {

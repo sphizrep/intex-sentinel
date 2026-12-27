@@ -535,7 +535,7 @@ public sealed class WorldMapScene : AnimatedScene
         var lines = new List<(string Text, double Size, Color Color, bool Bold)>
         {
             (place.Label, 13, place.Blacklisted ? Mix(AlertColor, Ink, 0.2) : place.Rank > 0 ? Mix(TopColor, Ink, 0.2) : Ink, true),
-            ($"{place.Connections} connessioni · {place.Flows.Select(f => f.Address).Distinct().Count()} indirizzi", 11.5, Alpha(Ink, 0.7), false),
+            ($"{Counted.Of(place.Connections, "connessione", "connessioni")} · {Counted.Of(place.Flows.Select(f => f.Address).Distinct().Count(), "indirizzo", "indirizzi")}", 11.5, Alpha(Ink, 0.7), false),
             ($"↓ {ByteFormat.Format(place.Received)}   ↑ {ByteFormat.Format(place.Sent)}", 11.5, Ink, false),
         };
         if (place.TopPrograms() is { Count: > 0 } programs) lines.Add((string.Join(", ", programs), 11.5, Alpha(Ink, 0.7), false));

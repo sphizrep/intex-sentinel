@@ -63,7 +63,7 @@ internal sealed class TutorialGuide
         _count = UiParts.Caption("");
         _count.Margin = new Thickness(10, 0, 0, 0);
         _count.VerticalAlignment = VerticalAlignment.Bottom;
-        _hint = UiParts.Caption("Fai clic sull'elemento evidenziato, oppure premi Avanti.", wrap: true);
+        _hint = UiParts.Caption("Fai clic sull'elemento evidenziato, oppure premi «Avanti».", wrap: true);
         _hint.Margin = new Thickness(0, 6, 0, 0);
         _absent = UiParts.Caption("Questa parte adesso non è a schermo: compare quando ci sono dati da mostrare.", wrap: true);
         _absent.Margin = new Thickness(0, 6, 0, 0);

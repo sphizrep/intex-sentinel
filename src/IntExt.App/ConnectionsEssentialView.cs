@@ -29,7 +29,7 @@ public sealed class ConnectionsEssentialView : Border
     private readonly Action<EssentialProgram> _allow;
     private readonly Action<EssentialProgram> _details;
     private readonly TextBlock _count = UiParts.Caption("");
-    private readonly SearchField _search = new() { Width = 220 };
+    private readonly SearchField _search = new() { MaxWidth = 220 };
     private readonly StackPanel _flagged = new();
     private readonly StackPanel _rows = new();
     private readonly TextBlock _empty;

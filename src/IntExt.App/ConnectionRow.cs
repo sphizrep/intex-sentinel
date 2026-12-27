@@ -26,8 +26,11 @@ public sealed class ConnectionRow : LiveRow, ISearchable
     public string? Hint => IntExt.Core.Connections.UnattributedTraffic.Is(Program) ? IntExt.Core.Connections.UnattributedTraffic.Explanation : ProgramPath;
     public int ProcessId => _dto.ProcessId;
     public string Protocol => _dto.Protocol;
-    public string Local => $"{_dto.LocalAddress}:{_dto.LocalPort}";
+    public string Local => IntExt.Core.Connections.EndpointText.Of(_dto.LocalAddress, _dto.LocalPort);
     public string RemoteAddress => _dto.RemoteAddress;
+
+    /// <summary>L'indirizzo remoto come si scrive davanti alla porta: un IPv6 fra parentesi quadre.</summary>
+    public string AddressText => IntExt.Core.Connections.EndpointText.Host(_dto.RemoteAddress);
     public int RemotePort => _dto.RemotePort;
     public string Host => _dto.Host ?? "";
 
@@ -44,7 +47,7 @@ public sealed class ConnectionRow : LiveRow, ISearchable
     public string StateTip => $"{StateText} ({(_dto.State.Length == 0 ? "UDP" : _dto.State)})";
 
     /// <summary>Indirizzo e porta remoti insieme, come nel mockup ("160.79.104.10:443").</summary>
-    public string Destination => _dto.RemoteAddress.Contains(':') ? $"[{_dto.RemoteAddress}]:{_dto.RemotePort}" : $"{_dto.RemoteAddress}:{_dto.RemotePort}";
+    public string Destination => IntExt.Core.Connections.EndpointText.Of(_dto.RemoteAddress, _dto.RemotePort);
     public string PortText => ":" + _dto.RemotePort;
 
     public long BytesTotal => Math.Max(0, _dto.BytesSent) + Math.Max(0, _dto.BytesReceived);

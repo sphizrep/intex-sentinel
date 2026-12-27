@@ -19,6 +19,9 @@ public partial class MainWindow
     /// <summary>Livello mostrato adesso (può differire da quello salvato, per esempio durante un tutorial).</summary>
     private bool _connectionsEssential;
 
+    /// <summary>L'elenco essenziale costruito per ultimo: i numeri in alto contano le stesse voci (ConnectionCounts).</summary>
+    private IReadOnlyList<EssentialProgram>? _essentialPrograms;
+
     private void SetupEssential()
     {
         if (!_settings.Toggles.TryGetValue(EssentialToggle, out bool value))
@@ -73,15 +76,19 @@ public partial class MainWindow
         if (s is null || ConnSentence is null || !ConnectionsPage.IsVisible) return;
         if (!_connectionsEssential)
         {
+            _essentialPrograms = null;
             ConnSentence.Text = Sentence(s, null);
+            RefreshConnectionCounts(s);
             return;
         }
         var status = new Dictionary<string, VettedStatus>(StringComparer.OrdinalIgnoreCase);
         foreach (var v in s.Vetted) status[v.Address] = v.Status;
         var programs = EssentialConnections.Build(s.Connections, ConnectionsEssentialView.FactsOf,
             a => status.TryGetValue(a, out var st) ? st : null, ConnectionsEssentialView.DescriptionOf);
+        _essentialPrograms = programs;
         ConnSentence.Text = Sentence(s, programs);
         if (_connectionsEssential) _essentialView?.Update(programs);
+        RefreshConnectionCounts(s);
     }
 
     private string Sentence(Snapshot s, IReadOnlyList<EssentialProgram>? programs)

@@ -136,12 +136,27 @@ public sealed class LanDeviceBook(LanBookData data)
 
     public LanNetworkState? NetworkState(string network) => Data.Networks.FirstOrDefault(n => n.Id == network);
 
+    private bool _hereKnown;
+    private string? _here;
+
+    /// <summary>
+    /// Chi legge la rete dice su quale è il PC adesso (null = nessuna rete di casa). Serve a <see cref="IsOnline"/>: una rete
+    /// lasciata non viene più scansionata, e i suoi dispositivi resterebbero «accesi» dall'ultima scansione fatta lì.
+    /// </summary>
+    public void SetHere(string? network)
+    {
+        _here = network;
+        _hereKnown = true;
+    }
+
     /// <summary>
     /// Acceso adesso: visto dall'inizio dell'ultima scansione completa della sua rete
-    /// (che avviene ogni 15 minuti; prima della prima scansione, negli ultimi 15 minuti).
+    /// (che avviene ogni 15 minuti; prima della prima scansione, negli ultimi 15 minuti),
+    /// e solo se il PC è su quella rete: i dispositivi di un'altra rete non si possono vedere da qui.
     /// </summary>
     public bool IsOnline(LanDevice device, DateTimeOffset now)
     {
+        if (_hereKnown && device.Network != _here) return false;
         var since = NetworkState(device.Network)?.LastSweepStart ?? now.AddMinutes(-15);
         return device.LastSeen >= since;
     }

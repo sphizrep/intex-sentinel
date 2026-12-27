@@ -25,8 +25,14 @@ public sealed class CpuView : UserControl
     private readonly TextBlock _tempsCaption = Caption("");
     private readonly Grid _info = new() { Margin = new Thickness(0, 10, 0, 0) };
     private readonly Dictionary<string, TextBlock> _infoValues = new();
+    private readonly List<(TextBlock Name, TextBlock Value)> _infoRows = new();
+    private int _infoColumns;
+
+    /// <summary>Larghezza da cui «Dati del processore» si dispone su due colonne: sotto, i valori resterebbero tagliati.</summary>
+    private const double InfoTwoColumnsFrom = 520;
     private int _range;
     private CardBoard? _board;
+    private bool _npuSeen;
 
     public CpuView(UiSettings settings, SensorMonitor? sensors)
     {
@@ -52,11 +58,18 @@ public sealed class CpuView : UserControl
         var frequencyCard = Card(Stack(_frequency, Header("Frequenza", _frequencyCaption)));
         Note(frequencyCard, "Frequenza attuale: frequenza base × prestazioni del processore (come Gestione attività). Sale col turbo, scende a riposo.");
         var tempsCard = Card(Stack(_temps, Header("Temperature", _tempsCaption)));
+        // Etichetta e valore, due volte: la seconda coppia serve solo quando il riquadro è largo (LayoutInfo).
         _info.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _info.ColumnDefinitions.Add(new ColumnDefinition());
+        _info.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+        _info.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _info.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
         foreach (var label in new[] { "Modello", "Core fisici", "Processori logici", "Frequenza base", "Frequenza attuale", "Memoria", "Processi", "Thread", "Handle", "Acceso da" })
             AddInfo(label);
-        var infoCard = Card(Stack(new ScrollViewer { Content = _info, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, Header("Dati del processore")));
+        LayoutInfo(0);
+        _info.SizeChanged += (_, e) => { if (e.WidthChanged) LayoutInfo(e.NewSize.Width); };
+        // Tutte le righe a vista: il riquadro chiede alla pagina l'altezza che gli serve, e se non ci sta scorre la pagina.
+        var infoCard = Card(Stack(new FullHeightScroll(_info), Header("Dati del processore")));
 
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal };
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -68,7 +81,7 @@ public sealed class CpuView : UserControl
 
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {
-            ("usage", "Uso del processore", _usage),
+            ("usage", "Processore", _usage),
             ("cores", "Processori logici", coresCard),
             ("npu", "NPU", _npu),
             ("temps", "Temperature", tempsCard),
@@ -86,6 +99,7 @@ public sealed class CpuView : UserControl
                 Refresh();
             });
             _board = new CardBoard(settings, "NavCpu", host, 2, cards);
+            _board.SetPresent("npu", _npuSeen);
         };
 
         SystemPanel.Shared.Updated += () => { if (IsVisible) Refresh(); };
@@ -110,17 +124,42 @@ public sealed class CpuView : UserControl
 
     private void AddInfo(string label)
     {
-        var row = _info.RowDefinitions.Count;
-        _info.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var name = Caption(label);
         name.Margin = new Thickness(0, 3, 18, 3);
         var value = new TextBlock { FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 3, 0, 3), TextTrimming = TextTrimming.CharacterEllipsis, Text = "—" };
-        Grid.SetRow(name, row);
-        Grid.SetRow(value, row);
-        Grid.SetColumn(value, 1);
         _info.Children.Add(name);
         _info.Children.Add(value);
         _infoValues[label] = value;
+        _infoRows.Add((name, value));
+    }
+
+    /// <summary>
+    /// Dispone i dati del processore: in un riquadro largo su due colonne, così le dieci righe diventano sei e stanno
+    /// nell'altezza degli altri riquadri; in uno stretto su una sola. La prima riga (il modello, spesso lungo) prende
+    /// sempre tutta la larghezza.
+    /// </summary>
+    private void LayoutInfo(double width)
+    {
+        var columns = width >= InfoTwoColumnsFrom ? 2 : 1;
+        if (columns == _infoColumns) return;
+        _infoColumns = columns;
+        var rest = _infoRows.Count - 1;
+        var perColumn = columns == 2 ? (rest + 1) / 2 : rest;
+        _info.RowDefinitions.Clear();
+        for (var i = 0; i <= perColumn; i++) _info.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        _info.ColumnDefinitions[2].Width = new GridLength(columns == 2 ? 28 : 0);
+        _info.ColumnDefinitions[4].Width = columns == 2 ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        for (var i = 0; i < _infoRows.Count; i++)
+        {
+            var (name, value) = _infoRows[i];
+            var second = i > perColumn;
+            var row = second ? i - perColumn : i;
+            Grid.SetRow(name, row);
+            Grid.SetRow(value, row);
+            Grid.SetColumn(name, second ? 3 : 0);
+            Grid.SetColumn(value, second ? 4 : 1);
+            Grid.SetColumnSpan(value, i == 0 ? 4 : 1);
+        }
     }
 
     private void Info(string label, string? value)
@@ -170,7 +209,7 @@ public sealed class CpuView : UserControl
         _cores.RangeSeconds = _range;
         _cores.Show(items);
         var cores = panel.PhysicalCores;
-        _coresCaption.Text = (cores is { } c ? $"{c} core fisici · " : "") + $"{d.Logical.Count} processori logici · ultimi 60 s";
+        _coresCaption.Text = (cores is { } c ? $"{Counted.Of(c, "core fisico", "core fisici")} · " : "") + $"{Counted.Of(d.Logical.Count, "processore logico", "processori logici")} · ultimi 60 s";
         Info("Core fisici", cores?.ToString(It));
         Info("Frequenza base", d.BaseFrequencyMhz > 0 ? Ghz(d.BaseFrequencyMhz) : null);
         Info("Frequenza attuale", d.FrequencyMhz > 0 ? Ghz(d.FrequencyMhz) : null);
@@ -200,11 +239,17 @@ public sealed class CpuView : UserControl
     private void RefreshNpu()
     {
         var panel = GpuPanel.Shared;
+        // Il riquadro c'è solo sui PC che hanno una NPU (scelta dell'utente, 2026-12-27): compare alla prima lettura che
+        // la trova e da lì resta, anche se una lettura fallisce.
+        if (panel.Npu is not null && !_npuSeen)
+        {
+            _npuSeen = true;
+            _board?.SetPresent("npu", true);
+        }
         if (panel.Npu is not { } npu)
         {
             _npu.Model = null;
-            _npu.Detail = panel.Failure is { } f ? "Non disponibile: " + f
-                : panel.Last is null ? "lettura…" : "Nessuna NPU su questo PC (o il driver non ne espone l'uso)";
+            _npu.Detail = panel.Failure is { } f ? "Non disponibile: " + f : "La NPU non si legge più: il driver ha smesso di esporne l'uso";
             _npu.SetPrimary("—", "%");
             _npu.RingValue = -1;
             _npu.SetStats(("Media", "—"), ("Picco", "—"), ("Memoria", "—"));

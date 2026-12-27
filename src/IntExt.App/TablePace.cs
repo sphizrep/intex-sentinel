@@ -137,7 +137,7 @@ public sealed class TablePaceBar : StackPanel
         _now.Visibility = TablePace.Paused || manual ? Visibility.Visible : Visibility.Collapsed;
         _state.Text = TablePace.Paused
             ? $"In pausa: dati delle {TablePace.PausedAt:HH:mm:ss}"
-            : manual ? "Ferma finché non premi Aggiorna ora" : "";
+            : manual ? "Ferma finché non premi «Aggiorna ora»" : "";
         _state.Visibility = _state.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 }

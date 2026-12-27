@@ -50,7 +50,7 @@ public sealed partial class SettingsView
             "Alto contrasto: sfondo nero, testo bianco, evidenze gialle, linee marcate."));
         panel.Children.Add(Row("Animazioni", Choice(o.Motion, v => ChangeAccessibility(a => a.Motion = v),
                 ("windows", "Segui Windows"), ("full", "Complete (anche a batteria)"), ("reduced", "Ridotte"), ("none", "Nessuna")),
-            "Segui Windows: come le impostazioni di Windows, e a batteria le Panoramiche e la Mappa si fermano. " +
+            "Segui Windows: come le impostazioni di Windows, e a batteria le Panoramiche e la mappa si fermano. " +
             "Complete: sempre in movimento, anche a batteria. Ridotte o Nessuna: scene ferme, numeri senza scorrimento."));
         panel.Children.Add(Row("Colori degli stati", Choice(o.Palette, v => ChangeAccessibility(a => a.Palette = v),
                 ("standard", "Standard"), ("redgreen", "Rosso-verde"), ("blueyellow", "Blu-giallo"), ("mono", "Solo luminosità")),

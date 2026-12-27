@@ -12,6 +12,16 @@ public class HardwareNamesTests
     [InlineData("   ", null)]
     public void Cpu_names_are_cleaned(string raw, string? expected) => Assert.Equal(expected, HardwareNames.CleanCpu(raw));
 
+    [Theory]
+    [InlineData("NVIDIA GeForce RTX 3060 Ti", "RTX 3060 Ti")]
+    [InlineData("Intel(R) UHD Graphics 770", "Intel UHD Graphics 770")]
+    [InlineData("Intel(R) Arc(TM) 140V GPU (16GB)", "Intel Arc 140V GPU (16GB)")]
+    [InlineData("AMD Radeon(TM) RX 6600", "Radeon RX 6600")]
+    [InlineData("AMD Radeon (TM) Graphics", "Radeon Graphics")] // tolto il marchio restavano due spazi di fila
+    [InlineData("Scheda video con un nome davvero molto lungo", "Scheda video con un nome dav…")]
+    public void Gpu_names_are_shortened_without_double_spaces(string raw, string expected) =>
+        Assert.Equal(expected, HardwareNames.ShortGpu(raw));
+
     /// <summary>Struttura SMBIOS di tipo 17 (banco di memoria) lunga 0x28 byte, con produttore e codice.</summary>
     private static byte[] Dimm(ushort sizeMb, byte type, ushort speed, ushort configured, string? maker = "Kingston", string? part = "KF560C36-16")
     {

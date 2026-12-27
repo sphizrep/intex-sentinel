@@ -229,7 +229,7 @@
             <RadioButton x:Name="NavSystem" GroupName="nav" Style="{StaticResource Tab}"
                          Content="Tutte le risorse" Checked="Nav_Checked" ToolTip="Tutti i grafici del PC: CPU, memoria, disco, rete, temperature e ventole" />
             <RadioButton x:Name="NavCpu" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Processore" Checked="Nav_Checked" ToolTip="Processore in dettaglio: ogni core, frequenza, temperatura e NPU (acceleratore di IA)" />
+                         Content="Processore" Checked="Nav_Checked" ToolTip="Processore in dettaglio: ogni core, frequenza, temperatura e, se il PC ce l'ha, la NPU (acceleratore di IA)" />
             <RadioButton x:Name="NavGpu" GroupName="nav" Style="{StaticResource Tab}"
                          Content="GPU" Checked="Nav_Checked" ToolTip="Schede video come in Gestione attività: uso per motore, memoria, temperatura, programmi che le usano" />
         </StackPanel>
@@ -303,12 +303,12 @@
 
                     <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="connections">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
-                                <local:SearchField x:Name="ConnectionsSearch" DockPanel.Dock="Right" Width="220" />
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="ConnectionsSearch" DockPanel.Dock="Right" MaxWidth="220" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Connessioni attive" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="ConnectionsCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
-                            </DockPanel>
+                            </local:HeaderRow>
                             <!-- Filtri: stati da mostrare, indirizzi da escludere, righe nascoste -->
                             <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,0" Orientation="Horizontal">
                                 <Button x:Name="StatesButton" Padding="10,4" Margin="0,0,8,0" Click="StatesButton_Click"
@@ -335,7 +335,9 @@
                             </WrapPanel>
                             <DataGrid x:Name="ConnectionsGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="Programma" Width="170" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
+                                    <!-- Le larghezze minime dicono fin dove una colonna si può stringere quando la finestra è stretta
+                                         (WPF toglie spazio in parti uguali alle colonne a larghezza fissa): sotto, la tabella scorre di lato. -->
+                                    <DataGridTemplateColumn Header="Programma" Width="170" MinWidth="140" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <DockPanel Margin="2,0,4,0">
@@ -347,7 +349,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="62" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" Width="62" MinWidth="56" ElementStyle="{StaticResource MonoDim}" />
                                     <DataGridTemplateColumn Header="Proto" Width="64" SortMemberPath="Protocol" ClipboardContentBinding="{Binding Protocol}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -360,23 +362,23 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock Style="{StaticResource MonoText}" Margin="2,0,4,0" ToolTip="{Binding Destination}">
-                                                    <Run Text="{Binding RemoteAddress, Mode=OneWay}" /><Run Text="{Binding PortText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    <Run Text="{Binding AddressText, Mode=OneWay}" /><Run Text="{Binding PortText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                 </TextBlock>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="Host" Binding="{Binding Host}" Width="*" MinWidth="90" ElementStyle="{StaticResource SoftText}" />
                                     <!-- Paese dal database geografico sul PC (0.21); vuoto con la mappa spenta -->
-                                    <DataGridTextColumn Header="Paese" Binding="{Binding CountryName, Mode=OneWay}" Width="100" ElementStyle="{StaticResource SoftText}" />
+                                    <DataGridTextColumn Header="Paese" Binding="{Binding CountryName, Mode=OneWay}" Width="100" MinWidth="80" ElementStyle="{StaticResource SoftText}" />
                                     <!-- Stato in italiano con un pallino del suo colore (rosso se la destinazione è in blacklist) -->
-                                    <DataGridTemplateColumn Header="Stato" Width="120" SortMemberPath="StateText" ClipboardContentBinding="{Binding StateText}">
+                                    <DataGridTemplateColumn Header="Stato" Width="120" MinWidth="100" SortMemberPath="StateText" ClipboardContentBinding="{Binding StateText}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <local:StateDot Text="{Binding StateText}" Tone="{Binding StateTone}" ToolTip="{Binding StateTip}" Margin="2,0" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Traffico" Width="170" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
+                                    <DataGridTemplateColumn Header="Traffico" Width="170" MinWidth="120" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <local:TrafficCell Margin="2,0,6,0" Sent="{Binding BytesSent}" Received="{Binding BytesReceived}"
@@ -392,7 +394,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Locale" Binding="{Binding Local}" Width="150" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTextColumn Header="Locale" Binding="{Binding Local}" Width="150" MinWidth="120" ElementStyle="{StaticResource MonoDim}" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -400,13 +402,14 @@
 
                     <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="programs">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
-                                <local:SearchField x:Name="ProgramsSearch" DockPanel.Dock="Right" Width="150" />
+                            <!-- Nella colonna stretta la ricerca si accorcia prima che il titolo venga tagliato (HeaderRow). -->
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="ProgramsSearch" DockPanel.Dock="Right" MaxWidth="150" MinWidth="90" />
                                 <ContentControl x:Name="ProgramsColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <ContentControl x:Name="ProgramsGroupSlot" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Traffico per programma" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
+                                <TextBlock x:Name="ProgramsTitle" Text="Traffico per programma" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
+                            </local:HeaderRow>
                             <DataGrid x:Name="ProgramsGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="Programma" Width="*" SortMemberPath="Program" MinWidth="110" ClipboardContentBinding="{Binding Program}">
@@ -447,13 +450,13 @@
 
                     <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="alerts">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
-                                <local:SearchField x:Name="AlertsSearch" DockPanel.Dock="Right" Width="220" />
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="AlertsSearch" DockPanel.Dock="Right" MaxWidth="220" />
                                 <ContentControl x:Name="AlertsColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Alert recenti" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="AlertsCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
-                            </DockPanel>
+                            </local:HeaderRow>
                             <DataGrid x:Name="AlertsGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Quando" Binding="{Binding TimeText}" Width="128" SortMemberPath="Time" ElementStyle="{StaticResource MonoDim}" />
@@ -520,13 +523,13 @@
 
                     <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="vetted">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
-                                <local:SearchField x:Name="VettedSearch" DockPanel.Dock="Right" Width="150" />
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="VettedSearch" DockPanel.Dock="Right" MaxWidth="150" />
                                 <ContentControl x:Name="VettedColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Vagliate" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="VettedCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
-                            </DockPanel>
+                            </local:HeaderRow>
                             <DataGrid x:Name="VettedGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Indirizzo" Binding="{Binding Address}" Width="*" MinWidth="100" ElementStyle="{StaticResource MonoText}" />
@@ -576,13 +579,13 @@
                     <Border Style="{StaticResource KpiCell}">
                         <StackPanel>
                             <TextBlock Text="Upload adesso" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
-                            <TextBlock x:Name="KpiUp" Text="—" Style="{StaticResource BigValue}" Foreground="#FF3B82F6" />
+                            <TextBlock x:Name="KpiUp" Text="—" Style="{StaticResource BigValue}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCell}">
                         <StackPanel>
                             <TextBlock Text="Download adesso" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
-                            <TextBlock x:Name="KpiDown" Text="—" Style="{StaticResource BigValue}" Foreground="#FF10B981" />
+                            <TextBlock x:Name="KpiDown" Text="—" Style="{StaticResource BigValue}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCell}">
@@ -693,12 +696,16 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <!-- Una scheda per lista: voci, aggiornamento e comportamento dello scudo (MainWindow.Shield.cs) -->
+                            <!-- Una scheda per lista: voci, aggiornamento e comportamento dello scudo (MainWindow.Shield.cs).
+                                 Accanto al nome c'è il puntino degli altri riquadri: fino alla 1.3.0 qui restava l'ultimo disegno
+                                 d'angolo dell'app (un esagono), che passava dietro il nome e il sottotitolo. -->
                             <Border Style="{StaticResource Card}" Margin="0,0,12,0" ToolTip="{Binding Tip}">
                                 <Grid>
-                                    <local:Motif Kind="Hexagons" Margin="-16,-14" />
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
+                                        <DockPanel>
+                                            <local:BeaconDot DockPanel.Dock="Left" />
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
                                         <TextBlock Text="{Binding CategoryText}" Style="{StaticResource Caption}" HorizontalAlignment="Left" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding RangesText}" Style="{StaticResource BigValue}" />
                                         <DockPanel>
@@ -729,7 +736,7 @@
                                         <TextBlock Text="{Binding PreventiveText}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding ApplyVisibility}">
                                             <Button Content="Applica" Click="ListApply_Click" IsEnabled="{Binding CanChange}" Padding="12,3"
-                                                    ToolTip="Manda la scelta al servizio; finché non premi Applica resta in vigore quella salvata" />
+                                                    ToolTip="Manda la scelta al servizio; finché non premi «Applica» resta in vigore quella salvata" />
                                             <Button Content="Annulla" Click="ListDiscard_Click" IsEnabled="{Binding CanChange}" Padding="12,3" Margin="6,0,0,0"
                                                     ToolTip="Torna alla scelta salvata" />
                                         </StackPanel>
@@ -750,12 +757,12 @@
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Style="{StaticResource Card}" local:PageCard.Id="dangerous">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top">
-                                <local:SearchField x:Name="BlacklistSearch" DockPanel.Dock="Right" Width="240" />
+                            <local:HeaderRow DockPanel.Dock="Top">
+                                <local:SearchField x:Name="BlacklistSearch" DockPanel.Dock="Right" MaxWidth="240" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Destinazioni pericolose" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="BlacklistCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
-                            </DockPanel>
+                            </local:HeaderRow>
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,8,0,0"
                                        Text="Prefissi, indirizzi e domini segnalati dalle liste. Cerca un IP (es. 1.10.16.1) o un dominio (es. esempio.com) per sapere se e da quale lista è segnalato, oppure parte di un prefisso o il nome di una lista." />
                             <DataGrid x:Name="BlacklistEntriesGrid" Margin="0,10,0,0">
@@ -773,6 +780,7 @@
                                         ToolTip="Salva la blacklist manuale in un file di testo (una voce per riga, nota dopo #)" />
                                 <Button DockPanel.Dock="Right" Content="Importa…" Padding="12,3" Click="ManualImport_Click"
                                         ToolTip="Aggiunge le voci di un file di testo o CSV: IP, prefissi o domini, uno per riga" />
+                                <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Aggiunti a mano" Style="{StaticResource CardTitle}" HorizontalAlignment="Left" />
                             </DockPanel>
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,8,0,0"

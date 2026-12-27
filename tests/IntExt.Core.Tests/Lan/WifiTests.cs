@@ -99,8 +99,11 @@ public class WifiTests
         var weak = Assert.Single(Apply(w, Wifi(rssi: -81), T0.AddSeconds(70)));
         Assert.Equal(WifiEventKind.WeakSignal, weak.Kind);
         Assert.True(weak.Notify);
+        Assert.StartsWith("23% (-81 dBm) da più di 60 secondi", weak.Text); // la percentuale dell'app, con i dBm fra parentesi
         Assert.Empty(Apply(w, Wifi(rssi: -73), T0.AddSeconds(80))); // sopra soglia ma dentro l'isteresi
-        Assert.Equal(WifiEventKind.SignalBack, Assert.Single(Apply(w, Wifi(rssi: -60), T0.AddSeconds(90))).Kind);
+        var back = Assert.Single(Apply(w, Wifi(rssi: -60), T0.AddSeconds(90)));
+        Assert.Equal(WifiEventKind.SignalBack, back.Kind);
+        Assert.EndsWith("ora 72% (-60 dBm).", back.Text);
     }
 
     [Fact]

@@ -83,6 +83,7 @@ public static class Preferences
             if (property.SetMethod is not { IsPublic: true } || property.GetIndexParameters().Length > 0 || Private.Contains(property.Name)) continue;
             property.SetValue(settings, property.GetValue(merged));
         }
+        settings.UnifyDiskTemperature(); // un file salvato dalla 1.3.0 può avere due soglie diverse per i dischi
         settings.Save();
     }
 }

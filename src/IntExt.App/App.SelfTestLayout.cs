@@ -3,8 +3,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using IntExt.Core;
+using IntExt.Core.Lan;
 using IntExt.Core.Preferences;
 
 namespace IntExt.App;
@@ -64,6 +67,7 @@ public partial class App
                     window.OpenNav(nav);
                     await Task.Delay(900);
                     Shot(window, dir, name + "-a-normale", thumb: true);
+                    var tables = window.SelfTestTables();
                     var keys = window.SelfTestRegionKeys();
                     unnamed.AddRange(window.SelfTestUnnamedCards().Select(k => $"{label}: «{k}»"));
                     var tips = window.SelfTestChartTips();
@@ -75,6 +79,7 @@ public partial class App
                     await Task.Delay(700);
                     Shot(window, dir, name + "-b-personalizza", thumb: true);
                     var accounted = window.SelfTestCardsAccounted();
+                    var tabs = window.SelfTestTabs();
                     var grips = window.SelfTestGrips();
                     var hide = window.SelfTestHideAndRestore();
                     var change = window.SelfTestChangeRows();
@@ -87,7 +92,7 @@ public partial class App
                     window.SelfTestReset();
                     await Task.Delay(700);
                     Shot(window, dir, name + "-e-ripristinata");
-                    Console.WriteLine($"{name} ({label}): {report}\n  riquadri: {keys}\n  in «Personalizza»: {accounted}\n  bordi: {grips}\n" +
+                    Console.WriteLine($"{name} ({label}): {report}\n  tabelle: {tables}\n  riquadri: {keys}\n  in «Personalizza»: {accounted}\n  {tabs}\n  bordi: {grips}\n" +
                                       $"  nascondi e rimetti: {hide}\n  trascinati: {change}\n  salvata: {saved}\n  ripristinata: {window.SelfTestSaved(nav)}");
                 }
                 catch (Exception ex)
@@ -114,6 +119,8 @@ public partial class App
             await ShootMenusAsync(window, dir);
             await ShootFilterMarksAsync(window, dir);
             await ShootSettingsAsync(window, dir);
+            await ShootExtraAsync(window, dir);
+            await ShootExampleAsync(window, dir);
             await ResetAllPagesAsync(dir);
         }
         catch (Exception ex)
@@ -436,14 +443,18 @@ public partial class App
         }
         try
         {
-            window.OpenNav("NavOpsWifi");
+            // Le Panoramiche: i tre elenchi a destra della mappa si nascondono (anche tutti: la mappa resta), non si spostano.
+            window.OpenNav("NavNetOverview");
             await Task.Delay(900);
             var report = window.SelfTestEnterEdit();
             await Task.Delay(500);
-            Console.WriteLine($"Pagina dove i riquadri si possono solo nascondere (Collegamento): {report} · {window.SelfTestCardsAccounted()} · " +
-                              $"nascondi e rimetti: {window.SelfTestHideAndRestore()}");
+            Console.WriteLine($"Pagina dove i riquadri si possono solo nascondere (Rete › Panoramica): {report} · {window.SelfTestCardsAccounted()} · " +
+                              $"{window.SelfTestTabs()} · nascondi e rimetti: {window.SelfTestHideAndRestore()}");
             if (window.SelfTestCardFrame() is { } card)
-                await ShootMenuAsync(window, card, dir, "86-menu-del-riquadro-NavOpsWifi", "un riquadro dove si può solo nascondere (Collegamento)");
+                await ShootMenuAsync(window, card, dir, "86-menu-del-riquadro-NavNetOverview", "un riquadro dove si può solo nascondere (Rete › Panoramica)");
+            Console.WriteLine($"  nascosti tutti e tre: {window.SelfTestHideEvery()}");
+            await Task.Delay(500);
+            Shot(window, dir, "86-panoramica-senza-elenchi", thumb: true);
             window.SelfTestFinish(save: false);
             await Task.Delay(300);
         }
@@ -702,6 +713,216 @@ public partial class App
         await Task.Delay(250);
     }
 
+
+    /// <summary>
+    /// Quello che il giro delle pagine non apre (revisione della 1.3.0): la vista classica delle due Panoramiche, la
+    /// Pulizia aperta in Dischi, la vista Servizi, i menu «Aa», «?» e «+ Aggiungi riquadro», la finestra «Modelli…» e le
+    /// finestre di dettaglio (storico di un programma, storico di un'app, scheda di un dispositivo) con dati di esempio.
+    /// In fondo la riga del titolo di un riquadro a più larghezze: la casella «Cerca» deve accorciarsi prima del titolo.
+    /// </summary>
+    /// <summary>Barra verticale di una zona che scorre: quanto è larga e se sta sopra il contenuto o ha un posto suo.</summary>
+    private static string BarFacts(ScrollViewer scroll)
+    {
+        var bar = PageEditor.Descendants(scroll).OfType<ScrollBar>().FirstOrDefault(b => b.Orientation == Orientation.Vertical && b.IsVisible);
+        var body = PageEditor.Descendants(scroll).OfType<ScrollContentPresenter>().FirstOrDefault();
+        if (bar is null || body is null) return "nessuna barra a schermo";
+        var thumb = PageEditor.Descendants(bar).OfType<Thumb>().FirstOrDefault();
+        var over = body.ActualWidth > scroll.ActualWidth - bar.ActualWidth + 0.5;
+        return $"larga {bar.ActualWidth:0.#} px (cursore {thumb?.ActualWidth ?? 0:0.#}), contenuto largo {body.ActualWidth:0.#} su {scroll.ActualWidth:0.#}: " +
+               (over ? "la barra sta sopra il contenuto" : "la barra ha un posto suo");
+    }
+
+    private async Task ShootExtraAsync(MainWindow window, string dir)
+    {
+        async Task Part(string what, Func<Task> run)
+        {
+            try { await run(); }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"{what}: ERRORE {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+                try { window.SelfTestFinish(save: false); } catch (Exception) { }
+            }
+        }
+        RadioButton? Choice(string text) => window.SelfTestVisible<RadioButton>().FirstOrDefault(r => r.Content as string == text);
+
+        foreach (var nav in new[] { "NavSysOverview", "NavNetOverview" })
+            await Part($"Vista classica ({nav})", async () =>
+            {
+                window.OpenNav(nav);
+                await Task.Delay(900);
+                if (Choice("Classica") is not { } classic) { Console.WriteLine($"Vista classica ({nav}): scelta non trovata"); return; }
+                classic.IsChecked = true;
+                await Task.Delay(1200);
+                Shot(window, dir, $"94-classica-{nav}-a-normale", thumb: true);
+                var tables = window.SelfTestTables();
+                var report = window.SelfTestEnterEdit();
+                await Task.Delay(700);
+                Shot(window, dir, $"94-classica-{nav}-b-personalizza", thumb: true);
+                window.SelfTestFinish(save: false);
+                await Task.Delay(400);
+                Console.WriteLine($"Vista classica ({nav}): {report}\n  tabelle: {tables}");
+                if (Choice("Dinamica") is { } dynamic) dynamic.IsChecked = true;
+                await Task.Delay(400);
+            });
+
+        await Part("Dischi, Pulizia aperta", async () =>
+        {
+            window.OpenNav("NavDisks");
+            await Task.Delay(900);
+            if (window.SelfTestVisible<Expander>().FirstOrDefault(e => (e.Header as string)?.StartsWith("Pulizia", StringComparison.Ordinal) == true) is not { } cleanup)
+            {
+                Console.WriteLine("Dischi, Pulizia aperta: riquadro non trovato");
+                return;
+            }
+            cleanup.IsExpanded = true;
+            await Task.Delay(700);
+            // L'altezza si guarda due volte: una Pulizia che segue la misura sbagliata cresce a ogni giro, senza fermarsi.
+            var before = cleanup.ActualHeight;
+            var page = window.SelfTestVisible<ScrollViewer>().FirstOrDefault(s => s.ScrollableHeight > 0.5 && PageEditor.Descendants(s).Contains(cleanup));
+            page?.ScrollToEnd();
+            await Task.Delay(900);
+            Shot(window, dir, "94-dischi-pulizia-aperta", thumb: true);
+            Console.WriteLine(Math.Abs(cleanup.ActualHeight - before) > 0.5
+                ? $"Dischi, Pulizia aperta: L'ALTEZZA CAMBIA DA SOLA, da {before:0} a {cleanup.ActualHeight:0} px"
+                : "Dischi, Pulizia aperta: altezza ferma");
+            Console.WriteLine("Barra della pagina: " + (page is null ? "la pagina non scorre" : BarFacts(page)));
+            var inner = window.SelfTestVisible<ScrollViewer>().Where(s => PageEditor.Descendants(cleanup).Contains(s) && s.ScrollableHeight > 0.5)
+                .Select(s => $"{s.ActualHeight:0} px con {s.ScrollableHeight:0} da scorrere").ToList();
+            Console.WriteLine($"Dischi, Pulizia aperta: alta {cleanup.ActualHeight:0} px; zone che scorrono dentro: {(inner.Count == 0 ? "nessuna" : "SÌ, " + string.Join(", ", inner))}");
+            cleanup.IsExpanded = false;
+            await Task.Delay(300);
+        });
+
+        await Part("Avvio e servizi, vista Servizi", async () =>
+        {
+            window.OpenNav("NavStartup");
+            await Task.Delay(900);
+            if (Choice("Servizi") is not { } services) { Console.WriteLine("Avvio e servizi, vista Servizi: scelta non trovata"); return; }
+            services.IsChecked = true;
+            await Task.Delay(1500);
+            Shot(window, dir, "94-avvio-vista-servizi", thumb: true);
+            Console.WriteLine($"Avvio e servizi, vista Servizi: {window.SelfTestTables()}");
+            if (Choice("Programmi all'avvio") is { } startup) startup.IsChecked = true;
+            await Task.Delay(400);
+        });
+
+        await Part("Menu «Aa» e «?»", async () =>
+        {
+            // La finestra contro il bordo destro dello schermo, come quando è ingrandita: lì i due menu uscivano dallo schermo.
+            var left = window.Left;
+            window.Left = Math.Max(0, SystemParameters.PrimaryScreenWidth - window.Width);
+            await Task.Delay(400);
+            foreach (var (name, what) in new[] { ("A11yButton", "Aa"), ("TutorialButton", "?") })
+            {
+                if (window.FindName(name) is not Button button) { Console.WriteLine($"Menu «{what}»: pulsante non trovato"); continue; }
+                button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                await Task.Delay(500);
+                if (IntExt.App.MainWindow.SelfTestOpenMenus().FirstOrDefault() is not { } menu) { Console.WriteLine($"Menu «{what}»: non si è aperto"); continue; }
+                menu.UpdateLayout();
+                var menuRight = menu.PointToScreen(new Point(menu.ActualWidth, 0)).X;
+                var buttonRight = button.PointToScreen(new Point(button.ActualWidth, 0)).X;
+                var screen = window.PointToScreen(new Point(window.ActualWidth, 0)).X;
+                var shot = ShotMenu(window, menu, dir, $"94-menu-{name}");
+                Console.WriteLine($"Menu «{what}»: bordo destro del menu a {menuRight - buttonRight:0} px da quello del pulsante e a {screen - menuRight:0} px dal bordo della finestra" +
+                                  $"{(shot ? "" : " (foto non riuscita)")}\n  " + string.Join("\n  ", IntExt.App.MainWindow.SelfTestMenuLines(menu)));
+                menu.IsOpen = false;
+                await Task.Delay(300);
+            }
+            window.Left = left;
+            await Task.Delay(300);
+        });
+
+        await Part("La mia pagina, menu e modelli", async () =>
+        {
+            window.OpenNav("NavMyPage");
+            await Task.Delay(900);
+            if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == "+ Aggiungi riquadro") is { } add)
+            {
+                add.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                await Task.Delay(500);
+                if (IntExt.App.MainWindow.SelfTestOpenMenus().FirstOrDefault() is { } menu)
+                {
+                    menu.UpdateLayout();
+                    var shot = ShotMenu(window, menu, dir, "94-menu-aggiungi-riquadro");
+                    Console.WriteLine($"Menu «+ Aggiungi riquadro»: largo {menu.ActualWidth:0} px{(shot ? "" : " (foto non riuscita)")}");
+                    menu.IsOpen = false;
+                    await Task.Delay(300);
+                }
+                else Console.WriteLine("Menu «+ Aggiungi riquadro»: non si è aperto");
+            }
+            else Console.WriteLine("Menu «+ Aggiungi riquadro»: pulsante non trovato");
+            var templates = new MyPageTemplatesWindow(window);
+            templates.Show();
+            await Task.Delay(900);
+            Shot(templates, dir, "94-modelli", thumb: true);
+            if (templates.Content is FrameworkElement body) ShotPart(templates, body, dir, "94-modelli-grandezza-naturale", around: 0);
+            Console.WriteLine($"Finestra «Modelli…»: {templates.ActualWidth:0} × {templates.ActualHeight:0}");
+            templates.Close();
+            await Task.Delay(300);
+        });
+
+        await Part("Finestre di dettaglio", async () =>
+        {
+            // Dati di esempio: il servizio sul runner non c'è, le finestre si aprono vuote ma con barre, etichette e pulsanti veri.
+            var windows = new List<(Window Window, string Name)>();
+            if (_model is { } model)
+            {
+                windows.Add((new ProgramHistoryWindow(model, "esempio.exe", "esempio.exe", HistorySpan.Day, DateTime.Today, window), "storico-programma"));
+                windows.Add((new AppHistoryWindow(model, "esempio.exe", "esempio.exe", HistorySpan.Day, DateTime.Today, window), "storico-app"));
+            }
+            if (Lan is { } lan)
+            {
+                var now = DateTimeOffset.Now;
+                var device = new LanDevice
+                {
+                    Mac = "00:00:5E:00:53:10", Ip = "192.0.2.25", Network = "esempio", HostName = "stampante-esempio", Name = "Stampante di esempio",
+                    Known = true, FirstSeen = now.AddDays(-20), LastSeen = now,
+                    Profile = new DeviceProfile { FriendlyName = "Stampante di esempio", Manufacturer = "Esempio", Model = "Modello 100", Services = { "_ipp._tcp", "_http._tcp" } },
+                };
+                windows.Add((new LanDeviceWindow(window, lan, device, _ => { }), "scheda-dispositivo"));
+            }
+            foreach (var (detail, name) in windows)
+            {
+                detail.Show();
+                await Task.Delay(1500);
+                Shot(detail, dir, $"94-finestra-{name}", thumb: true);
+                var bars = PageEditor.Descendants(detail).OfType<FlowBar>().Where(b => b.IsVisible)
+                    .Select(b => $"barra alta {b.ActualHeight:0} px, il primo comando {(b.Children.Count > 0 && b.Children[0] is FrameworkElement first ? first.ActualHeight : 0):0}").ToList();
+                // Una finestra che si apre con qualcosa da scorrere per pochi pixel mostra una barra per niente.
+                bars.AddRange(PageEditor.Descendants(detail).OfType<ScrollViewer>().Where(s => s.IsVisible && s.ScrollableHeight > 0.5)
+                    .Select(s => $"zona alta {s.ViewportHeight:0} px con {s.ScrollableHeight:0} DA SCORRERE"));
+                Console.WriteLine($"Finestra {name}: {detail.ActualWidth:0} × {detail.ActualHeight:0}{(bars.Count == 0 ? "" : "; " + string.Join("; ", bars))}");
+                detail.Close();
+                await Task.Delay(300);
+            }
+        });
+
+        await Part("Caselle «Cerca»", async () =>
+        {
+            // Una riga del titolo come quelle dei riquadri, a più larghezze: prima cede il testo accanto, poi la casella
+            // si accorcia fino al minimo, e solo dopo il titolo viene tagliato.
+            var field = new SearchField { MaxWidth = 220 };
+            var header = UiParts.Header("Traffico per programma", UiParts.Caption("da quando l'app è aperta"), field);
+            var title = header.Children.OfType<TextBlock>().First();
+            var host = new Border { Child = header };
+            var lines = new List<string>();
+            double natural = 0;
+            foreach (var width in new[] { 900, 520, 420, 380, 340, 300 })
+            {
+                host.Measure(new Size(width, 200));
+                host.Arrange(new Rect(0, 0, width, host.DesiredSize.Height));
+                host.UpdateLayout();
+                if (width == 900) natural = title.ActualWidth;
+                lines.Add($"riga larga {width}: casella {field.ActualWidth:0} di {field.MaxWidth:0}, titolo {title.ActualWidth:0} di {natural:0}" +
+                          (title.ActualWidth < natural - 0.5 && field.ActualWidth > field.MinWidth + 0.5 ? " · TITOLO TAGLIATO PRIMA DELLA CASELLA" : ""));
+            }
+            Console.WriteLine("Caselle «Cerca», riga del titolo:\n  " + string.Join("\n  ", lines));
+            window.OpenNav("NavConnections");
+            await Task.Delay(900);
+            Console.WriteLine("Caselle «Cerca» in Connessioni: " + string.Join(" · ", window.SelfTestVisible<SearchField>().Select(f => $"{f.ActualWidth:0} di {f.MaxWidth:0}")));
+        });
+    }
+
     /// <summary>Tabelle di «Connessioni · Tabella» a cui il collaudo mette un filtro per colonna: una ha il pulsante con la scritta, l'altra solo l'icona.</summary>
     private static readonly string[] FilteredTables = ["connections", "programs"];
 
@@ -736,6 +957,17 @@ public partial class App
                 window.ShowSettings(section);
                 await Task.Delay(600);
                 Shot(window, dir, $"90-impostazioni-{(int)section}-{section}-a", thumb: true);
+                if (section == SettingsView.Section.Updates)
+                {
+                    // Il numero di versione deve stare sulla riga della sua etichetta (nella 1.3.0 era 5 px più su).
+                    var label = window.SelfTestVisible<TextBlock>().FirstOrDefault(t => t.Text == "Versione installata");
+                    var value = (label?.Parent as Grid)?.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<TextBlock>()).FirstOrDefault();
+                    Console.WriteLine(label is null || value is null
+                        ? "Impostazioni › Aggiornamenti: etichetta o numero di versione NON TROVATI"
+                        : $"Impostazioni › Aggiornamenti: «Versione installata» comincia a {label.TranslatePoint(default, window).Y:0.#} px dall'alto, " +
+                          $"«{value.Text}» a {value.TranslatePoint(default, window).Y:0.#} px (caratteri alti {label.FontSize:0.#} e {value.FontSize:0.#})");
+                    ShotHalves(window, dir, $"90-impostazioni-{(int)section}-{section}-a");
+                }
                 if (!window.SelfTestScrollSettingsToEnd()) continue;
                 await Task.Delay(300);
                 Shot(window, dir, $"90-impostazioni-{(int)section}-{section}-b", thumb: true);
@@ -931,7 +1163,8 @@ public partial class App
             encoder.Save(file);
         if (!thumb) return;
         // Copia piccola da leggere nel registro della build (gli allegati della build non sempre si possono scaricare).
-        var scale = 900.0 / bitmap.PixelWidth;
+        // Una finestra larga (lo schermo del runner portato a 1920×1080) ha una copia più larga: a 900 il testo piccolo non si legge.
+        var scale = (bitmap.PixelWidth > 1300 ? 1200.0 : 900.0) / bitmap.PixelWidth;
         var small = new TransformedBitmap(bitmap, new ScaleTransform(scale, scale));
         var jpeg = new JpegBitmapEncoder { QualityLevel = 55 };
         jpeg.Frames.Add(BitmapFrame.Create(small));

@@ -32,17 +32,22 @@ public static class ByteFormat
         return Scaled(bytes, step, names, culture, $"{bytes} B");
     }
 
+    /// <summary>
+    /// L'unità cambia da 1000 in su, anche quando il passo è 1024: «0,98 GB» e non «1008 MB» accanto a «1,7 GB». Così un
+    /// numero non ha mai quattro cifre; sotto l'unità i decimali sono due.
+    /// </summary>
     private static string Scaled(double value, double step, string[] names, CultureInfo culture, string small)
     {
         var unit = 0;
-        while (value >= step && unit < names.Length - 1)
+        // Arrotondato: 999,7 si scriverebbe «1000», con quattro cifre.
+        while (Math.Round(value) >= 1000 && unit < names.Length - 1)
         {
             value /= step;
             unit++;
         }
         return unit == 0
             ? small
-            : value.ToString(value < 10 ? "0.0" : "0", culture) + " " + names[unit];
+            : value.ToString(Math.Round(value, 2) < 1 ? "0.00" : value < 10 ? "0.0" : "0", culture) + " " + names[unit];
     }
 
     /// <summary>Velocità in byte/s in forma leggibile, es. "1,0 MB/s" (o "8,4 Mbit/s" se si è scelto bit al secondo).</summary>

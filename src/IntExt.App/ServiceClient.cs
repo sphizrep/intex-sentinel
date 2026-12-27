@@ -39,8 +39,16 @@ public sealed class ServiceClient : IDisposable
         _ => DefaultTimeout,
     };
 
+    /// <summary>
+    /// Solo la prova con le foto (<c>--self-test-layout</c>, vedi <see cref="ExampleData"/>): chi risponde al posto del
+    /// servizio alle richieste che sa servire; per le altre restituisce null e la richiesta va al servizio come sempre.
+    /// Nell'uso normale resta null e non cambia niente.
+    /// </summary>
+    internal static Func<IpcRequest, IpcResponse?>? Example { get; set; }
+
     public async Task<IpcResponse?> RequestAsync(IpcRequest request, TimeSpan? timeout = null, CancellationToken ct = default)
     {
+        if (Example?.Invoke(request) is { } example) return example;
         if (DateTime.UtcNow.Ticks < Interlocked.Read(ref _downUntilTicks)) return null;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(timeout ?? TimeoutFor(request.Kind));

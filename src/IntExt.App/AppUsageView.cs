@@ -26,7 +26,7 @@ public sealed class AppUsageView : UserControl
     private readonly TextBlock _subtitle = UiParts.Caption("");
     private int _range;
 
-    private readonly LineChart _cpu = Chart(v => v.ToString("0", It) + " %", bytes: false);
+    private readonly LineChart _cpu = Chart(v => v.ToString("0", It) + "%", bytes: false);
     private readonly LineChart _memory = Chart(v => ByteFormat.Format((long)v), bytes: true);
     private readonly LineChart _disk = Chart(v => ByteFormat.Format((long)v) + "/s", bytes: true);
     private readonly LineChart _net = Chart(v => ByteFormat.Format((long)v) + "/s", bytes: true);
@@ -35,7 +35,7 @@ public sealed class AppUsageView : UserControl
 
     private readonly RowSync<AppUsage, AppRow> _rows;
     private readonly DataGrid _grid = new();
-    private readonly SearchField _search = new() { Width = 200 };
+    private readonly SearchField _search = new() { MaxWidth = 200 };
     private readonly TableSetup _table;
     private CardBoard? _cards;
 
@@ -102,11 +102,11 @@ public sealed class AppUsageView : UserControl
 
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {
-            ("cpu", "CPU per app", ChartCard("CPU", _cpuNow, _cpu)),
-            ("memory", "Memoria per app", ChartCard("Memoria", _memoryNow, _memory)),
-            ("disk", "Disco per app", ChartCard("Disco", _diskNow, _disk)),
-            ("net", "Rete per app", ChartCard("Rete", _netNow, _net)),
-            ("apps", "Tabella delle app", appsCard),
+            ("cpu", "CPU", ChartCard("CPU", _cpuNow, _cpu)),
+            ("memory", "Memoria", ChartCard("Memoria", _memoryNow, _memory)),
+            ("disk", "Disco", ChartCard("Disco", _diskNow, _disk)),
+            ("net", "Rete", ChartCard("Rete", _netNow, _net)),
+            ("apps", "Applicazioni", appsCard),
         };
         var host = new Grid();
         Content = UiParts.Stack(host, header);
@@ -148,8 +148,11 @@ public sealed class AppUsageView : UserControl
         }
     }
 
+    // Altezza minima: sul portatile i quattro grafici si dividevano quello che restava sopra la tabella, circa 45 px
+    // l'uno, con i numeri dell'asse uno sopra l'altro. Adesso tengono la loro altezza e la pagina scorre.
     private static LineChart Chart(Func<double, string> format, bool bytes) => new()
     {
+        MinHeight = 150,
         Margin = new Thickness(0, 10, 0, 0),
         ByteScale = bytes,
         Format = format,
@@ -173,13 +176,13 @@ public sealed class AppUsageView : UserControl
         var span = MetricChart.Span(_range);
         var followed = _settings.FollowedApps.Where(history.Contains).ToList();
         _subtitle.Text = _monitor.Error
-            ?? (followed.Count > 0 ? $"{followed.Count} app seguite" : $"le {_settings.AppChartsTopN} più attive di ogni risorsa") +
+            ?? (followed.Count > 0 ? Counted.Of(followed.Count, "app seguita", "app seguite") : $"le {_settings.AppChartsTopN} più attive di ogni risorsa") +
                (history.SecondsCollected >= _range
                    ? $" · ultimi {span}"
                    : $" · ultimi {span}, disponibili finora {MetricChart.Span(Math.Max(1, history.SecondsCollected))}" +
                      (history.SeededSeconds > 0 ? " (le app più attive anche dallo storico salvato)" : ""));
 
-        Plot(_cpu, _cpuNow, UsageMetric.Cpu, followed, v => v.ToString("0.#", It) + " %");
+        Plot(_cpu, _cpuNow, UsageMetric.Cpu, followed, v => v.ToString("0.#", It) + "%");
         Plot(_memory, _memoryNow, UsageMetric.Memory, followed, v => ByteFormat.Format((long)v));
         Plot(_disk, _diskNow, UsageMetric.Disk, followed, v => ByteFormat.Rate(v));
         Plot(_net, _netNow, UsageMetric.Network, followed, v => ByteFormat.Rate(v));
@@ -297,7 +300,7 @@ public sealed class AppRow(AppUsage app, bool followed) : LiveRow, ISearchable
     public string FollowedText => Followed ? "★" : "";
 
     public double Cpu => _app.Cpu;
-    public string CpuText => _app.Cpu < 0.05 ? "0" : _app.Cpu.ToString(_app.Cpu < 10 ? "0.0" : "0", It) + " %";
+    public string CpuText => _app.Cpu < 0.05 ? "0" : _app.Cpu.ToString(_app.Cpu < 10 ? "0.0" : "0", It) + "%";
     public double Memory => _app.Memory;
     public string MemoryText => ByteFormat.Format((long)_app.Memory);
     public double Disk => _app.Disk;

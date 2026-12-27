@@ -35,7 +35,7 @@ public sealed class RirResultWindow : Window
         if (searchAgain is not null)
         {
             var again = UiParts.Button("Cerca di nuovo", () => searchAgain(result.Query));
-            again.ToolTip = "Apre la scheda RiR Query con lo stesso testo: la ricerca parte solo quando premi Cerca.";
+            again.ToolTip = "Apre la scheda RiR Query con lo stesso testo: la ricerca parte solo quando premi «Cerca».";
             DockPanel.SetDock(again, Dock.Right);
             header.Children.Add(again);
         }

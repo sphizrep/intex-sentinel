@@ -44,15 +44,15 @@ public static class DeviceForm
     {
         switch (Normalize(choice))
         {
-            case Laptop: return new(true, "scelto a mano: portatile");
-            case Desktop: return new(false, "scelto a mano: PC fisso");
+            case Laptop: return new(true, "scelto a mano");
+            case Desktop: return new(false, "scelto a mano");
         }
-        if (!facts.HasBattery) return new(false, "nessuna batteria: PC fisso");
-        if (facts.ShortTermBattery) return new(false, "la batteria è un gruppo di continuità: PC fisso");
+        if (!facts.HasBattery) return new(false, "nessuna batteria");
+        if (facts.ShortTermBattery) return new(false, "la batteria è un gruppo di continuità");
         if (facts.Chassis.Any(PortableChassis.Contains)) return new(true, "batteria e telaio da portatile");
         if (facts.Chassis.Any(DesktopChassis.Contains)) return new(false, "telaio da PC fisso: la batteria è un gruppo di continuità");
         if (facts.PlatformRole is { } role && MobileRoles.Contains(role)) return new(true, "batteria, e Windows considera il PC un portatile");
-        return new(false, "telaio non riconosciuto: considerato PC fisso (si può scegliere a mano)");
+        return new(false, "telaio non riconosciuto: si può scegliere a mano");
     }
 
     /// <summary>

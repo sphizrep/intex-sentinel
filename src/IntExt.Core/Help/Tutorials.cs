@@ -89,6 +89,7 @@ public sealed record Tutorial(string Id, string Title, string Group, string Summ
 /// ogni compilazione i passi il cui elemento non esiste più nel codice dell'app.
 /// Regole dei testi: parole dell'app («Avvisi», «Consenti», «Sblocca», «Vagliate»), frasi brevi, niente azioni delicate
 /// richieste per proseguire (bloccare, terminare, cancellare, disattivare si mostrano soltanto).
+/// Il titolo del tutorial di una pagina è il suo percorso intero dalla sezione («Rete › Protezione › Liste»).
 /// </summary>
 public static class Tutorials
 {
@@ -269,7 +270,7 @@ public static class Tutorials
                 Term: "Avvisi"),
         }),
 
-        new("connessioni", "Connessioni › Tabella", GroupNet, "Leggere una connessione, stati e indirizzi esclusi, dettagli, bloccare una destinazione.", "NavConnections", new TutorialStep[]
+        new("connessioni", "Rete › Connessioni › Tabella", GroupNet, "Leggere una connessione, stati e indirizzi esclusi, dettagli, bloccare una destinazione.", "NavConnections", new TutorialStep[]
         {
             new("name:ConnPulse", "Il riepilogo",
                 "La striscia in alto riassume: connessioni attive, download, upload e destinazioni da vagliare."),
@@ -289,7 +290,7 @@ public static class Tutorials
                 "Qui le connessioni sono sommate per programma. Il doppio clic apre i dettagli e il grafico di quel programma."),
         }),
 
-        new("connessioni-grafici", "Connessioni › Grafici", GroupNet, "Traffico totale, connessioni attive, programmi e tentativi bloccati nel tempo.", "NavTraffic", new TutorialStep[]
+        new("connessioni-grafici", "Rete › Connessioni › Grafici", GroupNet, "Traffico totale, connessioni attive, programmi e tentativi bloccati nel tempo.", "NavTraffic", new TutorialStep[]
         {
             new("name:KpiUp", "Il riepilogo dell'intervallo",
                 "I quattro numeri valgono per l'intervallo scelto qui sopra: inviati, ricevuti, picco e programma più attivo."),
@@ -302,7 +303,7 @@ public static class Tutorials
                 "Quante volte un programma ha provato a raggiungere una destinazione che hai bloccato. Molti tentativi dallo stesso programma sono un segnale da controllare."),
         }),
 
-        new("vagliate", "Destinazioni vagliate", GroupNet, "Alert delle blacklist, Blocca e Consenti, cambiare una decisione.", "NavVetted", new TutorialStep[]
+        new("vagliate", "Rete › Protezione › Destinazioni vagliate", GroupNet, "Alert delle blacklist, Blocca e Consenti, cambiare una decisione.", "NavVetted", new TutorialStep[]
         {
             new("name:NavVetted", "Destinazioni vagliate",
                 "In questa scheda trovi le destinazioni segnalate da una blacklist e quelle su cui hai già deciso.",
@@ -326,7 +327,7 @@ public static class Tutorials
                 Page: "NavBlacklist"),
         }),
 
-        new("liste", "Protezione › Liste", GroupNet, "Le blacklist, come si comporta ogni lista, cercare un indirizzo, aggiunte a mano.", "NavBlacklist", new TutorialStep[]
+        new("liste", "Rete › Protezione › Liste", GroupNet, "Le blacklist, come si comporta ogni lista, cercare un indirizzo, aggiunte a mano.", "NavBlacklist", new TutorialStep[]
         {
             new("name:BlacklistUpdateAll", "Scaricare e aggiornare",
                 "Le blacklist si scaricano e si aggiornano solo con questo pulsante. Restano salvate sul PC e il confronto con le tue connessioni avviene qui, senza inviare nulla.",
@@ -347,7 +348,7 @@ public static class Tutorials
                 Term: "Prefisso (di rete)"),
         }),
 
-        new("firewall", "Protezione › Firewall e soglie", GroupNet, "Le regole create dall'app, la blacklist manuale e gli avvisi sul traffico.", "NavNetwork", new TutorialStep[]
+        new("firewall", "Rete › Protezione › Firewall e soglie", GroupNet, "Le regole create dall'app, la blacklist manuale e gli avvisi sul traffico.", "NavNetwork", new TutorialStep[]
         {
             new("card:Regole del firewall attive", "Le regole dell'app",
                 "Ogni blocco è una regola del Firewall di Windows creata dall'app, con un nome riconoscibile. Qui le vedi lette dal firewall in questo momento.",
@@ -364,7 +365,7 @@ public static class Tutorials
                 Term: "Avvisi"),
         }),
 
-        new("programmi-quote", "Protezione › Programmi e quote", GroupNet, "Bloccare un programma, quote di traffico, firma digitale e prima comparsa.", "NavNetControl", new TutorialStep[]
+        new("programmi-quote", "Rete › Protezione › Programmi e quote", GroupNet, "Bloccare un programma, quote di traffico, firma digitale e prima comparsa.", "NavNetControl", new TutorialStep[]
         {
             new("text:Programmi bloccati", "Il riepilogo",
                 "In alto: quanti programmi sono bloccati, quante quote sono attive e quante sono quasi esaurite o superate."),
@@ -483,7 +484,7 @@ public static class Tutorials
                 "Quando una temperatura supera la sua soglia l'avviso compare qui e in una notifica di Windows. Le soglie si scelgono in Sistema › Sensori."),
         }),
 
-        new("risorse", "Risorse › Tutte le risorse", GroupSystem, "Processore, memoria, disco, rete e temperature, come in Gestione attività.", "NavSystem", new TutorialStep[]
+        new("risorse", "Sistema › Risorse › Tutte le risorse", GroupSystem, "Processore, memoria, disco, rete e temperature, come in Gestione attività.", "NavSystem", new TutorialStep[]
         {
             new("name:RangeBar", "L'intervallo",
                 "Scegli quanto tempo mostrare, dagli ultimi 60 secondi alle ultime 24 ore. Le viste lunghe usano i dati salvati dal servizio, quindi sono piene anche dopo un riavvio."),
@@ -498,7 +499,7 @@ public static class Tutorials
                 Term: "Byte inviati e ricevuti"),
         }),
 
-        new("processore", "Risorse › Processore", GroupSystem, "Ogni core, la frequenza, le temperature e i dati del processore.", "NavCpu", new TutorialStep[]
+        new("processore", "Sistema › Risorse › Processore", GroupSystem, "Ogni core, la frequenza, le temperature e i dati del processore.", "NavCpu", new TutorialStep[]
         {
             new("card:Processori logici", "I core uno per uno",
                 "Un grafico per ogni processore logico. Un solo core sempre al massimo indica un programma che non sa dividersi il lavoro."),
@@ -511,7 +512,7 @@ public static class Tutorials
                 Term: "NPU"),
         }),
 
-        new("gpu", "Risorse › GPU", GroupSystem, "Uso della scheda video per motore, memoria, temperature e programmi che la usano.", "NavGpu", new TutorialStep[]
+        new("gpu", "Sistema › Risorse › GPU", GroupSystem, "Uso della scheda video per motore, memoria, temperature e programmi che la usano.", "NavGpu", new TutorialStep[]
         {
             new("card:Motori", "I motori",
                 "La scheda video ha più motori: 3D, decodifica e codifica video, copia. Qui vedi quanto lavora ognuno, come in Gestione attività."),
@@ -524,7 +525,7 @@ public static class Tutorials
                 Term: "PID"),
         }),
 
-        new("processi", "Processi › Tutti i processi", GroupSystem, "Leggere i consumi di ogni processo, i dettagli, terminare un processo.", "NavProcesses", new TutorialStep[]
+        new("processi", "Sistema › Processi › Tutti i processi", GroupSystem, "Leggere i consumi di ogni processo, i dettagli, terminare un processo.", "NavProcesses", new TutorialStep[]
         {
             new("text:CPU usata dai processi", "Il riepilogo",
                 "I totali di tutti i processi: processore, memoria, disco e rete."),
@@ -541,7 +542,7 @@ public static class Tutorials
                 "Un programma può avere molti processi. La scheda «Raggruppa per programma» li somma e mostra quattro grafici."),
         }),
 
-        new("processi-programmi", "Processi › Raggruppa per programma", GroupSystem, "I consumi sommati per programma e i quattro grafici.", "NavApps", new TutorialStep[]
+        new("processi-programmi", "Sistema › Processi › Raggruppa per programma", GroupSystem, "I consumi sommati per programma e i quattro grafici.", "NavApps", new TutorialStep[]
         {
             new("card:Applicazioni", "Un programma per riga",
                 "Tutti i processi dello stesso programma sommati in una riga: così un browser con decine di processi si legge come una cosa sola."),
@@ -565,7 +566,7 @@ public static class Tutorials
             new("text:App che leggono e scrivono su ogni disco", "Chi usa il disco",
                 "Con questa spunta vedi quali programmi stanno leggendo e scrivendo su ogni disco in questo momento."),
             new("text:Soglie degli avvisi", "Soglie e avvisi",
-                "Scegli a quale riempimento e a quale temperatura vuoi essere avvisato. «Consigliate» rimette i valori di partenza."),
+                "Scegli da quale usura e oltre quale temperatura vuoi essere avvisato: la temperatura è la stessa soglia della pagina Sensori. «Consigliate» rimette i valori di partenza."),
             new("text:Pulizia", "La pulizia",
                 "In fondo alla pagina si apre la Pulizia: file temporanei, cache e Cestino. I tuoi documenti non vengono mai toccati."),
             new("text:Pulizia", "Prima l'anteprima",
@@ -599,7 +600,7 @@ public static class Tutorials
             new("card:Andamento", "Il grafico",
                 "Scegli i sensori da disegnare: ognuno ha il suo colore. Dal tasto destro cambi stile tra linee, aree e colonne."),
             new("card:Soglie e avvisi", "Le soglie",
-                "Per ogni sensore puoi scegliere oltre quale temperatura ricevere un avviso. «Soglie consigliate» propone valori prudenti."),
+                "Per ogni componente scegli oltre quale temperatura ricevere un avviso. «Soglie consigliate» propone valori prudenti. La soglia dei dischi è la stessa della pagina Dischi."),
             new("card:Soglie e avvisi", "Quando scatta un avviso",
                 "L'avviso arriva come notifica di Windows e resta nel centro avvisi. Una temperatura alta per pochi secondi sotto sforzo è normale.",
                 Term: "Avvisi"),

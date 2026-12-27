@@ -34,6 +34,15 @@ public sealed class RouterMonitor : IDisposable
     private DateTimeOffset _nextPorts = DateTimeOffset.MinValue;
     private bool _busy;
 
+    /// <summary>
+    /// La situazione all'ultima valutazione (sorveglianza accesa, rete, gateway, rete confermata). Quando la Rete di casa
+    /// ne vede una diversa si rivaluta subito, senza aspettare il minuto: tornati sulla rete, il riquadro Router diceva
+    /// ancora «Il PC non è collegato a una rete di casa con un router.» mentre accanto c'era «Raggiungibile» (1.3.0).
+    /// </summary>
+    private string? _seen;
+
+    private string Situation() => $"{Watch.Data.Enabled}|{_lan.CurrentNetwork}|{_lan.Current?.Gateway}|{_lan.CurrentTrusted}";
+
     public RouterWatch Watch { get; } = RouterWatch.Load(FilePath);
 
     /// <summary>Ultima lettura riuscita o no (null prima della prima).</summary>
@@ -135,6 +144,11 @@ public sealed class RouterMonitor : IDisposable
             await ReadAsync(false);
         };
         _timer.Start();
+        _lan.Updated += () =>
+        {
+            if (_seen is null || _seen == Situation()) return;
+            _timer.Dispatcher.BeginInvoke(() => _ = ReadAsync(false));
+        };
     }
 
     /// <summary>"Aggiorna ora": lettura completa subito, porte comprese.</summary>
@@ -153,6 +167,7 @@ public sealed class RouterMonitor : IDisposable
     private async Task ReadAsync(bool manual)
     {
         if (_busy) return;
+        _seen = Situation();
         var lan = _lan.Current;
         var network = _lan.CurrentNetwork;
         // UPnP muto su questa rete e questo gateway: niente prove al minuto, è traffico inutile.
@@ -161,10 +176,14 @@ public sealed class RouterMonitor : IDisposable
         if (!manual && key == _triedKey && network is not null && Watch.Data.Enabled && _lan.CurrentTrusted
             && !Watch.AutoReadDue(network, lan?.Gateway?.ToString(), DateTimeOffset.Now))
             return;
+        // Nei tre casi qui sotto il router non viene letto e la frase dice perché. Si dimentica anche l'ultima prova:
+        // quando la condizione passa (di nuovo in rete, rete confermata, sorveglianza riaccesa) il router va riletto, anche
+        // se è lo stesso di prima e non risponde a UPnP. Altrimenti la frase del caso restava lì per sempre.
         if (!Watch.Data.Enabled)
         {
             Status = "Sorveglianza del router spenta: nessuna domanda al router.";
             Network = network;
+            _triedKey = null;
             _updatedEvent.Handlers?.Invoke();
             return;
         }
@@ -172,14 +191,16 @@ public sealed class RouterMonitor : IDisposable
         {
             Status = "Il PC non è collegato a una rete di casa con un router.";
             Network = null;
+            _triedKey = null;
             _updatedEvent.Handlers?.Invoke();
             return;
         }
         if (!_lan.CurrentTrusted)
         {
             Status = "Questa rete non è confermata come rete di casa: il router non viene interrogato. " +
-                     "Conferma la rete con \"Scansiona ora\" nella scheda Rete attuale.";
+                     "Conferma la rete con «Scansiona ora» nella scheda Rete attuale.";
             Network = network;
+            _triedKey = null;
             _updatedEvent.Handlers?.Invoke();
             return;
         }
@@ -209,8 +230,8 @@ public sealed class RouterMonitor : IDisposable
                 : !Watch.UpnpSilent(network, gateway.ToString())
                     ? $"Il router {gateway} non ha risposto alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm:ss}; riprovo tra un minuto (può essere in riavvio)."
                 : Current?.LastOkAt is { } ok && DateTimeOffset.Now - ok < RouterWatch.RebootWindow
-                    ? $"Il router {gateway} non risponde più alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo ogni 10 minuti per un'ora (può essere in riavvio), poi solo all'avvio dell'app, se cambia la rete o con \"Aggiorna ora\"."
-                    : $"Il router {gateway} non risponde alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo all'avvio dell'app, se cambia la rete o con \"Aggiorna ora\".";
+                    ? $"Il router {gateway} non risponde più alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo ogni 10 minuti per un'ora (può essere in riavvio), poi solo all'avvio dell'app, se cambia la rete o con «Aggiorna ora»."
+                    : $"Il router {gateway} non risponde alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo all'avvio dell'app, se cambia la rete o con «Aggiorna ora».";
             foreach (var e in raised) _raisedEvent.Handlers?.Invoke(e);
         }
         catch (OperationCanceledException)
