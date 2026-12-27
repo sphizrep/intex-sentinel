@@ -741,8 +741,9 @@ public sealed class SensorsView : UserControl
             }
             else
             {
+                // Il bordo del quadratino vuoto col colore della griglia quasi non si vedeva: è una casella da spuntare.
                 _swatch.Fill = Brushes.Transparent;
-                _swatch.SetResourceReference(Shape.StrokeProperty, "AppGridBrush");
+                _swatch.SetResourceReference(Shape.StrokeProperty, "TextFillColorTertiaryBrush");
                 _swatch.StrokeThickness = 1.5;
             }
         }
