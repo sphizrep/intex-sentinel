@@ -431,8 +431,9 @@ public sealed class SysOverviewView : UserControl
             // Portatile: la batteria al posto dell'alimentatore. Fisso: la batteria che Windows vede è il gruppo di continuità.
             var name = _laptop ? "Batteria" : "Gruppo di continuità";
             var color = ((SolidColorBrush)BatteryBrush(bat)).Color;
-            _status.Children.Add(OverviewMode.Row(name, bat.Percent + "%", BatteryState(bat, batteryReport) + (_laptop ? " · " + BatteryHealth(batteryReport) : ""),
-                bat.Percent / 100.0, color, _laptop ? BatteryHealthNote : UpsNote));
+            // Stato su una riga e salute sulla seguente: tutto di fila non stava nell'elenco e finiva con «…».
+            _status.Children.Add(OverviewMode.Row(name, bat.Percent + "%", BatteryState(bat, batteryReport) + (_laptop ? "\n" + BatteryHealth(batteryReport) : ""),
+                bat.Percent / 100.0, color, _laptop ? BatteryHealthNote : UpsNote, wrap: true));
         }
         if (watts is { } psu && !_laptop)
         {

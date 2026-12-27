@@ -341,7 +341,9 @@ public sealed class BoardScene : AnimatedScene
             var cpuSub = string.Join(" · ", new[] { CpuDetail, FanRpm is null ? "" : FanText }.Where(t => t.Length > 0));
             Pill(dc, P(175, 105, 268), Bob(Part.Cooler), 60, -50, cpuTitle, cpuSub, hot == BoardPart.Cpu ? hi : _cool);
             Pill(dc, P(268, 60, 196), Bob(Part.Ram), 70, -40, $"RAM {Memory:0}%" + (hot == BoardPart.Memory ? " · più impegnata" : ""), MemoryDetail, hot == BoardPart.Memory ? hi : _amber);
-            Pill(dc, P(310, 330, 86), Bob(Part.Gpu), 30, 50, GpuTitle, GpuDetail, _blue);
+            // Il fumetto della scheda video sta a sinistra, sul pavimento libero davanti alla scheda: a destra, con un nome
+            // lungo, finiva sopra la batteria (o l'alimentatore).
+            Pill(dc, P(310, 330, 86), Bob(Part.Gpu), -30, 50, GpuTitle, GpuDetail, _blue);
             Pill(dc, P(-30, 340, 38), Bob(Part.Ssd), 10, 70, DiskTitle + (hot == BoardPart.Disk ? " · più impegnato" : ""), DiskDetail, hot == BoardPart.Disk ? hi : _cool);
             Pill(dc, P(360, 140, 75), boardBob, 50, -20, "Rete", NetDetail, _cool);
             if (BatteryMode)
@@ -707,14 +709,19 @@ internal static class OverviewMode
         return row;
     }
 
-    public static UIElement Row(string name, string value, string detail, double ratio, Color color, string? toolTip = null)
+    /// <summary>
+    /// Una riga dell'elenco accanto alla scena: nome, valore, una riga di dettaglio e la barra. Con <paramref name="wrap"/>
+    /// il dettaglio va a capo invece di finire con «…»: per i testi che di norma non stanno in una riga (la batteria,
+    /// con stato e salute; revisione della 1.3.0).
+    /// </summary>
+    public static UIElement Row(string name, string value, string detail, double ratio, Color color, string? toolTip = null, bool wrap = false)
     {
         var head = new System.Windows.Controls.DockPanel();
         var v = new System.Windows.Controls.TextBlock { Text = value, FontWeight = FontWeights.SemiBold, Foreground = ChartShapes.Solid(color), Margin = new Thickness(8, 0, 0, 0) };
         System.Windows.Controls.DockPanel.SetDock(v, System.Windows.Controls.Dock.Right);
         head.Children.Add(v);
         head.Children.Add(new System.Windows.Controls.TextBlock { Text = name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-        var sub = UiParts.Caption(detail);
+        var sub = UiParts.Caption(detail, wrap);
         sub.Margin = new Thickness(0, 3, 0, 6);
         var bar = new MiniBar { Value = Math.Clamp(ratio, 0, 1), Maximum = 1, Fill = ChartShapes.Solid(color), Height = 3 };
         var line = new System.Windows.Controls.Border { BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 10, 0, 10), ToolTip = toolTip };
