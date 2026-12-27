@@ -438,7 +438,7 @@ public sealed class TimePointChart : FrameworkElement
                     dc.DrawGeometry(null, bridgePen, bridge);
                     // Una sola scritta, sul primo vuoto abbastanza largo e visibile: dice che lì non ci sono prove.
                     if (labelled) continue;
-                    var note = ChartText.Make(this, $"senza prove · di solito {Format(usual)} {AxisUnit}".TrimEnd(), 10, fg);
+                    var note = ChartText.Make(this, $"senza prove · di solito {Format(usual)}", 10, fg);
                     var from = Math.Max(p0.X + ramp, Left);
                     var to = Math.Min(p1.X - ramp, Left + PlotW);
                     if (to - from < note.Width + 12) continue;
