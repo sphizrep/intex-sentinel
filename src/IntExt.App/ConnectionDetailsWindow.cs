@@ -20,7 +20,7 @@ public sealed class ConnectionDetailsWindow : Window
         _key = ConnectionRow.KeyOf(dto);
         Owner = owner;
         Icon = owner.Icon;
-        Title = $"{dto.ProcessName} → {dto.RemoteAddress}:{dto.RemotePort}";
+        Title = $"{dto.ProcessName} → {IntExt.Core.Connections.EndpointText.Of(dto.RemoteAddress, dto.RemotePort)}";
         SetResourceReference(BackgroundProperty, "AppPageBrush"); // fondo della palette scelta
         Width = 720;
         Height = 560;
@@ -62,8 +62,8 @@ public sealed class ConnectionDetailsWindow : Window
     {
         _info.Text =
             $"Programma: {d.ProcessName} (PID {d.ProcessId}){(d.ProcessPath is null ? "" : $"\n{d.ProcessPath}")}\n" +
-            $"Remoto: {d.RemoteAddress}:{d.RemotePort}{(d.Host is null ? "" : $" · {d.Host}")}\n" +
-            $"Locale: {d.LocalAddress}:{d.LocalPort} · {d.Protocol} {d.State}\n" +
+            $"Remoto: {IntExt.Core.Connections.EndpointText.Of(d.RemoteAddress, d.RemotePort)}{(d.Host is null ? "" : $" · {d.Host}")}\n" +
+            $"Locale: {IntExt.Core.Connections.EndpointText.Of(d.LocalAddress, d.LocalPort)} · {d.Protocol} {d.State}\n" +
             $"Inviati {ByteFormat.Format(d.BytesSent)} · Ricevuti {ByteFormat.Format(d.BytesReceived)}" +
             (d.Blacklists.Count == 0 ? "" : $"\nSegnalato da: {string.Join(", ", d.Blacklists)}");
 

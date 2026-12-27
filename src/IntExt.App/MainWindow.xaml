@@ -360,7 +360,7 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock Style="{StaticResource MonoText}" Margin="2,0,4,0" ToolTip="{Binding Destination}">
-                                                    <Run Text="{Binding RemoteAddress, Mode=OneWay}" /><Run Text="{Binding PortText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    <Run Text="{Binding AddressText, Mode=OneWay}" /><Run Text="{Binding PortText, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                                 </TextBlock>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>

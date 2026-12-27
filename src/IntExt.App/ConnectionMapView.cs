@@ -802,7 +802,7 @@ public sealed class ConnectionMapView : Grid
         {
             Text = flow.Program ?? (_period == Period.Now ? "?" : "(programma non noto)"), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
         });
-        var address = new TextBlock { Text = flow.Port > 0 ? $"{flow.Address}:{flow.Port}" : flow.Address, TextTrimming = TextTrimming.CharacterEllipsis };
+        var address = new TextBlock { Text = flow.Port > 0 ? IntExt.Core.Connections.EndpointText.Of(flow.Address, flow.Port) : flow.Address, TextTrimming = TextTrimming.CharacterEllipsis };
         address.SetResourceReference(StyleProperty, "MonoText");
         left.Children.Add(address);
         var detail = string.Join(" · ", new[] { place.City, flow.Host, AsnLabel(flow.Address) }.Where(s => !string.IsNullOrEmpty(s)));
@@ -912,7 +912,7 @@ public sealed class ConnectionMapView : Grid
             top.Children.Add(decision);
             top.Children.Add(new TextBlock { Text = place.Label, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             body.Children.Add(top);
-            var address = new TextBlock { Text = (flow.Port > 0 ? $"{flow.Address}:{flow.Port}" : flow.Address) + (flow.Program is { } p ? " · " + p : "") };
+            var address = new TextBlock { Text = (flow.Port > 0 ? IntExt.Core.Connections.EndpointText.Of(flow.Address, flow.Port) : flow.Address) + (flow.Program is { } p ? " · " + p : "") };
             address.SetResourceReference(StyleProperty, "MonoText");
             body.Children.Add(address);
             body.Children.Add(Caption(ListsText(flow) + (AsnLabel(flow.Address) is { } asn ? " · " + asn : ""), wrap: true));
