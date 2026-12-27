@@ -605,11 +605,19 @@ public sealed class DisksView : UserControl
         else Grid.SetColumnSpan(panel, 2);
         outer.Children.Add(top);
 
-        var head = new DockPanel();
-        var badge = new TextBlock { Text = DiskHealthRules.Label(level), FontWeight = FontWeights.SemiBold, FontSize = 18, Foreground = LevelBrush(level), VerticalAlignment = VerticalAlignment.Center };
-        DockPanel.SetDock(badge, Dock.Right);
+        // Lo stato sta subito dopo il nome del disco: all'estremità destra del riquadro sembrava riferirsi ad altro.
+        var head = new NameRow();
+        var badge = new TextBlock
+        {
+            Text = DiskHealthRules.Label(level), FontWeight = FontWeights.SemiBold, FontSize = 18, Foreground = LevelBrush(level),
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0),
+        };
+        var model = Title(disk.Model);
+        model.TextTrimming = TextTrimming.CharacterEllipsis;
+        model.VerticalAlignment = VerticalAlignment.Center;
+        model.SizeChanged += (_, _) => TipIfTrimmed(model); // il nome intero al passaggio del mouse, solo se è accorciato
+        head.Children.Add(model);
         head.Children.Add(badge);
-        head.Children.Add(Title(disk.Model));
         outer.Children.Insert(0, head);
 
         var chips = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
