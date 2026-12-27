@@ -684,7 +684,11 @@ public sealed partial class NetOpsView : UserControl
         _pingStats.Margin = new Thickness(0, 4, 0, 0);
 
         var chartCard = Card(Stack(_pingChart, Header("Tempo di risposta", Caption("un punto per ping · a zero = pacchetto perso")), _pingStats)).CardId("ping.chart");
-        var historyCard = Card(Stack(_pingHistory, Header("Storico delle prove", _pingHistoryCaption))).CardId("ping.history");
+        // A sinistra, fra titolo e grafico, c'è la riga dei numeri del ping: a destra lo stesso spazio resta vuoto, così i
+        // due grafici affiancati cominciano e finiscono alla stessa altezza anche quando quella riga va a capo.
+        var historyGap = new Border { Margin = _pingStats.Margin };
+        historyGap.SetBinding(HeightProperty, new Binding(nameof(ActualHeight)) { Source = _pingStats });
+        var historyCard = Card(Stack(_pingHistory, Header("Storico delle prove", _pingHistoryCaption), historyGap)).CardId("ping.history");
         var tableCard = Card(Stack(_pingGrid, Header("Risposte"))).CardId("ping.replies");
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
