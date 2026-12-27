@@ -52,6 +52,8 @@ public sealed class QuotaRow(QuotaStatusDto dto) : INotifyPropertyChanged, ISear
     public string LimitText => ByteFormat.Format(_dto.Quota.LimitBytes);
     public long Limit => _dto.Quota.LimitBytes;
     public string UsedText => ByteFormat.Format(_dto.UsedBytes);
+    /// <summary>Per ordinare «Usati» sui byte: per percentuale ordina già «Consumo».</summary>
+    public long Used => _dto.UsedBytes;
     public double Percent => _dto.Quota.LimitBytes <= 0 ? 0 : Math.Min(999, 100.0 * _dto.UsedBytes / _dto.Quota.LimitBytes);
     public string PercentText => $"{Percent:0}%";
     public string ActionText => _dto.Quota.BlockWhenExceeded ? "Avviso e blocco" : "Solo avviso";
@@ -86,10 +88,24 @@ public sealed class HistoryTotalRow(HistoryTotalDto dto, long grandTotal) : ISea
     public string Detail => dto.Detail ?? "";
     public string Sent => ByteFormat.Format(dto.Sent);
     public string Received => ByteFormat.Format(dto.Received);
+    /// <summary>Per ordinare «Inviati» e «Ricevuti» ciascuna sul suo valore (prima ordinavano tutte e due sul totale).</summary>
+    public long SentBytes => dto.Sent;
+    public long ReceivedBytes => dto.Received;
     public long Total => dto.Total;
     public string TotalText => ByteFormat.Format(dto.Total);
     public double Share => grandTotal <= 0 ? 0 : 100.0 * dto.Total / grandTotal;
     public string ShareText => $"{Share:0.#}%";
+
+    /// <summary>
+    /// Colonna «Totale» degli storici: la barra mostra la quota, ma si ordina sul totale, che è anche l'ordine iniziale: così
+    /// la freccia sta su questa colonna (prima stava su «Inviati» e «Ricevuti» insieme, che ordinavano sul totale).
+    /// </summary>
+    public static System.Windows.Controls.DataGridColumn TotalColumn()
+    {
+        var column = TableCells.Bar("Totale", nameof(TotalText), nameof(Share), new System.Windows.Controls.DataGridLength(150), 100);
+        column.SortMemberPath = nameof(Total);
+        return column;
+    }
     public string SearchText => $"{dto.Label} {dto.Detail}";
 
     /// <summary>Suggerimento della riga: percorsi di un gruppo, spiegazione del traffico non attribuito, oppure il dettaglio.</summary>

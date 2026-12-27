@@ -83,9 +83,9 @@ public sealed class HistoryView : UserControl
 
         // ---- Tabelle ----
         _programGrid.Columns.Add(TableCells.Named("Programma", nameof(HistoryTotalRow.Label), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _programGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.Total)));
-        _programGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.Total)));
-        _programGrid.Columns.Add(TableCells.Bar("Totale", nameof(HistoryTotalRow.TotalText), nameof(HistoryTotalRow.Share), new DataGridLength(150), 100));
+        _programGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.SentBytes)));
+        _programGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.ReceivedBytes)));
+        _programGrid.Columns.Add(HistoryTotalRow.TotalColumn());
         _programTable = new TableSetup(_programGrid, _programs, _programSearch, nameof(HistoryTotalRow.Total), ListSortDirection.Descending).Remember("history-programs");
         _programTable.CountChanged += UpdateCounts;
         TableSetup.StyleRows(_programGrid, nameof(HistoryTotalRow.Hint));
@@ -99,9 +99,9 @@ public sealed class HistoryView : UserControl
 
         _destGrid.Columns.Add(Column("Destinazione", nameof(HistoryTotalRow.Label), 130, null));
         _destGrid.Columns.Add(Column("Host", nameof(HistoryTotalRow.Detail), 0, null, star: true));
-        _destGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.Total)));
-        _destGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.Total)));
-        _destGrid.Columns.Add(TableCells.Bar("Totale", nameof(HistoryTotalRow.TotalText), nameof(HistoryTotalRow.Share), new DataGridLength(150), 100));
+        _destGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.SentBytes)));
+        _destGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.ReceivedBytes)));
+        _destGrid.Columns.Add(HistoryTotalRow.TotalColumn());
         _destTable = new TableSetup(_destGrid, _destinations, _destSearch, nameof(HistoryTotalRow.Total), ListSortDirection.Descending).Remember("history-destinations");
         _destTable.CountChanged += UpdateCounts;
         _destGrid.ContextMenu = new ContextMenu();

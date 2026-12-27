@@ -71,7 +71,7 @@ public sealed class NetControlView : UserControl
         // ---- Quote ----
         _quotaGrid.Columns.Add(TableCells.Named("Quota", nameof(QuotaRow.Target), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _quotaGrid.Columns.Add(Column("Periodo", nameof(QuotaRow.PeriodText), new DataGridLength(105)));
-        _quotaGrid.Columns.Add(Column("Usati", nameof(QuotaRow.UsedText), new DataGridLength(85), nameof(QuotaRow.Percent)));
+        _quotaGrid.Columns.Add(Column("Usati", nameof(QuotaRow.UsedText), new DataGridLength(85), nameof(QuotaRow.Used)));
         _quotaGrid.Columns.Add(Column("Limite", nameof(QuotaRow.LimitText), new DataGridLength(85), nameof(QuotaRow.Limit)));
         _quotaGrid.Columns.Add(TableCells.Bar("Consumo", nameof(QuotaRow.PercentText), nameof(QuotaRow.Percent), new DataGridLength(150), 100, fill: WarnBrush));
         _quotaGrid.Columns.Add(Column("Al superamento", nameof(QuotaRow.ActionText), new DataGridLength(120)));

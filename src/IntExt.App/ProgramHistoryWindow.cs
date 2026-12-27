@@ -56,9 +56,9 @@ public sealed class ProgramHistoryWindow : Window
 
         _grid.Columns.Add(TextColumn("Destinazione", nameof(HistoryTotalRow.Label), new DataGridLength(140), nameof(HistoryTotalRow.Label)));
         _grid.Columns.Add(TextColumn("Host", nameof(HistoryTotalRow.Detail), new DataGridLength(1, DataGridLengthUnitType.Star), nameof(HistoryTotalRow.Detail)));
-        _grid.Columns.Add(TextColumn("Inviati", nameof(HistoryTotalRow.Sent), new DataGridLength(85), nameof(HistoryTotalRow.Total)));
-        _grid.Columns.Add(TextColumn("Ricevuti", nameof(HistoryTotalRow.Received), new DataGridLength(85), nameof(HistoryTotalRow.Total)));
-        _grid.Columns.Add(TableCells.Bar("Totale", nameof(HistoryTotalRow.TotalText), nameof(HistoryTotalRow.Share), new DataGridLength(150), 100));
+        _grid.Columns.Add(TextColumn("Inviati", nameof(HistoryTotalRow.Sent), new DataGridLength(85), nameof(HistoryTotalRow.SentBytes)));
+        _grid.Columns.Add(TextColumn("Ricevuti", nameof(HistoryTotalRow.Received), new DataGridLength(85), nameof(HistoryTotalRow.ReceivedBytes)));
+        _grid.Columns.Add(HistoryTotalRow.TotalColumn());
         var table = new TableSetup(_grid, _rows, null, nameof(HistoryTotalRow.Total), ListSortDirection.Descending, ownView: true);
         table.CountChanged += () => _count.Text = table.CountText + " destinazioni";
         _grid.ContextMenu = new ContextMenu();
