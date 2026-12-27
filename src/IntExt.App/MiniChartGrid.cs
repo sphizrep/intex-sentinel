@@ -77,21 +77,27 @@ public sealed class MiniChartGrid : FrameworkElement
             dc.DrawText(now, new Point(cell.Right - now.Width - 2, cell.Top));
 
             var plot = new Rect(cell.Left, cell.Top + label.Height + 2, cell.Width, Math.Max(4, cell.Height - label.Height - 3));
+            Geometry? around = null;
             if (FaintAxes && plot.Height >= 16)
             {
                 var mid = Math.Round(plot.Bottom - (plot.Height - 1) / 2) + 0.5;
                 dc.DrawLine(dotted, new Point(plot.Left, mid), new Point(plot.Right, mid));
                 dc.PushOpacity(0.5);
                 var half = ChartText.Make(this, "50%", 9, fg);
-                dc.DrawText(half, new Point(plot.Left + 2, mid - half.Height));
+                var at = new Point(plot.Left + 2, mid - half.Height);
+                dc.DrawText(half, at);
                 dc.Pop();
+                // Dietro «50%» la linea si interrompe invece di passare sopra il numero.
+                around = ChartShapes.Around(new Size(w, h), [ChartShapes.LabelBox(at, half)]);
             }
             if (item.Values.Length < 2) continue;
             var step = plot.Width / Math.Max(1, Math.Max(item.Capacity, item.Values.Length) - 1);
             var x0 = plot.Right - (item.Values.Length - 1) * step;
             var points = item.Values.Select((v, i) => new Point(x0 + i * step, plot.Bottom - Math.Clamp(v / 100, 0, 1) * (plot.Height - 1) - 0.5)).ToList();
             dc.DrawGeometry(fill, null, ChartShapes.Line(points, plot.Bottom));
+            if (around is not null) dc.PushClip(around);
             dc.DrawGeometry(null, ChartShapes.Pen(ChartShapes.Solid(Color), 1.3), ChartShapes.Line(points));
+            if (around is not null) dc.Pop();
         }
 
         if (FaintAxes && RangeSeconds > 0)

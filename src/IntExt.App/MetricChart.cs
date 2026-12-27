@@ -70,6 +70,9 @@ public sealed class MetricChart : FrameworkElement
 
     private Rect _plot;
 
+    /// <summary>Dove stanno i numeri dell'asse scritti dentro il grafico: le linee ci si interrompono dietro.</summary>
+    private readonly List<Rect> _axisLabels = new();
+
     /// <summary>Chiave per la personalizzazione col tasto destro (il menu è quello della scheda, vedi <see cref="MetricCard"/>).</summary>
     public string? LookKey { get; set; }
 
@@ -138,7 +141,9 @@ public sealed class MetricChart : FrameworkElement
             if (tick.Fraction == 0 && plot.Height < 60) continue;
             var y = plot.Bottom - plot.Height * tick.Fraction;
             var label = ChartText.Make(this, tick.Label, 9.5, fg);
-            dc.DrawText(label, new Point(plot.Left + 2, tick.Fraction >= 1 ? y + 1 : y - label.Height));
+            var at = new Point(plot.Left + 2, tick.Fraction >= 1 ? y + 1 : y - label.Height);
+            dc.DrawText(label, at);
+            _axisLabels.Add(ChartShapes.LabelBox(at, label));
         }
         var parts = plot.Width >= 360 ? 4 : plot.Width >= 180 ? 2 : 1;
         for (var i = 0; i <= parts; i++)
@@ -188,6 +193,7 @@ public sealed class MetricChart : FrameworkElement
                 dc.DrawLine(dotted, new Point(plot.Left, gy), new Point(plot.Right, gy));
             }
         dc.DrawLine(dotted, new Point(plot.Left, plot.Bottom - 0.5), new Point(plot.Right, plot.Bottom - 0.5));
+        _axisLabels.Clear();
         if (FaintAxes) DrawFaintAxes(dc, plot, ticks, secondary);
         else
         {
@@ -211,8 +217,12 @@ public sealed class MetricChart : FrameworkElement
             // Fascia minimo–picco: con un punto ogni 15 s o 5 min la linea è la media, la fascia mostra i picchi brevi.
             if (band) dc.DrawGeometry(ChartShapes.Fade(Color, 0x30), null, ChartShapes.Band(Points(MaxValues!, max, plot, step), Points(MinValues!, max, plot, step)));
             if (style == HistoryChartStyle.Area) dc.DrawGeometry(ChartShapes.Fade(Color, 0x60), null, ChartShapes.Line(main, plot.Bottom));
+            // Dietro i numeri dell'asse le linee si interrompono: il numero resta leggibile, il riempimento resta intero.
+            var around = ChartShapes.Around(new Size(w, h), _axisLabels);
+            if (around is not null) dc.PushClip(around);
             if (second.Count >= 2) ChartShapes.GlowLine(dc, ChartShapes.Line(second), SecondaryColor, width);
             ChartShapes.GlowLine(dc, ChartShapes.Line(main), Color, width);
+            if (around is not null) dc.Pop();
         }
         double Y(double v) => plot.Bottom - Math.Clamp(v / max, 0, 1) * (plot.Height - 1) - 0.5;
         ChartGuides.Draw(this, dc, plot, look, Color, Values, Y, Format, label: secondValues.Length == 0);

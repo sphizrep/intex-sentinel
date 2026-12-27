@@ -64,6 +64,25 @@ internal static class ChartShapes
         return b;
     }
 
+    /// <summary>Rettangolo di un numero dell'asse scritto dentro il grafico, con un filo d'aria ai lati.</summary>
+    public static Rect LabelBox(Point at, FormattedText label) => new(at.X - 3, at.Y + 1, label.Width + 6, Math.Max(1, label.Height - 2));
+
+    /// <summary>
+    /// Ritaglio per le linee di un grafico con i numeri dell'asse scritti dentro: tutto il grafico meno i rettangoli dei
+    /// numeri. Dietro un numero la linea si interrompe, come una curva di livello sotto la sua quota, invece di passargli
+    /// sopra (nella 1.3.0 «512 MB» finiva sotto la linea della memoria della GPU). Il riempimento sotto la linea resta
+    /// intero. Null se non ci sono numeri: niente ritaglio.
+    /// </summary>
+    public static Geometry? Around(Size chart, IReadOnlyList<Rect> labels)
+    {
+        if (labels.Count == 0) return null;
+        var all = new GeometryGroup { FillRule = FillRule.EvenOdd };
+        all.Children.Add(new RectangleGeometry(new Rect(-40, -40, chart.Width + 80, chart.Height + 80)));
+        foreach (var label in labels) all.Children.Add(new RectangleGeometry(label));
+        all.Freeze();
+        return all;
+    }
+
     /// <summary>
     /// Linea luminosa (stile "Costellazione"): due passate larghe e trasparenti del suo colore fanno l'alone, poi la
     /// linea netta. Costa poco (niente effetti sfocati) e vale per tutti i grafici dell'app.
@@ -299,6 +318,9 @@ public sealed class LineChart : FrameworkElement
     public event Action<string>? LegendRightClicked;
 
     private readonly List<(Rect Area, string Name)> _legend = new();
+
+    /// <summary>Dove stanno i numeri dell'asse scritti dentro il grafico: le linee ci si interrompono dietro.</summary>
+    private readonly List<Rect> _axisLabels = new();
     private Rect _plot;
 
     protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
@@ -351,6 +373,7 @@ public sealed class LineChart : FrameworkElement
         var w = ActualWidth;
         var h = ActualHeight;
         _legend.Clear();
+        _axisLabels.Clear();
         var faint = Compact && FaintAxes;
         if (w < 80 || h < (faint ? 36 : 60)) return;
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); // riceve il mouse su tutta l'area
@@ -448,6 +471,7 @@ public sealed class LineChart : FrameworkElement
             };
             var alpha = (byte)(style == HistoryChartStyle.Area ? (_shown.Count <= 2 ? 0x60 : 0x38) : 0x40);
             var width = ChartLook.LineWidth();
+            var around = ChartShapes.Around(new Size(w, h), _axisLabels);
             foreach (var s in _shown)
             {
                 if (s.Values.Length < 2) continue;
@@ -461,7 +485,9 @@ public sealed class LineChart : FrameworkElement
                 }
                 if (fill && !s.Dashed)
                     dc.DrawGeometry(ChartShapes.Fade(s.Color, alpha), null, ChartShapes.Line(pts, plot.Bottom));
+                if (around is not null) dc.PushClip(around);
                 ChartShapes.GlowLine(dc, ChartShapes.Line(pts), s.Color, width, s.Dashed);
+                if (around is not null) dc.Pop();
             }
         }
 
@@ -520,7 +546,9 @@ public sealed class LineChart : FrameworkElement
         {
             var y = Math.Round(plot.Bottom - plot.Height * tick.Fraction) + 0.5;
             var label = ChartText.Make(this, tick.Label, 9.5, fg);
-            dc.DrawText(label, new Point(plot.Left + 2, tick.Fraction >= 1 ? y + 1 : y - label.Height));
+            var at = new Point(plot.Left + 2, tick.Fraction >= 1 ? y + 1 : y - label.Height);
+            dc.DrawText(label, at);
+            _axisLabels.Add(ChartShapes.LabelBox(at, label));
         }
         dc.Pop();
 
