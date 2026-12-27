@@ -165,6 +165,7 @@ public sealed class LanMonitor : IDisposable
             if (lan is null)
             {
                 CurrentNetwork = null;
+                Book.SetHere(null);
                 await WatchAsync(null, [], null);
                 Status = "Il PC non è collegato a una rete di casa (nessun indirizzo IPv4 privato).";
                 if (mode == Mode.Manual) Report(LanScanStep.Failed);
@@ -185,6 +186,7 @@ public sealed class LanMonitor : IDisposable
             var gatewayMac = lan.Gateway is { } g ? neighbors.FirstOrDefault(n => n.Address.Equals(g) && n.IsDevice)?.Mac : null;
             var network = gatewayMac ?? lan.Description;
             CurrentNetwork = network;
+            Book.SetHere(network);
             await WatchAsync(lan, neighbors, gatewayMac);
             if (mode == Mode.Manual) Book.SetTrusted(network, lan.Description, true);
             else if (mode == Mode.Auto && Book.IsTrusted(network))
