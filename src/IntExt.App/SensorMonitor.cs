@@ -121,7 +121,8 @@ public sealed class SensorMonitor(DashboardModel model, UiSettings settings) : I
             {
                 Recent.Insert(0, new SensorAlertRow(now, alert.Title, alert.Text));
                 while (Recent.Count > 100) Recent.RemoveAt(Recent.Count - 1);
-                _raisedEvent.Handlers?.Invoke(alert);
+                // Un avviso nato dai dati d'esempio della prova con le foto resta nell'elenco, ma non diventa una notifica di Windows.
+                if (ServiceClient.Example is null) _raisedEvent.Handlers?.Invoke(alert);
             }
             _updatedEvent.Handlers?.Invoke();
         }

@@ -4,7 +4,9 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media.Imaging;
 using IntExt.Core.Alerts;
+using IntExt.Core.Disks;
 using IntExt.Core.Hardware;
+using IntExt.Core.Sensors;
 
 namespace IntExt.App;
 
@@ -132,6 +134,54 @@ public partial class App
                 await Task.Delay(400);
             });
 
+            await Part("Sistema › Panoramica con un disco oltre la soglia", async () =>
+            {
+                // 1.3.0: con un avviso dei sensori diventava rosso il componente più impegnato (la RAM, anche al 20%), e
+                // l'allarme restava dieci minuti anche dopo aver alzato la soglia. Ora il rosso va al disco e si spegne
+                // alla lettura seguente. La regola dei dischi vale subito (zero secondi) solo per la durata della foto.
+                if (Sensors is not { } monitor || _settings.SensorThresholds.FirstOrDefault(DiskTemperatureLimit.IsRule) is not { } rule)
+                {
+                    Console.WriteLine("Esempio, Panoramica in allarme: sensori o regola dei dischi non trovati");
+                    return;
+                }
+                var (value, seconds, enabled) = (rule.Value, rule.Seconds, rule.Enabled);
+                string Facts() => $"allarmi in corso {monitor.Active.Count}" +
+                                  (monitor.Active.Count == 0 ? "" : $" («{OverviewAlarm.Headline(monitor.Active)}», pezzi: {OverviewAlarm.Parts(monitor.Active)})") +
+                                  $" · avvisi in elenco {monitor.Recent.Count}";
+                try
+                {
+                    Console.WriteLine($"Esempio, Panoramica prima: soglia dei dischi {rule.Value:0} °C · {Facts()}");
+                    (rule.Seconds, rule.Enabled) = (0, true);
+                    ExampleData.HotDisk = true;
+                    await monitor.PollAsync();
+                    await model.RefreshAsync();
+                    await Task.Delay(1800);
+                    Photo("96-esempio-03-sistema-panoramica-c-disco-caldo");
+                    Console.WriteLine($"Esempio, Panoramica con un disco a {ExampleData.HotDiskC:0} °C e soglia {rule.Value:0}: {Facts()}");
+                    if (Choice("Classica") is { } classic)
+                    {
+                        classic.IsChecked = true;
+                        await Task.Delay(1500);
+                        Photo("96-esempio-03-sistema-panoramica-d-disco-caldo-classica");
+                        if (Choice("Dinamica") is { } dynamic) dynamic.IsChecked = true;
+                        await Task.Delay(600);
+                    }
+                    // La soglia alzata sopra la temperatura del disco: l'allarme si spegne, l'avviso resta in elenco.
+                    rule.Value = 80;
+                    await monitor.PollAsync();
+                    await model.RefreshAsync();
+                    await Task.Delay(1800);
+                    Photo("96-esempio-03-sistema-panoramica-e-soglia-alzata");
+                    Console.WriteLine($"Esempio, Panoramica dopo aver alzato la soglia a {rule.Value:0} con il disco ancora a {ExampleData.HotDiskC:0} °C: {Facts()}");
+                }
+                finally
+                {
+                    ExampleData.HotDisk = false;
+                    (rule.Value, rule.Seconds, rule.Enabled) = (value, seconds, enabled);
+                    await monitor.PollAsync();
+                }
+            });
+
             await Part("Sistema › Risorse › GPU", async () =>
             {
                 window.OpenNav("NavGpu");
@@ -153,6 +203,59 @@ public partial class App
                 Console.WriteLine("Esempio, Dischi: " + (page is null ? "la pagina non scorre" : $"la pagina scorre di {page.ScrollableHeight:0} px, foto dall'inizio"));
             });
 
+            await Part("Sistema › Dischi, due analisi di fila", async () =>
+            {
+                // 1.3.0: dopo l'analisi di un volume, quella di un altro che finiva subito lasciava a schermo le righe
+                // della prima («Analisi di E:» con le cartelle di C:). Qui C: ha molte righe e D: poche, con altri nomi.
+                string Rows<T>(string what, Func<T, string> name) where T : LiveRow
+                {
+                    var rows = window.SelfTestVisible<DataGrid>().Select(g => g.Items.OfType<T>().ToList()).FirstOrDefault(r => r.Count > 0) ?? [];
+                    return $"{what} {rows.Count} ({rows.Count(r => r.IsGone)} attenuate, {rows.Count(r => r.IsNew)} segnate nuove)" +
+                           (rows.Count == 0 ? "" : ": " + string.Join(", ", rows.Select(name)));
+                }
+                string Tables() => Rows<FolderRow>("cartelle", r => r.Name) + "\n  " + Rows<ExtensionRow>("tipi", r => r.Extension) + "\n  " + Rows<LargeFileRow>("file", r => r.Name);
+                string Title() => window.SelfTestVisible<TextBlock>().FirstOrDefault(t => t.Text.StartsWith("Analisi di ", StringComparison.Ordinal))?.Text ?? "TITOLO NON TROVATO";
+                async Task<bool> Analyze(int volume)
+                {
+                    // I riquadri dei volumi vengono rifatti a ogni lettura dei dischi: il pulsante si cerca ogni volta.
+                    var buttons = window.SelfTestVisible<Button>().Where(b => b.Content as string == "Analizza").ToList();
+                    if (buttons.Count <= volume) { Console.WriteLine($"Esempio, Dischi, analisi: pulsanti «Analizza» a schermo {buttons.Count}"); return false; }
+                    buttons[volume].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    await Task.Delay(1500);
+                    return true;
+                }
+
+                if (!await Analyze(0)) return;
+                Console.WriteLine($"Esempio, Dischi, prima analisi · «{Title()}»\n  " + Tables());
+                if (!await Analyze(1)) return;
+                Console.WriteLine($"Esempio, Dischi, seconda analisi subito dopo · «{Title()}»\n  " + Tables());
+                var folders = window.SelfTestVisible<DataGrid>().FirstOrDefault(g => g.Items.OfType<FolderRow>().Any());
+                folders?.BringIntoView();
+                await Task.Delay(900);
+                Photo("96-esempio-05-dischi-b-seconda-analisi");
+
+                // Una cartella aperta ad analisi finita: le righe di prima non restano attenuate, quelle nuove non restano segnate.
+                if (folders?.Items.OfType<FolderRow>().FirstOrDefault(r => r.CanOpen) is { } open)
+                {
+                    folders.SelectedItem = open;
+                    folders.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+                        { RoutedEvent = Control.MouseDoubleClickEvent });
+                    await Task.Delay(1500);
+                    Console.WriteLine($"Esempio, Dischi, cartella «{open.Name}» aperta ad analisi finita\n  " + Rows<FolderRow>("cartelle", r => r.Name));
+                    Photo("96-esempio-05-dischi-c-cartella-aperta");
+                    if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == "Su") is { IsEnabled: true } up)
+                    {
+                        up.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                        await Task.Delay(1200);
+                        Console.WriteLine("Esempio, Dischi, tornati su\n  " + Rows<FolderRow>("cartelle", r => r.Name));
+                    }
+                    else Console.WriteLine("Esempio, Dischi: pulsante «Su» non trovato o spento");
+                }
+                else Console.WriteLine("Esempio, Dischi: nessuna cartella da aprire nella seconda analisi");
+                window.SelfTestVisible<ScrollViewer>().Where(s => s.ScrollableHeight > 0.5 && s.ActualWidth > 600).MaxBy(s => s.ActualHeight)?.ScrollToTop();
+                await Task.Delay(400);
+            });
+
             await Part("Sistema › Avvio e servizi, vista Servizi", async () =>
             {
                 window.OpenNav("NavStartup");
@@ -171,6 +274,57 @@ public partial class App
                 window.OpenNav("NavSensors");
                 await Task.Delay(2500);
                 Photo("96-esempio-07-sensori");
+            });
+
+            await Part("Una sola soglia per la temperatura dei dischi", async () =>
+            {
+                // La casella della pagina Dischi e quella della pagina Sensori devono mostrare lo stesso numero, e cambiarne
+                // una cambia l'altra. Qui si scrive nelle caselle vere, come farebbe una persona, e alla fine tutto torna com'era.
+                var before = (Disks: _settings.DiskThresholds, Rule: _settings.SensorThresholds.FirstOrDefault(DiskTemperatureLimit.IsRule)?.Value);
+                TextBox? Box(string tip) => window.SelfTestVisible<TextBox>().FirstOrDefault(b => (b.ToolTip as string)?.Contains(tip, StringComparison.Ordinal) == true);
+                string Both() => $"Dischi {_settings.DiskThresholds.TemperatureWarningC} °C, Sensori {_settings.SensorThresholds.FirstOrDefault(DiskTemperatureLimit.IsRule)?.Value:0.##} °C";
+                void Type(TextBox box, string text)
+                {
+                    box.Text = text;
+                    box.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
+                }
+                try
+                {
+                    if (Box("Dischi ›") is not { } inSensors) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Sensori NON TROVATA"); return; }
+                    Console.WriteLine($"Esempio, soglia dei dischi all'inizio: {Both()} · casella di Sensori «{inSensors.Text}»");
+                    Type(inSensors, "72");
+                    Console.WriteLine($"Esempio, soglia dei dischi dopo aver scritto 72 in Sensori: {Both()} · casella di Sensori «{inSensors.Text}»");
+                    Type(inSensors, "0");
+                    Console.WriteLine($"Esempio, soglia dei dischi dopo aver scritto 0 in Sensori (non valido: resta quella di prima): {Both()} · casella di Sensori «{inSensors.Text}»");
+                    Type(inSensors, "67,6");
+                    Console.WriteLine($"Esempio, soglia dei dischi dopo aver scritto 67,6 in Sensori (si arrotonda): {Both()} · casella di Sensori «{inSensors.Text}»");
+
+                    window.OpenNav("NavDisks");
+                    await Task.Delay(1500);
+                    if (Box("Sensori ›") is not { } inDisks) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Dischi NON TROVATA"); return; }
+                    Console.WriteLine($"Esempio, soglia dei dischi, pagina Dischi riaperta: casella «{inDisks.Text}»");
+                    inDisks.Text = "58";
+                    if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == "Salva soglie") is not { } save)
+                    {
+                        Console.WriteLine("Esempio, soglia dei dischi: pulsante «Salva soglie» NON TROVATO");
+                        return;
+                    }
+                    save.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    await Task.Delay(600);
+                    Console.WriteLine($"Esempio, soglia dei dischi dopo aver salvato 58 in Dischi: {Both()}");
+
+                    window.OpenNav("NavSensors");
+                    await Task.Delay(1500);
+                    Console.WriteLine($"Esempio, soglia dei dischi, pagina Sensori riaperta: casella «{Box("Dischi ›")?.Text ?? "NON TROVATA"}»");
+                    Photo("96-esempio-07-sensori-b-soglia-dei-dischi-58");
+                }
+                finally
+                {
+                    _settings.DiskThresholds = before.Disks;
+                    if (before.Rule is { } value && _settings.SensorThresholds.FirstOrDefault(DiskTemperatureLimit.IsRule) is { } rule) rule.Value = value;
+                    _settings.Save();
+                    Console.WriteLine($"Esempio, soglia dei dischi rimessa com'era: {Both()}");
+                }
             });
 
             await Part("Rete di casa › Collegamento", async () =>

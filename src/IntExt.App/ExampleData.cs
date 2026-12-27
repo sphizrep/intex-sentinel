@@ -32,8 +32,9 @@ internal static class ExampleData
     // ---------------- Servizio ----------------
 
     /// <summary>
-    /// Risposta d'esempio alle richieste di sola lettura che le pagine fotografate fanno al servizio; null per tutte le
-    /// altre (comandi compresi), che vanno al servizio vero come sempre.
+    /// Risposta d'esempio alle richieste di sola lettura che le pagine fotografate fanno al servizio, e all'analisi dello
+    /// spazio (che qui non legge nessun disco); null per tutte le altre (comandi compresi), che vanno al servizio vero
+    /// come sempre.
     /// </summary>
     public static IpcResponse? Answer(IpcRequest request)
     {
@@ -44,6 +45,8 @@ internal static class ExampleData
                 IpcRequestKind.GetSensors => new IpcResponse(true) { Sensors = NextSensors() },
                 IpcRequestKind.GetDisks => new IpcResponse(true) { Disks = Disks() },
                 IpcRequestKind.GetServices => new IpcResponse(true) { Services = Services() },
+                IpcRequestKind.StartDiskScan => StartScan(request.Text),
+                IpcRequestKind.GetDiskScan => _scanRoot is { } root ? new IpcResponse(true) { DiskScan = Scan(root, request.Text ?? "") } : null,
                 _ => null,
             };
     }
@@ -147,6 +150,14 @@ internal static class ExampleData
     private static readonly float[] Highest = new float[3];
 
     /// <summary>
+    /// Vero = il primo disco segna <see cref="HotDiskC"/> gradi, oltre la soglia consigliata: serve a fotografare la
+    /// Panoramica di Sistema con un allarme in corso (il rosso deve andare sul disco, non sul componente più impegnato).
+    /// </summary>
+    public static bool HotDisk { get; set; }
+
+    public const float HotDiskC = 71;
+
+    /// <summary>
     /// Sensori di un portatile che non dice né la temperatura della scheda video né i giri delle ventole (capita spesso):
     /// processore e due dischi, sotto le soglie degli avvisi. A ogni lettura i valori si muovono un poco.
     /// </summary>
@@ -155,7 +166,7 @@ internal static class ExampleData
         var step = _sensorReads++;
         SensorDto Reading(int i, string hardware, string type, string name, double low, double high, double period)
         {
-            var value = (float)Math.Round(low + (high - low) * Wave(step, i + 3, period), 1);
+            var value = HotDisk && i == 1 ? HotDiskC : (float)Math.Round(low + (high - low) * Wave(step, i + 3, period), 1);
             Lowest[i] = step == 0 ? value : Math.Min(Lowest[i], value);
             Highest[i] = step == 0 ? value : Math.Max(Highest[i], value);
             return new SensorDto(hardware, type, name, SensorGroups.Temperature, value, Lowest[i], Highest[i]);
@@ -205,6 +216,69 @@ internal static class ExampleData
                 },
             },
         ]);
+    }
+
+    // ---------------- Analisi dello spazio ----------------
+
+    private static string? _scanRoot;
+    private static DateTimeOffset _scanStarted;
+
+    private static IpcResponse StartScan(string? root)
+    {
+        _scanRoot = string.IsNullOrEmpty(root) ? @"C:\" : root;
+        _scanStarted = DateTimeOffset.Now;
+        return new IpcResponse(true);
+    }
+
+    /// <summary>
+    /// L'analisi d'esempio di un volume, già finita quando la pagina la chiede. Quella di C: ha molte righe; quella di D:
+    /// ne ha poche e con altri nomi, come un volume quasi vuoto che finisce subito: è il caso della 1.3.0, dove le righe
+    /// dell'analisi di prima restavano a schermo sotto il titolo di quella nuova. Dentro «Archivio» c'è un secondo
+    /// livello, per provare anche l'apertura di una cartella ad analisi finita.
+    /// </summary>
+    private static DiskScanDto Scan(string root, string path)
+    {
+        const long gb = 1000L * 1000 * 1000, mb = 1000L * 1000;
+        var when = new DateTime(2026, 11, 3, 9, 30, 0, DateTimeKind.Utc);
+        var first = root.StartsWith("C", StringComparison.OrdinalIgnoreCase);
+        IReadOnlyList<FolderEntryDto> children = first
+            ?
+            [
+                new("Utenti", 318 * gb, 412_300, HasChildren: true),
+                new("Programmi", 96 * gb, 188_400, HasChildren: true),
+                new("Dati dei programmi", 64 * gb, 96_100, HasChildren: true),
+                new("Windows", 31 * gb, 241_700, HasChildren: true),
+                new("Ripristino", 9 * gb, 1_240, HasChildren: true),
+                new("(file in questa cartella)", 21 * gb, 6, IsFilesHere: true),
+            ]
+            : path.Equals("Archivio", StringComparison.OrdinalIgnoreCase)
+                ? [new("2025", 70 * gb, 1), new("2024", 51 * gb, 1)]
+                : [new("Archivio", 121 * gb, 2, HasChildren: true), new("Copie", 55 * gb, 1)];
+        IReadOnlyList<ExtensionDto> types = first
+            ?
+            [
+                new(".mp4", 142 * gb, 1_930), new(".jpg", 88 * gb, 61_200), new(".dll", 47 * gb, 122_800), new(".zip", 39 * gb, 870),
+                new(".iso", 22 * gb, 4), new(".exe", 19 * gb, 9_450), new(".pdf", 12 * gb, 7_300), new("(senza estensione)", 8 * gb, 54_100),
+            ]
+            : [new(".zip", 121 * gb, 2), new(".img", 55 * gb, 1)];
+        IReadOnlyList<LargeFileDto> largest = first
+            ?
+            [
+                new(@"C:\pagefile.sys", 16 * gb, when), new(@"C:\Utenti\Esempio\Video\gita-in-montagna.mp4", 9_400 * mb, when.AddDays(-40)),
+                new(@"C:\Utenti\Esempio\Download\sistema-esempio.iso", 6_100 * mb, when.AddDays(-12)),
+                new(@"C:\hiberfil.sys", 5 * gb, when), new(@"C:\Utenti\Esempio\Documenti\archivio-foto.zip", 4_300 * mb, when.AddDays(-90)),
+                new(@"C:\Programmi\Esempio\dati\mappe.bin", 3_800 * mb, when.AddDays(-200)),
+            ]
+            :
+            [
+                new(@"D:\Archivio\2025\copia-completa.zip", 70 * gb, when.AddDays(-5)), new(@"D:\Copie\disco-vecchio.img", 55 * gb, when.AddDays(-300)),
+                new(@"D:\Archivio\2024\copia-completa.zip", 51 * gb, when.AddDays(-370)),
+            ];
+        var total = first ? 539 * gb : 176 * gb;
+        var here = path.Length == 0 ? total : children.Sum(c => c.Bytes);
+        return new DiskScanDto(root, DiskScanState.Done, _scanStarted, _scanStarted.AddSeconds(first ? 94 : 1),
+            Files: first ? 946_746 : 3, Folders: first ? 118_204 : 4, Bytes: total, Inaccessible: first ? 3 : 0, LinksSkipped: first ? 12 : 0,
+            Path: path, PathBytes: here, Children: children, Extensions: types, Largest: largest);
     }
 
     private static ServicesDto Services()
