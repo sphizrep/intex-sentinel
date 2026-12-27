@@ -187,7 +187,8 @@ public sealed class WifiView : UserControl
         body.Children.Add(cards);
         body.Children.Add(privacy);
 
-        Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 6, 0) };
+        // A destra il posto della barra di scorrimento della pagina: copriva la fine delle righe delle reti conosciute.
+        Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, ScrollBarRoom, 0) };
 
         _wired.Read += ShowEmptyState;
         if ((Application.Current as App)?.Lan is { } lan)

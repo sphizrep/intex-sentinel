@@ -68,6 +68,12 @@ internal static class UiParts
     }
 
     /// <summary>
+    /// Posto da lasciare a destra, dentro una zona che scorre, per la sua barra di scorrimento: la barra è larga 12 pixel
+    /// e si disegna sopra il contenuto (misurato nella build di prova), quindi senza questo spazio copre la fine delle righe.
+    /// </summary>
+    public const double ScrollBarRoom = 14;
+
+    /// <summary>
     /// La riga sotto il valore di un riepilogo su due righe, invece che tagliata con «…» dopo la prima (revisione della
     /// 1.3.0: sotto «Collegamento» si leggeva «… · questo PC 1…»). Il posto delle due righe è sempre tenuto: questi testi
     /// cambiano mentre si guarda la pagina e, passando da una riga a due, sposterebbero tutto quello che sta sotto.

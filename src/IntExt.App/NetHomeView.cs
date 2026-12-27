@@ -80,9 +80,12 @@ public sealed class NetHomeView : Grid
         recent.Children.Add(ConnectionMapView.SideTitle("Ultimi avvisi"));
         recent.Children.Add(_recent);
         recent.Children.Add(LinkButton("Apri tutti gli avvisi", () => open(Target.Alerts)));
-        var side = new StackPanel();
+        // Da ferma la colonna finisce dopo una riga intera di un elenco o dopo un elenco intero, mai a metà (WholeRowsZone).
+        var side = WholeRowsZone.Rows(new StackPanel());
         side.Children.Add(ConnectionMapView.SideBox(heavy, "heavy", "Più pesanti ora"));
         side.Children.Add(ConnectionMapView.SideBox(recent, "alerts", "Ultimi avvisi"));
+        WholeRowsZone.Rows(_heavy);
+        WholeRowsZone.Rows(_recent);
         Map.SideTop.Content = side;
 
         model.Updated += OnUpdated;

@@ -390,14 +390,17 @@ public sealed class ConnectionMapView : Grid
         var sideStack = new StackPanel();
         sideStack.Children.Add(SideTop);
         sideStack.Children.Add(_side);
-        // A destra resta il posto della barra di scorrimento: prima passava sopra i valori degli elenchi.
+        // A destra resta il posto della barra di scorrimento, che è larga 12 pixel e sta sopra il contenuto: prima passava
+        // sopra i valori degli elenchi. Da ferma la colonna finisce dopo una riga intera o un elenco intero (WholeRowsZone).
         var scroll = new ScrollViewer
         {
             Content = sideStack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(20 - SideBoxPadding, 0, 0, 0),
-            Padding = new Thickness(0, 0, 6, 0),
+            Padding = new Thickness(0, 0, UiParts.ScrollBarRoom, 0),
         };
-        SetColumn(scroll, 1);
-        _content.Children.Add(scroll);
+        foreach (var rows in new Panel[] { sideStack, _side, _countryList, _flagged }) WholeRowsZone.Rows(rows);
+        var column = new WholeRowsZone(scroll);
+        SetColumn(column, 1);
+        _content.Children.Add(column);
         // Con tutti gli elenchi nascosti (e nessuna destinazione in blacklist) la colonna si chiude e la mappa prende il posto.
         var sideColumn = _content.ColumnDefinitions[1];
         sideStack.SizeChanged += (_, e) =>
