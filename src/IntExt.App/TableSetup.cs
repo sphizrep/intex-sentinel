@@ -310,6 +310,7 @@ public sealed partial class TableSetup
         grid.Background = Brushes.Transparent;
         grid.EnableRowVirtualization = true;
         Accessibility.Track(grid);
+        WholeRows.Attach(grid);
         if (CellStyle(live: false) is { } cell) grid.CellStyle = cell;
         if (grid.RowStyle is null && Application.Current?.TryFindResource("AppRow") is Style row) grid.RowStyle = row;
         ApplyHeaderLook(grid);

@@ -434,8 +434,20 @@ public partial class MainWindow
                     wrong.Add($"«{name}…»: INTESTAZIONE STRETTA «{text}» ({header.ActualWidth:0} DI {TableSetup.HeaderWidth(grid, text):0})");
             if (scroll is not null && scroll.ExtentWidth > scroll.ViewportWidth + 0.5)
                 wrong.Add($"«{name}…»: SCORRE DI LATO (COLONNE {scroll.ExtentWidth:0} IN {scroll.ViewportWidth:0})");
+            // L'ultima riga a schermo deve essere intera (WholeRows): una riga che comincia dentro la zona che scorre e
+            // finisce fuori è tagliata a metà.
+            if (scroll is not null && PageEditor.Descendants(scroll).OfType<ScrollContentPresenter>().FirstOrDefault() is { } body)
+                foreach (var row in PageEditor.Descendants(body).OfType<DataGridRow>().Where(r => r.IsVisible))
+                {
+                    var top = row.TranslatePoint(new Point(0, 0), body).Y;
+                    if (top >= body.ActualHeight - 1 || top + row.ActualHeight <= body.ActualHeight + 1.5) continue;
+                    wrong.Add($"«{name}…»: RIGA A METÀ IN FONDO ({body.ActualHeight - top:0} DI {row.ActualHeight:0})");
+                    break;
+                }
         }
-        return wrong.Count == 0 ? $"{grids.Count}, intestazioni comuni e intere, nessuna scorre di lato" : $"{grids.Count} · " + string.Join("; ", wrong);
+        return wrong.Count == 0
+            ? $"{grids.Count}, intestazioni comuni e intere, nessuna scorre di lato, nessuna riga a metà"
+            : $"{grids.Count} · " + string.Join("; ", wrong);
     }
 
     internal string SelfTestTabs()

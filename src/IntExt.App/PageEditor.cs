@@ -349,12 +349,14 @@ public static partial class PageEditor
             if (height is { } h)
             {
                 grid.MinRowHeight = h;
+                WholeRows.Later(grid);
                 if (!marked) TightGrids.Add(grid, new object());
             }
             else if (marked)
             {
                 TightGrids.Remove(grid);
                 grid.MinRowHeight = Accessibility.RowHeight;
+                WholeRows.Later(grid);
             }
         }
     }
