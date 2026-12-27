@@ -359,7 +359,7 @@ internal static class UiParts
     /// in una finestra stretta andava a capo da solo: sul portatile «Esporta CSV…» occupava una riga intera di
     /// Sistema › Storico. Il comando sta all'altezza del primo elemento della barra, come quando era in fila con loro.
     /// </summary>
-    public static DockPanel BarWithEnd(WrapPanel bar, FrameworkElement end)
+    public static DockPanel BarWithEnd(Panel bar, FrameworkElement end)
     {
         var row = new DockPanel { Margin = bar.Margin };
         bar.Margin = new Thickness(0);
@@ -377,6 +377,24 @@ internal static class UiParts
         row.Children.Add(end);
         row.Children.Add(bar);
         return row;
+    }
+
+    /// <summary>
+    /// Comandi che in una barra che va a capo restano sempre sulla stessa riga: «◀ periodo ▶ Oggi» andava a capo un pezzo
+    /// alla volta e nelle finestre di dettaglio «Oggi» restava da solo sulla seconda riga. La distanza dal comando che
+    /// precede (il margine sinistro del primo) passa al gruppo, così <see cref="FlowBar"/> la toglie a inizio riga.
+    /// </summary>
+    public static StackPanel Together(params FrameworkElement[] parts)
+    {
+        var group = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        if (parts.Length > 0)
+        {
+            var first = parts[0].Margin;
+            group.Margin = new Thickness(first.Left, 0, 0, 0);
+            parts[0].Margin = new Thickness(0, first.Top, first.Right, first.Bottom);
+        }
+        foreach (var part in parts) group.Children.Add(part);
+        return group;
     }
 
     public static Button Button(string text, Action click, bool accent = false)

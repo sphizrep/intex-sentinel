@@ -52,12 +52,13 @@ public sealed class HistoryView : UserControl
         _span.Changed += async _ => await LoadAsync();
         // Intervalli reali o calendario (Impostazioni › Generale): si riparte dal periodo che arriva ad adesso.
         HistoryPeriods.Changed += async () => { _anchor.Today(); await LoadAsync(); };
-        var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
+        var bar = new FlowBar { Margin = new Thickness(0, 0, 0, 12) };
         bar.Children.Add(Inset(_span));
-        bar.Children.Add(Button("◀", async () => { Move(-1); await LoadAsync(); }));
-        bar.Children.Add(_periodLabel);
-        bar.Children.Add(Button("▶", async () => { Move(1); await LoadAsync(); }));
-        bar.Children.Add(Button("Oggi", async () => { _anchor.Today(); await LoadAsync(); }));
+        bar.Children.Add(Together(
+            Button("◀", async () => { Move(-1); await LoadAsync(); }),
+            _periodLabel,
+            Button("▶", async () => { Move(1); await LoadAsync(); }),
+            Button("Oggi", async () => { _anchor.Today(); await LoadAsync(); })));
         var clear = new Button { Content = "✕", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Torna a tutti i programmi" };
         clear.Click += async (_, _) => { _program = null; await LoadAsync(); };
         var chipPanel = new StackPanel { Orientation = Orientation.Horizontal };

@@ -42,7 +42,7 @@ public sealed class ProgramHistoryWindow : Window
         }
         Title = $"{title} · storico del traffico";
         SetResourceReference(BackgroundProperty, "AppPageBrush");
-        Width = 860;
+        Width = 1000; // la barra dei periodi con «◀ periodo ▶ Oggi» sta su una riga
         Height = 700;
         MinWidth = 560;
         MinHeight = 440;
@@ -72,12 +72,13 @@ public sealed class ProgramHistoryWindow : Window
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
         if (program != title) header.Children.Add(Caption(program, wrap: true));
-        var bar = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var bar = new FlowBar { Margin = new Thickness(0, 10, 0, 0) };
         bar.Children.Add(Inset(_span));
-        bar.Children.Add(Button("◀", async () => { _anchor.Move(_span.Value, -1); await LoadAsync(); }));
-        bar.Children.Add(_period);
-        bar.Children.Add(Button("▶", async () => { _anchor.Move(_span.Value, 1); await LoadAsync(); }));
-        bar.Children.Add(Button("Oggi", async () => { _anchor.Today(); await LoadAsync(); }));
+        bar.Children.Add(Together(
+            Button("◀", async () => { _anchor.Move(_span.Value, -1); await LoadAsync(); }),
+            _period,
+            Button("▶", async () => { _anchor.Move(_span.Value, 1); await LoadAsync(); }),
+            Button("Oggi", async () => { _anchor.Today(); await LoadAsync(); })));
         header.Children.Add(bar);
         _summary.Margin = new Thickness(0, 10, 0, 0);
         header.Children.Add(_summary);
