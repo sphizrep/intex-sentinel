@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace IntExt.App;
 
@@ -10,7 +11,7 @@ namespace IntExt.App;
 /// Dentro una <see cref="LowWindowScroll"/> la pagina, quando i minimi non ci stanno, diventa alta quanto serve e scorre per
 /// intero; la tabella riceve comunque un'altezza precisa, quindi crea solo le righe visibili.
 /// </summary>
-internal sealed class FloorStack : Panel
+public sealed class FloorStack : Panel
 {
     /// <summary>
     /// Altezza minima di una tabella: intestazione e 9 righe (1.1.3). Con 240 px se ne vedevano 6 (una riga è alta circa
@@ -39,6 +40,19 @@ internal sealed class FloorStack : Panel
     /// <summary>Altezza che serve perché ogni figlio stia intero e l'ultimo abbia il suo minimo (senza il margine di questo pannello).</summary>
     public double NeededHeight { get; private set; }
 
+    /// <summary>
+    /// Un riquadro comparso, tolto o cambiato d'altezza mentre la finestra è ferma: il pannello non può chiedere più dello
+    /// spazio che ha avuto, quindi la cornice va avvisata. Senza, la tabella in fondo usciva dalla finestra e la pagina non
+    /// scorreva (risultato della prova di Internet, 1.5.0). Se è la cornice stessa che sta misurando, l'avviso non fa niente.
+    /// </summary>
+    private void Need(double value)
+    {
+        if (Math.Abs(value - NeededHeight) < 0.5) return;
+        NeededHeight = value;
+        for (var e = VisualTreeHelper.GetParent(this); e is not null; e = VisualTreeHelper.GetParent(e))
+            if (e is LowWindowScroll scroll) { scroll.FloorChanged(this); return; }
+    }
+
     private UIElement? Fill()
     {
         for (var i = InternalChildren.Count - 1; i >= 0; i--)
@@ -59,7 +73,7 @@ internal sealed class FloorStack : Panel
         }
         if (fill is null)
         {
-            NeededHeight = used;
+            Need(used);
             return new Size(width, used);
         }
         var rest = double.IsInfinity(available.Height) ? double.PositiveInfinity : Math.Max(0, available.Height - used);
@@ -70,7 +84,7 @@ internal sealed class FloorStack : Panel
             rest = floor;
             fill.Measure(new Size(available.Width, rest));
         }
-        NeededHeight = used + floor;
+        Need(used + floor);
         width = Math.Max(width, fill.DesiredSize.Width);
         return new Size(width, used + (double.IsInfinity(rest) ? fill.DesiredSize.Height : rest));
     }

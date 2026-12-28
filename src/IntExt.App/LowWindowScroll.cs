@@ -12,7 +12,7 @@ namespace IntExt.App;
 /// parti fisse alla loro altezza più intestazione e ~9 righe per ogni tabella, qualunque sia la scala del testo o di Windows.
 /// Le pagine con tabelle aggiunte nella 1.1.1 (anche quelle del file XAML) passano 0 come minimo fisso e measureFloor.
 /// </summary>
-internal sealed class LowWindowScroll : ScrollViewer
+public sealed class LowWindowScroll : ScrollViewer
 {
     private readonly FitBox _inner;
     private readonly bool _measureFloor;

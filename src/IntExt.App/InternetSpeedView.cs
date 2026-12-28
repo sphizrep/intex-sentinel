@@ -34,11 +34,12 @@ internal sealed class InternetSpeedView : UserControl
     private readonly TextBlock _status = Caption("Pronto.", wrap: true), _who = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ProgressBar _progress = new() { Height = 3, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
 
-    private readonly TextBlock _down = Big(), _up = Big(), _ping = Big(), _data = Big();
-    private readonly TextBlock _downDetail = Caption(""), _upDetail = Caption(""), _pingDetail = Caption(""), _dataDetail = Caption("");
+    private readonly TextBlock _ping = Big(), _loaded = Big(), _data = Big();
+    private readonly TextBlock _pingDetail = Caption(""), _loadedDetail = Caption(""), _dataDetail = Caption("");
     private readonly Grid _kpis = new() { Margin = new Thickness(0, 4, 0, 12) };
+    private readonly SpeedDial _dial = new();
     private readonly LineChart _downChart = SpeedChart("internet.down", "Il download comincia tra poco"), _upChart = SpeedChart("internet.up", "L'upload comincia dopo il download");
-    private readonly Border _privacyCard, _chartCard, _limitsCard;
+    private readonly Border _privacyCard, _dialCard, _chartCard, _limitsCard;
     private readonly Grid _limits = new();
     private readonly TextBlock _verdict = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) };
 
@@ -86,13 +87,11 @@ internal sealed class InternetSpeedView : UserControl
         foreach (var child in new UIElement[] { Header("Velocità della linea Internet"), note, options, servers, _status, _progress }) command.Children.Add(child);
 
         // ---- Risultato ----
-        for (var i = 0; i < 4; i++) _kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        _kpis.Children.Add(At(Kpi("Download", _down, _downDetail, motifMetric: Metric.Download, toolTip: "Quanto riceve questo PC da Internet: siti, video, aggiornamenti."), 0, 0));
-        _kpis.Children.Add(At(Kpi("Upload", _up, _upDetail, motifMetric: Metric.Upload, toolTip: "Quanto manda questo PC verso Internet: foto, copie di sicurezza, videochiamate."), 0, 1));
-        _kpis.Children.Add(At(Kpi("Ping a riposo", _ping, _pingDetail, motifMetric: Metric.Cpu,
-            toolTip: "Quanto ci mette il server a rispondere prima della prova, e quanto con la linea piena. Se a linea piena sale di molto, " +
-                     "durante un download grande le chiamate e i giochi vanno a scatti."), 0, 2));
-        _kpis.Children.Add(At(Kpi("Dati consumati", _data, _dataDetail, last: true, motifMetric: Metric.Disk, toolTip: "Quanti dati sono passati durante la prova, nei due versi."), 0, 3));
+        for (var i = 0; i < 3; i++) _kpis.ColumnDefinitions.Add(new ColumnDefinition());
+        _kpis.Children.Add(At(Kpi("Ping a riposo", _ping, _pingDetail, motifMetric: Metric.Cpu, toolTip: "Quanto ci mette il server a rispondere prima della prova."), 0, 0));
+        _kpis.Children.Add(At(Kpi("Ping a linea piena", _loaded, _loadedDetail, motifMetric: Metric.Cpu,
+            toolTip: "Quanto ci mette a rispondere con la linea piena. Se sale di molto, durante un download grande le chiamate e i giochi vanno a scatti."), 0, 1));
+        _kpis.Children.Add(At(Kpi("Dati consumati", _data, _dataDetail, last: true, motifMetric: Metric.Disk, toolTip: "Quanti dati sono passati durante la prova, nei due versi."), 0, 2));
 
         // ---- Chi riceve l'IP ----
         var facts = TwoColumns();
@@ -103,6 +102,12 @@ internal sealed class InternetSpeedView : UserControl
         _who.Text = WhoText();
         _privacyCard = Card(Stack(facts, Header("Chi riceve il tuo indirizzo IP"))).CardId("internet.privacy");
         _privacyCard.Margin = new Thickness(0, 0, 0, 12);
+
+        // ---- Contachilometri ----
+        _dial.Margin = new Thickness(0, 8, 0, 0);
+        _dial.ToolTip = "La scala è sempre la stessa, da 0 a 10 Gbit/s, più larga in basso: la stessa velocità sta sempre nello stesso punto.";
+        _dialCard = Card(Stack(_dial, Header("Velocità misurata"))).CardId("internet.dial");
+        _dialCard.Margin = new Thickness(0, 0, 12, 12);
 
         // ---- Grafici: uno per verso, con la stessa scala ----
         var charts = new Grid { Margin = new Thickness(0, 8, 0, 0) };
@@ -121,18 +126,21 @@ internal sealed class InternetSpeedView : UserControl
         _limitsCard.Margin = new Thickness(0, 0, 0, 12);
 
         var cards = new Grid();
+        cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(360) });
         cards.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
         cards.ColumnDefinitions.Add(new ColumnDefinition());
         cards.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         cards.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        cards.Children.Add(At(_chartCard, 0, 0));
-        cards.Children.Add(At(_limitsCard, 0, 1));
+        cards.Children.Add(At(_dialCard, 0, 0));
+        cards.Children.Add(At(_chartCard, 0, 1));
+        cards.Children.Add(At(_limitsCard, 0, 2));
         cards.Children.Add(At(_privacyCard, 1, 0));
-        Grid.SetColumnSpan(_privacyCard, 2);
+        Grid.SetColumnSpan(_privacyCard, 3);
 
         Content = new LowWindowScroll(new FloorStack(command, _kpis, cards, BuildTable()), 0);
 
         _kpis.Visibility = Visibility.Collapsed;
+        _dialCard.ShowCard(false);
         _chartCard.ShowCard(false);
         _limitsCard.ShowCard(false);
         NetOpsLogStore.Changed += Reload;
@@ -275,27 +283,26 @@ internal sealed class InternetSpeedView : UserControl
         _progress.IsIndeterminate = false;
         _progress.Maximum = 2 * (_secondsNow + InternetSpeedTest.WarmupSeconds);
         _progress.Value = _downNow.Count + _upNow.Count;
-        SetSpeed(_down, Current(_downNow));
-        SetSpeed(_up, Current(_upNow));
+        // La lancetta segue l'ultimo secondo; durante l'upload l'arco del download resta sulla sua media.
+        _dial.Follow(p.Phase, p.Phase == InternetSpeedPhase.Download ? Last(_downNow) : InternetSpeedTest.Average(_downNow), Last(_upNow));
         _ping.Text = NetTarget.Ms(p.IdlePingMs);
         DrawCharts();
     }
 
-    /// <summary>Durante la prova: la media fin qui, o l'ultimo secondo finché non ce ne sono di buoni.</summary>
-    private static double? Current(List<double> values) => values.Count == 0 ? null : values.Count > InternetSpeedTest.WarmupSeconds ? InternetSpeedTest.Average(values) : values[^1];
-
-    private static void SetSpeed(TextBlock value, double? mbps) => value.Text = mbps is { } v ? IperfWire.FormatMbps(v) : "—";
+    private static double? Last(List<double> values) => values.Count == 0 ? null : values[^1];
 
     // ================= Stati della pagina =================
 
     private void ShowRunning()
     {
         _status.Text = "Collegamento…";
-        foreach (var value in new[] { _down, _up, _ping, _data }) value.Text = "—";
-        _downDetail.Text = _upDetail.Text = "in misura";
-        _pingDetail.Text = "a linea piena: in misura";
+        _dial.Reset();
+        foreach (var value in new[] { _ping, _loaded, _data }) value.Text = "—";
+        _pingDetail.Text = "prima della prova";
+        _loadedDetail.Text = "in misura";
         _dataDetail.Text = "alla fine della prova";
         _kpis.Visibility = Visibility.Visible;
+        _dialCard.ShowCard(true);
         _chartCard.ShowCard(true);
         _limitsCard.ShowCard(false);
         _privacyCard.ShowCard(false);
@@ -310,6 +317,7 @@ internal sealed class InternetSpeedView : UserControl
         else _status.ClearValue(TextBlock.ForegroundProperty);
         _run.Content = "Avvia";
         _kpis.Visibility = Visibility.Collapsed;
+        _dialCard.ShowCard(false);
         _chartCard.ShowCard(false);
         _limitsCard.ShowCard(false);
         _privacyCard.ShowCard(true);
@@ -323,13 +331,10 @@ internal sealed class InternetSpeedView : UserControl
         _status.Text = (justDone ? "Finito. " : $"Prova del {entry.Time.ToLocalTime():dd/MM/yyyy HH:mm}. ") +
                        $"Server di {r.City} ({r.Operator}), {r.Streams} connessioni, {r.Seconds} secondi per verso{(r.Label is { } l ? $", «{l}»" : "")}." +
                        (r.UploadMbps is null ? " L'upload non è stato misurato: dopo il download il server non era più libero." : "");
-        SetSpeed(_down, r.DownloadMbps);
-        SetSpeed(_up, r.UploadMbps);
-        _downDetail.Text = "media della prova";
-        _upDetail.Text = r.UploadMbps is null ? "non misurato" : "media della prova";
         _ping.Text = NetTarget.Ms(r.IdlePingMs);
-        _pingDetail.Text = r.IdlePingMs is null ? "il server non risponde al ping"
-            : r.LoadedPingMs is { } loaded ? $"{NetTarget.Ms(loaded)} a linea piena: {InternetSpeedVerdict.Loaded(r)}" : "a linea piena: nessuna risposta";
+        _pingDetail.Text = r.IdlePingMs is null ? "il server non risponde al ping" : "prima della prova";
+        _loaded.Text = NetTarget.Ms(r.LoadedPingMs);
+        _loadedDetail.Text = r.LoadedPingMs is null ? "nessuna risposta" : r.IdlePingMs is null ? "durante la prova" : InternetSpeedVerdict.Loaded(r);
         _data.Text = ByteFormat.Format(r.Bytes);
         _dataDetail.Text = $"{ByteFormat.Format(r.BytesReceived)} ricevuti, {ByteFormat.Format(r.BytesSent)} inviati";
         _secondsNow = r.Seconds;
@@ -348,8 +353,10 @@ internal sealed class InternetSpeedView : UserControl
         _verdict.Text = InternetSpeedVerdict.Of(r);
         _run.Content = "Ripeti";
         _kpis.Visibility = Visibility.Visible;
+        _dialCard.ShowCard(true);
         _chartCard.ShowCard(true);
         _limitsCard.ShowCard(true);
+        _dial.Finish(r.DownloadMbps, r.UploadMbps); // con il riquadro già a schermo: la lancetta ci arriva
         _privacyCard.ShowCard(true); // «Ripeti» parte da qui: chi riceve l'IP dev'essere già scritto
     }
 
@@ -383,7 +390,7 @@ internal sealed class InternetSpeedView : UserControl
 
     private static LineChart SpeedChart(string key, string empty) => new()
     {
-        LookKey = key, ByteScale = false, Height = 190, ShowLegend = false, AlignStart = true, ChartStyle = HistoryChartStyle.Area,
+        LookKey = key, ByteScale = false, Height = 230, ShowLegend = false, AlignStart = true, ChartStyle = HistoryChartStyle.Area,
         TimeSpanLabel = "secondo 1", EmptyText = empty, Format = v => IperfWire.FormatMbps(v),
     };
 
