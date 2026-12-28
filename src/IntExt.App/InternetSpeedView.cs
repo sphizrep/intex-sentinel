@@ -32,6 +32,10 @@ internal sealed class InternetSpeedView : UserControl
     private readonly TextBox _label = new() { MinWidth = 180, MaxLength = 60, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly Button _run;
     private readonly TextBlock _status = Caption("Pronto.", wrap: true), _who = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _serverText = Caption("");
+    private readonly Button _copyIp;
+    private readonly WrapPanel _where = new() { Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed };
+    private string? _ip; // server della prova mostrata: manca nelle prove della 1.5.0
     private readonly ProgressBar _progress = new() { Height = 3, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
 
     private readonly TextBlock _ping = Big(), _loaded = Big(), _data = Big();
@@ -72,6 +76,10 @@ internal sealed class InternetSpeedView : UserControl
         _run.MinWidth = 96;
         _run.Margin = new Thickness(0, 0, 0, 4);
 
+        _copyIp = Button("Copia IP", () => { if (_ip is { } ip) QuickActions.Copy(ip); });
+        _serverText.VerticalAlignment = VerticalAlignment.Center;
+        foreach (var child in new UIElement[] { _serverText, _copyIp }) _where.Children.Add(child);
+
         // ---- Comandi ----
         var note = Caption($"Scarica e invia dati veri verso un server pubblico, con {InternetSpeedTest.Streams} connessioni insieme. Parte solo quando premi «Avvia».", wrap: true);
         note.Margin = new Thickness(0, 4, 0, 10);
@@ -84,7 +92,7 @@ internal sealed class InternetSpeedView : UserControl
         servers.Margin = new Thickness(0, 4, 0, 0);
         _status.Margin = new Thickness(0, 8, 0, 0);
         var command = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        foreach (var child in new UIElement[] { Header("Velocità della linea Internet"), note, options, servers, _status, _progress }) command.Children.Add(child);
+        foreach (var child in new UIElement[] { Header("Velocità della linea Internet"), note, options, servers, _status, _where, _progress }) command.Children.Add(child);
 
         // ---- Risultato ----
         for (var i = 0; i < 3; i++) _kpis.ColumnDefinitions.Add(new ColumnDefinition());
@@ -176,6 +184,7 @@ internal sealed class InternetSpeedView : UserControl
             var items = _grid.ContextMenu.Items;
             items.Clear();
             items.Add(MenuGrammar.Plain("Mostra questa prova", () => ShowTest(selected[0].Entry), selected.Count == 1 && _running is null));
+            if (selected is [{ Entry.InternetSpeed.Address: { } ip }]) items.Add(MenuGrammar.Plain("Copia IP del server", () => QuickActions.Copy(ip)).In(MenuBand.Copy));
             items.Add(table.SelectAllMenuItem());
         };
         return Card(Stack(_grid, Header("Prove precedenti", Caption("ultimi 90 giorni · doppio clic: i dettagli di quella prova")))).CardId("internet.tests");
@@ -265,8 +274,21 @@ internal sealed class InternetSpeedView : UserControl
         return true;
     }
 
+    /// <summary>Il nome del server di una prova, com'è salvato nel Registro.</summary>
+    private static string? HostOf(NetOpsEntry entry) => string.IsNullOrWhiteSpace(entry.Target) ? null : entry.Target;
+
+    /// <summary>Riga del server sotto lo stato: nome e indirizzo IP, da copiare. Null = nessun server da mostrare.</summary>
+    private void ShowServer(string? host, string? ip, bool running = false)
+    {
+        _ip = ip;
+        _where.Visibility = host is null && ip is null ? Visibility.Collapsed : Visibility.Visible;
+        _serverText.Text = $"Server della prova: {host}" + (ip is not null ? $" · IP {ip}" : running ? "" : " · IP non salvato (prova della versione 1.5.0)");
+        _copyIp.Visibility = ip is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void OnProgress(InternetSpeedProgress p)
     {
+        ShowServer(p.Server.Host, p.Address?.ToString(), running: true);
         switch (p.Phase)
         {
             case InternetSpeedPhase.Connecting:
@@ -296,6 +318,7 @@ internal sealed class InternetSpeedView : UserControl
     private void ShowRunning()
     {
         _status.Text = "Collegamento…";
+        ShowServer(null, null);
         _dial.Reset();
         foreach (var value in new[] { _ping, _loaded, _data }) value.Text = "—";
         _pingDetail.Text = "prima della prova";
@@ -312,6 +335,7 @@ internal sealed class InternetSpeedView : UserControl
     /// <summary>Prima di una prova, o dopo una non riuscita: niente numeri, resta scritto chi riceve l'IP.</summary>
     private void Before(string status, bool problem = false)
     {
+        ShowServer(null, null);
         _status.Text = status;
         if (problem) _status.Foreground = WarnBrush;
         else _status.ClearValue(TextBlock.ForegroundProperty);
@@ -331,6 +355,7 @@ internal sealed class InternetSpeedView : UserControl
         _status.Text = (justDone ? "Finito. " : $"Prova del {entry.Time.ToLocalTime():dd/MM/yyyy HH:mm}. ") +
                        $"Server di {r.City} ({r.Operator}), {r.Streams} connessioni, {r.Seconds} secondi per verso{(r.Label is { } l ? $", «{l}»" : "")}." +
                        (r.UploadMbps is null ? " L'upload non è stato misurato: dopo il download il server non era più libero." : "");
+        ShowServer(HostOf(entry), r.Address);
         _ping.Text = NetTarget.Ms(r.IdlePingMs);
         _pingDetail.Text = r.IdlePingMs is null ? "il server non risponde al ping" : "prima della prova";
         _loaded.Text = NetTarget.Ms(r.LoadedPingMs);
@@ -369,8 +394,8 @@ internal sealed class InternetSpeedView : UserControl
         ShowRunning();
         _progress.Visibility = Visibility.Visible;
         _run.Content = "Ferma";
-        foreach (var v in down) OnProgress(new(InternetSpeedPhase.Download, InternetServers.All[0], v, 16));
-        foreach (var v in up) OnProgress(new(InternetSpeedPhase.Upload, InternetServers.All[0], v, 16));
+        foreach (var v in down) OnProgress(new(InternetSpeedPhase.Download, InternetServers.All[0], v, 16, ExampleData.SpeedServer));
+        foreach (var v in up) OnProgress(new(InternetSpeedPhase.Upload, InternetServers.All[0], v, 16, ExampleData.SpeedServer));
     }
 
     /// <summary>Solo per le foto della build: il messaggio di una prova che non è partita.</summary>
@@ -487,5 +512,5 @@ public sealed class InternetSpeedRow(NetOpsEntry e) : LiveRow, ISearchable
     public string Label => R.Label ?? "";
     public bool Bad => R.UploadMbps is null;
     public string Hint => InternetSpeedVerdict.Of(R);
-    public string SearchText => $"{TimeText} {DownText} {UpText} {Server} {Link} {Label}";
+    public string SearchText => $"{TimeText} {DownText} {UpText} {Server} {Entry.Target} {R.Address} {Link} {Label}";
 }

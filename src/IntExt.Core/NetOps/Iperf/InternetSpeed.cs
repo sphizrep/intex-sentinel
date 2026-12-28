@@ -17,6 +17,8 @@ public sealed class InternetSpeedResult
     /// <summary>Città e gestore com'erano al momento della prova: restano leggibili anche se il server esce dall'elenco.</summary>
     public string City { get; set; } = "";
     public string Operator { get; set; } = "";
+    /// <summary>L'indirizzo IP a cui si è collegata la prova; null nelle prove della 1.5.0, che non lo salvava.</summary>
+    public string? Address { get; set; }
     /// <summary>Secondi misurati per ogni verso, senza quelli iniziali scartati.</summary>
     public int Seconds { get; set; }
     public int Streams { get; set; }
@@ -94,8 +96,8 @@ public static class InternetSpeedVerdict
 
 public enum InternetSpeedPhase { Connecting, Idle, Download, Upload }
 
-/// <summary>Avanzamento della prova. <paramref name="Mbps"/> è il secondo appena finito (null al cambio di fase).</summary>
-public sealed record InternetSpeedProgress(InternetSpeedPhase Phase, InternetServer Server, double? Mbps = null, double? IdlePingMs = null);
+/// <summary>Avanzamento della prova. <paramref name="Mbps"/> è il secondo appena finito (null al cambio di fase); <paramref name="Address"/> manca solo mentre lo si cerca.</summary>
+public sealed record InternetSpeedProgress(InternetSpeedPhase Phase, InternetServer Server, double? Mbps = null, double? IdlePingMs = null, IPAddress? Address = null);
 
 /// <summary>
 /// Prova della linea Internet verso un server di <see cref="InternetServers"/>: ping a riposo, download, upload, con più
@@ -135,7 +137,7 @@ public sealed class InternetSpeedTest
             progress?.Invoke(new(InternetSpeedPhase.Connecting, server));
             if (await Resolve(server, stop) is not { } address) continue;
 
-            progress?.Invoke(new(InternetSpeedPhase.Idle, server));
+            progress?.Invoke(new(InternetSpeedPhase.Idle, server, Address: address));
             var idle = await IdleAsync(address, stop);
             Transferred down;
             try
@@ -158,7 +160,7 @@ public sealed class InternetSpeedTest
             }
             return new InternetSpeedResult
             {
-                ServerId = server.Id, City = server.City, Operator = server.Operator, Seconds = seconds, Streams = Streams,
+                ServerId = server.Id, City = server.City, Operator = server.Operator, Address = address.ToString(), Seconds = seconds, Streams = Streams,
                 DownloadMbps = down.Mbps, DownloadPerSecond = down.PerSecond, BytesReceived = down.Bytes,
                 UploadMbps = up?.Mbps, UploadPerSecond = up?.PerSecond ?? [], BytesSent = up?.Bytes ?? 0,
                 IdlePingMs = idle, LoadedPingMs = Worse(down.PingMs, up?.PingMs),
@@ -194,9 +196,9 @@ public sealed class InternetSpeedTest
                 var transfer = Transfer(server, request, s =>
                 {
                     // Le connessioni sono aperte e i dati passano: da qui si misura l'attesa a linea piena.
-                    if (perSecond.Count == 0) progress?.Invoke(new(phase, server, IdlePingMs: idle));
+                    if (perSecond.Count == 0) progress?.Invoke(new(phase, server, IdlePingMs: idle, Address: address));
                     perSecond.Add(s.BitsPerSecond / 1e6);
-                    progress?.Invoke(new(phase, server, perSecond[^1], idle));
+                    progress?.Invoke(new(phase, server, perSecond[^1], idle, address));
                     if (perSecond.Count == WarmupSeconds) loaded = LoadedAsync(address, pinging.Token);
                 }, stop);
                 _ = transfer.ContinueWith(t => t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);

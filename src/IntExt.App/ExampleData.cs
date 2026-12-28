@@ -33,6 +33,9 @@ internal static class ExampleData
 
     public static readonly double[] SpeedDown = [210, 690, 884, 921, 935, 938, 929, 936, 938, 931, 937, 934], SpeedUp = [120, 390, 472, 488, 495, 491, 486, 494, 497, 489, 493, 490];
 
+    /// <summary>Indirizzo inventato (RFC 5737) del server delle prove d'esempio.</summary>
+    public static readonly System.Net.IPAddress SpeedServer = System.Net.IPAddress.Parse("192.0.2.44");
+
     /// <summary>Tre prove della linea, dalla più vecchia: via cavo, in Wi-Fi, e una con l'upload non misurato.</summary>
     public static IEnumerable<(DateTimeOffset Time, IntExt.Core.NetOps.Iperf.InternetServer Server, IntExt.Core.NetOps.Iperf.InternetSpeedResult Result)> SpeedTests(DateTimeOffset now)
     {
@@ -42,7 +45,7 @@ internal static class ExampleData
             double[] down = [.. SpeedDown.Select(v => v * scale)], up = upload ? [.. SpeedUp.Select(v => v * scale)] : [];
             return new()
             {
-                ServerId = s.Id, City = s.City, Operator = s.Operator, Seconds = 10, Streams = 8,
+                ServerId = s.Id, City = s.City, Operator = s.Operator, Address = SpeedServer.ToString(), Seconds = 10, Streams = 8,
                 DownloadMbps = IntExt.Core.NetOps.Iperf.InternetSpeedTest.Average(down), DownloadPerSecond = down, BytesReceived = (long)(down.Sum() * 125_000),
                 UploadMbps = upload ? IntExt.Core.NetOps.Iperf.InternetSpeedTest.Average(up) : null, UploadPerSecond = up, BytesSent = (long)(up.Sum() * 125_000),
                 IdlePingMs = idle, LoadedPingMs = loaded, Link = link, LinkBps = bps, OtherMbps = 4, OtherProgram = "backup.exe", Label = label,
