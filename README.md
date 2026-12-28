@@ -137,6 +137,9 @@ insieme verso un server di prova pubblico (iperf3). Parte solo con **Avvia**, ma
 chi riceve l'indirizzo IP del PC: i server sono tre, fissi nell'app, di gestori noti che li pubblicano sul proprio sito. Se il
 primo è occupato si passa al successivo.
 
+Durante la prova un contachilometri segue la velocità; alla fine ci restano le medie di download e upload. La scala è sempre la
+stessa, da 0 a 10 Gbit/s, più larga in basso: due prove si confrontano a occhio.
+
 Accanto al risultato c'è cosa può averlo limitato: cavo o Wi-Fi, VPN, traffico degli altri programmi. Un cavo da 1 Gbit/s arriva
 in pratica a circa 940 Mbit/s, anche con una linea più veloce. I risultati restano sul PC per 90 giorni; l'ultimo si vede anche
 in *Rete di casa › Collegamento*.

@@ -715,7 +715,7 @@ public static class Tutorials
             new("text:Server", "Scegliere il server",
                 "«Automatico» prova i server in ordine e si ferma al primo libero. Per confrontare prove di giorni diversi conviene scegliere sempre lo stesso."),
             new("text:Avvia", "Lanciare la prova",
-                "Chiudi i download in corso, poi premi Avvia. Prima il download, poi l'upload: «Ferma» interrompe subito."),
+                "Chiudi i download in corso, poi premi Avvia. Prima il download, poi l'upload: la lancetta li segue e «Ferma» interrompe subito."),
             new("card:Prove precedenti", "Leggere i risultati",
                 "Il doppio clic su una prova ne riapre i dettagli: velocità secondo per secondo, ping a linea piena e cosa può averla limitata.",
                 Term: "Ping a linea piena"),
