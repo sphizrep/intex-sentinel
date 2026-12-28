@@ -265,6 +265,11 @@ public sealed record Snapshot(
     IReadOnlyList<VettedDto> Vetted,
     IReadOnlyList<BlacklistStatusDto> Blacklists)
 {
+    /// <summary>
+    /// Quando è partito il servizio: sempre lo stesso valore finché non si riavvia. Null se la fotografia non viene dal servizio.
+    /// </summary>
+    public DateTimeOffset? ServiceStartedAt { get; init; }
+
     /// <summary>Eventi di rete ETW ricevuti dall'avvio del servizio (diagnostica).</summary>
     public long EtwEventCount { get; init; }
 

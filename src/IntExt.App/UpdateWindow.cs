@@ -26,11 +26,13 @@ public sealed class UpdateWindow : Window
     private ReleaseInfo? _release;
 
     private readonly DashboardModel _model;
+    private readonly UiSettings _settings;
 
     public UpdateWindow(MainWindow owner)
     {
         _closed = _cts.Token;
         _model = owner.Model;
+        _settings = owner.Settings;
         Owner = owner;
         Icon = owner.Icon;
         Title = "Cerca aggiornamenti";
@@ -88,6 +90,7 @@ public sealed class UpdateWindow : Window
             DeleteOldToken();
             using var client = new UpdateClient(_current.ToString());
             _release = await client.FindLatestAsync(_closed);
+            StartupUpdateCheck.Remember(_settings, _release, _current);
             if (_release is null)
             {
                 _status.Text = "Nessuna versione con installer verificabile trovata nella pagina Releases.";

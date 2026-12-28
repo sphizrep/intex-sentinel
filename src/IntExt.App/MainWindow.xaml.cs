@@ -24,6 +24,7 @@ public partial class MainWindow : Window
 
     /// <summary>Per le finestre aperte dalla dashboard che parlano col servizio (es. la ricerca degli aggiornamenti).</summary>
     internal DashboardModel Model => _model;
+    internal UiSettings Settings => _settings;
 
     /// <summary>La finestra ha finito di prepararsi: prima di allora un cambio di scheda non apre niente.</summary>
     private readonly bool _ready;
@@ -469,6 +470,7 @@ public partial class MainWindow : Window
             .Where(t => !string.IsNullOrEmpty(t)));
         UpdateFirewallBanner(s);
         UpdateStatusBar(s);
+        RefreshUpdateCard();
         UpdatePulse(s);
         UpdateBadges();
         PruneHiddenRows();

@@ -247,7 +247,8 @@ public partial class App : Application
         {
             if (!StartInTray) Dispatcher.BeginInvoke(ShowDashboard);
             // Non durante i collaudi qui sopra: la build non deve contattare GitHub né ricevere avvisi.
-            _ = StartupUpdateCheck.RunAsync(_settings, release => _notifier.ShowUpdate(release, UpdateWindow.CurrentVersion()), _exit.Token);
+            var updates = new StartupUpdateCheck(_settings, release => _notifier.ShowUpdate(release, UpdateWindow.CurrentVersion()), _exit.Token);
+            _model.Updated += snapshot => updates.Observe(snapshot.ServiceStartedAt);
         }
     }
 
