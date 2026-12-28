@@ -11,7 +11,7 @@ namespace IntExt.App;
 /// Dentro una <see cref="LowWindowScroll"/> la pagina, quando i minimi non ci stanno, diventa alta quanto serve e scorre per
 /// intero; la tabella riceve comunque un'altezza precisa, quindi crea solo le righe visibili.
 /// </summary>
-internal sealed class FloorStack : Panel
+public sealed class FloorStack : Panel
 {
     /// <summary>
     /// Altezza minima di una tabella: intestazione e 9 righe (1.1.3). Con 240 px se ne vedevano 6 (una riga è alta circa
