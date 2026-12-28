@@ -121,6 +121,7 @@ public sealed class FloorStack : Panel
         {
             FloorStack s => s.NeededHeight,
             RowsPanel r => r.NeededHeight,
+            NaturalStack n => n.NeededHeight,
             // Una colonna con dentro le righe di «Personalizza»: i figli stanno alla loro altezza, qualunque sia lo spazio.
             // Si sommano loro, e non si legge l'altezza chiesta dalla colonna, che non supera mai lo spazio che ha avuto.
             StackPanel { Orientation: Orientation.Vertical } sp when sp.Children.OfType<RowsPanel>().Any() =>
