@@ -1068,7 +1068,8 @@ public sealed partial class NetOpsView : UserControl
                            "Fonti: RIPE Stat (stat.ripe.net) e il server RDAP del registro competente.", wrap: true);
         warn.Foreground = WarnBrush;
         warn.Margin = new Thickness(0, 0, 0, 8);
-        var panel = new StackPanel();
+        // Il risultato è lungo quanto serve (tre viste, grafo della propagazione): la pagina deve saperlo, per scorrere.
+        var panel = new NaturalStack();
         panel.Children.Add(warn);
         panel.Children.Add(_rirNote);
         panel.Children.Add(_rirView);

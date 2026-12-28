@@ -212,8 +212,12 @@ public sealed class RirResultView : UserControl
         _hasBgp = bgp is not null;
         if (bgp is not null)
         {
-            _visibility.Text = bgp.TotalPeers is { } total ? $"{bgp.Peers:N0} su {total:N0}" : $"{bgp.Peers:N0}";
+            // Il totale di RIPE Stat conta solo i router con la tabella completa; i percorsi arrivano anche da quelli con una
+            // tabella parziale, quindi chi vede il prefisso può superarlo («339 su 325»): in quel caso niente «su».
+            var total = bgp.TotalPeers is { } all && all >= bgp.Peers ? all : (int?)null;
+            _visibility.Text = total is { } of ? $"{bgp.Peers:N0} su {of:N0}" : $"{bgp.Peers:N0}";
             _visibilityDetail.Text = $"router di {bgp.Collectors.Count} collettori RIPE RIS" + (bgp.Time is { } t ? $" · dati delle {t.LocalDateTime:HH:mm}" : "") +
+                                     (total is null && bgp.TotalPeers is { } full ? $" · {full:N0} hanno la tabella completa" : "") +
                                      (bgp.Prefix != r.Prefix && r.Prefix is not null ? $" · prefisso {bgp.Prefix}" : "");
             _bgp = bgp;
             var local = BgpLocalContext.For(bgp);
