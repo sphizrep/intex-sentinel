@@ -418,6 +418,7 @@ public partial class App
                     Photo("96-esempio-11-internet-e-in-fondo");
                     scroll.ScrollToTop();
                 }
+                else Console.WriteLine("Esempio, velocità di Internet: con il risultato la pagina NON SCORRE, controllare che lo storico si veda");
                 var tabs = window.SelfTestVisible<RadioButton>().Where(r => r.IsChecked == true).Select(r => r.Content as string);
                 Console.WriteLine($"Esempio, velocità di Internet: schede accese {string.Join(" › ", tabs)}; {NetOpsLogStore.Shared.InternetSpeedTests.Count()} prove nello storico");
             });
