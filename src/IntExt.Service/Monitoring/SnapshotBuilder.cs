@@ -13,6 +13,7 @@ public sealed class SnapshotBuilder(
     IReadOnlyList<BlacklistSource> sources)
 {
     private readonly bool _elevated = PlatformInfo.IsElevated();
+    private readonly DateTimeOffset _startedAt = DateTimeOffset.Now; // un solo oggetto per tutta la vita del servizio
 
     public Func<IReadOnlyList<AlertDto>> Alerts { get; set; } = () => [];
     public Func<IReadOnlyList<VettedDto>> Vetted { get; set; } = () => [];
@@ -90,6 +91,7 @@ public sealed class SnapshotBuilder(
 
         return new Snapshot(DateTimeOffset.Now, _elevated, TrafficAvailable(), connections, programs, Alerts(), vetted, lists)
         {
+            ServiceStartedAt = _startedAt,
             EtwEventCount = EtwEvents(),
             EtwUdpEventCount = EtwUdpEvents(),
             EtwSource = EtwSource(),

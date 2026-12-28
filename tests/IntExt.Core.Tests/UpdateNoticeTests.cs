@@ -10,28 +10,30 @@ public class UpdateNoticeTests
         "InteXSentinel-Setup-x.exe", new Uri("https://github.com/x.exe"), 1, null, null);
 
     [Fact]
-    public void Checks_once_per_calendar_day()
+    public void Checks_once_per_service_start()
     {
-        Assert.True(UpdateNotice.IsDue(true, true, DateTimeOffset.MinValue, Now)); // mai controllato
-        Assert.True(UpdateNotice.IsDue(true, true, DateTimeOffset.MinValue, Now.ToOffset(TimeSpan.FromHours(-5))));
-        Assert.False(UpdateNotice.IsDue(true, true, Now.AddHours(-7), Now));
-        Assert.True(UpdateNotice.IsDue(true, true, Now.AddHours(-9), Now)); // ieri sera, anche se da meno di 24 ore
-        Assert.True(UpdateNotice.IsDue(true, true, Now.AddDays(40), Now)); // orologio del PC corretto all'indietro
-    }
-
-    [Fact]
-    public void The_day_is_the_local_one_even_if_the_saved_time_has_another_offset()
-    {
-        // Le 23:30 UTC del 14 sono le 00:30 del 15 a +1: è già il controllo di oggi.
-        Assert.False(UpdateNotice.IsDue(true, true, new DateTimeOffset(2026, 1, 14, 23, 30, 0, TimeSpan.Zero), Now));
+        Assert.True(UpdateNotice.IsDue(true, true, Now, null)); // mai controllato
+        Assert.False(UpdateNotice.IsDue(true, true, Now, Now)); // già fatto per questo avvio
+        Assert.True(UpdateNotice.IsDue(true, true, Now.AddMinutes(5), Now)); // servizio ripartito, anche lo stesso giorno
+        Assert.True(UpdateNotice.IsDue(true, true, Now.AddDays(-40), Now)); // orologio del PC corretto all'indietro
+        Assert.False(UpdateNotice.IsDue(true, true, null, Now)); // servizio fermo
     }
 
     [Fact]
     public void Never_checks_when_off_or_before_the_first_run_guide()
     {
-        Assert.False(UpdateNotice.IsDue(false, true, DateTimeOffset.MinValue, Now));
-        Assert.False(UpdateNotice.IsDue(true, false, DateTimeOffset.MinValue, Now));
+        Assert.False(UpdateNotice.IsDue(false, true, Now, null));
+        Assert.False(UpdateNotice.IsDue(true, false, Now, null));
     }
+
+    [Theory]
+    [InlineData("1.4.0", null, "1.4.0")]
+    [InlineData("1.3.0", null, null)] // installata nel frattempo
+    [InlineData(null, null, null)]
+    [InlineData("1.4.0", "1.4.0", null)]
+    [InlineData("1.4.1", "1.4.0", "1.4.1")]
+    public void The_dashboard_offers_the_found_version_until_installed_or_skipped(string? found, string? skipped, string? expected) =>
+        Assert.Equal(expected, UpdateNotice.ToOffer(found, new Version(1, 3, 0, 0), skipped)?.ToString());
 
     [Theory]
     [InlineData("1.4.0", null, true)]

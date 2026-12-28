@@ -422,7 +422,7 @@ public sealed partial class SettingsView : UserControl
         {
             _settings.CheckUpdatesAtStart = on;
             _settings.Save();
-        }), "Acceso: all'avvio, al massimo una volta al giorno, l'app chiede a GitHub l'elenco delle versioni. GitHub vede l'indirizzo IP " +
+        }), "Acceso: a ogni avvio del servizio di InteX Sentinel l'app chiede a GitHub l'elenco delle versioni. Se ce n'è una nuova arriva una notifica, e nella dashboard resta un riquadro finché non la installi o la salti. GitHub vede l'indirizzo IP " +
             "del PC e la versione installata, come quando premi il pulsante; nessun altro dato viene inviato. Senza rete non compare nulla. " +
             "Spento: l'app cerca solo quando premi «Cerca aggiornamenti…»."));
         return panel;

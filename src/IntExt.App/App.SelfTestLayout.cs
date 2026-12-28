@@ -765,6 +765,16 @@ public partial class App
                 await Task.Delay(400);
             });
 
+        await Part("Riquadro della versione nuova", async () =>
+        {
+            window.OpenNav("NavNetOverview");
+            _settings.AvailableVersion = "99.0.0";
+            await Task.Delay(2500); // la fotografia successiva lo mostra
+            Shot(window, dir, "94-versione-nuova", thumb: true);
+            _settings.AvailableVersion = null;
+            await Task.Delay(2500);
+        });
+
         await Part("Dischi, Pulizia aperta", async () =>
         {
             window.OpenNav("NavDisks");

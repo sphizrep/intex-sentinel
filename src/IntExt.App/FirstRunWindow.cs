@@ -93,7 +93,7 @@ public sealed class FirstRunWindow : Window
                 "InteX Sentinel mostra in ogni momento con chi comunica il PC: programmi, indirizzi, Paesi e traffico. " +
                 "Confronta le destinazioni con blacklist pubbliche e ti avvisa se un programma si collega a un indirizzo noto come pericoloso, " +
                 "con la possibilità di bloccarlo. Guarda anche le risorse del PC (CPU, memoria, dischi, sensori) e la rete di casa.\n\n" +
-                "I tuoi dati restano sul PC. L'app si collega a Internet per ciò che chiedi tu e, al massimo una volta al giorno all'avvio, " +
+                "I tuoi dati restano sul PC. L'app si collega a Internet per ciò che chiedi tu e, a ogni avvio del suo servizio, " +
                 "per vedere su GitHub se c'è una versione nuova: te lo dice e basta, senza scaricarla. Si spegne in Impostazioni › Aggiornamenti."),
             1 => Downloads(),
             2 => Sections(),
