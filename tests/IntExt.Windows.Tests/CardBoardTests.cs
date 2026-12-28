@@ -239,6 +239,25 @@ public class CardBoardTests
         Assert.False(board.Reveal("a"));
     });
 
+    /// <summary>
+    /// Un riquadro con un testo scritto a pezzi (i nodi di «Propagazione»: sigla in grassetto e nome della rete): le righe
+    /// si misurano lo stesso. Nella 1.5.1 la misura lanciava un'eccezione e «Personalizza» su quella vista chiudeva l'app.
+    /// </summary>
+    [Fact]
+    public void A_card_with_a_text_made_of_pieces_is_laid_out() => Sta.Run(() =>
+    {
+        var (host, cards) = Cards("a", "b");
+        var label = new TextBlock();
+        label.Inlines.Add(new System.Windows.Documents.Run("AS64500") { FontWeight = FontWeights.SemiBold });
+        label.Inlines.Add(new System.Windows.Documents.Run(" Esempio"));
+        ((Border)cards[0].Card).Child = new StackPanel { Children = { label } };
+
+        _ = new CardBoard(new UiSettings(), Page, host, 1, cards) { FitContent = true };
+        Lay(host, 800, 600);
+
+        Assert.True(cards[0].Card.ActualHeight > 0);
+    });
+
     private static (Grid Host, (string Key, string Title, FrameworkElement Card)[] Cards) Cards(params string[] keys) =>
         (new Grid(), keys.Select(k => (k, k, (FrameworkElement)new Border())).ToArray());
 

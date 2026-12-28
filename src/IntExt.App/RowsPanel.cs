@@ -320,6 +320,10 @@ internal sealed class RowsPanel : Panel
             if (node is DataGrid or ListBox or TreeView) return true;
             if (node is ScrollViewer sv && sv.TemplatedParent is null) return true;
             if (node is TextBoxBase or ComboBox) continue;
+            // I pezzi di un testo (Run, Span) stanno fra i figli logici di un TextBlock ma non sono elementi disegnati:
+            // chiederne i figli visivi lancia un'eccezione, e nella misura della pagina chiudeva l'app (1.5.1, «Personalizza»
+            // su Propagazione, dove i nodi hanno il nome della rete scritto a pezzi).
+            if (node is not (Visual or System.Windows.Media.Media3D.Visual3D)) continue;
             var count = VisualTreeHelper.GetChildrenCount(node);
             if (count == 0 && node is FrameworkElement)
                 foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>()) queue.Enqueue(child);
