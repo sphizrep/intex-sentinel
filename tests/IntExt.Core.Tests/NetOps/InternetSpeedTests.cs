@@ -34,8 +34,11 @@ public class InternetSpeedTests
     {
         var log = new List<string>();
         var phases = new List<InternetSpeedPhase>();
-        var r = await Fake((_, _) => null, log).RunAsync(null, 5, p => { if (p.Mbps is null) phases.Add(p.Phase); });
+        var addresses = new List<IPAddress?>();
+        var r = await Fake((_, _) => null, log).RunAsync(null, 5, p => { if (p.Mbps is null) { phases.Add(p.Phase); addresses.Add(p.Address); } });
 
+        Assert.Equal([null, Address, Address, Address], addresses); // l'IP si vede appena c'è, non solo alla fine
+        Assert.Equal(Address.ToString(), r.Address);
         Assert.Equal(["init7:5201↓", "init7:5201↑"], log);
         Assert.Equal(900, r.DownloadMbps, 3);
         Assert.Equal(400, r.UploadMbps!.Value, 3);
