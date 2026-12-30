@@ -445,7 +445,7 @@ internal sealed class DiskMapView : UserControl
         _scanNote.Text = scanned is null || !item.IsPart ? "" : scanned.State switch
         {
             DiskScanState.Running => $"Analisi in corso: {scanned.Files:N0} file, {ByteFormat.Format(scanned.Bytes)}. Le cartelle crescono mentre procede.",
-            DiskScanState.Done => $"Cartelle lette alle {scanned.FinishedAt?.ToLocalTime():HH:mm}.",
+            DiskScanState.Done => $"Cartelle lette {DiskMapText.ReadAt((scanned.FinishedAt ?? scanned.StartedAt).LocalDateTime, DateTime.Now)}.",
             DiskScanState.Cancelled => "Analisi fermata: le cartelle mostrano solo la parte già contata.",
             _ => "Analisi non riuscita: " + scanned.Error,
         };
