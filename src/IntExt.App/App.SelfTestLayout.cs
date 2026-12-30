@@ -812,24 +812,6 @@ public partial class App
             Shot(window, dir, "94-versione-nuova", thumb: true);
             if (window.SelfTestUpdateCard is { } card) ShotPart(window, card, dir, "94-versione-nuova-da-vicino", around: 24); // le scritte si leggono nitide
             else Console.WriteLine("Riquadro della versione nuova: NON COMPARE");
-            // PROVA TEMPORANEA: prima e dopo, come si vedono sullo schermo.
-            if (window.SelfTestUpdateCard is Grid now)
-            {
-                window.Topmost = true;
-                await Task.Delay(600);
-                Compare(window, now, dir, "94-confronto-versione");
-                await Task.Delay(300);
-                await Before(now, () => Compare(window, now, dir, "94-confronto-versione-prima"));
-            }
-            if (window.SelfTestVisible<ConnectionMapView>().FirstOrDefault() is { } map)
-            {
-                typeof(ConnectionMapView).GetMethod("SelectCountry", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)!.Invoke(map, ["US", null]);
-                await Task.Delay(900);
-                var box = (Grid)typeof(ConnectionMapView).GetField("_overlayLayers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(map)!;
-                Compare(window, box, dir, "94-confronto-paese");
-                await Before(box, () => Compare(window, box, dir, "94-confronto-paese-prima"));
-            }
-            window.Topmost = false;
             _settings.AvailableVersion = null;
             await Task.Delay(2500);
         });
@@ -1221,34 +1203,6 @@ public partial class App
         using var file = File.Create(Path.Combine(dir, name + ".jpg"));
         jpeg.Save(file);
         return true;
-    }
-
-    private static async Task Before(Grid layers, Action shot)
-    {
-        var shape = (Border)layers.Children[0];
-        var effect = shape.Effect;
-        shape.Effect = null;
-        layers.UseLayoutRounding = false;
-        layers.Effect = effect;
-        await Task.Delay(600);
-        shot();
-        layers.Effect = null;
-        layers.UseLayoutRounding = true;
-        shape.Effect = effect;
-        await Task.Delay(400);
-    }
-
-    private static void Compare(Window window, FrameworkElement part, string dir, string name)
-    {
-        var at = part.PointToScreen(new Point(0, 0));
-        var end = part.PointToScreen(new Point(part.ActualWidth, part.ActualHeight));
-        Console.WriteLine($"{name}: {at.X:0.###} {at.Y:0.###} - {end.X:0.###} {end.Y:0.###}");
-        using var image = new System.Drawing.Bitmap((int)(end.X - at.X) + 40, (int)(end.Y - at.Y) + 40);
-        using (var g = System.Drawing.Graphics.FromImage(image))
-            g.CopyFromScreen((int)at.X - 20, (int)at.Y - 20, 0, 0, image.Size);
-        // PNG con nome .jpg: il passo della build stampa nel registro solo i .jpg, e qui servono i pixel esatti.
-        image.Save(Path.Combine(dir, name + "-schermo.jpg"), System.Drawing.Imaging.ImageFormat.Png);
-        ShotPart(window, part, dir, name + "-disegno", around: 20);
     }
 
     private static void Shot(Window window, string dir, string name, bool thumb = false)
