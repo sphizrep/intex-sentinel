@@ -170,4 +170,27 @@ public class DiskMapTests
         SettingsMigration.Apply(settings);
         Assert.Equal("""["NavDisks"]""", settings["HiddenTabs"]!.ToJsonString());
     }
+
+    [Fact]
+    public void A_label_that_would_cover_a_bigger_one_is_hidden_unless_it_is_the_chosen_one()
+    {
+        var big = (new MapBox(100, 100, 80, 30), 60.0, false);
+        var small = (new MapBox(150, 110, 80, 30), 20.0, false);
+        var far = (new MapBox(400, 100, 80, 30), 10.0, false);
+        Assert.Equal([false, true, true], DiskMapLabels.Fit([small, big, far]));
+        // La sfera scelta mostra sempre il nome, e allora è la vicina a cederle il posto.
+        Assert.Equal([true, false, true], DiskMapLabels.Fit([(small.Item1, small.Item2, true), big, far]));
+        // Due scritte una sotto l'altra, staccate, restano tutte e due.
+        Assert.Equal([true, true], DiskMapLabels.Fit([big, (new MapBox(100, 134, 80, 30), 20.0, false)]));
+    }
+
+    [Fact]
+    public void The_scan_time_says_the_day_when_it_is_not_today()
+    {
+        var now = new DateTime(2026, 12, 30, 13, 51, 0);
+        Assert.Equal("alle 09:05", DiskMapText.ReadAt(new DateTime(2026, 12, 30, 9, 5, 0), now));
+        Assert.Equal("ieri alle 17:51", DiskMapText.ReadAt(new DateTime(2026, 12, 29, 17, 51, 0), now));
+        Assert.Equal("il 27/12 alle 17:51", DiskMapText.ReadAt(new DateTime(2026, 12, 27, 17, 51, 0), now));
+        Assert.Equal("ieri alle 23:59", DiskMapText.ReadAt(new DateTime(2026, 12, 31, 23, 59, 0), new DateTime(2027, 1, 1, 0, 1, 0)));
+    }
 }

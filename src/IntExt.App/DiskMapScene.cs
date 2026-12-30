@@ -633,7 +633,12 @@ internal sealed class DiskMapScene : FrameworkElement
         foreach (var d in _disks) DrawBall(dc, d, ToScreen(d), d.AtRadius * _zoom, 1, ref open);
         foreach (var d in _disks)
             foreach (var p in d.Children) DrawBall(dc, p, ToScreen(p), p.AtRadius * _zoom, 1, ref open);
+        _plans.Clear();
         foreach (var l in _labels) DrawLabel(dc, l.Item, l.At, l.Radius, l.Opacity, l.Opened);
+        // I nomi che ne coprirebbero un altro restano nascosti: vince la sfera scelta, poi quella sotto il mouse, poi la più grande.
+        var fits = DiskMapLabels.Fit(_plans.Select(p => (p.Box, p.Weight, p.Item == _selected || p.Item == _hover)).ToList());
+        for (var i = 0; i < _plans.Count; i++)
+            if (fits[i]) Paint(dc, _plans[i]);
         if (IsKeyboardFocused)
             dc.DrawRoundedRectangle(null, ChartShapes.Pen(ChartShapes.Solid(ThemeManager.ColorOf(Metric.Cpu)), 2), new Rect(1, 1, w - 2, h - 2), 11, 11);
         if (open == _open) return;
@@ -882,16 +887,38 @@ internal sealed class DiskMapScene : FrameworkElement
         var numbers = ByteFormat.Format(item.Size) + (item.Used is { } used && !whole ? $" · {used * 100:0}%" : "");
         double line = size + 4, height = names.Count * line + 16 + (item.Labels.Count > 0 ? 22 : 0);
         var y = top ?? center - height / 2;
-        dc.PushOpacity(opacity);
-        foreach (var name in names)
+        var width = Math.Max(names.Max(Wide), TextOf(numbers, 12, false, quiet).Text.Width);
+        if (item.Labels.Count > 0) width = Math.Max(width, TagsWidth(item.Labels));
+        // Il titolo di una sfera aperta e i dischi passano davanti alle sfere chiuse; fra queste, la più grande.
+        var weight = r + (whole ? 20000 : item.IsDisk ? 10000 : 0);
+        _plans.Add(new(item, names, numbers, x, y, size, opacity, new MapBox(x - width / 2, y, width, height), weight));
+    }
+
+    private sealed record LabelPlan(DiskMapItem Item, List<string> Names, string Numbers, double X, double Top, double Size, double Opacity, MapBox Box, double Weight);
+
+    private readonly List<LabelPlan> _plans = new();
+
+    private void Paint(DrawingContext dc, LabelPlan plan)
+    {
+        var dark = ThemeManager.Current.Dark;
+        Color ink = dark ? Color.FromRgb(0xF3, 0xF6, 0xFB) : Color.FromRgb(0x15, 0x19, 0x20), quiet = dark ? Color.FromRgb(0xD3, 0xDA, 0xE6) : Color.FromRgb(0x44, 0x4C, 0x5A);
+        var y = plan.Top;
+        dc.PushOpacity(plan.Opacity);
+        foreach (var name in plan.Names)
         {
-            Write(dc, name, x, y, size, true, ink);
-            y += line;
+            Write(dc, name, plan.X, y, plan.Size, true, ink);
+            y += plan.Size + 4;
         }
-        Write(dc, numbers, x, y, 12, false, quiet);
+        Write(dc, plan.Numbers, plan.X, y, 12, false, quiet);
         y += 19;
-        if (item.Labels.Count > 0) DrawTags(dc, item.Labels, x, y);
+        if (plan.Item.Labels.Count > 0) DrawTags(dc, plan.Item.Labels, plan.X, y);
         dc.Pop();
+    }
+
+    private double TagsWidth(IReadOnlyList<DiskMapLabel> labels)
+    {
+        var widths = labels.Where(l => l.Text.Trim().Length > 0).Select(l => TextOf(l.Text.Trim(), 11.5, true, Colors.White, edged: false).Text.Width + 16).ToList();
+        return widths.Sum() + 4 * Math.Max(0, widths.Count - 1);
     }
 
     private void DrawTags(DrawingContext dc, IReadOnlyList<DiskMapLabel> labels, double x, double y)
