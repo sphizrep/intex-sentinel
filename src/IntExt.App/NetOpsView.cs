@@ -1163,7 +1163,7 @@ public sealed partial class NetOpsView : UserControl
         _logGrid.Columns.Add(TableCells.Text("Passaggi", nameof(NetOpsLogRow.HopsText), nameof(NetOpsLogRow.HopsOrder), new DataGridLength(75)));
         _logGrid.Columns.Add(TableCells.Text("Esito", nameof(NetOpsLogRow.Summary), nameof(NetOpsLogRow.Summary), new DataGridLength(1.6, DataGridLengthUnitType.Star)));
         _logTable = new TableSetup(_logGrid, _logRows, _logSearch, nameof(NetOpsLogRow.Time), ListSortDirection.Descending).AllowMultiSelect().Remember("netops-log");
-        _logTable.CountChanged += () => _logCount.Text = _logTable.Counted("prova", "prove") + _logTable.Note;
+        _logTable.CountChanged += () => _logTable.ShowCount(_logCount, _logTable.Counted("prova", "prove"));
         TableSetup.StyleRows(_logGrid, nameof(NetOpsLogRow.Hint), nameof(NetOpsLogRow.Bad), WarnBrush);
         _logGrid.Margin = new Thickness(0, 10, 0, 0);
         // Doppio clic: una mini finestra separata del bersaglio, come per le connessioni (latenza storica con il periodo e

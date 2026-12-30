@@ -58,7 +58,7 @@ public sealed class NetworkView : UserControl
             _rules.ContextMenu.Items.Clear();
             var unblock = row.Program is { } program
                 ? new MenuItem { Header = $"Sblocca il programma {IntExt.Core.NetControl.ProgramRules.FileName(program)} (toglie le sue regole)" }
-                : new MenuItem { Header = $"Sblocca {row.Address} (toglie le due regole; alla prossima connessione torna l'alert)" };
+                : new MenuItem { Header = $"Sblocca {row.Address} (toglie le due regole)" };
             unblock.Click += async (_, _) =>
             {
                 if (row.Program is { } p) await UnblockProgramAsync(p);
@@ -68,7 +68,7 @@ public sealed class NetworkView : UserControl
         };
         var refresh = Button("Aggiorna", async () => await LoadAsync());
         var rulesCard = Card("Regole del firewall attive", UiParts.Inline(new ColumnFilterButton(rulesTable, "network-rules", _settings, compact: true), refresh),
-            Caption("Regole del Firewall di Windows create da InteX Sentinel (gruppo IntExtMonitor), lette dal firewall in questo momento: indirizzi e programmi bloccati. Tasto destro su una regola per sbloccare."),
+            Caption("Regole create da InteX Sentinel nel Firewall di Windows (gruppo IntExtMonitor)."),
             _rulesInfo, _rules).CardId("rules");
         Grid.SetRow(rulesCard, 0);
         left.Children.Add(rulesCard);
@@ -79,7 +79,7 @@ public sealed class NetworkView : UserControl
         _manual.Columns.Add(Text("Aggiunto il", nameof(MainWindow.ManualRow.AddedText), 110));
         TableEmptyState.Attach(_manual);
         var manualCard = Card("Blacklist manuale", Button("Gestisci…", openBlacklist),
-            Caption("Indirizzi che hai aggiunto a mano: generano un alert come le liste pubbliche. Si aggiungono e tolgono da Protezione › Liste."),
+            Caption("Indirizzi aggiunti a mano in Protezione › Liste."),
             _manual).CardId("manual");
         Grid.SetRow(manualCard, 2);
         left.Children.Add(manualCard);
@@ -93,8 +93,8 @@ public sealed class NetworkView : UserControl
 
         var down = NumberBox(_settings.Line.DownloadMbps, v => { _settings.Line.DownloadMbps = v; UpdateLineWarning(); });
         var up = NumberBox(_settings.Line.UploadMbps, v => { _settings.Line.UploadMbps = v; UpdateLineWarning(); });
-        down.ToolTip = "Clicca e scrivi la velocità in download della tua linea, in Mbit/s (Invio per confermare)";
-        up.ToolTip = "Clicca e scrivi la velocità in upload della tua linea, in Mbit/s (Invio per confermare)";
+        down.ToolTip = "Velocità in download della linea, in Mbit/s";
+        up.ToolTip = "Velocità in upload della linea, in Mbit/s";
         _lineWarning.Foreground = UiParts.WarnBrush;
         _lineWarning.Margin = new Thickness(0, 2, 0, 6);
         UpdateLineWarning();
@@ -105,7 +105,7 @@ public sealed class NetworkView : UserControl
         line.Children.Add(up);
         line.Children.Add(Label("Mbit/s"));
         var settingsCard = Card("Avvisi sul traffico", Button("Soglie consigliate", ResetThresholds),
-            Caption("Ricevi una notifica quando il traffico resta sopra una soglia. Le soglie sul totale usano la velocità della tua linea (quella del contratto o di uno speed test): se è 0 restano spente."),
+            Caption("Le soglie sul totale usano la velocità della linea: a 0 restano spente."),
             line, _lineWarning, _thresholds).CardId("thresholds");
         Grid.SetRow(settingsCard, 0);
         right.Children.Add(settingsCard);
@@ -233,9 +233,9 @@ public sealed class NetworkView : UserControl
         var noDown = _settings.Line.DownloadMbps <= 0;
         var noUp = _settings.Line.UploadMbps <= 0;
         _lineWarning.Text = noDown && noUp
-            ? "Velocità della linea non indicata: gli avvisi «Upload totale» e «Download totale» sono spenti. Scrivila nelle due caselle qui sopra."
-            : noDown ? "Velocità in download non indicata: l'avviso «Download totale» è spento. Scrivila nella casella qui sopra."
-            : noUp ? "Velocità in upload non indicata: l'avviso «Upload totale» è spento. Scrivila nella casella qui sopra."
+            ? "Velocità della linea non indicata: gli avvisi sul totale sono spenti."
+            : noDown ? "Velocità in download non indicata: l'avviso «Download totale» è spento."
+            : noUp ? "Velocità in upload non indicata: l'avviso «Upload totale» è spento."
             : "";
         _lineWarning.Visibility = _lineWarning.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }

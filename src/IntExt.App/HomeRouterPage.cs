@@ -44,12 +44,7 @@ public sealed class HomeRouterPage : UserControl
         cards.Add(("dhcp", "DHCP", dhcpCard));
 
         var host = new Grid();
-        var intro = Caption("La Sentinella controlla di continuo router, server DNS e DHCP e indirizzi contesi della rete di casa e avvisa quando qualcosa cambia " +
-                            "(«È normale» su un evento: non avvisa più per quella situazione). Sotto, router e DHCP: l'IP pubblico si legge solo quando premi " +
-                            "il pulsante. Per cercare un nome o un indirizzo usa Strumenti › RiR, BGP e DNS. Per spostare, ridimensionare o nascondere i riquadri " +
-                            "usa «Personalizza», in alto a destra.", wrap: true);
-        intro.Margin = new Thickness(0, 0, 12, 8);
-        Content = new ScrollViewer { Content = Stack(host, intro), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Content = new ScrollViewer { Content = host, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 
         Loaded += (_, _) =>
         {

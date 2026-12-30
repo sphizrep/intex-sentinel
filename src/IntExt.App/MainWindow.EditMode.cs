@@ -437,7 +437,7 @@ public partial class MainWindow
             var changed = _myPageEdit is null && !_editWorking.IsEmpty;
             _editResetButton.IsEnabled = changed;
             _editResetButton.ToolTip = changed
-                ? "Rimette la pagina com'era all'inizio: tutti i riquadri visibili, al loro posto e con le loro misure"
+                ? "Rimette la pagina com'era all'inizio"
                 : "La pagina è già com'era all'inizio";
         }
 
@@ -456,8 +456,8 @@ public partial class MainWindow
         if (back.Count == 0)
         {
             _hiddenStripItems.Children.Add(UiParts.Caption(tiles is null
-                ? "nessuno. Quelli che nascondi con la × finiscono qui, e da qui li rimetti."
-                : "nessuno. Quelli che togli con la × restano qui finché non premi «Fine»: un clic li rimette."));
+                ? "nessuno"
+                : "nessuno"));
             return;
         }
         foreach (var (title, restore) in back)

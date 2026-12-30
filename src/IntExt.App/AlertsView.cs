@@ -50,7 +50,7 @@ public sealed class AlertsView : UserControl
             periods.Children.Add(b);
         }
         var clear = Button("Svuota…", ClearAll);
-        clear.ToolTip = "Toglie tutti gli avvisi dal centro avvisi (le pagine di origine tengono i loro elenchi)";
+        clear.ToolTip = "Toglie tutti gli avvisi dal centro avvisi";
         var header = Header("Avvisi", _count, Inline(periods, _search, clear));
 
         _grid.AutoGenerateColumns = false;
@@ -99,10 +99,6 @@ public sealed class AlertsView : UserControl
         };
         _search.Box.TextChanged += (_, _) => Reload();
 
-        var note = Caption("Gli avvisi restano sul PC per 90 giorni, anche dopo un riavvio. Doppio clic o «Apri» per andare alla pagina da cui vengono. " +
-                           "Le soglie si regolano in Impostazioni › Avvisi e soglie.", wrap: true);
-        note.Margin = new Thickness(0, 8, 0, 0);
-        DockPanel.SetDock(note, Dock.Bottom);
         _empty.Margin = new Thickness(4, 48, 4, 0);
         _empty.HorizontalAlignment = HorizontalAlignment.Center;
         _empty.IsHitTestVisible = false;
@@ -110,7 +106,6 @@ public sealed class AlertsView : UserControl
         gridHost.Children.Add(_grid);
         gridHost.Children.Add(_empty);
         var body = Stack(gridHost, header, _types);
-        body.Children.Insert(0, note);
         Content = body;
 
         AlertLog.Changed += () => Dispatcher.BeginInvoke(() => { if (IsVisible) Reload(); });
@@ -179,7 +174,7 @@ public sealed class AlertsView : UserControl
         foreach (var g in AlertJournal.Grouped(shown)) _rows.Add(new AlertListRow(g, pending, blocked, pendingPrograms));
         _count.Text = _rows.Count == 1 ? "1 avviso" : $"{_rows.Count:N0} avvisi";
         _empty.Text = _rows.Count > 0 ? ""
-            : inPeriod.Count == 0 ? "Nessun avviso nel periodo scelto. Qui arrivano tutti gli avvisi dell'app, anche a dashboard chiusa."
+            : inPeriod.Count == 0 ? "Nessun avviso nel periodo scelto."
             : "Nessun avviso con questo filtro.";
     }
 

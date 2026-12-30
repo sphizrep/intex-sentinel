@@ -118,8 +118,7 @@ public sealed class HistoryView : UserControl
         };
 
         var programCard = Card(Stack(_programGrid, Header("Per programma", _programCount, Inline(ProgramGrouping.Toggle("history-programs", () => { if (_report is { } r) Show(r); }),
-                new ColumnFilterButton(_programTable, "history-programs", compact: true), _programSearch)),
-            Caption("Doppio clic su un programma: la sua finestra con il traffico e le destinazioni. Tasto destro › Mostra solo: filtra questa pagina.", wrap: true))).CardId("programs");
+                new ColumnFilterButton(_programTable, "history-programs", compact: true), _programSearch)))).CardId("programs");
         var destCard = Card(Stack(_destGrid, Header("Per destinazione", _destCount, Inline(new ColumnFilterButton(_destTable, "history-destinations", compact: true), _destSearch)))).CardId("destinations");
         var tables = new Grid();
         tables.ColumnDefinitions.Add(new ColumnDefinition());
@@ -270,8 +269,7 @@ public sealed class HistoryView : UserControl
 
         if (!_retention.IsKeyboardFocusWithin) _retention.Text = report.RetentionDays.ToString();
         _status.Text = $"Database {ByteFormat.Format(report.DatabaseBytes)}" +
-                       (report.Oldest is { } o ? $", dati dal {o.ToLocalTime():dd/MM/yyyy}" : ", ancora vuoto") +
-                       ". Salvato solo su questo PC (C:\\ProgramData\\IntExtMonitor\\history.db), aggiornato ogni minuto dal servizio.";
+                       (report.Oldest is { } o ? $", dati dal {o.ToLocalTime():dd/MM/yyyy}" : ", ancora vuoto");
         UpdateCounts();
     }
 

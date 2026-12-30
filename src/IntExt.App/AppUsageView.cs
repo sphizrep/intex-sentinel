@@ -82,7 +82,7 @@ public sealed class AppUsageView : UserControl
         _grid.Columns.Add(Text("Disco", nameof(AppRow.DiskText), nameof(AppRow.Disk), 90));
         _grid.Columns.Add(Text("Rete", nameof(AppRow.NetworkText), nameof(AppRow.Network), 90));
         _table = new TableSetup(_grid, _rows.Rows, _search, nameof(AppRow.Cpu), ListSortDirection.Descending).Remember("apps");
-        _table.CountChanged += () => _appsNow.Text = _table.CountText + " app" + _table.Note;
+        _table.CountChanged += () => _table.ShowCount(_appsNow, _table.CountText + " app");
         TableSetup.StyleRows(_grid, nameof(AppRow.ToolTipText), highlightPath: nameof(AppRow.Followed));
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += OnContextMenuOpening;

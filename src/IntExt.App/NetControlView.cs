@@ -66,7 +66,7 @@ public sealed class NetControlView : UserControl
         blockRight.Children.Add(_blockSearch);
         blockRight.Children.Add(Button("Blocca un programma…", async () => await BlockAsync(null), accent: true));
         var blockCard = Card(Stack(_blockGrid, Header("Programmi bloccati", _blockCount, blockRight),
-            Caption("Programmi interi bloccati nel Firewall di Windows (regole «IntExtMonitor – Programma …»). Tasto destro per sbloccare.", wrap: true))).CardId("blocked");
+            Caption("Programmi bloccati nel Firewall di Windows (regole «IntExtMonitor – Programma …»).", wrap: true))).CardId("blocked");
 
         // ---- Quote ----
         _quotaGrid.Columns.Add(TableCells.Named("Quota", nameof(QuotaRow.Target), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -91,8 +91,7 @@ public sealed class NetControlView : UserControl
         quotaRight.Children.Add(_quotaSearch);
         quotaRight.Children.Add(Button("Nuova quota…", async () => await EditQuotaAsync(null), accent: true));
         var quotaCard = Card(Stack(_quotaGrid, Header("Quote di traffico", _quotaCount, quotaRight),
-            Caption("Limiti di traffico (inviati + ricevuti) per programma o per tutto il PC. Avviso all'80% e al superamento; " +
-                    "il blocco solo se l'hai scelto per quella quota. Doppio clic per modificare.", wrap: true))).CardId("quotas");
+            Caption("Limiti di traffico per programma o per tutto il PC: avviso all'80% e al superamento.", wrap: true))).CardId("quotas");
 
         // ---- Programmi in rete (Programmi nuovi in rete, 1.1.0) ----
         _knownGrid.Columns.Add(TableCells.Named("Programma", nameof(KnownProgramRow.Program), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -130,7 +129,7 @@ public sealed class NetControlView : UserControl
         kpis.Children.Add(At(Kpi("Quote attive", _kpiQuotas, _kpiQuotasDetail, motif: MotifKind.Rings, motifMetric: Metric.Download), 0, 1));
         kpis.Children.Add(At(Kpi("Quote quasi esaurite o superate", _kpiOver, _kpiOverDetail, motif: MotifKind.Triangles, motifColor: WarnColor), 0, 2));
         kpis.Children.Add(At(Kpi("Storico del traffico", _kpiHistory, _kpiHistoryDetail, last: true, motif: MotifKind.Grid, motifMetric: Metric.Upload,
-            click: _openHistory, toolTip: "Apri Rete · Storico: report giornalieri e settimanali per programma e destinazione"), 0, 3));
+            click: _openHistory, toolTip: "Apri Rete · Storico"), 0, 3));
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -210,8 +209,7 @@ public sealed class NetControlView : UserControl
         _kpiOverDetail.Text = over + near == 0 ? "tutto nei limiti" : $"{over} superate · {near} oltre l'80%";
         _kpiHistory.Text = ByteFormat.Format(data.DatabaseBytes);
         _kpiHistoryDetail.Text = data.HistoryProblem is { } p ? "non disponibile: " + p : $"conservato {data.RetentionDays} giorni · apri i report";
-        _status.Text = $"Aggiornato alle {DateTime.Now:HH:mm:ss}, ogni 10 secondi mentre la pagina è aperta. " +
-                       "Regole, quote e storico restano attivi anche a finestra chiusa, finché il servizio è in esecuzione (cioè fino a «Esci»).";
+        _status.Text = $"Aggiornato alle {DateTime.Now:HH:mm:ss}";
         UpdateCounts();
     }
 
@@ -228,8 +226,7 @@ public sealed class NetControlView : UserControl
         _knownTable.Refresh();
         var pending = watch.Programs.Count(p => p.Decision == IntExt.Core.Programs.ProgramDecision.Pending);
         _knownState.Text = (watch.Enabled
-                ? "Avviso quando un programma mai visto usa la rete o quando uno conosciuto cambia (firma sparita o di un altro editore, file non firmato modificato). " +
-                  "Nessun blocco a priori: decidi tu con Blocca o Va bene. La firma si controlla sul PC, senza richieste in rete."
+                ? "Avviso quando un programma mai visto usa la rete o quando uno conosciuto cambia."
                 : "Avvisi spenti: si accendono in Impostazioni › Avvisi e soglie › Programmi nuovi in rete.")
             + (pending > 0 ? $" {pending} da vedere." : "")
             + (watch.SeededAt is { } at ? $" Elenco iniziale dallo storico del {at.ToLocalTime():dd/MM/yyyy}." : "")

@@ -34,7 +34,7 @@ public partial class MainWindow
         ConnCountChart.Series = [ChartSeries.From("Connessioni", active, ThemeManager.ColorOf(Metric.Cpu))];
         ConnCountChart.InvalidateVisual();
         ConnCountCaption.Text = history.ActiveConnections.Stats(_trafficRange) is { } stats
-            ? $"adesso {history.ActiveConnections.Last:0} · picco {stats.Max:0} · escluse le porte solo in ascolto"
+            ? $"adesso {history.ActiveConnections.Last:0} · picco {stats.Max:0}"
             : "";
 
         var blocked = history.BlockedInRange(_trafficRange);
@@ -48,7 +48,7 @@ public partial class MainWindow
         BlockedChart.InvalidateVisual();
         BlockedCaption.Text = _model.Last?.BlockCounterProblem is { } problem
             ? $"conteggio non attivo: {problem}"
-            : $"{count:N0} negli ultimi {span} · fermati dal firewall";
+            : $"{count:N0} negli ultimi {span}";
     }
 
     // ---------- Sezioni in alto (0.23.0: La mia pagina · Rete · Rete di casa · Sistema · Strumenti) ----------

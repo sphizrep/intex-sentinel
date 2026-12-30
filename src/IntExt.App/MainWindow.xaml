@@ -49,7 +49,7 @@
             <StackPanel x:Name="SectionBar" DockPanel.Dock="Left" Orientation="Horizontal" Margin="36,0,0,0" VerticalAlignment="Center">
                 <!-- La mia pagina: elementi scelti da pagine diverse, senza schede sotto -->
                 <RadioButton x:Name="SectionMine" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             AutomationProperties.Name="La mia pagina" Checked="Section_Checked" ToolTip="La mia pagina: le cose che guardi davvero, da pagine diverse, in un posto solo">
+                             AutomationProperties.Name="La mia pagina" Checked="Section_Checked" ToolTip="La mia pagina: i riquadri che scegli tu">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                         <TextBlock Text="La mia pagina" Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -88,7 +88,7 @@
                 </RadioButton>
                 <!-- Strumenti (ex Net-Ops Center): prove di rete da lanciare a mano -->
                 <RadioButton x:Name="SectionOps" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             AutomationProperties.Name="Strumenti" Checked="Section_Checked" ToolTip="Strumenti: ping, traceroute, DNS, porte e RiR Query, solo quando li lanci tu">
+                             AutomationProperties.Name="Strumenti" Checked="Section_Checked" ToolTip="Strumenti: ping, traceroute, DNS, porte e RiR Query">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                         <TextBlock Text="Strumenti" Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -142,7 +142,7 @@
             <Grid HorizontalAlignment="Left">
                 <StackPanel x:Name="NetTabs" Orientation="Horizontal">
                     <RadioButton x:Name="NavNetOverview" GroupName="nav" Style="{StaticResource Tab}" IsChecked="True"
-                                 Content="Panoramica" Checked="Nav_Checked" ToolTip="Dove vanno le connessioni (mappa), traffico adesso, destinazioni da vagliare, blocchi e ultimi avvisi" />
+                                 Content="Panoramica" Checked="Nav_Checked" ToolTip="Mappa delle connessioni, traffico, destinazioni da vagliare e ultimi avvisi" />
                     <!-- Schede con una seconda riga: gruppo proprio per restare accese sopra di essa -->
                     <RadioButton x:Name="NavConnGroup" GroupName="navgroup.conn" Style="{StaticResource Tab}"
                                  Content="Connessioni" Checked="Group_Checked" ToolTip="Connessioni attive e traffico per programma, in tabella o in grafici" />
@@ -155,9 +155,9 @@
                     <RadioButton x:Name="NavLan" GroupName="nav" Style="{StaticResource Tab}"
                                  Content="Dispositivi" Checked="Nav_Checked" ToolTip="Dispositivi collegati alla rete di casa: nome, tipo, produttore, quando sono stati visti" />
                     <RadioButton x:Name="NavHomeRouter" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Sentinella e router" Checked="Nav_Checked" ToolTip="Sentinella (router, DNS, DHCP e indirizzi sorvegliati di continuo, con gli eventi da vagliare), linea, IP pubblico, porte UPnP e DHCP" />
+                                 Content="Sentinella e router" Checked="Nav_Checked" ToolTip="Sentinella, linea, IP pubblico, porte UPnP e DHCP" />
                     <RadioButton x:Name="NavOpsWifi" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Collegamento" Checked="Nav_Checked" ToolTip="Collegamento attivo, via cavo o Wi-Fi. Cavo: velocità, indirizzi, router, errori e pacchetti scartati. Wi-Fi: segnale con storico, banda, canale, protezione, velocità, access point e avvisi (letti dalla scheda del PC)" />
+                                 Content="Collegamento" Checked="Nav_Checked" ToolTip="Collegamento attivo, via cavo o Wi-Fi: velocità, segnale, protezione e avvisi" />
                 </StackPanel>
                 <StackPanel x:Name="SysTabs" Orientation="Horizontal" Visibility="Collapsed">
                     <RadioButton x:Name="NavSysOverview" GroupName="nav" Style="{StaticResource Tab}"
@@ -173,19 +173,19 @@
                     <RadioButton x:Name="NavSensors" GroupName="nav" Style="{StaticResource Tab}"
                                  Content="Sensori" Checked="Nav_Checked" ToolTip="Temperature, ventole e soglie" />
                     <RadioButton x:Name="NavSysHistory" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Storico" Checked="Nav_Checked" ToolTip="CPU, memoria, disco, rete e app più pesanti dei giorni passati (salvati anche con l'app chiusa)" />
+                                 Content="Storico" Checked="Nav_Checked" ToolTip="CPU, memoria, disco, rete e app più pesanti dei giorni passati" />
                 </StackPanel>
                 <StackPanel x:Name="OpsTabs" Orientation="Horizontal" Visibility="Collapsed">
                     <RadioButton x:Name="NavOpsPing" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Ping e percorso" Checked="Nav_Checked" ToolTip="Ping (tempo di risposta e pacchetti persi, con grafico e storico) e traceroute (il percorso passo per passo, anche ripetuto con le perdite di ogni passaggio)" />
+                                 Content="Ping e percorso" Checked="Nav_Checked" ToolTip="Ping e traceroute, anche ripetuti" />
                     <RadioButton x:Name="NavOpsPorts" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Porte" Checked="Nav_Checked" ToolTip="Quali servizi ha accesi un dispositivo della rete di casa (solo su richiesta)" />
+                                 Content="Porte" Checked="Nav_Checked" ToolTip="Servizi accesi su un dispositivo della rete di casa" />
                     <RadioButton x:Name="NavSpeedGroup" GroupName="navgroup.speed" Style="{StaticResource Tab}"
                                  Content="Throughput" Checked="Group_Checked" ToolTip="Quanti dati passano davvero: tra due PC di casa, o tra questo PC e Internet" />
                     <RadioButton x:Name="NavOpsRir" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="RiR, BGP e DNS" Checked="Nav_Checked" ToolTip="RiR e BGP: chi possiede un indirizzo, un prefisso o un ASN, show route con i percorsi AS e albero di propagazione (solo su Cerca, da RIPE Stat e RDAP). DNS: ricerca di un nome o di un indirizzo, confrontata con le blacklist" />
+                                 Content="RiR, BGP e DNS" Checked="Nav_Checked" ToolTip="RiR e BGP di un indirizzo, un prefisso o un ASN; ricerca DNS confrontata con le blacklist" />
                     <RadioButton x:Name="NavOpsLog" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Registro" Checked="Nav_Checked" ToolTip="Le prove degli ultimi 90 giorni, da ripetere con il tasto destro" />
+                                 Content="Registro" Checked="Nav_Checked" ToolTip="Le prove degli ultimi 90 giorni" />
                 </StackPanel>
             </Grid>
             <!-- «Personalizza»: l'unico posto in cui si sistemano i riquadri della pagina aperta. Sta in fondo alla riga delle
@@ -229,9 +229,9 @@
             <RadioButton x:Name="NavSystem" GroupName="nav" Style="{StaticResource Tab}"
                          Content="Tutte le risorse" Checked="Nav_Checked" ToolTip="Tutti i grafici del PC: CPU, memoria, disco, rete, temperature e ventole" />
             <RadioButton x:Name="NavCpu" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Processore" Checked="Nav_Checked" ToolTip="Processore in dettaglio: ogni core, frequenza, temperatura e, se il PC ce l'ha, la NPU (acceleratore di IA)" />
+                         Content="Processore" Checked="Nav_Checked" ToolTip="Core, frequenza, temperatura e NPU" />
             <RadioButton x:Name="NavGpu" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="GPU" Checked="Nav_Checked" ToolTip="Schede video come in Gestione attività: uso per motore, memoria, temperatura, programmi che le usano" />
+                         Content="GPU" Checked="Nav_Checked" ToolTip="Schede video: uso per motore, memoria, temperatura e programmi" />
         </StackPanel>
         <StackPanel x:Name="ProcTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
             <RadioButton x:Name="NavProcesses" GroupName="nav" Style="{StaticResource Tab}"
@@ -243,13 +243,13 @@
             <RadioButton x:Name="NavDisks" GroupName="nav" Style="{StaticResource Tab}"
                          Content="Salute e spazio" Checked="Nav_Checked" ToolTip="Spazio e salute dei dischi (SMART) e pulizia dei file temporanei" />
             <RadioButton x:Name="NavDiskMap" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Mappa" Checked="Nav_Checked" ToolTip="Dischi, partizioni (anche nascoste) e cartelle come sfere collegate, da disporre come vuoi. Solo da guardare: non modifica nulla" />
+                         Content="Mappa" Checked="Nav_Checked" ToolTip="Dischi, partizioni e cartelle come sfere collegate" />
         </StackPanel>
         <StackPanel x:Name="SpeedTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
             <RadioButton x:Name="NavOpsSpeed" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Rete di casa" Checked="Nav_Checked" ToolTip="Test di throughput nella rete di casa (iperf3): quanti dati passano tra questo PC e un altro PC di casa, in TCP o UDP, nei due sensi. «Ricevi test» per fare da server" />
+                         Content="Rete di casa" Checked="Nav_Checked" ToolTip="Quanti dati passano tra questo PC e un altro PC di casa (iperf3)" />
             <RadioButton x:Name="NavNetSpeed" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Internet" Checked="Nav_Checked" ToolTip="Quanto va la linea: download, upload e ping verso un server pubblico. Parte solo con «Avvia»" />
+                         Content="Internet" Checked="Nav_Checked" ToolTip="Download, upload e ping della linea verso un server pubblico" />
         </StackPanel>
         <!-- Rete › Protezione: avviso del firewall di terze parti, sopra tutte le sue schede -->
         <TextBlock x:Name="FirewallBanner" Visibility="Collapsed" TextWrapping="Wrap" Margin="24,0,20,8" FontSize="12.5" />
@@ -333,7 +333,7 @@
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="ExclusionsButton" Padding="10,4" Margin="0,0,8,0" Click="ExclusionsButton_Click"
-                                        ToolTip="Indirizzi da non mostrare nella tabella: aggiungine quanti vuoi e attivali o disattivali con la spunta">
+                                        ToolTip="Indirizzi da non mostrare nella tabella">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE8D8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                                         <TextBlock x:Name="ExclusionsButtonText" Text="Indirizzi esclusi: nessuno" Margin="6,0,0,0" VerticalAlignment="Center" />
@@ -644,7 +644,7 @@
                             <DockPanel DockPanel.Dock="Top">
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Per programma" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="ProgramsCaption" Text="i 5 più attivi · clic sulla legenda per i dettagli" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                                <TextBlock x:Name="ProgramsCaption" Text="i 5 più attivi" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </DockPanel>
                             <local:LineChart x:Name="ProgramsChart" LookKey="traffic.programs" Margin="0,10,0,0" />
                         </DockPanel>
@@ -654,7 +654,7 @@
                             <DockPanel DockPanel.Dock="Top">
                                 <local:BeaconDot DockPanel.Dock="Left" />
                                 <TextBlock Text="Totale per programma" Style="{StaticResource CardTitle}" />
-                                <TextBlock Text="da quando l'app è aperta · clic su un programma per i dettagli" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                                <TextBlock Text="da quando l'app è aperta" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </DockPanel>
                             <local:BarChart x:Name="TopChart" LookKey="traffic.top" Margin="0,10,0,0" />
                         </DockPanel>
@@ -685,7 +685,7 @@
                 <DockPanel Grid.Row="0" Margin="0,0,0,10">
                     <Button x:Name="BlacklistUpdateAll" DockPanel.Dock="Right" Content="Aggiorna tutte le liste" Click="BlacklistUpdateAll_Click"
                             Style="{DynamicResource AccentButtonStyle}" Padding="14,5" VerticalAlignment="Center" Margin="12,0,0,0"
-                            ToolTip="Scarica adesso tutte le liste accese. Le liste non si aggiornano mai da sole: si scaricano solo quando premi qui o «Aggiorna» su una lista." />
+                            ToolTip="Scarica adesso tutte le liste accese" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="BlacklistUpdateSummary" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" />
                         <TextBlock x:Name="BlacklistStaleBanner" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12.5" Margin="0,4,0,0" Foreground="#F59E0B" />
@@ -724,7 +724,7 @@
                                         <TextBlock Text="{Binding RangesText}" Style="{StaticResource BigValue}" />
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Content="Aggiorna" Click="ListUpdate_Click" IsEnabled="{Binding CanUpdate}" Padding="10,1" FontSize="12"
-                                                    Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Scarica adesso questa lista (le liste non si aggiornano da sole)" />
+                                                    Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Scarica adesso questa lista" />
                                             <TextBlock Text="{Binding UpdatedText}" HorizontalAlignment="Left" TextWrapping="Wrap"
                                                        ToolTip="{Binding UpdatedTip}" VerticalAlignment="Center">
                                                 <TextBlock.Style>
@@ -743,7 +743,7 @@
                                             <ComboBoxItem Content="Spenta" ToolTip="Non viene scaricata né confrontata" />
                                             <ComboBoxItem Content="Solo nota" ToolTip="La connessione mostra la lista, senza avvisi" />
                                             <ComboBoxItem Content="Avviso" ToolTip="Notifica con Blocca e Consenti (predefinito)" />
-                                            <ComboBoxItem Content="Blocco automatico" ToolTip="Blocca appena vede la prima connessione (quella può riuscire) e avvisa dopo.&#10;Le destinazioni che hai sbloccato a mano (Sbloccata in Destinazioni vagliate) non vengono ribloccate da sole: ricevi l'avviso." />
+                                            <ComboBoxItem Content="Blocco automatico" ToolTip="Blocca alla prima connessione, che può riuscire, e avvisa dopo; le destinazioni sbloccate a mano non vengono ribloccate." />
                                         </ComboBox>
                                         <CheckBox Margin="0,6,0,0" Content="{Binding PreventiveLabel}" IsChecked="{Binding Preventive, Mode=TwoWay}"
                                                   IsEnabled="{Binding CanPreventive}" ToolTip="{Binding PreventiveTip}" />
@@ -778,7 +778,7 @@
                                 <TextBlock x:Name="BlacklistCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </local:HeaderRow>
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,8,0,0"
-                                       Text="Prefissi, indirizzi e domini segnalati dalle liste. Cerca un IP (es. 1.10.16.1) o un dominio (es. esempio.com) per sapere se e da quale lista è segnalato, oppure parte di un prefisso o il nome di una lista." />
+                                       Text="Cerca un IP, un dominio, parte di un prefisso o il nome di una lista." />
                             <DataGrid x:Name="BlacklistEntriesGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Prefisso / indirizzo / dominio" Binding="{Binding Range}" Width="*" MinWidth="160" />
@@ -798,7 +798,7 @@
                                 <TextBlock Text="Aggiunti a mano" Style="{StaticResource CardTitle}" HorizontalAlignment="Left" />
                             </DockPanel>
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,8,0,0"
-                                       Text="Indirizzi IP, prefissi CIDR pubblici o domini che vuoi trattare come pericolosi: valgono come una lista in più, con il comportamento scelto nella sua scheda qui sopra. Un dominio vale anche per i suoi sottodomini." />
+                                       Text="IP, prefissi CIDR pubblici o domini: valgono come una lista in più. Un dominio vale anche per i suoi sottodomini." />
                             <Grid DockPanel.Dock="Top" Margin="0,10,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />

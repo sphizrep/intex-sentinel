@@ -92,8 +92,8 @@ public sealed class ProgramDetailsWindow : Window
     private void OnUpdated(Snapshot s) => Refresh();
 
     private void UpdateCount() =>
-        _tableCount.Text = _model.Connections.Rows.Count(r => !r.IsGone && string.Equals(r.Program, _program, StringComparison.OrdinalIgnoreCase))
-            .ToString("N0") + _table.Note;
+        _table.ShowCount(_tableCount, _model.Connections.Rows.Count(r => !r.IsGone && string.Equals(r.Program, _program, StringComparison.OrdinalIgnoreCase))
+            .ToString("N0"));
 
     private void Refresh()
     {

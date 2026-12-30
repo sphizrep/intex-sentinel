@@ -213,7 +213,7 @@ public partial class MainWindow
         var back = UiParts.Button("Riporta qui", () => { }, accent: true);
         back.HorizontalAlignment = HorizontalAlignment.Center;
         back.Margin = new Thickness(0, 12, 0, 0);
-        var note = UiParts.Caption($"«{label}» è aperta in una finestra a parte.\nPer riportarla qui: trascina quella finestra sulla barra delle schede in alto, chiudila, oppure premi il pulsante.");
+        var note = UiParts.Caption($"«{label}» è aperta in una finestra a parte.");
         note.TextAlignment = TextAlignment.Center;
         note.HorizontalAlignment = HorizontalAlignment.Center;
         var placeholder = new StackPanel { VerticalAlignment = VerticalAlignment.Center };

@@ -266,11 +266,11 @@ public sealed class ConnectionsEssentialView : Border
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             var block = UiParts.Button("Blocca", () => owner._block(_program), accent: true);
-            block.ToolTip = "Chiede conferma e poi blocca l'indirizzo segnalato per tutto il PC (come Blocca negli avvisi).";
+            block.ToolTip = "Blocca l'indirizzo per tutto il PC, dopo conferma";
             var allow = UiParts.Button("Consenti", () => owner._allow(_program));
-            allow.ToolTip = "Lo consideri sicuro: l'indirizzo passa tra le Destinazioni vagliate come consentito e non genera più avvisi.";
+            allow.ToolTip = "L'indirizzo diventa consentito e non genera più avvisi";
             var details = UiParts.Button("Dettagli", () => owner._details(_program));
-            details.ToolTip = "Apre i dettagli della connessione: programma, destinazione, liste che la segnalano e traffico.";
+            details.ToolTip = "Dettagli della connessione";
             foreach (var b in new[] { block, allow, details }) { b.MinHeight = 34; buttons.Children.Add(b); }
 
             var bottom = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };

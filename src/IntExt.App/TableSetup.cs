@@ -175,14 +175,21 @@ public sealed partial class TableSetup
     }
 
     /// <summary>
-    /// Da accodare al testo del conteggio: ricorda che l'ordine è fermo perché una riga è selezionata.
+    /// Da accodare al testo del conteggio: un lucchetto quando l'ordine è fermo perché una riga è selezionata.
     /// </summary>
     public string Note => _grid.SelectedItems.Count switch
     {
         0 => "",
-        1 => " · ordine fermo sulla riga scelta (Esc per sbloccare)",
-        var n => $" · {n} righe selezionate, ordine fermo (Esc per deselezionare)",
+        1 => " · 🔒",
+        var n => $" · {n} selezionate 🔒",
     };
+
+    /// <summary>Scrive il conteggio con il lucchetto; la spiegazione compare solo passando il mouse.</summary>
+    public void ShowCount(TextBlock target, string text)
+    {
+        target.Text = text + Note;
+        target.ToolTip = _grid.SelectedItems.Count > 0 ? "Ordine fermo: Esc per sbloccare" : null;
+    }
 
     // ---------------- Ordinamento ricordato ----------------
 

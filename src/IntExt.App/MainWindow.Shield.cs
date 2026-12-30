@@ -74,15 +74,15 @@ public partial class MainWindow
         var updating = downloadable.Count(b => b.Updating);
         var latest = downloadable.Select(b => b.LastUpdate).Where(t => t is not null).DefaultIfEmpty(null).Max();
         BlacklistUpdateSummary.Text = updating > 0 ? $"Download in corso: {updating} {(updating == 1 ? "lista" : "liste")}…"
-            : latest is { } t ? $"Ultimo aggiornamento: {t.LocalDateTime:dd/MM/yyyy HH:mm} ({ListFreshness.Age(t, now)}). Le liste si aggiornano solo quando premi il pulsante."
-            : "Nessuna lista scaricata finora. Le liste si aggiornano solo quando premi il pulsante.";
+            : latest is { } t ? $"Ultimo aggiornamento: {t.LocalDateTime:dd/MM/yyyy HH:mm} ({ListFreshness.Age(t, now)})"
+            : "Nessuna lista scaricata finora.";
         var stale = downloadable.Where(b => !b.Updating && ListFreshness.IsStale(b.LastUpdate, now)).ToList();
         var never = stale.Count(b => b.LastUpdate is null);
         BlacklistStaleBanner.Visibility = stale.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         BlacklistStaleBanner.Text = stale.Count == 0 ? ""
             : (stale.Count == 1 ? $"La lista «{stale[0].Name}» " + (never == 1 ? "non è mai stata scaricata" : "ha più di 7 giorni")
                 : $"{stale.Count} liste " + (never == stale.Count ? "non sono mai state scaricate" : never > 0 ? $"hanno più di 7 giorni o non sono mai state scaricate" : "hanno più di 7 giorni")) +
-              ": gli indirizzi pericolosi più recenti potrebbero non essere riconosciuti. Nulla è stato scaricato: premi «Aggiorna» quando vuoi.";
+              ": gli indirizzi più recenti potrebbero non essere riconosciuti.";
         BlacklistUpdateAll.IsEnabled = s.Blacklists.Any(b => b.Id is not null) && updating < downloadable.Count && downloadable.Count > 0;
         BlacklistUpdateAll.Content = updating > 0 ? "Aggiornamento in corso…" : "Aggiorna tutte le liste";
     }
@@ -391,8 +391,8 @@ public partial class MainWindow
         public bool UpdatedWarn => Stale || _dto?.UpdateError is not null;
 
         public string UpdatedTip => Stale
-            ? "Più di 7 giorni dall'ultimo download (o mai scaricata): gli indirizzi più recenti potrebbero mancare. Premi «Aggiorna»."
-            : "Le liste si aggiornano solo quando premi «Aggiorna»: nessun download automatico.";
+            ? "Più di 7 giorni dall'ultimo download, o mai scaricata"
+            : "Si aggiorna solo con «Aggiorna»";
 
         public string PreventiveLabel => Kind == BlacklistKind.Domain ? "Blocco preventivo (al DNS)" : "Blocco preventivo";
 

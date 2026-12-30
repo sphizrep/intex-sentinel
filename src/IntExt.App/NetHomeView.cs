@@ -58,13 +58,13 @@ public sealed class NetHomeView : Grid
 
         var kpis = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 10) };
         kpis.Children.Add(Kpi("Connessioni attive", _connections, TwoLines(_connectionsDetail), click: () => open(Target.Connections), motifMetric: Metric.Cpu,
-            toolTip: "Connessioni verso altri computer adesso (escluse le porte solo in ascolto). Clic: Rete › Connessioni."));
+            toolTip: "Connessioni verso altri computer adesso"));
         kpis.Children.Add(Kpi("Traffico adesso", _traffic, _trafficDetail, click: () => open(Target.Connections), motifMetric: Metric.Download,
             toolTip: "Ricevuti e inviati in questo secondo da tutti i programmi."));
         kpis.Children.Add(Kpi("Da vagliare", _pending, _pendingDetail, click: () => open(Target.Pending), motifColor: AlertColor,
-            toolTip: "Destinazioni in blacklist in attesa di Blocca o Consenti. Clic: Rete › Protezione."));
+            toolTip: "Destinazioni in blacklist in attesa di Blocca o Consenti"));
         kpis.Children.Add(Kpi("Bloccate", _blocked, _blockedDetail, last: true, click: () => open(Target.Blocked), motifColor: GoodColor,
-            toolTip: "Destinazioni bloccate e tentativi fermati nelle ultime 24 ore. Clic: Rete › Protezione, ordinate per ultimo tentativo."));
+            toolTip: "Destinazioni bloccate e tentativi fermati nelle ultime 24 ore"));
         SetRow(kpis, 1);
         Children.Add(kpis);
 
@@ -200,7 +200,7 @@ public sealed class NetHomeView : Grid
         _recent.Children.Clear();
         if (latest.Count == 0)
         {
-            _recent.Children.Add(Caption("Nessun avviso. Qui compaiono gli ultimi: blacklist, traffico, rete di casa, sensori…", wrap: true));
+            _recent.Children.Add(Caption("Nessun avviso.", wrap: true));
             return;
         }
         foreach (var e in latest)

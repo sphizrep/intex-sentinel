@@ -31,9 +31,9 @@ public sealed class HistoryViewState
     public HistoryViewState(string group)
     {
         _fit = new RadioButton { Content = "Sui dati", GroupName = group, IsChecked = !FullPeriod,
-            ToolTip = "L'asse va dal primo dato del periodo fino ad adesso: il tempo in cui il PC era spento prima e il futuro non occupano spazio." };
+            ToolTip = "Asse dal primo dato del periodo fino ad adesso" };
         _full = new RadioButton { Content = "Periodo intero", GroupName = group, IsChecked = FullPeriod,
-            ToolTip = "L'asse copre tutto il periodo scelto (il giorno, la settimana…), anche dove non ci sono ancora dati." };
+            ToolTip = "Asse su tutto il periodo scelto, anche senza dati" };
         _fit.SetResourceReference(FrameworkElement.StyleProperty, "Segment");
         _full.SetResourceReference(FrameworkElement.StyleProperty, "Segment");
         _fit.Checked += (_, _) => SetFull(false);

@@ -101,7 +101,7 @@ public sealed class ConnectionMapView : Grid
     private readonly CheckBox _animate = new()
     {
         Content = "Linee in movimento", IsChecked = GeoStore.Animate, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
-        ToolTip = "Accesa: le linee verso le destinazioni scorrono. Spenta: linee piene e ferme.\nSi fermano comunque quando la pagina non è a schermo.",
+        ToolTip = "Linee in movimento verso le destinazioni",
     };
     private bool _byCity = true;
     private string? _selectedCountry;
@@ -224,7 +224,7 @@ public sealed class ConnectionMapView : Grid
         var zoomOut = Button("−", () => _scene.Zoom /= 1.25);
         zoomOut.ToolTip = "Riduci (anche con la rotellina)";
         var zoomIn = Button("+", () => _scene.Zoom *= 1.25);
-        zoomIn.ToolTip = "Ingrandisci (anche con la rotellina). Trascina per spostare la mappa o ruotare il globo";
+        zoomIn.ToolTip = "Ingrandisci";
         var zoomReset = Button("Adatta", () => _scene.Zoom = 1);
         zoomReset.ToolTip = "Torna alla vista intera";
         bar.Children.Add(Group("Vista", Segments("mapView", [("Planisfero", "Mappa piana del mondo"), ("Globo", "Globo da ruotare trascinando")],
@@ -245,8 +245,7 @@ public sealed class ConnectionMapView : Grid
         var check = new CheckBox
         {
             Content = "Minacce bloccate", IsChecked = _showBlocked, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
-            ToolTip = "Mostra anche le destinazioni bloccate (Protezione › Destinazioni vagliate) che nel periodo sono state bloccate o hanno " +
-                      "riprovato a collegarsi, pure se il blocco le ha fermate prima di scambiare dati. «Adesso» = ultima ora.",
+            ToolTip = "Mostra anche le destinazioni bloccate nel periodo",
         };
         check.Checked += (_, _) => SetShowBlocked(true);
         check.Unchecked += (_, _) => SetShowBlocked(false);
@@ -344,10 +343,10 @@ public sealed class ConnectionMapView : Grid
         row.Children.Add(Kpi("Paesi", _kpiCountries, toolTip: "Paesi raggiunti dalle destinazioni mostrate"));
         row.Children.Add(Kpi("Destinazioni", _kpiDestinations, toolTip: "Indirizzi remoti pubblici (la rete di casa non va sulla mappa)"));
         _kpiBlacklist.Foreground = ChartShapes.Solid(AlertColor);
-        row.Children.Add(Kpi("In blacklist", _kpiBlacklist, toolTip: "Destinazioni segnalate da una lista, più le minacce bloccate del periodo se «Minacce bloccate» è acceso"));
+        row.Children.Add(Kpi("In blacklist", _kpiBlacklist, toolTip: "Destinazioni segnalate da una lista o bloccate nel periodo"));
         row.Children.Add(Kpi("Traffico ricevuto · inviato", _kpiTraffic, _kpiTrafficDetail));
         row.Children.Add(Kpi("Senza posizione", _kpiUnlocated, _kpiUnlocatedDetail, last: true,
-            toolTip: "Indirizzi pubblici che il database non sa collocare (per esempio reti nuove), più gli indirizzi locali esclusi"));
+            toolTip: "Indirizzi che il database non sa collocare"));
         return new ScrollViewer { Content = row, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
     }
 
@@ -436,8 +435,7 @@ public sealed class ConnectionMapView : Grid
     private void BuildOff()
     {
         var title = new TextBlock { Text = "La mappa è spenta", FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
-        var text = Caption("L'interruttore «Mappa e posizione delle destinazioni» è disattivato: nessun file geografico viene letto o scaricato " +
-                           "e la colonna Paese di Rete · Connessioni resta vuota.", wrap: true);
+        var text = Caption("«Mappa e posizione delle destinazioni» è spento in Impostazioni › Liste e database.", wrap: true);
         text.TextAlignment = TextAlignment.Center;
         text.MaxWidth = 460;
         text.Margin = new Thickness(0, 8, 0, 12);
@@ -605,13 +603,13 @@ public sealed class ConnectionMapView : Grid
         var kind = GeoStore.AvailableKind;
         var where = kind switch
         {
-            GeoPrecision.City => $"Posizioni dal database geografico sul PC (DB-IP City Lite{Updated(meta)}).",
-            GeoPrecision.Country => $"Posizioni dal database geografico sul PC (DB-IP Country Lite{Updated(meta)}): solo il Paese.",
-            _ => "Posizioni approssimate: Paese della rete dal database ASN (manca il database geografico).",
+            GeoPrecision.City => GeoSources.Attribution + Updated(meta),
+            GeoPrecision.Country => GeoSources.Attribution + Updated(meta) + " · solo il Paese",
+            _ => "Posizioni approssimate: manca il database geografico",
         };
-        return where + " Nessun indirizzo viene inviato fuori dal PC." + (kind is null ? "" : " · " + GeoSources.Attribution);
+        return where;
 
-        static string Updated(GeoMeta m) => m.LastUpdate is { } t ? $", aggiornato il {t.LocalDateTime:dd/MM/yyyy}" : "";
+        static string Updated(GeoMeta m) => m.LastUpdate is { } t ? $" · {t.LocalDateTime:dd/MM/yyyy}" : "";
     }
 
     private void UpdateBanner()
@@ -625,20 +623,19 @@ public sealed class ConnectionMapView : Grid
             else if (GeoStore.Error is { } error) { text = error; warn = true; }
             else if (!GeoStore.Available)
             {
-                text = "Il database geografico non è ancora sul PC. Intanto la mappa mostra solo il Paese della rete preso dal database ASN, " +
-                       "meno preciso: per i grandi servizi indica dove è registrata la rete, spesso gli Stati Uniti." +
+                text = "Manca il database geografico: la mappa mostra solo il Paese della rete, meno preciso." +
                        (AsnStore.Enabled && AsnStore.Available ? "" : " Anche il database ASN manca o è spento: la mappa resta vuota finché non ne scarichi uno.");
                 _bannerButtons.Children.Add(Button($"Scarica ({GeoSources.DownloadSize(GeoStore.WantedKind)})", () => _ = GeoStore.UpdateAsync(), accent: true));
                 warn = true;
             }
             else if (GeoStore.Meta.LastUpdate is { } last && DateTimeOffset.Now - last > GeoSources.StaleAfter)
             {
-                text = "Il database geografico ha più di 35 giorni: alcune posizioni potrebbero essere vecchie. Nulla è stato scaricato.";
+                text = "Il database geografico ha più di 35 giorni.";
                 _bannerButtons.Children.Add(Button("Aggiorna", () => _ = GeoStore.UpdateAsync()));
                 warn = true;
             }
             else if (_byCity && GeoStore.AvailableKind == GeoPrecision.Country)
-                text = "Sul PC c'è il database dei soli Paesi: le linee vanno al centro del Paese. Per le città scegli «Città» in Impostazioni › Liste e database.";
+                text = "Database dei soli Paesi: le linee vanno al centro del Paese.";
         }
         if (text is not null) _bannerButtons.Children.Add(Button("Impostazioni del database", _openGeoSettings));
         _bannerText.Text = text ?? "";
@@ -740,7 +737,7 @@ public sealed class ConnectionMapView : Grid
             _countryList.Children.Add(row);
         }
         if (_summary.Countries.Count > 14)
-            _countryList.Children.Add(Caption($"… e altri {_summary.Countries.Count - 14} Paesi (clic sulla mappa per vederli)", wrap: true));
+            _countryList.Children.Add(Caption($"… e altri {_summary.Countries.Count - 14} Paesi", wrap: true));
     }
 
     private void BuildCountryDetail(Panel target, string country)
@@ -792,7 +789,6 @@ public sealed class ConnectionMapView : Grid
         target.Children.Add(export);
         foreach (var (place, flow) in flows.Where(f => _selectedCity is null || f.Place.City == _selectedCity).OrderByDescending(f => f.Flow.Total).Take(80))
             target.Children.Add(FlowRow(place, flow));
-        target.Children.Add(Caption("Doppio clic = dettaglio · tasto destro = Blocca, Mostra in Connessioni, Cerca in RiR Query", wrap: true));
     }
 
     private Border FlowRow(MapPlace place, MapFlow flow)
@@ -936,7 +932,7 @@ public sealed class ConnectionMapView : Grid
             }
             var rir = Button("RiR Query", () => _rirQuery(flow.Address));
             rir.Margin = new Thickness(0);
-            rir.ToolTip = "Apre Strumenti › RiR, BGP e DNS con l'indirizzo già scritto (la ricerca parte solo quando premi «Cerca»)";
+            rir.ToolTip = "Apre Strumenti › RiR, BGP e DNS con l'indirizzo già scritto";
             buttons.Children.Add(rir);
             body.Children.Add(buttons);
             card.Child = body;

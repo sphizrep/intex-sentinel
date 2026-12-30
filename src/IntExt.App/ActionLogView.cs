@@ -25,7 +25,7 @@ public sealed class AlertsPageView : UserControl, ICustomizeHost
         actions.Visibility = Visibility.Collapsed;
         var showAlerts = View("Avvisi", true);
         var showActions = View("Registro azioni", false);
-        showActions.ToolTip = "Che cosa è stato bloccato, sbloccato, fermato o cambiato, quando e da chi";
+        showActions.ToolTip = "Blocchi, sblocchi e modifiche: quando e da chi";
         showAlerts.Checked += (_, _) => Show(alerts, actions);
         showActions.Checked += (_, _) => Show(actions, alerts);
         var views = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -116,8 +116,7 @@ public sealed class ActionLogView : UserControl
         };
         _search.Box.TextChanged += (_, _) => Fill();
 
-        var note = Caption("Lo scrive il servizio e resta per un anno: dall'app si può solo leggere, non cancellare. " +
-                           "«Tu» è chi usa InteX Sentinel su questo PC, «Scudo» e «Quota» sono i blocchi scattati da soli.", wrap: true);
+        var note = Caption("Ultimo anno · «Scudo» e «Quota»: blocchi automatici", wrap: true);
         note.Margin = new Thickness(0, 8, 0, 0);
         DockPanel.SetDock(note, Dock.Bottom);
         _empty.Margin = new Thickness(4, 48, 4, 0);
@@ -160,7 +159,7 @@ public sealed class ActionLogView : UserControl
         _count.Text = _rows.Count == 1 ? "1 azione" : $"{_rows.Count:N0} azioni";
         _empty.Text = _rows.Count > 0 ? ""
             : _problem ?? (inPeriod.Count == 0
-                ? "Nessuna azione nel periodo scelto. Qui arrivano blocchi, sblocchi, servizi fermati e le altre modifiche."
+                ? "Nessuna azione nel periodo scelto."
                 : "Nessuna azione con questo filtro.");
     }
 }

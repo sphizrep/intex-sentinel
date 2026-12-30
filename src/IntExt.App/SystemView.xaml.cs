@@ -165,9 +165,8 @@ public partial class SystemView : UserControl
 
         var span = MetricChart.Span(_range);
         Subtitle.Text = _system.SecondsCollected >= _range
-            ? $"Ultimi {span} · aggiornamento ogni secondo" + StepNote(_range) + (_system.SeededMinutes > 0 && _range > 3600 ? " · i minuti prima dell'avvio vengono dallo storico salvato" : "")
-            : $"Ultimi {span} · disponibili finora {MetricChart.Span(Math.Max(1, _system.SecondsCollected))}" +
-              (_system.SeededMinutes > 0 ? " (storico salvato più quello raccolto da adesso)" : " (lo storico salvato arriva appena il servizio risponde)");
+            ? StepNote(_range).TrimStart(' ', '·')
+            : $"disponibili finora {MetricChart.Span(Math.Max(1, _system.SecondsCollected))}";
 
         // CPU
         Plot(CpuCard, _system.Cpu);

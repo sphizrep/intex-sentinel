@@ -68,7 +68,6 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
             menu.IsOpen = true;
         };
         add.ToolTip = "Mini-panoramiche, grafici, ping rapido o valori singoli; anche dal tasto destro su una scheda o un programma";
-        var caption = UiParts.Caption("le cose che guardi davvero, da pagine diverse, in un posto solo");
         var templates = UiParts.Button("Modelli…", () =>
         {
             if (Window.GetWindow(this) is { } owner) new MyPageTemplatesWindow(owner).ShowDialog();
@@ -76,22 +75,16 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         templates.ToolTip = "Parti da un modello: Solo il PC, Sicurezza o Tutto (in una pagina nuova o al posto di questa)";
         var commands = UiParts.Inline(templates, add);
         commands.Children.Add(_customizeSlot);
-        var header = UiParts.Header("La mia pagina", caption, commands);
+        var header = UiParts.Header("La mia pagina", null, commands);
         header.Margin = new Thickness(0, 0, 0, 8);
 
         var pagesRow = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-        var hint = UiParts.Caption("tasto destro su una pagina per rinominarla, duplicarla o spostarla");
-        hint.VerticalAlignment = VerticalAlignment.Center;
-        hint.Margin = new Thickness(12, 0, 0, 0);
-        DockPanel.SetDock(hint, Dock.Right);
-        pagesRow.Children.Add(hint);
         pagesRow.Children.Add(new ScrollViewer
         {
             Content = _pages, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false,
         });
 
-        _empty = UiParts.Caption("Questa pagina è vuota. Usa «Modelli…» o «+ Aggiungi riquadro» qui sopra, oppure tasto destro su una scheda di Sistema · Risorse o su un " +
-                                 "programma › «Aggiungi a La mia pagina».", wrap: true);
+        _empty = UiParts.Caption("Pagina vuota: parti da «Modelli…» o da «+ Aggiungi riquadro».", wrap: true);
         _empty.HorizontalAlignment = HorizontalAlignment.Center;
         _empty.TextAlignment = TextAlignment.Center;
         _empty.MaxWidth = 460;

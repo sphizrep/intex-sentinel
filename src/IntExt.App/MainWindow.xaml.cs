@@ -111,7 +111,7 @@ public partial class MainWindow : Window
     {
         var table = new TableSetup(grid, rows, search, sortBy, direction, ownView: true).Remember(key); // vista propria: la finestra chiusa non resta legata alle righe del modello
         _tables.Add((table, count));
-        if (count is not null) table.CountChanged += () => count.Text = table.CountText + table.Note;
+        if (count is not null) table.CountChanged += () => table.ShowCount(count, table.CountText);
     }
 
     /// <summary>
@@ -460,7 +460,7 @@ public partial class MainWindow : Window
     private void OnSnapshot(Snapshot s)
     {
         foreach (var (table, count) in _tables)
-            if (count is not null) count.Text = table.CountText + table.Note;
+            if (count is not null) table.ShowCount(count, table.CountText);
         UpdateEssential(s);
 
         var (color, text) = ProtectionStatus.Of(_model.ServiceConnected, s);

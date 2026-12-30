@@ -91,7 +91,8 @@ public partial class MainWindow
             : $"Indirizzi esclusi: {active} di {total} attivi";
         HiddenInfo.Visibility = ShowHiddenButton.Visibility = _hiddenKeys.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         HiddenInfo.Text = _hiddenKeys.Count == 1 ? "1 riga nascosta" : $"{_hiddenKeys.Count} righe nascoste";
-        ConnectionsCount.Text = _connectionsTable is { } t ? t.CountText + t.Note : "";
+        if (_connectionsTable is { } t) t.ShowCount(ConnectionsCount, t.CountText);
+        else ConnectionsCount.Text = "";
     }
 
     private void StatesButton_Click(object sender, RoutedEventArgs e)
@@ -364,7 +365,7 @@ public partial class MainWindow
     /// <summary>Tentativi bloccati (prima un chip a parte nella barra in alto): ora nel suggerimento del chip Protezione.</summary>
     private static string? BlockedSummary(Snapshot s) =>
         s.BlockedAttemptsTotal == 0 && s.BlockCounterProblem is null ? null :
-        $"Tentativi di comunicare con destinazioni bloccate, fermati: ultime 24 ore {s.BlockedAttemptsLastDay:N0} · in totale {s.BlockedAttemptsTotal:N0}" +
+        $"Tentativi fermati: ultime 24 ore {s.BlockedAttemptsLastDay:N0} · in totale {s.BlockedAttemptsTotal:N0}" +
         (s.BlockCounterProblem is null ? "" : $"\nAttenzione: {s.BlockCounterProblem}.");
 
     /// <summary>Destinazioni vagliate ordinate per ultimo tentativo bloccato.</summary>

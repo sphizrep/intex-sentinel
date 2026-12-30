@@ -51,7 +51,7 @@ public sealed class SentinelPanel
         _grid.Columns.Add(TableCells.Text("Volte", nameof(SentinelRow.Count), nameof(SentinelRow.Count), new DataGridLength(60)));
         _table = new TableSetup(_grid, _rows.Rows, _search, nameof(SentinelRow.LastAt), ListSortDirection.Descending).AllowMultiSelect().Remember("sentinel");
         _table.SetExtraFilter(o => _onlyReview.IsChecked != true || o is SentinelRow { IsToReview: true }, nameof(SentinelRow.StatusOrder));
-        _table.CountChanged += () => _count.Text = _table.Counted("voce", "voci") + _table.Note;
+        _table.CountChanged += () => _table.ShowCount(_count, _table.Counted("voce", "voci"));
         TableSetup.StyleRows(_grid, nameof(SentinelRow.ToolTipText), nameof(SentinelRow.IsToReview), WarnBrush);
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += OnMenu;
@@ -101,11 +101,7 @@ public sealed class SentinelPanel
         // Finestra stretta (portatile, 0.23.0): i cinque riquadri vanno su più righe invece di troncare il testo.
         kpis.SizeChanged += (_, e) => { if (e.WidthChanged) Reflow(kpis, e.NewSize.Width); };
 
-        var note = Caption("La sentinella usa quello che Windows sa già (tabella ARP, impostazioni della scheda di rete): nessun pacchetto in più, " +
-                           "nessun dato fuori dal PC, nessun permesso di amministratore. Router, indirizzi contesi, DNS e DHCP si sorvegliano solo " +
-                           "sulle reti confermate come di casa. Ogni situazione avvisa una volta; tasto destro → «È normale, non avvisarmi più».", wrap: true);
-        note.Margin = new Thickness(0, 6, 0, 0);
-        Card = UiParts.Card(Stack(_grid, Header("Sentinella della rete", _count, right), kpis, options, note));
+        Card = UiParts.Card(Stack(_grid, Header("Sentinella della rete", _count, right), kpis, options));
     }
 
     /// <summary>5 colonne da 1000 px in su, 3 da 620 px, sotto una sola colonna.</summary>
@@ -142,7 +138,7 @@ public sealed class SentinelPanel
         var s = _monitor.Sentinel;
         _rows.Apply(s.Data.Events.ToList(), force: true);
         _table.Refresh();
-        _count.Text = _table.Counted("voce", "voci") + _table.Note;
+        _table.ShowCount(_count, _table.Counted("voce", "voci"));
 
         var link = s.Link;
         _link.Text = link.KindText;

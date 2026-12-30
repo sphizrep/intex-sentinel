@@ -170,7 +170,7 @@ public sealed class ProcessesView : UserControl
         "Ctrl+clic o Maiusc+clic per sceglierne più di uno, Ctrl+A (o «Seleziona tutti») per tutti quelli visibili: " +
         "il tasto destro agisce allora su tutti insieme, saltando i processi protetti.";
 
-    private void UpdateCount() => _count.Text = _table.Counted("processo", "processi") + _table.Note;
+    private void UpdateCount() => _table.ShowCount(_count, _table.Counted("processo", "processi"));
 
     // ---------------- Menu ----------------
 

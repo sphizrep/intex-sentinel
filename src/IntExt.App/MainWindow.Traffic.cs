@@ -28,9 +28,9 @@ public partial class MainWindow
         var rates = _model.Rates;
         var span = MetricChart.Span(_trafficRange);
         TrafficSubtitle.Text = rates.SecondsCollected >= _trafficRange
-            ? $"Ultimi {span} · aggiornamento ogni 2 secondi" + SystemView.StepNote(_trafficRange)
-            : $"Ultimi {span} · raccolti finora {MetricChart.Span(Math.Max(1, rates.SecondsCollected))} (lo storico riparte a ogni avvio dell'app)";
-        TotalCaption.Text = $"ultimi {span} · tutti i programmi";
+            ? SystemView.StepNote(_trafficRange).TrimStart(' ', '·')
+            : $"raccolti finora {MetricChart.Span(Math.Max(1, rates.SecondsCollected))}";
+        TotalCaption.Text = "tutti i programmi";
         KpiPeakLabel.Text = $"Picco negli ultimi {span}";
 
         var sent = rates.TotalSentLong.Range(_trafficRange);

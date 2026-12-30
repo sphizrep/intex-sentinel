@@ -233,8 +233,8 @@ public sealed class StartupView : UserControl
     {
         // Chiamata anche durante la costruzione (un filtro per colonna salvato riapplica la prima tabella
         // quando la seconda non esiste ancora): le tabelle possono essere ancora null.
-        if (_startupTable is not null) _startupCount.Text = _startupTable.Counted("voce", "voci") + _startupTable.Note;
-        if (_serviceTable is not null) _serviceCount.Text = _serviceTable.Counted("servizio", "servizi") + _serviceTable.Note;
+        if (_startupTable is not null) _startupTable.ShowCount(_startupCount, _startupTable.Counted("voce", "voci"));
+        if (_serviceTable is not null) _serviceTable.ShowCount(_serviceCount, _serviceTable.Counted("servizio", "servizi"));
 
         var entries = _startupRows.Rows.Select(r => r.Dto).ToList();
         if (entries.Count > 0)

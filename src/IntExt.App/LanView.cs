@@ -304,17 +304,14 @@ public sealed class LanView : UserControl
         _scan.ToolTip = trusted ? null
             : "Rete non ancora scansionata: prima di partire ti viene chiesto se sei autorizzato a scansionarla. La risposta viene ricordata per questa rete.";
         _untrust.Visibility = trusted ? Visibility.Visible : Visibility.Collapsed;
-        _status.Text = (_monitor.Scanning ? "Scansione in corso: un ping a ogni indirizzo della rete, poi la domanda del nome ai dispositivi nuovi. " : "") +
-                       _monitor.Status + "\nDoppio clic su un dispositivo per la sua scheda (tipo, modello, nome, proprietario, note); tasto destro per le altre azioni " +
-                       "(pagina web, cartelle condivise, desktop remoto, accensione da remoto, ping e analisi delle porte in Strumenti). " +
-                       "Ctrl+clic, Maiusc+clic o Ctrl+A per sceglierne più di uno e agire su tutti insieme. " +
-                       "Tutto resta sul PC: nessun dato inviato fuori dalla rete di casa.";
+        _status.Text = _monitor.Status;
+        _status.Visibility = string.IsNullOrEmpty(_status.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void UpdateCount()
     {
-        _count.Text = _table.Counted("dispositivo", "dispositivi") + _table.Note;
-        if (_knownTable is not null) _knownCount.Text = _knownTable.Counted("dispositivo", "dispositivi") + _knownTable.Note;
+        _table.ShowCount(_count, _table.Counted("dispositivo", "dispositivi"));
+        if (_knownTable is not null) _knownTable.ShowCount(_knownCount, _knownTable.Counted("dispositivo", "dispositivi"));
     }
 
     // ---------------- Menu ----------------
