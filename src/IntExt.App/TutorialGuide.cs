@@ -32,6 +32,7 @@ internal sealed class TutorialGuide
     private readonly Canvas _layer = new() { ClipToBounds = true, Visibility = Visibility.Collapsed };
     private readonly Border _ring = new() { BorderThickness = new Thickness(2), CornerRadius = new CornerRadius(6), IsHitTestVisible = false, SnapsToDevicePixels = true };
     private readonly Border _panel = new() { Width = PanelWidth, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(16, 13, 16, 12), SnapsToDevicePixels = true };
+    private readonly Grid _panelLayers; // il riquadro con la sua ombra: è questo che si misura e si sposta
     private readonly Canvas _arrow = new() { Width = 16, Height = 9, IsHitTestVisible = false };
     private readonly TextBlock _title = new() { FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _count;
@@ -100,7 +101,7 @@ internal sealed class TutorialGuide
         _panel.Child = stack;
         _panel.SetResourceReference(Border.BackgroundProperty, "AppCardBrush");
         _panel.SetResourceReference(Border.BorderBrushProperty, "AppAccentBrush");
-        _panel.Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Direction = 270, Opacity = 0.45, Color = Colors.Black };
+        _panelLayers = UiParts.Shadowed(_panel, new DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Direction = 270, Opacity = 0.45, Color = Colors.Black });
         _panel.KeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape) return;
@@ -120,7 +121,7 @@ internal sealed class TutorialGuide
         _arrow.RenderTransformOrigin = new Point(0.5, 0.5);
 
         _layer.Children.Add(_ring);
-        _layer.Children.Add(_panel);
+        _layer.Children.Add(_panelLayers);
         _layer.Children.Add(_arrow);
         Grid.SetRowSpan(_layer, Math.Max(1, root.RowDefinitions.Count));
         Grid.SetColumnSpan(_layer, Math.Max(1, root.ColumnDefinitions.Count));
@@ -297,7 +298,7 @@ internal sealed class TutorialGuide
     private void Follow()
     {
         if (_tutorial is null || _placing) return;
-        var now = (TargetBounds(), new Size(_layer.ActualWidth, _layer.ActualHeight), _panel.DesiredSize.Height);
+        var now = (TargetBounds(), new Size(_layer.ActualWidth, _layer.ActualHeight), _panelLayers.DesiredSize.Height);
         if (now != _placed) Place();
     }
 
@@ -308,8 +309,8 @@ internal sealed class TutorialGuide
         try
         {
             var layer = new Size(_layer.ActualWidth, _layer.ActualHeight);
-            _panel.Measure(new Size(PanelWidth, double.PositiveInfinity));
-            var height = _panel.DesiredSize.Height;
+            _panelLayers.Measure(new Size(PanelWidth, double.PositiveInfinity));
+            var height = _panelLayers.DesiredSize.Height;
             var bounds = TargetBounds();
             double x, y;
             var arrow = 0; // 0 nessuna, 1 in alto (riquadro sotto l'elemento), -1 in basso (riquadro sopra)
@@ -354,8 +355,8 @@ internal sealed class TutorialGuide
             }
             x = Math.Max(Edge, Math.Min(x, layer.Width - PanelWidth - Edge));
             y = Math.Max(Edge, Math.Min(y, layer.Height - height - Edge));
-            Canvas.SetLeft(_panel, x);
-            Canvas.SetTop(_panel, y);
+            Canvas.SetLeft(_panelLayers, x);
+            Canvas.SetTop(_panelLayers, y);
 
             if (arrow != 0 && bounds is { } t)
             {
