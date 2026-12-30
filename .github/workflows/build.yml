@@ -258,7 +258,7 @@ jobs:
           $stable = ([version]$version).Major -ge 1
           $tag = if ($stable) { "v$version" } else { "v$version-beta" }
           $title = if ($stable) { "InteX Sentinel $version" } else { "InteX Sentinel $version (beta)" }
-          $notes = if ($stable) { "Installer di InteX Sentinel $version. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo." } else { "Installer della beta. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo." }
+          $notes = if ($stable) { "Installer di InteX Sentinel $version. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo.`n`nInteX Sentinel $version installer. Download the .exe file below and open it: the guide explains each step." } else { "Installer della beta. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo.`n`nBeta installer. Download the .exe file below and open it: the guide explains each step." }
           $pre = if ($stable) { 'false' } else { 'true' }
           $setup = Get-ChildItem installer-output/*.exe | Select-Object -First 1
           # Hash SHA-256 dell'installer, verificato dall'app prima di installare un aggiornamento.

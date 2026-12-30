@@ -1,5 +1,7 @@
 # InteX Sentinel
 
+**Italiano** · [English](README.en.md)
+
 App desktop per Windows 11 che mostra con chi comunica il PC, avvisa quando un programma si collega a un indirizzo noto
 come malevolo e permette di bloccarlo. Tiene d'occhio anche la rete di casa e lo stato del PC: risorse, dischi,
 temperature, programmi all'avvio.
@@ -7,6 +9,8 @@ temperature, programmi all'avvio.
 Gira in sottofondo con un'icona nell'area di notifica. I dati restano sul PC: niente account, niente telemetria. L'app si
 collega a Internet solo per ciò che chiedi tu e per vedere se c'è una versione nuova, un controllo che si può spegnere
 ([elenco completo](#collegamenti-a-internet)).
+
+È in italiano e in inglese: la prima volta segue la lingua di Windows, poi si cambia in *Impostazioni › Generale › Lingua*.
 
 ## Che cosa fa
 
@@ -289,6 +293,7 @@ dotnet run --project src/IntExt.App -- --service      # servizio in console, da 
 
 ```
 src/IntExt.Core            logica senza Windows: liste, avvisi, storici, regole, messaggi tra app e servizio
+src/IntExt.Core/Texts      testi dell'app, una cartella per lingua
 src/IntExt.Windows         API di Windows: connessioni, ETW, firewall, dischi, firma
 src/IntExt.Service         servizio
 src/IntExt.App             app WPF e punto di ingresso dell'eseguibile
