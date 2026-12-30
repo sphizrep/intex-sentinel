@@ -117,7 +117,7 @@
   "tutorials.blacklists-asn-databases-and-location-database": "Blacklist, database degli ASN e database geografico: si aggiornano solo quando premi il pulsante, con la data dell'ultimo aggiornamento.",
   "tutorials.optional-code-for-opening-dashboard-notifications": "Un codice facoltativo per aprire la dashboard. Le notifiche con Blocca e Consenti funzionano anche senza.",
   "tutorials.updates": "Aggiornamenti",
-  "tutorials.each-time-service-starts-app-checks": "A ogni avvio del servizio l'app guarda se c'è una versione nuova e ti avvisa, con una notifica e un riquadro in basso a destra. Non scarica nulla da sola, e qui puoi spegnere l'avviso o cercare subito con «Cerca aggiornamenti…».",
+  "tutorials.each-time-service-starts-app-checks": "A ogni avvio del servizio, e poi una volta al giorno, l'app guarda se c'è una versione nuova e ti avvisa, con una notifica e un riquadro in basso a destra. Non scarica nulla da sola, e qui puoi spegnere l'avviso o cercare subito con «Cerca aggiornamenti…».",
   "tutorials.shortcuts": "Scorciatoie",
   "tutorials.keyboard-shortcuts-such-as-ctrl-e": "I tasti rapidi, per esempio Ctrl+E per personalizzare la pagina. Per cambiarne uno clicca i suoi tasti e premi la combinazione nuova.",
   "tutorials.accessibility": "Accessibilità",

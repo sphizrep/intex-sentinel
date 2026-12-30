@@ -24,6 +24,27 @@ public class UpdateNoticeTests
     {
         Assert.False(UpdateNotice.IsDue(false, true, Now, null));
         Assert.False(UpdateNotice.IsDue(true, false, Now, null));
+        Assert.False(UpdateNotice.IsDailyDue(false, true, null, null, Now));
+        Assert.False(UpdateNotice.IsDailyDue(true, false, null, null, Now));
+    }
+
+    [Fact]
+    public void Checks_once_a_day_even_if_the_service_never_restarts()
+    {
+        Assert.True(UpdateNotice.IsDailyDue(true, true, null, null, Now)); // mai registrato un controllo
+        Assert.False(UpdateNotice.IsDailyDue(true, true, Now.AddHours(-23), null, Now));
+        Assert.True(UpdateNotice.IsDailyDue(true, true, Now.AddHours(-24), null, Now));
+        Assert.True(UpdateNotice.IsDailyDue(true, true, Now.AddDays(-9), null, Now)); // PC rimasto in sospensione
+        Assert.True(UpdateNotice.IsDailyDue(true, true, Now.AddDays(40), null, Now)); // orologio del PC corretto all'indietro
+    }
+
+    [Fact]
+    public void A_failed_daily_check_waits_an_hour_before_trying_again()
+    {
+        var last = Now.AddDays(-2);
+        Assert.False(UpdateNotice.IsDailyDue(true, true, last, Now.AddMinutes(-59), Now));
+        Assert.True(UpdateNotice.IsDailyDue(true, true, last, Now.AddMinutes(-60), Now));
+        Assert.True(UpdateNotice.IsDailyDue(true, true, last, Now.AddDays(3), Now)); // orologio corretto all'indietro
     }
 
     [Theory]

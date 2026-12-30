@@ -139,12 +139,28 @@ public sealed class ServiceClient : IDisposable
 
     private void Disconnect()
     {
-        _reader?.Dispose();
-        _writer?.Dispose();
-        _pipe?.Dispose();
+        Close(_reader);
+        Close(_writer);
+        Close(_pipe);
         _reader = null;
         _writer = null;
         _pipe = null;
+    }
+
+    /// <summary>
+    /// Chiudere il collegamento non deve mai dare errore. Se il servizio si ferma a metà di una richiesta (per esempio
+    /// quando l'installer lo arresta), il writer ha ancora dati da spedire e chiudendolo ritenta l'invio sulla pipe ormai
+    /// rotta: «Pipe is broken» usciva da qui come errore dell'interfaccia e lasciava la pipe aperta.
+    /// </summary>
+    private static void Close(IDisposable? part)
+    {
+        try
+        {
+            part?.Dispose();
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException or UnauthorizedAccessException)
+        {
+        }
     }
 
     public void Dispose()
