@@ -48,7 +48,7 @@ public sealed class DisksView : UserControl
         _cleanupPanel = BuildCleanup();
         _cleanupPanel.Margin = new Thickness(0, 8, 0, 0);
         _cleanupExpander.Content = _cleanupPanel;
-        _cleanupExpander.ToolTip = "Scegli cosa pulire, guarda l'anteprima e poi conferma: nulla viene cancellato senza la tua conferma.";
+        _cleanupExpander.ToolTip = "Pulizia dei file temporanei, con anteprima e conferma";
         _spaceHealth = SpaceAndHealth(_healthPanel, _spacePanel, _cleanupExpander);
 
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
@@ -131,13 +131,12 @@ public sealed class DisksView : UserControl
     {
         var data = _monitor.Latest;
         _spaceStatus.Text = _monitor.Error ?? (data is null ? "Lettura dei volumi…" :
-            $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. «Analizza» conta cartelle e file del volume: legge solo nomi e dimensioni.");
+            $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}.");
         _healthStatus.Text = _monitor.Error is { } error
             ? "I dati dei dischi non sono arrivati: " + error + "\nI dati SMART li legge il servizio di InteX Sentinel (installato con l'app, " +
               "ha già i permessi di amministratore). Controlla in Sistema · Avvio e servizi che «InteX Sentinel» sia in esecuzione, poi premi «Rileggi i dischi»."
             : data is null ? "Lettura dei dischi in corso…"
-            : $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. Ogni disco ha il suo «libretto» SMART: ore di accensione, temperatura, usura, " +
-              "settori danneggiati ed errori. Da questi l'app dà un giudizio e ti avvisa se peggiora.";
+            : $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}.";
         if (_monitor.Error is null) _healthStatus.ClearValue(TextBlock.ForegroundProperty);
         else _healthStatus.Foreground = WarnBrush;
         if (data is null)
@@ -267,10 +266,10 @@ public sealed class DisksView : UserControl
         Grid.SetRowSpan(folders, 3);
         lists.Children.Add(At(folders, 0, 0));
         lists.Children.Add(At(Stack(_extGrid, Header("", Caption("Tipi di file che occupano di più (tutto il volume)"), extFilter)), 0, 2));
-        lists.Children.Add(At(Stack(_largeGrid, Header("", Caption("File più grandi (tutto il volume) · tasto destro per aprirne la cartella"), _largeFilter)), 2, 2));
+        lists.Children.Add(At(Stack(_largeGrid, Header("", Caption("File più grandi (tutto il volume)"), _largeFilter)), 2, 2));
         lists.Margin = new Thickness(0, 10, 0, 0);
         _scanStatus.Margin = new Thickness(0, 6, 0, 0);
-        _scanStatus.Text = "Scegli «Analizza» su un volume: il servizio conta cartelle e file, anche quelli di sistema. Non apre i file e non cancella nulla.";
+        _scanStatus.Text = "Scegli «Analizza» su un volume.";
         _scanCard = Card(Stack(lists, header, _scanStatus));
         _scanCard.Margin = new Thickness(0, 12, 0, 0);
 
@@ -332,7 +331,7 @@ public sealed class DisksView : UserControl
             var analyze = Button("Analizza", async () => await StartScanAsync(root), accent: true);
             analyze.Margin = new Thickness(0, 2, 0, 0);
             analyze.HorizontalAlignment = HorizontalAlignment.Left;
-            analyze.ToolTip = "Conta cartelle e file del volume per trovare cosa occupa più spazio. Solo lettura.";
+            analyze.ToolTip = "Conta cartelle e file per trovare cosa occupa spazio";
             info.Children.Add(analyze);
             // Senza riquadro: il volume galleggia sullo sfondo, come nelle Panoramiche.
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 48, 16) };
@@ -488,7 +487,7 @@ public sealed class DisksView : UserControl
         form.Children.Add(FieldRow("Usura: critico da", _wearCritical, "%"));
         // «Oltre», come nella pagina Sensori: è la stessa soglia e si confronta allo stesso modo.
         form.Children.Add(FieldRow("Temperatura: attenzione oltre", _tempWarn, "°C"));
-        _tempWarn.ToolTip = "Da 30 a 100 °C. È la stessa soglia di Sensori › Soglie e avvisi › «Dischi: temperatura oltre».";
+        _tempWarn.ToolTip = "Da 30 a 100 °C, la stessa soglia della pagina Sensori";
         form.Children.Add(FieldRow("Settori riallocati: critico da", _reallocCritical, ""));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
         var save = Button("Salva soglie", SaveThresholds, accent: true);
@@ -505,10 +504,7 @@ public sealed class DisksView : UserControl
         }));
         form.Children.Add(buttons);
         _thresholdStatus.Margin = new Thickness(0, 8, 0, 0);
-        _thresholdStatus.Text = "Ricevi una notifica quando un disco passa ad Attenzione o Critico, e quando aumentano settori danneggiati o errori. " +
-                                "Il controllo si ripete ogni 30 minuti mentre l'app è aperta, anche con la dashboard chiusa. " +
-                                "La soglia della temperatura è una sola: è la stessa di Sensori › Soglie e avvisi, e cambiarla qui o lì è uguale. " +
-                                "Lì scegli anche dopo quanti secondi arriva l'avviso in tempo reale.";
+        _thresholdStatus.Text = "Avviso quando un disco passa ad Attenzione o Critico, o aumentano settori danneggiati ed errori. Controllo ogni 30 minuti.";
         form.Children.Add(_thresholdStatus);
         var formCard = Card(form).CardId("thresholds");
 
@@ -768,10 +764,7 @@ public sealed class DisksView : UserControl
     private readonly CheckBox _ioToggle = new()
     {
         Content = "App che leggono e scrivono su ogni disco",
-        ToolTip = "Accesa: sotto ogni disco le app che lo usano di più, in tempo reale, mentre questa pagina è aperta.\n" +
-                  "Per misurarle il servizio accende un ascolto dei dischi (ETW) solo finché la pagina è a schermo.\n" +
-                  "Spenta (predefinito): nessun ascolto per questa tabella. Lo Storico di Sistema registra comunque il consumo\n" +
-                  "di disco di ogni app, sempre allo stesso modo.",
+        ToolTip = "Sotto ogni disco le app che lo usano di più, mentre la pagina è aperta.",
     };
 
     /// <summary>
@@ -843,7 +836,7 @@ public sealed class DisksView : UserControl
         var before = _ioPrev?.Disks.FirstOrDefault(d => d.DiskNumber == diskNumber);
         var seconds = _ioPrev is { } p ? Math.Max(0.5, (now.Time - p.Time).TotalSeconds) : 0;
         var since = now.Since.LocalDateTime;
-        io.Children.Add(Caption($"Da quando hai aperto questa scheda (alle {since:HH:mm:ss}) · velocità degli ultimi secondi · aggiornato ogni 3 secondi", wrap: true));
+        io.Children.Add(Caption($"Da quando hai aperto questa scheda (alle {since:HH:mm:ss})", wrap: true));
         if (disk is null || disk.Apps.Count == 0)
         {
             io.Children.Add(Caption("Nessuna lettura o scrittura su questo disco finora."));
@@ -888,8 +881,7 @@ public sealed class DisksView : UserControl
         }
         io.Children.Add(grid);
         if (disk.Apps.Any(a => a.Name.StartsWith("Sistema", StringComparison.Ordinal)))
-            io.Children.Add(Caption("«Sistema» sono letture e scritture che Windows fa per conto suo (file di paging, indicizzazione, cache) " +
-                                    "o che non si possono attribuire a un programma.", wrap: true));
+            io.Children.Add(Caption("«Sistema»: letture e scritture di Windows o non attribuibili a un programma.", wrap: true));
     }
 
     // =====================================================================
@@ -953,9 +945,7 @@ public sealed class DisksView : UserControl
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
         buttons.Children.Add(_previewButton);
         buttons.Children.Add(_cleanButton);
-        _cleanupStatus.Text = "Scegli le categorie e premi «Anteprima»: vedrai quanti file e quanto spazio, senza cancellare nulla. " +
-                              "Poi «Pulisci» chiede conferma e cancella solo i file dell'anteprima che non sono cambiati nel frattempo. " +
-                              "I file eliminati non vanno nel Cestino.";
+        _cleanupStatus.Text = "I file eliminati non vanno nel Cestino.";
         var left = new StackPanel();
         left.Children.Add(Header("Cosa pulire"));
         left.Children.Add(new Border { Height = 8 });
@@ -975,7 +965,7 @@ public sealed class DisksView : UserControl
         TableEmptyState.SetStartHint(_cleanupGrid, "Anteprima");
         TableEmptyState.Attach(_cleanupGrid);
         var rightCard = Card(Stack(_cleanupGrid, Header("File più grandi dell'anteprima"),
-            Caption("Per ogni categoria i 30 file più grandi che verrebbero eliminati.")));
+            Caption("I 30 file più grandi di ogni categoria.")));
 
         var grid = new Grid { Height = CleanupHeight };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });

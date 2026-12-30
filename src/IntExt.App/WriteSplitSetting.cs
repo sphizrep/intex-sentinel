@@ -14,10 +14,7 @@ public static class WriteSplitSetting
     public const string Label = "Distingui scritture temporanee e permanenti nello Storico";
 
     public const string Cost =
-        "Per saperlo il servizio deve tenere sempre acceso un ascolto leggero degli eventi del disco di Windows (ETW), anche con l'app chiusa: " +
-        "un piccolo costo continuo di CPU, di solito sotto l'1%, un po' di più quando il disco lavora molto. " +
-        "Ogni scrittura è temporanea o permanente secondo la cartella in cui finisce (cartelle temporanee, cache, file di paging da una parte, " +
-        "tutto il resto dall'altra). Si salvano solo i totali al minuto, nessun nome di file. Spento all'origine.";
+        "Il servizio tiene acceso un ascolto leggero del disco, anche con l'app chiusa: di solito meno dell'1% di CPU.";
 
     public static async Task<WriteSplitStatusDto?> ReadAsync(DashboardModel model) =>
         (await model.SendAsync(new IpcRequest(IpcRequestKind.GetWriteSplit)))?.WriteSplit;
@@ -44,7 +41,7 @@ public static class WriteSplitSetting
     public const string RowName = "Scritture su disco";
 
     /// <summary>Nota della riga: di chi è l'impostazione e quanto costa tenerla accesa.</summary>
-    public const string Note = "Impostazione del servizio: vale subito, per tutte le schede e anche con l'app chiusa. " + Cost;
+    public const string Note = "Vale subito, anche con l'app chiusa. " + Cost;
 
     /// <summary>
     /// Contenuto della riga di Impostazioni › Generale: casella e stato. L'etichetta e la nota le mette la riga, come

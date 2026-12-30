@@ -31,9 +31,9 @@ public sealed class StartupView : UserControl
     private readonly CheckBox _showWindows = new() { Content = "Mostra attività di Windows", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
     private readonly CheckBox _onlyRunning = new() { Content = "Solo in esecuzione", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
     private readonly CheckBox _markEnabled = new() { Content = "Evidenzia quelli attivi all'avvio", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
-        ToolTip = "Colora le voci che partono davvero all'avvio, senza nascondere quelle disattivate." };
+        ToolTip = "Colora le voci che partono all'avvio" };
     private readonly CheckBox _markAutomatic = new() { Content = "Evidenzia avvio automatico", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
-        ToolTip = "Colora i servizi che partono da soli con Windows (Automatico o Automatico ritardato), senza nascondere gli altri." };
+        ToolTip = "Colora i servizi che partono da soli con Windows" };
     private readonly TextBlock _kpiStartup = Big(), _kpiTasks = Big(), _kpiRunning = Big(), _kpiAutoStopped = Big();
     private readonly TextBlock _kpiStartupDetail = Caption(""), _kpiTasksDetail = Caption(""), _kpiRunningDetail = Caption(""), _kpiAutoStoppedDetail = Caption("");
     private readonly RadioButton _tabStartup = new() { Content = "Programmi all'avvio", GroupName = "startupTabs", IsChecked = true };
@@ -73,7 +73,7 @@ public sealed class StartupView : UserControl
         startupRight.Children.Add(_startupSearch);
         startupRight.Children.Add(Button("Aggiorna", async () => await LoadStartupAsync()));
         _startupStatus.Margin = new Thickness(0, 6, 0, 0);
-        _startupStatus.Text = "Tasto destro su una voce per attivarla o disattivarla all'avvio.";
+        _startupStatus.Text = "";
         _startupGrid.Margin = new Thickness(0, 10, 0, 0);
         _startupCard = Card(Stack(_startupGrid, Header("Programmi all'avvio", _startupCount, startupRight), _startupStatus)).CardId("startup");
 
@@ -105,7 +105,7 @@ public sealed class StartupView : UserControl
         serviceRight.Children.Add(_serviceSearch);
         serviceRight.Children.Add(Button("Aggiorna", async () => await LoadServicesAsync()));
         _serviceStatus.Margin = new Thickness(0, 6, 0, 0);
-        _serviceStatus.Text = "Tasto destro su un servizio per avviarlo, arrestarlo, riavviarlo o cambiarne il tipo di avvio.";
+        _serviceStatus.Text = "";
         _serviceGrid.Margin = new Thickness(0, 10, 0, 0);
         _serviceCard = Card(Stack(_serviceGrid, Header("Servizi di Windows", _serviceCount, serviceRight), _serviceStatus)).CardId("services");
         _serviceCard.ShowCard(false);
@@ -120,7 +120,7 @@ public sealed class StartupView : UserControl
         kpis.Children.Add(At(Kpi("Servizi in esecuzione", _kpiRunning, _kpiRunningDetail, motif: MotifKind.Hexagons, motifMetric: Metric.Memory,
             click: () => _tabServices.IsChecked = true), 0, 2));
         kpis.Children.Add(At(Kpi("Automatici ma fermi", _kpiAutoStopped, _kpiAutoStoppedDetail, last: true, motif: MotifKind.Rings, motifColor: WarnColor,
-            toolTip: "Servizi con avvio Automatico che non sono in esecuzione: alcuni si fermano da soli quando non servono, altri possono indicare un problema.",
+            toolTip: "Servizi automatici non in esecuzione: alcuni si fermano da soli, altri indicano un problema.",
             click: () => { _tabServices.IsChecked = true; _serviceSearch.Box.Text = ""; _onlyRunning.IsChecked = false; _serviceTable.Refresh(); }), 0, 3));
 
         foreach (var tab in new[] { _tabStartup, _tabServices })
@@ -190,8 +190,7 @@ public sealed class StartupView : UserControl
             _startupTable.Refresh();
             _startupTable.Remark(); // una voce può essere stata attivata o disattivata
             UpdateCounts();
-            _startupStatus.Text = $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}. Tasto destro su una voce per attivarla o disattivarla all'avvio. " +
-                                  "Disattivare non cancella nulla: la voce resta e si può riattivare. " + MultiHint +
+            _startupStatus.Text = $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}" +
                                   (data.Problems.Count > 0 ? "\n" + string.Join("\n", data.Problems) : "");
         }
         finally
@@ -215,9 +214,7 @@ public sealed class StartupView : UserControl
             _serviceRows.Apply(data.Services);
             _serviceTable.Remark();
             UpdateCounts();
-            _serviceStatus.Text = $"Aggiornato alle {data.Time.ToLocalTime():HH:mm:ss}, ogni 5 secondi mentre la pagina è aperta. " +
-                                  "Tasto destro su un servizio per avviarlo, arrestarlo, riavviarlo o cambiarne il tipo di avvio. " +
-                                  "In arancione i servizi automatici che non sono in esecuzione. " + MultiHint;
+            _serviceStatus.Text = $"Aggiornato alle {data.Time.ToLocalTime():HH:mm:ss} · in arancione: automatici non in esecuzione";
         }
         finally
         {
@@ -282,9 +279,6 @@ public sealed class StartupView : UserControl
         menu.Items.Add(MenuGrammar.Plain("Copia comando", () => Clipboard.SetText(dto.Command)).In(MenuBand.Copy));
         menu.Items.Add(_startupTable.SelectAllMenuItem());
     }
-
-    private const string MultiHint =
-        "Ctrl+clic, Maiusc+clic o Ctrl+A («Seleziona tutti») per sceglierne più di uno: il tasto destro agisce allora su tutti, saltando quelli protetti.";
 
     private static string StartupName(StartupEntryDto d) => StartupLocations.DisplayName(d.Location, d.Name);
 

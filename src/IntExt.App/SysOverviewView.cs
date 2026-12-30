@@ -176,19 +176,18 @@ public sealed class SysOverviewView : UserControl
         // Portatili (0.23.0, 1.1.1): al posto delle ventole, che sui portatili quasi mai si leggono, la batteria. Portatile o
         // fisso lo decide PowerState.Form (batteria + telaio; un fisso con gruppo di continuità resta fisso; scelta in Impostazioni).
         _batteryKpi = UiParts.Kpi("Batteria", _battery, _batteryDetail, motif: MotifKind.Rings, motifColor: UiParts.GoodColor,
-            toolTip: "Carica della batteria come la legge Windows, con stato e salute (capacità di oggi rispetto a quella di progetto).\n" +
-                     "A batteria le animazioni si fermano da sole, salvo Animazioni «Complete». Portatile o fisso: Impostazioni › Generale.");
+            toolTip: "Carica della batteria, con stato e salute");
         _fansKpi = UiParts.Kpi("Ventole", _fans, _fansDetail, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Rings, motifMetric: Metric.Cpu);
         _laptop = PowerState.Form(settings).IsLaptop;
         _board.BatteryMode = _laptop;
         _tiles.Children.Add(UiParts.At(_laptop ? _batteryKpi : _fansKpi, HealthRow, FansColumn));
         _tiles.Children.Add(UiParts.At(UiParts.Kpi("Soglie attive", _rules, _rulesDetail, click: () => open(Target.Sensors), motif: MotifKind.Zigzag, motifColor: UiParts.GoodColor,
-            toolTip: "Soglie degli avvisi sui sensori. Clic per modificarle nella scheda Sensori."), HealthRow, 3));
+            toolTip: "Soglie degli avvisi sui sensori"), HealthRow, 3));
         _tiles.Children.Add(UiParts.At(UiParts.Kpi("Avvisi dei sensori", _alerts, _alertsDetail, last: true, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Hexagons, motifColor: UiParts.WarnColor), HealthRow, 4));
 
         var listCard = UiParts.Card(UiParts.Stack(
             WithEmpty(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 10, 0, 0) }, _listEmpty),
-            UiParts.Header("Avvisi", UiParts.Caption("prima ciò che è oltre soglia adesso, poi gli avvisi dal più recente")))).CardId("alerts");
+            UiParts.Header("Avvisi", UiParts.Caption("oltre soglia adesso, poi i più recenti")))).CardId("alerts");
 
         var componentsCard = UiParts.Card(UiParts.Stack(
             WithEmpty(new ScrollViewer { Content = _components, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) }, _componentsEmpty),
@@ -449,12 +448,10 @@ public sealed class SysOverviewView : UserControl
     }
 
     private const string BatteryHealthNote =
-        "Salute = capacità a piena carica di oggi rispetto a quella di progetto, come la dà Windows (100% = come nuova).\n" +
-        "I cicli di carica compaiono solo se il firmware del portatile li comunica. Nessun permesso di amministratore.";
+        "Salute: capacità a piena carica di oggi rispetto a quella di progetto.";
 
     private const string UpsNote =
-        "Windows vede una batteria ma il PC è un fisso: di solito è un gruppo di continuità collegato via USB.\n" +
-        "Se invece è un portatile, sceglilo in Impostazioni › Generale › Tipo di PC.";
+        "Windows vede una batteria ma il PC è un fisso: di solito è un gruppo di continuità USB.";
 
     private void RenderUsage()
     {
@@ -579,7 +576,7 @@ public sealed class SysOverviewView : UserControl
             target.Children.Add(OverviewMode.EventRow(UiParts.WarnBrush, alert.Time, alert.Title, alert.Text, null, null));
         _listEmpty.Visibility = _list.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (target.Children.Count == 0 && _settings.OverviewDynamic)
-            target.Children.Add(UiParts.Caption("Nessun avviso: tutti i sensori sono sotto le soglie da quando l'app è aperta.", wrap: true));
+            target.Children.Add(UiParts.Caption("Nessun avviso.", wrap: true));
     }
 
     /// <summary>Il riquadro delle temperature senza niente da mostrare: lo dice lo stato vuoto, con il motivo. Null lo toglie.</summary>

@@ -683,7 +683,7 @@ internal static class OverviewMode
             settings.Save();
             ChangedEvent.Handlers?.Invoke();
         });
-        pause.ToolTip = "Ferma o riavvia il movimento della scena. I numeri continuano ad aggiornarsi.";
+        pause.ToolTip = "Ferma o riavvia il movimento della scena";
         void Sync()
         {
             pause.Content = settings.OverviewAnimationPaused ? "Riprendi animazione" : "Pausa animazione";

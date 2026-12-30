@@ -83,14 +83,12 @@ public sealed class GpuView : UserControl
         _table.CountChanged += () => _processCount.Text = _table.Counted("programma", "programmi");
 
         var enginesCard = Card(Stack(_engines, Header("Motori", _enginesCaption)));
-        Note(enginesCard, "Ogni tipo di motore della scheda: 3D (giochi, interfaccia), Copia (trasferimenti di memoria), Decodifica e Codifica video " +
-                          "(film, streaming, registrazioni), Calcolo (IA e calcoli). Come la scheda GPU di Gestione attività.");
+        Note(enginesCard, "3D, Copia, Decodifica e Codifica video, Calcolo.");
         var memoryCard = Card(Stack(_memory, Header("Memoria della GPU", _memoryCaption)));
-        Note(memoryCard, "Dedicata: la memoria della scheda video (VRAM). Condivisa: memoria del PC prestata alla scheda quando la sua non basta, " +
-                         "o usata sempre dalle schede integrate.");
+        Note(memoryCard, "Dedicata: la memoria della scheda (VRAM). Condivisa: memoria del PC prestata alla scheda.");
         var sensorCard = Card(Stack(_sensorChart, Header("Temperature e ventole", _sensorCaption)));
         var processCard = Card(Stack(_grid, Header("Programmi che la usano", _processCount),
-            Caption("Uso della GPU di ogni programma: il motore più occupato della scheda che usa di più (come Gestione attività).", wrap: true)));
+            Caption("Il motore più occupato della scheda che ogni programma usa di più.", wrap: true)));
 
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal };
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -273,7 +271,7 @@ public sealed class GpuView : UserControl
         _sensorChart.InvalidateVisual();
         // Elenco di tuple (tipo valore): MaxBy su un elenco vuoto lancia un'eccezione invece di dare null.
         _sensorCaption.Text = series.Count == 0 || gpuSensors.Count == 0
-            ? "la scheda non espone temperature (le integrate spesso non lo fanno)"
+            ? "la scheda non espone temperature"
             : $"adesso {DisplayUnits.Temp(gpuSensors.Max(k => k.Sensor.Value))}" + (mine.Count == 0 ? " · tutte le schede video" : "");
     }
 

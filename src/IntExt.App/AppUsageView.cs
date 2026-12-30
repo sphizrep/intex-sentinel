@@ -95,10 +95,7 @@ public sealed class AppUsageView : UserControl
         tableRight.Children.Add(new ColumnFilterButton(_table, "apps") { Margin = new Thickness(0, 0, 8, 0) });
         tableRight.Children.Add(new TablePaceBar { Margin = new Thickness(0, 0, 8, 0) });
         tableRight.Children.Add(_search);
-        var hint = UiParts.Caption("Doppio clic o tasto destro su un'app per seguirla nei grafici (al massimo " + MaxFollowed + "). " +
-                                   "I processi dello stesso programma sono sommati.", wrap: true);
-        hint.Margin = new Thickness(0, 6, 0, 0);
-        var appsCard = UiParts.Card(UiParts.Stack(_grid, UiParts.Header("Applicazioni", _appsNow, tableRight), hint));
+        var appsCard = UiParts.Card(UiParts.Stack(_grid, UiParts.Header("Applicazioni", _appsNow, tableRight)));
 
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {

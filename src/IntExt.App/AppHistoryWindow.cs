@@ -127,7 +127,7 @@ public sealed class AppHistoryWindow : Window
             }
             var (charts, chartSpan) = await _view.ChartsAsync(_model, r, _app, from, to);
             Show(r, charts, chartSpan);
-            _status.Text = "Ogni minuto il servizio salva le app più pesanti: dove l'app non era tra quelle il valore è zero.";
+            _status.Text = "Dove l'app non era tra le più pesanti il valore è zero.";
         }
         finally
         {
@@ -166,7 +166,7 @@ public sealed class AppHistoryWindow : Window
 
         var app = r.Apps.FirstOrDefault(a => a.Key == _app);
         _summary.Text = app is null
-            ? "Nessun dato dell'app nel periodo: non è stata tra le app più pesanti."
+            ? "Nessun dato dell'app nel periodo."
             : $"CPU media {Pct(app.CpuAvg)} (picco {Pct(app.CpuPeak)}) · memoria media {ByteFormat.Format((long)app.MemoryAvg)} " +
               $"(picco {ByteFormat.Format((long)app.MemoryPeak)}) · disco {ByteFormat.Format(app.ReadBytes)} letti, {ByteFormat.Format(app.WriteBytes)} scritti · " +
               $"rete {ByteFormat.Format(app.NetBytes)}";

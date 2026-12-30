@@ -55,7 +55,7 @@ internal sealed class DiskMapView : UserControl
 
         _enter = Button("Entra", () => { if (_scene.Selected is { } s) EnterItem(s); }, accent: true);
         _analyze = Button("Analizza e mostra le cartelle", async () => await StartScanAsync());
-        _analyze.ToolTip = "Conta cartelle e file del volume per mostrare cosa occupa spazio. Legge solo nomi e dimensioni.";
+        _analyze.ToolTip = "Conta cartelle e file per mostrare cosa occupa spazio";
         _stop = Button("Ferma l'analisi", async () => await _monitor.SendAsync(new IpcRequest(IpcRequestKind.CancelDiskScan)));
         foreach (var b in new[] { _enter, _analyze, _stop })
         {
@@ -67,9 +67,9 @@ internal sealed class DiskMapView : UserControl
 
         var tools = new StackPanel { Orientation = Orientation.Horizontal };
         var tidy = Button("Riordina", Tidy);
-        tidy.ToolTip = "Rimette dischi e sfere nella disposizione di partenza. Le etichette restano.";
+        tidy.ToolTip = "Rimette dischi e sfere nella disposizione di partenza";
         var windows = Button("Apri Gestione disco di Windows", OpenDiskManagement);
-        windows.ToolTip = "Per creare, formattare o ridimensionare le partizioni. È uno strumento di Windows: può chiederti la conferma di amministratore.";
+        windows.ToolTip = "Strumento di Windows per le partizioni: può chiedere la conferma di amministratore.";
         tools.Children.Add(tidy);
         tools.Children.Add(windows);
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
@@ -149,8 +149,7 @@ internal sealed class DiskMapView : UserControl
         var map = data is null ? [] : DiskMap.Build(data);
         _empty.Text = map.Count > 0 ? "" : _monitor.Error is { } error ? "I dati dei dischi non sono arrivati: " + error : data is null ? "Lettura dei dischi in corso…" : "Nessun disco leggibile.";
         _panel.Visibility = map.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _status.Text = "Trascina per spostare, rotellina per ingrandire, doppio clic per entrare. I dischi sono sempre più grandi dei volumi. La mappa non modifica nulla." +
-                       (data is null ? "" : $" Dischi letti alle {data.Time.ToLocalTime():HH:mm}.") + (map.Count > 0 && _monitor.Error is { } e ? " Il servizio adesso non risponde: " + e : "");
+        _status.Text = (data is null ? "" : $"Dischi letti alle {data.Time.ToLocalTime():HH:mm}.") + (map.Count > 0 && _monitor.Error is { } e ? " Il servizio adesso non risponde: " + e : "");
         if (data is null) return;
         foreach (var (key, at) in DiskMap.Arrange(map, _places)) _places[key] = at;
         _scene.SetDisks(map, _places, _places);
@@ -444,7 +443,7 @@ internal sealed class DiskMapView : UserControl
         _stop.Visibility = Show(running && item.IsPart);
         _scanNote.Text = scanned is null || !item.IsPart ? "" : scanned.State switch
         {
-            DiskScanState.Running => $"Analisi in corso: {scanned.Files:N0} file, {ByteFormat.Format(scanned.Bytes)}. Le cartelle crescono mentre procede.",
+            DiskScanState.Running => $"Analisi in corso: {scanned.Files:N0} file, {ByteFormat.Format(scanned.Bytes)}.",
             DiskScanState.Done => $"Cartelle lette alle {scanned.FinishedAt?.ToLocalTime():HH:mm}.",
             DiskScanState.Cancelled => "Analisi fermata: le cartelle mostrano solo la parte già contata.",
             _ => "Analisi non riuscita: " + scanned.Error,

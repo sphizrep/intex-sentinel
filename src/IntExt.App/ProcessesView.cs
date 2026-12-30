@@ -160,15 +160,8 @@ public sealed class ProcessesView : UserControl
         _networkDetail.Text = data.NetworkAvailable
             ? $"invio {ByteFormat.Rate(busy.Sum(p => p.NetSentPerSecond))} · ricezione {ByteFormat.Rate(busy.Sum(p => p.NetReceivedPerSecond))}"
             : "byte per connessione non misurabili";
-        _status.Text = $"Letto alle {data.Time.ToLocalTime():HH:mm:ss}. Con il mouse sulla tabella o una riga selezionata le righe non cambiano posto; " +
-                       "in verde tenue i processi appena avviati, attenuati quelli appena chiusi. " +
-                       Hint;
+        _status.Text = $"Letto alle {data.Time.ToLocalTime():HH:mm:ss}";
     }
-
-    private const string Hint =
-        "Tasto destro su un processo per terminarlo, cambiarne la priorità, vederne le connessioni o aprirne la cartella. " +
-        "Ctrl+clic o Maiusc+clic per sceglierne più di uno, Ctrl+A (o «Seleziona tutti») per tutti quelli visibili: " +
-        "il tasto destro agisce allora su tutti insieme, saltando i processi protetti.";
 
     private void UpdateCount() => _table.ShowCount(_count, _table.Counted("processo", "processi"));
 

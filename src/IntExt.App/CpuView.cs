@@ -48,15 +48,14 @@ public sealed class CpuView : UserControl
         _npu.Chart.Percent = true;
         _npu.Chart.FaintAxes = true;
         _npu.RingCaption = "in uso";
-        _npu.Note = "NPU: acceleratore di intelligenza artificiale del processore (es. Intel AI Boost). " +
-                    "La usano Windows e alcune app per effetti video, sottotitoli, riconoscimento… Uso letto come in Gestione attività.";
+        _npu.Note = "NPU: acceleratore di intelligenza artificiale del processore.";
         _frequency.Format = v => (v / 1000).ToString("0.00", It) + " GHz";
         _temps.Format = v => DisplayUnits.Temp(v);
 
         var coresCard = Card(Stack(_cores, Header("Processori logici", _coresCaption)));
-        Note(coresCard, "Uso di ogni processore logico negli ultimi 60 secondi, come la vista «Processori logici» di Gestione attività.");
+        Note(coresCard, "Ultimi 60 secondi");
         var frequencyCard = Card(Stack(_frequency, Header("Frequenza", _frequencyCaption)));
-        Note(frequencyCard, "Frequenza attuale: frequenza base × prestazioni del processore (come Gestione attività). Sale col turbo, scende a riposo.");
+        Note(frequencyCard, "Sale col turbo, scende a riposo.");
         var tempsCard = Card(Stack(_temps, Header("Temperature", _tempsCaption)));
         // Etichetta e valore, due volte: la seconda coppia serve solo quando il riquadro è largo (LayoutInfo).
         _info.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -291,7 +290,7 @@ public sealed class CpuView : UserControl
         _temps.InvalidateVisual();
         _tempsCaption.Text = series.Count == 0
             ? (latest.DriverInstalled ? "nessuna temperatura del processore letta" : "serve il driver PawnIO (vedi Sistema · Sensori)")
-            : "media, massimo e package, poi i core più caldi · tasto destro per l'aspetto";
+            : "media, massimo e package, poi i core più caldi";
     }
 
     private static string Percent(double? v) => v is { } x ? x.ToString("0", It) + "%" : "—";

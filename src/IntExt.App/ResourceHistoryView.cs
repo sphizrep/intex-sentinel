@@ -96,13 +96,9 @@ public sealed class ResourceHistoryView : UserControl
         var powerCard = Card(Stack(_power, Header("Consumo stimato", _powerCaption)));
         Note(powerCard, SystemView.PowerNote);
         var gpuCard = Card(Stack(_gpu, Header("GPU", _gpuCaption)));
-        Note(gpuCard, "Utilizzo della scheda video più usata in ogni istante, come in Gestione attività (l'NPU non è compresa).\n" +
-                      "Nei periodi più vecchi, raccolti dalle prime versioni dell'app, questo dato manca.");
+        Note(gpuCard, "Scheda video più usata in ogni istante; manca nei periodi più vecchi.");
         var writesCard = Card(Stack(_writes, Header("Scritture su disco", _writesCaption)));
-        Note(writesCard, "Temporanee: cartelle temporanee, cache di browser e app, file di paging e di ibernazione.\n" +
-                         "Permanenti: tutto il resto (documenti, programmi, impostazioni, database…).\n" +
-                         "Non classificate: file di cui Windows non ha dato il nome (aperti prima dell'ascolto) e dati interni del disco.\n\n" +
-                         "Si accende in Impostazioni › Generale.");
+        Note(writesCard, "Temporanee: cartelle temporanee, cache, file di paging. Permanenti: tutto il resto.");
 
         // ---- Tabella delle app ----
         _grid.Columns.Add(TableCells.Named("App", nameof(ResourceAppRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -132,9 +128,7 @@ public sealed class ResourceHistoryView : UserControl
             if (row.Dto.Path is { } path) _grid.ContextMenu.Items.Add(MenuGrammar.Plain("Copia percorso", () => Clipboard.SetText(path)).In(MenuBand.Copy));
         };
         var appsCard = Card(Stack(_grid, Header("App che hanno consumato di più", _appCount, Inline(new ColumnFilterButton(_table, "sys-history-apps"), _search)),
-            Caption("Ogni minuto il servizio salva le app più pesanti per CPU, memoria, disco e rete (fino a 25). " +
-                    "«Letti» e «Scritti» contano tutte le letture e scritture dell'app, anche quelle servite dalla cache di Windows. " +
-                    "Doppio clic su un'app: la sua finestra con i grafici. Tasto destro › Mostra solo: filtra questa pagina.", wrap: true)));
+            Caption("Le app più pesanti di ogni minuto, fino a 25.", wrap: true)));
 
         // ---- Conservazione ----
         var keep = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -394,7 +388,7 @@ public sealed class ResourceHistoryView : UserControl
         _powerCaption.Text = r.EnergyWh is { } wh
             ? $"energia stimata nel periodo {SystemView.Energy(wh)}" + (powerPeak is null ? "" : $" · picco {powerPeak.PowerMax!.Value.ToString("0", It)} W") +
               (r.AppPoints is null ? "" : " · di tutto il PC") + " · stima per difetto (passa qui per i dettagli)"
-            : "nessuna lettura nel periodo: il PC non espone sensori di potenza, oppure lo storico è stato raccolto da una delle prime versioni dell'app";
+            : "nessuna lettura nel periodo";
 
         // ---- GPU (di tutto il PC, come il consumo) ----
         var hasGpu = c.Points.Select(p => p.GpuAvg is not null).ToArray();
@@ -406,7 +400,7 @@ public sealed class ResourceHistoryView : UserControl
         var gpuOn = r.Points.Where(p => p.GpuAvg is not null && p.Minutes > 0).ToList();
         var gpuPeak = gpuOn.MaxBy(p => p.GpuMax);
         _gpuCaption.Text = gpuOn.Count == 0
-            ? "nessuna lettura nel periodo: Windows non espone le schede video, oppure lo storico è stato raccolto da una delle prime versioni dell'app"
+            ? "nessuna lettura nel periodo"
             : $"scheda più usata, media {Pct(gpuOn.Average(p => p.GpuAvg!.Value))} e picco (tratteggio)" +
               (gpuPeak is null ? "" : $" · picco {Pct(gpuPeak.GpuMax!.Value)}") + (r.AppPoints is null ? "" : " · di tutto il PC");
 
@@ -418,8 +412,7 @@ public sealed class ResourceHistoryView : UserControl
             : Counted.Of(r.RecordedMinutes, "minuto registrato", "minuti registrati") + " nel periodo";
         _status.Text = $"{covered}. Database {ByteFormat.Format(r.DatabaseBytes)}" +
                        (r.Oldest is { } o ? $", dati dal {o.ToLocalTime():dd/MM/yyyy}" : ", ancora vuoto") +
-                       $". Un dato al minuto per {r.MinuteDays} giorni, poi uno all'ora. Salvato solo su questo PC " +
-                       "(C:\\ProgramData\\IntExtMonitor\\resource-history.db) dal servizio, ogni minuto, anche con l'app chiusa." +
+                       $". Un dato al minuto per {r.MinuteDays} giorni, poi uno all'ora." +
                        (r.LastCleared is { } cleared ? $" Ultima cancellazione dello storico: {cleared.ToLocalTime().ToString("dddd d MMMM yyyy, HH:mm", It)}." : "");
     }
 
@@ -438,7 +431,7 @@ public sealed class ResourceHistoryView : UserControl
         ], span);
         var state = r.WriteSplit switch
         {
-            null or { Enabled: false } => "spento: si accende in Impostazioni › Generale (piccolo costo continuo di CPU)",
+            null or { Enabled: false } => "spento: si accende in Impostazioni › Generale",
             { Running: false, Problem: { } p } => $"acceso, ma l'ascolto non gira: {p}",
             _ => null,
         };

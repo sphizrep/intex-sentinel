@@ -113,7 +113,7 @@ public sealed class SensorsView : UserControl
         _status.TextTrimming = TextTrimming.CharacterEllipsis;
         listHeader.Children.Add(_status);
 
-        var listCaption = Caption("Clic su un sensore per aggiungerlo al grafico o toglierlo. Minimo e massimo dall'avvio del servizio. Nessun dato esce dal PC.");
+        var listCaption = Caption("Minimo e massimo dall'avvio del servizio.");
         listCaption.TextWrapping = TextWrapping.Wrap;
         listCaption.Margin = new Thickness(0, 6, 0, 8);
 
@@ -160,12 +160,8 @@ public sealed class SensorsView : UserControl
             };
             styles.Children.Add(button);
         }
-        var colorHint = Caption("Tasto destro su un sensore o sulla legenda per sceglierne il colore, sul grafico per le altre opzioni");
-        colorHint.TextTrimming = TextTrimming.CharacterEllipsis;
-        colorHint.VerticalAlignment = VerticalAlignment.Center;
         var chartTools = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         chartTools.Children.Add(styles);
-        chartTools.Children.Add(colorHint);
         // Tasto destro sul grafico: colori dei sensori (come dalla lista), tipo, media e picco, griglia.
         _chart.LookKey = "sensors";
         _chart.AllowHide = false; // i sensori nel grafico si scelgono dalla lista
@@ -197,9 +193,7 @@ public sealed class SensorsView : UserControl
         rulesHeader.Children.Add(reset);
         rulesHeader.Children.Add(UiParts.TitleDot());
         rulesHeader.Children.Add(Title("Soglie e avvisi"));
-        var rulesCaption = Caption("Ricevi una notifica di Windows quando un sensore resta oltre la soglia per il tempo indicato, anche a dashboard chiusa. " +
-                                   "Dopo un avviso, lo stesso sensore non avvisa di nuovo per 10 minuti. " +
-                                   "La soglia dei dischi è la stessa della pagina Dischi.");
+        var rulesCaption = Caption("Dopo un avviso lo stesso sensore tace per 10 minuti.");
         rulesCaption.TextWrapping = TextWrapping.Wrap;
         rulesCaption.Margin = new Thickness(0, 6, 0, 8);
         var recentTitle = Caption("Avvisi recenti");
@@ -556,7 +550,7 @@ public sealed class SensorsView : UserControl
             what.Children.Add(new TextBlock { Text = rule.Label, MinWidth = 210, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             var value = DiskTemperatureLimit.IsRule(rule) ? NumberBox(rule.Value, v => SetDiskLimit(rule, v)) : NumberBox(rule.Value, v => rule.Value = v);
             if (DiskTemperatureLimit.IsRule(rule))
-                value.ToolTip = "Da 30 a 100 °C. È la stessa soglia di Dischi › «Temperatura: attenzione oltre».";
+                value.ToolTip = "Da 30 a 100 °C, la stessa soglia della pagina Dischi";
             what.Children.Add(value);
             what.Children.Add(new TextBlock { Text = rule.Unit, MinWidth = 30, VerticalAlignment = VerticalAlignment.Center });
             howLong.Children.Add(new TextBlock { Text = "per oltre", VerticalAlignment = VerticalAlignment.Center });
@@ -797,8 +791,8 @@ public sealed class SensorsView : UserControl
             var margin = SensorGroups.IsMargin(sensor);
             _name.Text = threshold ? sensor.Name + " · soglia" : margin ? sensor.Name + " · margine" : sensor.Name;
             ToolTip = threshold
-                ? $"{sensor.Hardware} · limite fissato dal produttore, non è una lettura: non conta come temperatura del componente"
-                : (margin ? $"{sensor.Hardware} · gradi che mancano al limite del processore: più è alto, più è fresco, e non conta come temperatura" : $"{sensor.Hardware} · {sensor.Kind}") + (chartColor is null ? " · clic per aggiungerlo al grafico" : " · clic per toglierlo dal grafico") + " · tasto destro per il colore";
+                ? $"{sensor.Hardware} · limite fissato dal produttore, non una lettura"
+                : (margin ? $"{sensor.Hardware} · gradi che mancano al limite del processore" : $"{sensor.Hardware} · {sensor.Kind}") + (chartColor is null ? " · clic per aggiungerlo al grafico" : " · clic per toglierlo dal grafico") + " · tasto destro per il colore";
             Cursor = threshold ? Cursors.Arrow : Cursors.Hand;
             _value.Text = (over ? "▲ " : "") + Format(sensor, sensor.Value);
             if (over) _value.Foreground = AlertBrush;

@@ -88,7 +88,7 @@ public sealed class SmartAttributeRow(SmartAttributeDto dto)
     public bool Flag => dto.Failing || (dto.Important && dto.Raw > 0 && dto.Id is 5 or 196 or 197 or 198 or 187);
     public string ToolTipText => dto.Failing
         ? $"Sotto la soglia del produttore ({dto.Threshold}): il disco prevede un guasto."
-        : dto.Important ? "Attributo importante per la salute del disco." : "Valore normalizzato: più alto è meglio (di solito 100 o 200 è il massimo).";
+        : dto.Important ? "Attributo importante per la salute del disco." : "Valore normalizzato: più alto è meglio.";
 }
 
 /// <summary>File più grande di una categoria nell'anteprima della pulizia.</summary>

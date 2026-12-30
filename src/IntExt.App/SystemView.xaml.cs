@@ -34,9 +34,7 @@ public partial class SystemView : UserControl
 
     /// <summary>Spiegazione del "Consumo stimato", ripetuta dove compare.</summary>
     public const string PowerNote =
-        "Consumo stimato: somma dei watt che il PC dichiara da solo (processore e scheda video; l'alimentatore se ne misura il totale). " +
-        "Non comprende scheda madre, dischi, ventole, memoria e monitor: il consumo reale dalla presa è più alto. " +
-        "Per misurarlo serve una presa smart o un UPS.";
+        "Solo processore e scheda video: alla presa il consumo è più alto.";
 
     public SystemView()
     {
@@ -335,8 +333,7 @@ public partial class SystemView : UserControl
 
     /// <summary>"Consumo stimato": un solo valore in watt, senza il dettaglio per componente.</summary>
     public const string BatteryNote =
-        "Carica, stato e tempo rimasto li dichiara Windows. La salute è la capacità di una carica completa rispetto a quella di fabbrica: " +
-        "scende con l'uso e con gli anni. I cicli compaiono solo se il portatile li dichiara. Il grafico parte da quando hai aperto la dashboard.";
+        "Salute: capacità di una carica completa rispetto a quella di fabbrica.";
 
     private void RefreshBattery()
     {
@@ -459,7 +456,7 @@ public partial class SystemView : UserControl
         GpuCard.SetPrimary(main.Utilization.ToString("0", It), "%");
         if (second is not null) GpuCard.SetSecondary(second.Utilization.ToString("0", It), "%");
         var busiest = main.Engines.Count == 0 ? null : main.Engines.MaxBy(e => e.Value).Key;
-        GpuCard.Detail = busiest is null || main.Utilization < 1 ? "Scheda più usata dal motore più occupato, come Gestione attività"
+        GpuCard.Detail = busiest is null || main.Utilization < 1 ? "Scheda più usata, motore più occupato"
             : $"Motore più occupato: {GpuCounters.EngineName(busiest)}";
         GpuCard.SetStats(
             ("Memoria dedicata", Memory(main.DedicatedUsed, main.DedicatedTotal)),

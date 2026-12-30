@@ -316,7 +316,7 @@ public static class ChartMenu
             var root = new MenuItem { Header = "Asse verticale" };
             root.Items.Add(Radio("Da zero (automatico)", look.Axis is null, () => ChartLooks.Change(spec.Key, l => l.Axis = null)));
             root.Items.Add(Radio("Stretto sui dati", look.Axis == ChartAxis.Fit, () => ChartLooks.Change(spec.Key, l => l.Axis = ChartAxis.Fit),
-                "Minimo e massimo seguono i valori mostrati: si vedono anche le piccole variazioni"));
+                "Minimo e massimo seguono i valori mostrati"));
             if (spec.AxisManual)
             {
                 var manual = Radio("Manuale…", look.Axis == ChartAxis.Manual, () => AskManualAxis(menu, spec));
@@ -424,7 +424,7 @@ public static class ChartMenu
         var panel = new StackPanel { Margin = new Thickness(22, 16, 22, 20) };
         panel.Children.Add(new TextBlock
         {
-            Text = "I valori fuori dall'intervallo restano disegnati sul bordo. «Da zero» o «Ripristina il grafico» tornano all'asse automatico.",
+            Text = "I valori fuori dall'intervallo restano disegnati sul bordo.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12), Opacity = 0.8,
         });
         panel.Children.Add(grid);
