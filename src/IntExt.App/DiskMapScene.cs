@@ -690,6 +690,9 @@ internal sealed class DiskMapScene : FrameworkElement
         // Niente riquadro: la mappa sta sullo sfondo della pagina e ai bordi sfuma, in orizzontale e in verticale.
         dc.PushOpacityMask(Edge(w, true));
         dc.PushOpacityMask(Edge(h, false));
+        // La sfumatura si misura su ciò che è disegnato: il ritaglio e un fondo trasparente la tengono sui bordi della mappa, non su quelli delle figure.
+        dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h));
         if (Tiles)
         {
             foreach (var (disk, box) in TileDisks()) DrawTile(dc, disk, box, ref open);
@@ -708,6 +711,7 @@ internal sealed class DiskMapScene : FrameworkElement
         var fits = DiskMapLabels.Fit(_plans.Select(p => (p.Box, p.Weight, p.Item == _selected || p.Item == _hover)).ToList());
         for (var i = 0; i < _plans.Count; i++)
             if (fits[i]) Paint(dc, _plans[i]);
+        dc.Pop();
         dc.Pop();
         dc.Pop();
         if (IsKeyboardFocused && _byKeys)
