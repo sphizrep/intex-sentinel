@@ -193,6 +193,13 @@ Per un volume con la lettera o una cartella, il pannello dei dettagli ha **Esplo
 del volume: da ognuno si apre Esplora file con il file già scelto o se ne copia il percorso. Sono azioni fatte come l'utente
 che usa il PC, senza permessi di amministratore; InteX non apre, sposta o elimina file.
 
+Dallo stesso pannello si crea una **Nuova cartella** dentro quella scelta e si **Rinomina** una cartella o uno dei file
+dell'elenco. Anche queste azioni le fa la dashboard come l'utente, mai il servizio: non sovrascrivono niente e non passano
+attraverso collegamenti ad altre cartelle. Restano solo da guardare Windows, le cartelle dei programmi, ProgramData, le
+cartelle di sistema in cima a ogni volume (il Cestino, *System Volume Information*…), i profili degli altri utenti, AppData e
+le cartelle di InteX; la cartella degli utenti, il proprio profilo e le sue cartelle note (Desktop, Documenti…) non si
+rinominano. Una cartella nuova è vuota e compare sulla mappa dall'analisi successiva, quando contiene qualcosa.
+
 La mappa è solo da guardare: InteX non crea, formatta o ridimensiona partizioni. Per farlo, un pulsante apre *Gestione disco*
 di Windows.
 

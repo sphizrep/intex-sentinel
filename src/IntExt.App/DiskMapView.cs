@@ -45,6 +45,11 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     private readonly System.Windows.Controls.Primitives.UniformGrid _place = new() { Columns = 2, Margin = new Thickness(0, 8, 0, 0) };
     private readonly TextBlock _filesTitle = Caption(L.T("disk-map.largest-files"));
     private readonly StackPanel _files = new();
+    private readonly System.Windows.Controls.Primitives.UniformGrid _change = new() { Columns = 2, Margin = new Thickness(0, 6, 0, 0) };
+    private readonly Button _newFolder, _rename, _confirm;
+    private readonly DockPanel _edit = new() { Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly TextBox _editName = new() { MaxLength = 255 };
+    private readonly TextBlock _editNote = Caption("", wrap: true), _protected = Caption(L.T("disk-map.protected-folder"), wrap: true);
     private readonly StackPanel _labels = new();
     private readonly TextBox _newLabel = new() { MaxLength = DiskMapLabel.MaxLength };
     private readonly Button _newColor;
@@ -76,10 +81,10 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             b.Margin = new Thickness(0, 8, 0, 0);
             b.HorizontalAlignment = HorizontalAlignment.Stretch;
         }
-        var explore = Button(L.T("disk-map.file-explorer"), () => { if (_scene.Selected is { } s && PlaceOf(s) is { } place) OpenInExplorer(place.Folder, select: false); });
+        var explore = Button(L.T("disk-map.file-explorer"), () => { if (_scene.Selected is { } s && PlaceOf(s) is { } place) OpenInExplorer(Real(place.Folder), select: false); });
         explore.ToolTip = L.T("disk-map.opens-folder-in-file-explorer");
         explore.Margin = new Thickness(0, 0, 3, 0);
-        var copy = Button(L.T("disk-map.copy-path"), () => { if (_scene.Selected is { } s && PlaceOf(s) is { } place) CopyPath(place.Folder); });
+        var copy = Button(L.T("disk-map.copy-path"), () => { if (_scene.Selected is { } s && PlaceOf(s) is { } place) CopyPath(Real(place.Folder)); });
         copy.Margin = new Thickness(3, 0, 0, 0);
         foreach (var b in new[] { explore, copy })
         {
@@ -87,6 +92,35 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             b.Padding = new Thickness(6, 4, 6, 4);
             _place.Children.Add(b);
         }
+        _newFolder = Button(L.T("disk-map.new-folder"), () => { if (_scene.Selected is { } s && PlaceOf(s) is { LooseOnly: false } place) BeginEdit(EditKind.NewFolder, Real(place.Folder)); });
+        _newFolder.Margin = new Thickness(0, 0, 3, 0);
+        _rename = Button(L.T("disk-map.rename"), () => { if (_scene.Selected is { IsFolder: true } s && PlaceOf(s) is { LooseOnly: false } place) BeginEdit(EditKind.RenameFolder, Real(place.Folder)); });
+        _rename.Margin = new Thickness(3, 0, 0, 0);
+        foreach (var b in new[] { _newFolder, _rename })
+        {
+            b.HorizontalAlignment = HorizontalAlignment.Stretch;
+            b.Padding = new Thickness(6, 4, 6, 4);
+            _change.Children.Add(b);
+        }
+        _confirm = Button(L.T("disk-map.create"), async () => await ConfirmEditAsync(), accent: true);
+        var cancel = Button("×", CancelEdit);
+        cancel.ToolTip = L.T("disk-map.cancel");
+        AutomationProperties.SetName(cancel, L.T("disk-map.cancel"));
+        DockPanel.SetDock(cancel, Dock.Right);
+        DockPanel.SetDock(_confirm, Dock.Right);
+        _edit.Children.Add(cancel);
+        _edit.Children.Add(_confirm);
+        _edit.Children.Add(_editName);
+        _editName.KeyDown += async (_, e) =>
+        {
+            if (e.Key == Key.Escape) { CancelEdit(); e.Handled = true; }
+            if (e.Key != Key.Enter) return;
+            e.Handled = true;
+            await ConfirmEditAsync();
+        };
+        _editNote.Margin = new Thickness(0, 6, 0, 0);
+        _editNote.Visibility = Visibility.Collapsed;
+        _protected.Margin = new Thickness(0, 8, 0, 0);
         _newColor = ColorButton(() => _color, c => _color = c, L.T("disk-map.colour-new-label"));
         _panel = BuildPanel();
 
@@ -142,7 +176,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         page.Children.Add(stage);
         Content = page.CardId("map", L.T("disk-map.disk-map"));
 
-        _scene.SelectionChanged += () => { ShowDetails(); ShowLabels(); };
+        _scene.SelectionChanged += () => { CancelEdit(); ShowDetails(); ShowLabels(); };
         _scene.OpenChanged += async () =>
         {
             ShowCrumbs();
@@ -304,7 +338,11 @@ internal sealed class DiskMapView : UserControl, IPageStyles
                 if (_scan?.State != DiskScanState.Running) _scanTimer.Stop();
                 return;
             }
-            if (_scan is null || _scan.Root != scan.Root || _scan.StartedAt != scan.StartedAt) _asked.Clear();
+            if (_scan is null || _scan.Root != scan.Root || _scan.StartedAt != scan.StartedAt)
+            {
+                _asked.Clear();
+                _renames.Remove(scan.Root); // un'analisi nuova ha già i nomi di adesso
+            }
             _scan = scan;
             var running = scan.State == DiskScanState.Running;
             if (running && IsVisible) _scanTimer.Start();
@@ -403,7 +441,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _scanNote.Margin = new Thickness(0, 10, 0, 0);
         var stack = new StackPanel { Margin = new Thickness(16, 14, 16, 16) };
         _filesTitle.Margin = new Thickness(0, 16, 0, 2);
-        foreach (var part in new UIElement[] { _name, _why, _facts, _scanNote, _enter, _analyze, _stop, _place, _filesTitle, _files, labelsTitle, _labels, row }) stack.Children.Add(part);
+        foreach (var part in new UIElement[] { _name, _why, _facts, _scanNote, _enter, _analyze, _stop, _place, _change, _protected, _edit, _editNote, _filesTitle, _files, labelsTitle, _labels, row }) stack.Children.Add(part);
         var panel = new Border
         {
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(Edge),
@@ -477,6 +515,11 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _scanNote.Visibility = Show(_scanNote.Text.Length > 0);
         var place = PlaceOf(item);
         _place.Visibility = Show(place is not null);
+        var here = place is { LooseOnly: false } p0 ? Real(p0.Folder) : null;
+        _newFolder.Visibility = Show(here is not null && DiskFileRules.CanCreateIn(here, Places));
+        _rename.Visibility = Show(here is not null && item.IsFolder && DiskFileRules.CanRename(here, Places));
+        _change.Visibility = Show(_newFolder.Visibility == Visibility.Visible || _rename.Visibility == Visibility.Visible);
+        _protected.Visibility = Show(here is not null && DiskFileRules.IsProtected(here, Places));
         ShowFiles(place is { } at && scanned is not null ? DiskFiles.Under(scanned.Largest, at.Folder, at.LooseOnly) : []);
 
         static Visibility Show(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
@@ -507,14 +550,16 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     private void ShowFiles(IReadOnlyList<LargeFileDto> files)
     {
         _filesTitle.Visibility = _files.Visibility = files.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (_files.Tag is string shown && shown == string.Join("|", files.Select(f => f.Path))) return; // gli stessi di prima: un menu aperto resta aperto
-        _files.Tag = string.Join("|", files.Select(f => f.Path));
+        var now = string.Join("|", files.Select(f => Real(f.Path)));
+        if (_files.Tag is string shown && shown == now) return; // gli stessi di prima: un menu aperto resta aperto
+        _files.Tag = now;
         _files.Children.Clear();
         foreach (var file in files)
         {
             var size = Caption(ByteFormat.Format(file.Bytes));
             size.Margin = new Thickness(8, 0, 0, 0);
-            var name = new TextBlock { Text = Path.GetFileName(file.Path), TextTrimming = TextTrimming.CharacterEllipsis };
+            var real = Real(file.Path);
+            var name = new TextBlock { Text = Path.GetFileName(real), TextTrimming = TextTrimming.CharacterEllipsis };
             var line = new DockPanel();
             DockPanel.SetDock(size, Dock.Right);
             line.Children.Add(size);
@@ -522,18 +567,128 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             var row = new Button
             {
                 Content = line, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 4, 0, 0), ToolTip = file.Path,
+                Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 4, 0, 0), ToolTip = real,
             };
-            AutomationProperties.SetName(row, $"{Path.GetFileName(file.Path)}, {ByteFormat.Format(file.Bytes)}");
+            AutomationProperties.SetName(row, $"{Path.GetFileName(real)}, {ByteFormat.Format(file.Bytes)}");
             row.Click += (_, _) =>
             {
                 var menu = new ContextMenu { PlacementTarget = row, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-                menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.show-in-file-explorer"), () => OpenInExplorer(file.Path, select: true)));
-                menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.copy-path"), () => CopyPath(file.Path)).In(MenuBand.Copy));
+                menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.show-in-file-explorer"), () => OpenInExplorer(real, select: true)));
+                if (CanRenameFile(real)) menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.rename"), () => BeginEdit(EditKind.RenameFile, real)));
+                menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.copy-path"), () => CopyPath(real)).In(MenuBand.Copy));
                 menu.IsOpen = true;
             };
             _files.Children.Add(row);
         }
+    }
+
+    // ---------------- Nuova cartella e Rinomina ----------------
+
+    /// <summary>Le cartelle di questo PC che la mappa lascia solo guardare.</summary>
+    private static readonly ProtectedPlaces Places = new(
+        Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+        new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), Environment.GetEnvironmentVariable("ProgramW6432") ?? "" }
+            .Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        new[]
+        {
+            Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures,
+            Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.Favorites,
+        }.Select(Environment.GetFolderPath).Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")).Where(f => f.Length > 0).ToList(),
+        [AppContext.BaseDirectory.TrimEnd('\\')]);
+
+    // I cambi di nome fatti dopo l'analisi, volume per volume: l'analisi (nel servizio) ricorda i nomi di quando ha letto.
+    private readonly Dictionary<string, PathRewrites> _renames = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Il percorso di adesso di un percorso dell'analisi.</summary>
+    private string Real(string path) => path.Length >= 3 && _renames.TryGetValue(path[..3], out var names) ? names.Apply(path) : path;
+
+    /// <summary>Un file si rinomina se non è protetto e non è un file di sistema (come il file di paging).</summary>
+    private static bool CanRenameFile(string path)
+    {
+        if (!DiskFileRules.CanRename(path, Places)) return false;
+        try { return !File.GetAttributes(path).HasFlag(FileAttributes.System); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private enum EditKind { NewFolder, RenameFolder, RenameFile }
+
+    private (EditKind Kind, string Target)? _editing;
+
+    private void BeginEdit(EditKind kind, string target)
+    {
+        _editing = (kind, target);
+        _confirm.Content = kind == EditKind.NewFolder ? L.T("disk-map.create") : L.T("disk-map.rename");
+        AutomationProperties.SetName(_editName, kind == EditKind.NewFolder ? L.T("disk-map.folder-name") : L.T("disk-map.new-name"));
+        _editName.Text = kind == EditKind.NewFolder ? "" : Path.GetFileName(target.TrimEnd('\\'));
+        _editNote.Visibility = Visibility.Collapsed;
+        _edit.Visibility = Visibility.Visible;
+        _editName.Focus();
+        // Di un file si cambia di solito il nome, non l'estensione.
+        var dot = kind == EditKind.RenameFile ? _editName.Text.LastIndexOf('.') : -1;
+        _editName.Select(0, dot > 0 ? dot : _editName.Text.Length);
+    }
+
+    private void CancelEdit()
+    {
+        _editing = null;
+        _edit.Visibility = _editNote.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Crea la cartella o cambia il nome, come l'utente che usa il PC: il servizio (amministratore) non c'entra.</summary>
+    private async Task ConfirmEditAsync()
+    {
+        if (_editing is not var (kind, target) || !_confirm.IsEnabled) return;
+        var name = _editName.Text;
+        // Le regole si ricontrollano qui: fra il clic sul pulsante e la conferma la scelta può essere cambiata.
+        if (kind == EditKind.NewFolder ? !DiskFileRules.CanCreateIn(target, Places) : !DiskFileRules.CanRename(target, Places)) { CancelEdit(); return; }
+        _confirm.IsEnabled = false;
+        FileActionResult result;
+        try
+        {
+            result = await Task.Run(() => kind == EditKind.NewFolder ? DiskFileActions.CreateFolder(target, name) : DiskFileActions.Rename(target, name));
+        }
+        finally
+        {
+            _confirm.IsEnabled = true;
+        }
+        if (!result.Ok)
+        {
+            _editNote.Text = result.Problem switch
+            {
+                FileActionProblem.Name => result.Name switch
+                {
+                    FileNameProblem.Empty => L.T("disk-map.name-empty"),
+                    FileNameProblem.Characters => L.T("disk-map.name-characters", DiskFileNames.Forbidden),
+                    FileNameProblem.Ending => L.T("disk-map.name-ending"),
+                    FileNameProblem.Reserved => L.T("disk-map.name-reserved"),
+                    _ => L.T("disk-map.name-too-long"),
+                },
+                FileActionProblem.Exists => L.T("disk-map.already-exists", Path.GetFileName(result.Path)),
+                FileActionProblem.Missing => L.T("disk-map.isnt-there-any-more", result.Path),
+                FileActionProblem.Link => L.T("disk-map.link-not-changed-here"),
+                _ => kind == EditKind.NewFolder ? L.T("disk-map.folder-wasnt-created", result.Error) : L.T("disk-map.name-wasnt-changed", result.Error),
+            };
+            _editNote.Visibility = Visibility.Visible;
+            return;
+        }
+        CancelEdit();
+        if (kind == EditKind.NewFolder)
+        {
+            _status.Text = L.T("disk-map.folder-created", result.Path);
+            return;
+        }
+        if (target.Length >= 3 && !string.Equals(target.TrimEnd('\\'), result.Path, StringComparison.Ordinal))
+        {
+            if (!_renames.TryGetValue(target[..3], out var names)) _renames[target[..3]] = names = new PathRewrites();
+            // La lista porta dai percorsi dell'analisi a quelli di adesso: il passo nuovo parte dal percorso di adesso.
+            names.Add(target, result.Path);
+        }
+        ApplyLabels();
+        ShowDetails();
+        ShowCrumbs();
+        _scene.InvalidateVisual();
     }
 
     /// <summary>Esplora file sulla cartella, o con il file scelto. Gira come l'utente, senza permessi di amministratore.</summary>
@@ -567,7 +722,13 @@ internal sealed class DiskMapView : UserControl, IPageStyles
 
     private void ApplyLabels()
     {
-        foreach (var item in _scene.All()) item.Labels = LabelsOf(item);
+        foreach (var item in _scene.All())
+        {
+            item.Labels = LabelsOf(item);
+            // Una cartella rinominata dopo l'analisi mostra il nome di adesso.
+            if (_renames.Count > 0 && item is { Folder.IsFilesHere: false, Volume.Part.Partition.Root: { Length: 3 } root })
+                item.Name = Path.GetFileName(Real(DiskFiles.FullPath(root, item.Path)));
+        }
     }
 
     private void ShowLabels()
@@ -662,6 +823,16 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _scene.Enter(item);
         return FillAsync(item);
     }
+
+    /// <summary>Apre la riga per il nome, come il pulsante «Nuova cartella».</summary>
+    internal void SelfTestNewFolder(string name)
+    {
+        if (_scene.Selected is not { } s || PlaceOf(s) is not { LooseOnly: false } place) return;
+        BeginEdit(EditKind.NewFolder, Real(place.Folder));
+        _editName.Text = name;
+    }
+
+    internal string SelfTestChange => $"nuova cartella {(_newFolder.IsVisible ? "sì" : "no")}, rinomina {(_rename.IsVisible ? "sì" : "no")}, protetta {(_protected.IsVisible ? "sì" : "no")}";
 
     internal string SelfTestFiles => $"{(_place.Visibility == Visibility.Visible ? "pulsanti della cartella visibili" : "PULSANTI DELLA CARTELLA NASCOSTI")}, {_files.Children.Count} file più grandi";
 
