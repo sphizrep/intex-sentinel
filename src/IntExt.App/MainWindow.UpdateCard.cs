@@ -12,7 +12,7 @@ namespace IntExt.App;
 /// </summary>
 public partial class MainWindow
 {
-    private Border? _updateCard;
+    private Grid? _updateCard;
     private TextBlock? _updateCardTitle;
     private Version? _updateOffered;
 
@@ -37,7 +37,10 @@ public partial class MainWindow
         _updateCard.Visibility = Visibility.Visible;
     }
 
-    private Border BuildUpdateCard(Version current)
+    /// <summary>Il riquadro, per le foto di prova; null se non è a schermo.</summary>
+    internal FrameworkElement? SelfTestUpdateCard => _updateCard is { IsVisible: true } card ? card : null;
+
+    private Grid BuildUpdateCard(Version current)
     {
         var icon = new TextBlock { Text = "\uE896", FontSize = 22, Margin = new Thickness(0, 2, 14, 0), VerticalAlignment = VerticalAlignment.Top };
         icon.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
@@ -81,14 +84,14 @@ public partial class MainWindow
             Child = dock, Width = 430, Padding = new Thickness(18, 14, 12, 14), Margin = new Thickness(0, 0, 24, 14),
             CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-            Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 3, Opacity = 0.5 },
         };
         card.SetResourceReference(Border.BackgroundProperty, "AppCardBrush");
         card.SetResourceReference(Border.BorderBrushProperty, "AppAccentBrush");
-        AutomationProperties.SetLiveSetting(card, AutomationLiveSetting.Polite);
-        Grid.SetRow(card, 1);
-        Panel.SetZIndex(card, 40);
-        ((Grid)PagesHost.Parent).Children.Add(card);
-        return card;
+        var layers = UiParts.Shadowed(card, new DropShadowEffect { BlurRadius = 24, ShadowDepth = 3, Opacity = 0.5 });
+        AutomationProperties.SetLiveSetting(layers, AutomationLiveSetting.Polite);
+        Grid.SetRow(layers, 1);
+        Panel.SetZIndex(layers, 40);
+        ((Grid)PagesHost.Parent).Children.Add(layers);
+        return layers;
     }
 }

@@ -810,6 +810,8 @@ public partial class App
             _settings.AvailableVersion = "99.0.0";
             await Task.Delay(2500); // la fotografia successiva lo mostra
             Shot(window, dir, "94-versione-nuova", thumb: true);
+            if (window.SelfTestUpdateCard is { } card) ShotPart(window, card, dir, "94-versione-nuova-da-vicino", around: 24); // le scritte si leggono nitide
+            else Console.WriteLine("Riquadro della versione nuova: NON COMPARE");
             _settings.AvailableVersion = null;
             await Task.Delay(2500);
         });
