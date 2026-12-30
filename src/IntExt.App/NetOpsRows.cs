@@ -1,4 +1,5 @@
 using System.Net;
+using System.Windows.Media;
 using IntExt.Core;
 using IntExt.Core.NetOps;
 using IntExt.Windows.NetOps;
@@ -58,6 +59,19 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
 
     /// <summary>Perdita sopra il 5% fino alla fine del percorso (la vera perdita, non il router che ignora le prove).</summary>
     public bool Flagged { get; set; }
+
+    /// <summary>Livello della perdita del passaggio: colora la barretta «Persi» e, se <see cref="Flagged"/>, la riga.</summary>
+    public HopLossLevel LossLevel { get; set; }
+    public bool FlaggedLow => Flagged && LossLevel == HopLossLevel.Low;
+    public bool FlaggedHigh => Flagged && LossLevel == HopLossLevel.High;
+
+    /// <summary>Giallo sotto la metà delle prove perse, arancione dalla metà in su, spento se il passaggio non va segnalato.</summary>
+    public Brush LossBrush => LossLevel switch
+    {
+        HopLossLevel.Low => UiParts.LossLowBrush,
+        HopLossLevel.High => UiParts.LossHighBrush,
+        _ => UiParts.LossQuietBrush,
+    };
     public string Hint => (Hop.Addresses.Count > 1 ? L.T("net-ops-rows.addresses-seen-at-this-hop-load", string.Join(", ", Hop.Addresses)) : "") +
                           (Hop.Address is null ? L.T("net-ops-rows.no-reply-it-only-matters-if")
                                                : Hop.IsDestination ? L.T("net-ops-rows.destination") : L.T("net-ops-rows.intermediate-router")) +

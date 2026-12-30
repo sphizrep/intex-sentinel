@@ -81,6 +81,7 @@ public sealed class VettedRow(VettedDto dto) : INotifyPropertyChanged, ISearchab
     private VettedDto _dto = dto;
 
     public string Address => _dto.Address;
+    public string AddressOrder => IntExt.Core.NetOps.NetTarget.PrefixKey(_dto.Address);
     public string Host => _dto.Host ?? "";
     public string Program => _dto.LastProcessName ?? "";
     public string Blacklists => string.Join(", ", _dto.Blacklists);

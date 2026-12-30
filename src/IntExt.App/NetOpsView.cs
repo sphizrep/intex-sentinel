@@ -677,7 +677,7 @@ public sealed partial class NetOpsView : UserControl
         _pingGrid.Columns.Add(TableCells.Text(L.T("net-ops.reply-from"), nameof(PingRow.From), nameof(PingRow.From), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _pingGrid.Columns.Add(TableCells.Text(L.T("net-ops.result"), nameof(PingRow.Status), nameof(PingRow.Status), new DataGridLength(1, DataGridLengthUnitType.Star)));
         new TableSetup(_pingGrid, _pingRows, null, nameof(PingRow.Sequence), ListSortDirection.Descending).Remember("netops-ping").StartWith(L.T("net-ops.start"));
-        TableSetup.StyleRows(_pingGrid, nameof(PingRow.Hint), nameof(PingRow.Lost), AlertBrush);
+        TableSetup.StyleRows(_pingGrid, nameof(PingRow.Hint), nameof(PingRow.Lost), LossHighBrush);
         _pingGrid.Margin = new Thickness(0, 10, 0, 0);
         _pingChart.Format = v => NetTarget.Ms(v);
         _pingHistory.Format = v => NetTarget.Ms(v);
@@ -780,7 +780,7 @@ public sealed partial class NetOpsView : UserControl
         _hopGrid.Columns.Add(_asnColumn);
         _hopGrid.Columns.Add(_countryColumn);
         _hopGrid.Columns.Add(TableCells.Text(L.T("net-ops.where"), nameof(HopRow.ScopeText), nameof(HopRow.ScopeText), new DataGridLength(130)));
-        _hopGrid.Columns.Add(TableCells.Bar(L.T("net-ops.lost"), nameof(HopRow.LossText), nameof(HopRow.Loss), new DataGridLength(110), 100, fill: WarnBrush));
+        _hopGrid.Columns.Add(TableCells.Bar(L.T("net-ops.lost"), nameof(HopRow.LossText), nameof(HopRow.Loss), new DataGridLength(110), 100, fillPath: nameof(HopRow.LossBrush)));
         _hopGrid.Columns.Add(TableCells.Text(L.T("net-ops.last"), nameof(HopRow.LastText), nameof(HopRow.LastOrder), new DataGridLength(84)));
         _hopGrid.Columns.Add(TableCells.Text(L.T("net-ops.average"), nameof(HopRow.AvgText), nameof(HopRow.AvgOrder), new DataGridLength(84)));
         _hopGrid.Columns.Add(TableCells.Text(L.T("net-ops.best"), nameof(HopRow.BestText), nameof(HopRow.BestOrder), new DataGridLength(84)));
@@ -788,7 +788,17 @@ public sealed partial class NetOpsView : UserControl
         _hopGrid.Columns.Add(TableCells.Text("Jitter", nameof(HopRow.JitterText), nameof(HopRow.JitterOrder), new DataGridLength(84)));
         _hopGrid.Columns.Add(TableCells.Text(L.T("net-ops.replies"), nameof(HopRow.SentText), nameof(HopRow.SentText), new DataGridLength(80)));
         new TableSetup(_hopGrid, _hopRows, null, nameof(HopRow.Ttl), ListSortDirection.Ascending).Remember("netops-trace").StartWith(L.T("net-ops.start"));
-        TableSetup.StyleRows(_hopGrid, nameof(HopRow.Hint), nameof(HopRow.Flagged), AlertBrush);
+        TableSetup.StyleRows(_hopGrid, nameof(HopRow.Hint));
+        // Le righe da cui la perdita arriva fino alla fine: gialle sotto la metà delle prove perse, arancioni dalla metà in su.
+        var hopStyle = new Style(typeof(DataGridRow), _hopGrid.RowStyle);
+        foreach (var (path, brush) in new[] { (nameof(HopRow.FlaggedLow), UiParts.LossLowBrush), (nameof(HopRow.FlaggedHigh), UiParts.LossHighBrush) })
+        {
+            var trigger = new DataTrigger { Binding = new Binding(path), Value = true };
+            trigger.Setters.Add(new Setter(Control.ForegroundProperty, brush));
+            trigger.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
+            hopStyle.Triggers.Add(trigger);
+        }
+        _hopGrid.RowStyle = hopStyle;
         _hopGrid.Margin = new Thickness(0, 10, 0, 0);
         _hopGrid.ContextMenu = new ContextMenu();
         _hopGrid.ContextMenuOpening += (_, e) =>
@@ -882,6 +892,7 @@ public sealed partial class NetOpsView : UserControl
                 else _hopRows.Add(new HopRow(hops[i]));
             }
             _hopRows[i].Flagged = loss is { } l && hops[i].Ttl >= l && hops[i].Stats.LossPercent >= 5;
+            _hopRows[i].LossLevel = RouteVerdict.LossLevel(hops, i);
             _hopRows[i].Refresh();
         }
     }

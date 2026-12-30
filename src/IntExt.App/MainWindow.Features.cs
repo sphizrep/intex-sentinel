@@ -445,6 +445,7 @@ public partial class MainWindow
     public sealed record ManualRow(ManualEntryDto Dto)
     {
         public string Range => Dto.Range;
+        public string RangeOrder => IntExt.Core.NetOps.NetTarget.PrefixKey(Dto.Range);
         public string Note => Dto.Note ?? "";
         public DateTimeOffset AddedAt => Dto.AddedAt;
         public string AddedText => Dto.AddedAt.LocalDateTime.ToString("dd/MM/yyyy");

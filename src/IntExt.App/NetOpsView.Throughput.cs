@@ -162,7 +162,7 @@ public sealed partial class NetOpsView
         _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.when"), nameof(ThroughputRow.TimeText), nameof(ThroughputRow.Time), new DataGridLength(120)));
         // 1.1.4: «Dispositivo» e «Altro PC» dicevano tutti e due il nome dell'altro capo e sembrava che uno fosse questo PC.
         // Ora: l'indirizzo che l'altro dispositivo aveva in quella prova, il suo nome, e in fondo con che programma rispondeva.
-        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.address"), nameof(ThroughputRow.Address), nameof(ThroughputRow.Address), new DataGridLength(120)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.address"), nameof(ThroughputRow.Address), nameof(ThroughputRow.AddressOrder), new DataGridLength(120)));
         _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.other-device"), nameof(ThroughputRow.Device), nameof(ThroughputRow.Device), new DataGridLength(140)));
         // 1.2.1: i due nomi insieme, così si vede anche quello di questo PC e chi mandava i dati a chi.
         _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.direction"), nameof(ThroughputRow.Direction), nameof(ThroughputRow.Direction), new DataGridLength(210)));
@@ -676,6 +676,7 @@ public sealed class ThroughputRow(NetOpsEntry e, string? deviceName = null) : Li
 
     /// <summary>Indirizzo dell'altro dispositivo al momento della prova (lo storico unisce anche le prove fatte con un altro IP).</summary>
     public string Address => Entry.Target;
+    public string AddressOrder => NetTarget.PrefixKey(Entry.Target);
 
     /// <summary>Nome del dispositivo all'altro capo (o l'indirizzo, se non si sa chi è).</summary>
     /// Senza nome nella prova, quello di un'altra prova dello stesso dispositivo (1.2.2).

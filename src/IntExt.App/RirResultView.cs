@@ -186,9 +186,10 @@ public sealed class RirResultView : UserControl
 
     public void Show(RirResult r, bool saved)
     {
-        _holder.Text = r.Holder ?? r.AsnHolder ?? "—";
+        var holder = r.HolderShown();
+        _holder.Text = holder ?? "—";
         var registry = r.Rir is null && r.Country is null ? null : $"{r.Rir ?? L.T("rir-result.registry")} · {r.Country ?? "?"}";
-        var blockName = r.Kind == RirQueryKind.Asn ? r.Registration?.Name : r.Registration?.Name is { } n && n != r.Holder ? n : null;
+        var blockName = r.Kind == RirQueryKind.Asn ? r.Registration?.Name : r.Registration?.Name is { } n && n != holder ? n : null;
         _holderDetail.Text = string.Join(" · ", new[] { registry, blockName }.Where(x => !string.IsNullOrEmpty(x)));
         _asn.Text = r.Asn is { } a ? $"AS{a}" : r.Announced == false ? L.T("rir-result.not-announced") : "—";
         _asnDetail.Text = (r.AsnHolder ?? "") + (r.Origins.Count > 1 ? L.T("rir-result.also", string.Join(", ", r.Origins.Skip(1).Select(o => "AS" + o))) : "");
@@ -232,7 +233,7 @@ public sealed class RirResultView : UserControl
         _pending = null;
         ShowPart();
 
-        _allPrefixes = r.Prefixes.Select(p => new PrefixLine(p.Prefix, Day(p.First), Day(p.Last), PrefixKey(p.Prefix), Ticks(p.First), Ticks(p.Last))).ToList();
+        _allPrefixes = r.Prefixes.Select(p => new PrefixLine(p.Prefix, Day(p.First), Day(p.Last), NetTarget.PrefixKey(p.Prefix), Ticks(p.First), Ticks(p.Last))).ToList();
         _prefixSearch.Box.Text = "";
         FilterPrefixes();
         _prefixesCaption.Text = r.Asn is null ? L.T("rir-result.no-origin-network")
@@ -244,7 +245,7 @@ public sealed class RirResultView : UserControl
         _neighboursCaption.Text = r.Asn is null ? "" : L.T("rir-result.left-right", r.NeighboursLeft, r.NeighboursRight);
 
         _history.ItemsSource = r.History.Select(h => new HistoryLine($"AS{h.Origin}" + (h.Name is { Length: > 0 } n2 ? " " + n2 : ""), h.Origin,
-            h.Prefix, Day(h.Start), h.End > DateTimeOffset.UtcNow.AddDays(-2) ? L.T("rir-result.today") : Day(h.End), PrefixKey(h.Prefix), Ticks(h.Start), Ticks(h.End))).ToList();
+            h.Prefix, Day(h.Start), h.End > DateTimeOffset.UtcNow.AddDays(-2) ? L.T("rir-result.today") : Day(h.End), NetTarget.PrefixKey(h.Prefix), Ticks(h.Start), Ticks(h.End))).ToList();
         var origins = r.History.Select(h => h.Origin).Distinct().ToList();
         _historyCaption.Text = r.Kind == RirQueryKind.Asn ? L.T("rir-result.for-asn-history-is-per-prefix")
             : r.History.Count == 0 ? L.T("rir-result.no-announcements-on-record")
@@ -322,20 +323,6 @@ public sealed class RirResultView : UserControl
     };
 
     private static long Ticks(DateTimeOffset? t) => t?.UtcTicks ?? 0;
-
-    /// <summary>
-    /// Chiave d'ordine di un prefisso: IPv4 prima di IPv6, poi l'indirizzo byte per byte e la lunghezza (così 9.0.0.0/8 viene
-    /// prima di 10.0.0.0/8, che come testo starebbe dopo).
-    /// </summary>
-    internal static string PrefixKey(string prefix)
-    {
-        var slash = prefix.IndexOf('/');
-        var address = slash < 0 ? prefix : prefix[..slash];
-        var length = slash >= 0 && int.TryParse(prefix[(slash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var l) ? l : 0;
-        if (!System.Net.IPAddress.TryParse(address, out var ip)) return "z" + prefix;
-        var bytes = ip.GetAddressBytes();
-        return (bytes.Length == 4 ? "4" : "6") + Convert.ToHexString(bytes) + length.ToString("D3", CultureInfo.InvariantCulture);
-    }
 
     private sealed record PrefixLine(string Prefix, string First, string Last, string PrefixOrder, long FirstOrder, long LastOrder);
     private sealed record NeighbourLine(string Asn, string Name, string Side, string Power, long AsnOrder, long PowerOrder);

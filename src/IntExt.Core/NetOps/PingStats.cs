@@ -85,9 +85,39 @@ public sealed class HopStats(int ttl)
     }
 }
 
+/// <summary>Quanto pesa la perdita di un passaggio: decide il colore nella tabella del percorso.</summary>
+public enum HopLossLevel
+{
+    /// <summary>Niente da segnalare: nessuna perdita, oppure un router intermedio che non risponde mai.</summary>
+    None,
+
+    /// <summary>Persa meno della metà delle prove.</summary>
+    Low,
+
+    /// <summary>Persa la metà delle prove o più.</summary>
+    High,
+}
+
 /// <summary>Lettura di un percorso: dove si perde (se si perde) e cosa significa.</summary>
 public static class RouteVerdict
 {
+    /// <summary>Da questa percentuale persa in su la perdita è <see cref="HopLossLevel.High"/>.</summary>
+    public const double HighLossPercent = 50;
+
+    /// <summary>
+    /// Livello della perdita di un passaggio. Un passaggio intermedio che non risponde mai (dopo di lui qualcuno
+    /// risponde) non si segnala: è un router che ignora le prove. Se tace la fine del percorso, la perdita conta.
+    /// </summary>
+    public static HopLossLevel LossLevel(IReadOnlyList<HopStats> hops, int index)
+    {
+        var stats = hops[index].Stats;
+        if (stats.Lost == 0) return HopLossLevel.None;
+        if (stats.Received == 0)
+            for (var i = index + 1; i < hops.Count; i++)
+                if (hops[i].Stats.Received > 0) return HopLossLevel.None;
+        return stats.LossPercent >= HighLossPercent ? HopLossLevel.High : HopLossLevel.Low;
+    }
+
     /// <summary>
     /// Primo salto da cui la perdita prosegue fino alla destinazione (null se non c'è perdita reale).
     /// Una perdita solo su un passaggio intermedio, con quelli dopo a posto, è il router che limita le risposte: non conta.

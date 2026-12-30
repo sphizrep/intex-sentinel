@@ -131,14 +131,39 @@ begin
   else Result := '';
 end;
 
+// Vero quando nessun processo sta più usando l'eseguibile installato: Windows non lascia aprire in scrittura un programma in esecuzione.
+function ExeIsFree(): Boolean;
+var
+  Stream: TFileStream;
+begin
+  Result := True;
+  if not FileExists(ExpandConstant('{app}\IntExtMonitor.exe')) then Exit;
+  try
+    Stream := TFileStream.Create(ExpandConstant('{app}\IntExtMonitor.exe'), fmOpenReadWrite or fmShareExclusive);
+    Stream.Free;
+  except
+    Result := False;
+  end;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  ResultCode: Integer;
+  ResultCode, I: Integer;
 begin
   UserSid := FindUserSid();
-  Exec(ExpandConstant('{sys}\sc.exe'), 'stop IntExtMonitor', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  // Il servizio è registrato con «riavvia dopo un crash» (5 secondi). Chiuderlo di forza mentre si sta ancora fermando per
+  // Windows è un crash: ripartiva durante la copia dei file e IntExtMonitor.exe non si poteva più sostituire («DeleteFile
+  // fallito; codice 5»). Quindi: via il riavvio automatico (install.ps1 lo rimette a fine installazione), poi «net stop»,
+  // che a differenza di «sc stop» aspetta che il servizio sia fermo, e solo dopo si chiude l'app.
+  Exec(ExpandConstant('{sys}\sc.exe'), 'failure IntExtMonitor reset= 0 actions= ""', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec(ExpandConstant('{sys}\net.exe'), 'stop IntExtMonitor', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM IntExtMonitor.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Sleep(1500);
+  // Fino a 15 secondi perché Windows rilasci l'eseguibile; di solito è subito.
+  for I := 1 to 30 do
+  begin
+    if ExeIsFree() then Break;
+    Sleep(500);
+  end;
   Result := '';
 end;
 

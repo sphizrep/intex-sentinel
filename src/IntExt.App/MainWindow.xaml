@@ -372,7 +372,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <!-- Destinazione: indirizzo e porta insieme, la porta più tenue (come nel mockup) -->
-                                    <DataGridTemplateColumn Header="{local:Text main.destination-2}" Width="*" MinWidth="150" SortMemberPath="RemoteAddress" ClipboardContentBinding="{Binding Destination}">
+                                    <DataGridTemplateColumn Header="{local:Text main.destination-2}" Width="*" MinWidth="150" SortMemberPath="RemoteOrder" ClipboardContentBinding="{Binding Destination}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock Style="{StaticResource MonoText}" Margin="2,0,4,0" ToolTip="{Binding Destination}">
@@ -546,7 +546,7 @@
                             </local:HeaderRow>
                             <DataGrid x:Name="VettedGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{local:Text main.address-2}" Binding="{Binding Address}" Width="*" MinWidth="100" ElementStyle="{StaticResource MonoText}" />
+                                    <DataGridTextColumn Header="{local:Text main.address-2}" Binding="{Binding Address}" SortMemberPath="AddressOrder" Width="*" MinWidth="100" ElementStyle="{StaticResource MonoText}" />
                                     <DataGridTemplateColumn Header="{local:Text main.state}" Width="100" SortMemberPath="Status" ClipboardContentBinding="{Binding Status}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -824,7 +824,7 @@
                             <TextBlock x:Name="ManualError" DockPanel.Dock="Top" Foreground="#FFE03E3E" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed" />
                             <DataGrid x:Name="ManualGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{local:Text main.entry-2}" Binding="{Binding Range}" Width="*" MinWidth="120" />
+                                    <DataGridTextColumn Header="{local:Text main.entry-2}" Binding="{Binding Range}" SortMemberPath="RangeOrder" Width="*" MinWidth="120" />
                                     <DataGridTextColumn Header="{local:Text main.note}" Binding="{Binding Note}" Width="*" />
                                     <DataGridTextColumn Header="{local:Text main.added-on}" Binding="{Binding AddedText}" Width="110" SortMemberPath="AddedAt" />
                                     <DataGridTemplateColumn Header="" Width="90" CanUserSort="False">

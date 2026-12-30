@@ -84,7 +84,7 @@ internal static class TableCells
 
     /// <summary>Colonna con il testo a destra e, accanto, una barretta proporzionale al valore.</summary>
     public static DataGridTemplateColumn Bar(string header, string textPath, string valuePath, DataGridLength width,
-        double maximum, bool log = false, Brush? fill = null)
+        double maximum, bool log = false, Brush? fill = null, string? fillPath = null)
     {
         var text = new FrameworkElementFactory(typeof(TextBlock));
         text.SetBinding(TextBlock.TextProperty, new Binding(textPath));
@@ -97,6 +97,8 @@ internal static class TableCells
         bar.SetValue(MiniBar.MaximumProperty, maximum);
         bar.SetValue(MiniBar.LogProperty, log);
         if (fill is not null) bar.SetValue(MiniBar.FillProperty, fill);
+        // Colore che dipende dalla riga (per esempio dal livello della perdita).
+        if (fillPath is not null) bar.SetBinding(MiniBar.FillProperty, new Binding(fillPath));
         var panel = new FrameworkElementFactory(typeof(DockPanel));
         panel.SetValue(FrameworkElement.MarginProperty, new Thickness(2, 0, 6, 0));
         panel.AppendChild(text);
