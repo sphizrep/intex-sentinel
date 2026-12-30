@@ -193,4 +193,46 @@ public class DiskMapTests
         Assert.Equal("il 27/12 alle 17:51", DiskMapText.ReadAt(new DateTime(2026, 12, 27, 17, 51, 0), now));
         Assert.Equal("ieri alle 23:59", DiskMapText.ReadAt(new DateTime(2026, 12, 31, 23, 59, 0), new DateTime(2027, 1, 1, 0, 1, 0)));
     }
+
+    [Fact]
+    public void Tiles_keep_the_proportions_fill_the_area_and_do_not_overlap()
+    {
+        var area = new MapBox(10, 20, 300, 200);
+        double[] weights = [50, 0, 25, 12.5, 12.5];
+        var boxes = DiskTiles.Split(weights, area);
+        Assert.Equal(0, boxes[1].Width * boxes[1].Height);
+        for (var i = 0; i < boxes.Length; i++)
+        {
+            Assert.Equal(weights[i] / 100 * 300 * 200, boxes[i].Width * boxes[i].Height, 3);
+            if (weights[i] == 0) continue;
+            Assert.True(boxes[i].X >= area.X - 1e-6 && boxes[i].Y >= area.Y - 1e-6 && boxes[i].X + boxes[i].Width <= 310 + 1e-6 && boxes[i].Y + boxes[i].Height <= 220 + 1e-6);
+            for (var j = i + 1; j < boxes.Length; j++)
+                if (weights[j] > 0) Assert.False(boxes[i].Touches(boxes[j], -0.001), $"{i} e {j} si coprono");
+        }
+        Assert.All(DiskTiles.Split([1, 1, 1, 1], new MapBox(0, 0, 100, 100)), b => Assert.Equal(1, b.Width / b.Height, 3));
+        Assert.All(DiskTiles.Split([0, 0], area), b => Assert.Equal(0, b.Width));
+    }
+
+    [Fact]
+    public void Disk_tiles_follow_the_capacity_and_small_partitions_stay_visible()
+    {
+        var disks = DiskTiles.Disks([2000 * Gb, 500 * Gb, 1 * Gb]);
+        Assert.Equal(DiskTiles.Side, disks[0].Width);
+        Assert.Equal(DiskTiles.Side / 2, disks[1].Width, 3);
+        Assert.Equal(DiskTiles.MinSide, disks[2].Width);
+        Assert.True(disks[1].X >= disks[0].X + disks[0].Width + DiskTiles.Gap - 1e-6 && disks[2].X >= disks[1].X + disks[1].Width);
+        Assert.All(disks, d => Assert.Equal(DiskTiles.Side, d.Y + d.Height, 6)); // allineati in basso
+        var weights = DiskTiles.PartWeights([260L * 1024 * 1024, 475 * Gb, 1 * Gb]);
+        Assert.Equal(DiskTiles.MinShare, weights[0]);
+        Assert.True(weights[1] > 0.9);
+    }
+
+    [Fact]
+    public void An_unknown_map_style_falls_back_to_spheres()
+    {
+        Assert.Equal(DiskMapStyles.Spheres, DiskMapStyles.Normalize(null));
+        Assert.Equal(DiskMapStyles.Spheres, DiskMapStyles.Normalize("constellation"));
+        Assert.Equal(DiskMapStyles.Tiles, DiskMapStyles.Normalize("tiles"));
+        Assert.Equal(4, DiskMapStyles.All.Length);
+    }
 }

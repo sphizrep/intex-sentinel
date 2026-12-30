@@ -76,6 +76,33 @@ internal sealed class DiskMapScene : FrameworkElement
 
     // ---------------- Quello che la pagina legge e chiede ----------------
 
+    private string _style = DiskMapStyles.Spheres;
+
+    /// <summary>Come si disegna la mappa (<see cref="DiskMapStyles"/>). Cambiando fra il grafo e le mattonelle la vista torna su tutto.</summary>
+    public string Look
+    {
+        get => _style;
+        set
+        {
+            value = DiskMapStyles.Normalize(value);
+            if (value == _style) return;
+            var regroup = (value == DiskMapStyles.Tiles) != Tiles;
+            _style = value;
+            if (regroup) { Release(); Home(); }
+            Repaint();
+        }
+    }
+
+    private bool Tiles => _style == DiskMapStyles.Tiles;
+    private bool Rings => _style == DiskMapStyles.Rings;
+    private bool Crystals => _style == DiskMapStyles.Crystals;
+
+    /// <summary>I bordi della mappa sfumano nella pagina per questo tratto: niente finisce con un taglio dritto.</summary>
+    private const double Fade = 30;
+
+    /// <summary>Dentro un cristallo il contenuto si stringe: un esagono è più stretto del cerchio che lo contiene.</summary>
+    private double Inner => Crystals ? 0.84 : 1;
+
     /// <summary>Spazio coperto a destra dal riquadro dei dettagli: la vista si centra nel resto.</summary>
     public double RightInset { get; set; }
 
@@ -240,12 +267,18 @@ internal sealed class DiskMapScene : FrameworkElement
         var present = _disks.Where(d => !d.Leaving).ToList();
         if (present.Count == 0 || ActualWidth < 40) return;
         var all = new Rect(new Point(present[0].X, present[0].Y), new Size(0, 0));
-        foreach (var d in present)
+        if (Tiles)
+        {
+            var boxes = TileDisks();
+            all = new Rect(boxes[0].Box.X, boxes[0].Box.Y, boxes[0].Box.Width, boxes[0].Box.Height);
+            foreach (var (_, b) in boxes) all.Union(new Rect(b.X, b.Y, b.Width, b.Height));
+        }
+        else foreach (var d in present)
         {
             all.Union(Around(d.X, d.Y, d.Radius + 12));
             foreach (var p in d.Children) all.Union(Around(d.X + p.X, d.Y + p.Y, p.IsSmall ? 34 : p.Radius + 12));
         }
-        const double edge = 22;
+        const double edge = 22 + Fade;
         var zoom = Math.Min((2 * Middle.X - 2 * edge) / all.Width, (ActualHeight - 2 * edge) / all.Height);
         Aim(all.X + all.Width / 2, all.Y + all.Height / 2, Math.Min(zoom, 1.25));
 
@@ -277,6 +310,13 @@ internal sealed class DiskMapScene : FrameworkElement
     {
         Select(item);
         _homeWanted = false;
+        if (Tiles)
+        {
+            if (TileBox(item) is { Width: > 0, Height: > 0 } box)
+                Aim(box.X + box.Width / 2, box.Y + box.Height / 2, 0.86 * Math.Min((2 * Middle.X - 2 * Fade) / box.Width, (ActualHeight - 2 * Fade) / box.Height));
+            Wake();
+            return;
+        }
         var (x, y, r) = Rest(item);
         var room = Math.Min(2 * Middle.X, ActualHeight);
         Aim(x, y, (item.IsDisk ? room * 0.24 : item.IsSmall ? room * 0.1 : room * 0.42) / r);
@@ -284,11 +324,11 @@ internal sealed class DiskMapScene : FrameworkElement
     }
 
     /// <summary>Dove starà una sfera quando il movimento è finito, nelle unità della mappa.</summary>
-    private static (double X, double Y, double R) Rest(DiskMapItem i)
+    private (double X, double Y, double R) Rest(DiskMapItem i)
     {
         if (i.IsDisk) return (i.X, i.Y, i.Radius);
         var up = Rest(i.Parent!);
-        return i.IsPart ? (up.X + i.X, up.Y + i.Y, i.Radius) : (up.X + i.X * up.R, up.Y + i.Y * up.R, i.Radius * up.R);
+        return i.IsPart ? (up.X + i.X, up.Y + i.Y, i.Radius) : (up.X + i.X * up.R * Inner, up.Y + i.Y * up.R * Inner, i.Radius * up.R * Inner);
     }
 
     // ---------------- Movimento ----------------
@@ -344,7 +384,7 @@ internal sealed class DiskMapScene : FrameworkElement
         InvalidateVisual();
         if (busy) { Fast(true); return; }
         Fast(false);
-        if (Drifts && IsVisible) { if (!_slow.IsEnabled) _slow.Start(); }
+        if (Drifts && !Tiles && IsVisible) { if (!_slow.IsEnabled) _slow.Start(); }
         else _slow.Stop();
     }
 
@@ -453,6 +493,16 @@ internal sealed class DiskMapScene : FrameworkElement
     // ---------------- Mouse e tastiera ----------------
 
     private DiskMapItem? _held, _pressed;
+
+    /// <summary>Il fuoco è arrivato dalla tastiera: solo allora si disegna la cornice della mappa.</summary>
+    private bool _byKeys;
+
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        _byKeys = InputManager.Current.MostRecentInputDevice is KeyboardDevice;
+        base.OnGotKeyboardFocus(e);
+    }
+
     private bool _down, _moved;
     private Point _downAt, _lastAt;
     private double _heldX, _heldY;
@@ -460,6 +510,12 @@ internal sealed class DiskMapScene : FrameworkElement
 
     private DiskMapItem? HitAt(Point p)
     {
+        if (Tiles)
+        {
+            for (var i = _tileHits.Count - 1; i >= 0; i--)
+                if (_tileHits[i].Box.Contains(p)) return _tileHits[i].Item;
+            return null;
+        }
         for (var i = _hits.Count - 1; i >= 0; i--)
             if ((p - _hits[i].At).Length <= Math.Max(12, _hits[i].Radius)) return _hits[i].Item;
         return null;
@@ -469,6 +525,7 @@ internal sealed class DiskMapScene : FrameworkElement
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
+        _byKeys = false;
         Focus();
         var at = e.GetPosition(this);
         var hit = HitAt(at);
@@ -503,7 +560,7 @@ internal sealed class DiskMapScene : FrameworkElement
             _moved = true;
             Cursor = Cursors.SizeAll;
             // Una cartella non si stacca dal suo volume; dentro un volume si sposta la vista.
-            _held = _zoom > FreeZoom ? null : _pressed?.Volume ?? _pressed;
+            _held = Tiles || _zoom > FreeZoom ? null : _pressed?.Volume ?? _pressed;
             if (_held is { } h) (_heldX, _heldY) = (h.X, h.Y);
             else _homeWanted = false;
         }
@@ -568,11 +625,12 @@ internal sealed class DiskMapScene : FrameworkElement
     {
         var shift = Keyboard.Modifiers == ModifierKeys.Shift;
         if (Keyboard.Modifiers != ModifierKeys.None && !shift) return;
+        if (!_byKeys) { _byKeys = true; Wake(); }
         var arrow = e.Key switch { Key.Left => new Vector(-1, 0), Key.Right => new Vector(1, 0), Key.Up => new Vector(0, -1), Key.Down => new Vector(0, 1), _ => default };
         e.Handled = true;
         if (arrow != default && shift)
         {
-            if (_zoom <= FreeZoom && _selected is { IsFolder: false } s)
+            if (!Tiles && _zoom <= FreeZoom && _selected is { IsFolder: false } s)
             {
                 (s.X, s.Y) = (s.X + arrow.X * 20, s.Y + arrow.Y * 20);
                 Moved?.Invoke(s);
@@ -624,22 +682,35 @@ internal sealed class DiskMapScene : FrameworkElement
     {
         double w = ActualWidth, h = ActualHeight;
         if (w < 40 || h < 40) return;
-        DrawBack(dc, w, h);
         _hits.Clear();
+        _tileHits.Clear();
         _labels.Clear();
-        DiskMapItem? open = null;
-        foreach (var d in _disks)
-            foreach (var p in d.Children) DrawLink(dc, d, p);
-        foreach (var d in _disks) DrawBall(dc, d, ToScreen(d), d.AtRadius * _zoom, 1, ref open);
-        foreach (var d in _disks)
-            foreach (var p in d.Children) DrawBall(dc, p, ToScreen(p), p.AtRadius * _zoom, 1, ref open);
         _plans.Clear();
+        DiskMapItem? open = null;
+        // Niente riquadro: la mappa sta sullo sfondo della pagina e ai bordi sfuma, in orizzontale e in verticale.
+        dc.PushOpacityMask(Edge(w, true));
+        dc.PushOpacityMask(Edge(h, false));
+        if (Tiles)
+        {
+            foreach (var (disk, box) in TileDisks()) DrawTile(dc, disk, box, ref open);
+        }
+        else
+        {
+            DrawBack(dc);
+            foreach (var d in _disks)
+                foreach (var p in d.Children) DrawLink(dc, d, p);
+            foreach (var d in _disks) DrawBall(dc, d, ToScreen(d), d.AtRadius * _zoom, 1, ref open);
+            foreach (var d in _disks)
+                foreach (var p in d.Children) DrawBall(dc, p, ToScreen(p), p.AtRadius * _zoom, 1, ref open);
+        }
         foreach (var l in _labels) DrawLabel(dc, l.Item, l.At, l.Radius, l.Opacity, l.Opened);
         // I nomi che ne coprirebbero un altro restano nascosti: vince la sfera scelta, poi quella sotto il mouse, poi la più grande.
         var fits = DiskMapLabels.Fit(_plans.Select(p => (p.Box, p.Weight, p.Item == _selected || p.Item == _hover)).ToList());
         for (var i = 0; i < _plans.Count; i++)
             if (fits[i]) Paint(dc, _plans[i]);
-        if (IsKeyboardFocused)
+        dc.Pop();
+        dc.Pop();
+        if (IsKeyboardFocused && _byKeys)
             dc.DrawRoundedRectangle(null, ChartShapes.Pen(ChartShapes.Solid(ThemeManager.ColorOf(Metric.Cpu)), 2), new Rect(1, 1, w - 2, h - 2), 11, 11);
         if (open == _open) return;
         _open = open;
@@ -648,37 +719,34 @@ internal sealed class DiskMapScene : FrameworkElement
 
     private Point ToScreen(DiskMapItem i) => new(i.AtX * _zoom + _x, i.AtY * _zoom + _y);
 
-    private Brush? _dots;
-    private Color _dotsColor;
+    private readonly Dictionary<(double, bool), Brush> _edges = new();
 
-    private void DrawBack(DrawingContext dc, double w, double h)
+    /// <summary>Opaco al centro, trasparente verso due bordi opposti.</summary>
+    private Brush Edge(double length, bool across)
     {
-        var theme = ThemeManager.Current;
-        var area = new Rect(0, 0, w, h);
-        dc.PushClip(new RectangleGeometry(area, 12, 12));
-        dc.DrawRectangle(ChartShapes.Solid(theme.Dark ? Shade(theme.Page, 0.28) : theme.Card), null, area);
+        if (_edges.TryGetValue((length, across), out var known)) return known;
+        if (_edges.Count > 8) _edges.Clear();
+        var part = Math.Min(0.45, Fade / length);
+        var brush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0), EndPoint = across ? new Point(1, 0) : new Point(0, 1),
+            GradientStops = [new(Colors.Transparent, 0), new(Colors.Black, part), new(Colors.Black, 1 - part), new(Colors.Transparent, 1)],
+        };
+        brush.Freeze();
+        return _edges[(length, across)] = brush;
+    }
+
+    /// <summary>Un alone largo del colore di ogni disco, che lo segue.</summary>
+    private void DrawBack(DrawingContext dc)
+    {
+        var dark = ThemeManager.Current.Dark;
         foreach (var d in _disks.Take(4))
         {
-            // Un alone largo del colore di ogni disco, che lo segue.
             var r = 330 * Math.Min(1.6, _zoom);
-            var halo = new RadialGradientBrush(Alpha(d.Color, (theme.Dark ? 0.16 : 0.1) * d.AtRadius / DiskMap.MaxDiskRadius), Alpha(d.Color, 0));
+            var halo = new RadialGradientBrush(Alpha(d.Color, (dark ? 0.16 : 0.1) * d.AtRadius / DiskMap.MaxDiskRadius), Alpha(d.Color, 0));
             halo.Freeze();
             dc.DrawEllipse(halo, null, ToScreen(d), r, r);
         }
-        if (_dots is null || _dotsColor != theme.Grid)
-        {
-            _dotsColor = theme.Grid;
-            _dots = new DrawingBrush(new GeometryDrawing(ChartShapes.Solid(theme.Grid), null, new EllipseGeometry(new Point(13, 13), 1, 1)))
-            {
-                TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 26, 26), ViewportUnits = BrushMappingMode.Absolute,
-                Viewbox = new Rect(0, 0, 26, 26), ViewboxUnits = BrushMappingMode.Absolute,
-            };
-            _dots.Freeze();
-        }
-        dc.DrawRectangle(_dots, null, area);
-        dc.Pop();
-
-        static Color Shade(Color c, double t) => Color.FromRgb((byte)(c.R * (1 - t)), (byte)(c.G * (1 - t)), (byte)(c.B * (1 - t)));
     }
 
     /// <summary>Il collegamento: largo dove esce dal disco, sottile a metà, come una goccia che si allunga.</summary>
@@ -704,6 +772,17 @@ internal sealed class DiskMapScene : FrameworkElement
         }
         var brush = new LinearGradientBrush(Alpha(disk.Color, opacity), Alpha(part.Color, opacity), p1, p2) { MappingMode = BrushMappingMode.Absolute };
         brush.Freeze();
+        if (Rings)
+        {
+            dc.DrawLine(ChartShapes.Pen(brush, small ? 1.2 : 1.8), a + u * ra, b - u * rb);
+            return;
+        }
+        if (Crystals)
+        {
+            // Parte da sotto gli esagoni, che vengono disegnati dopo e la coprono fino al bordo.
+            dc.DrawLine(ChartShapes.Pen(brush, small ? 1.6 : Math.Clamp(rb * 0.09, 2.5, 5)), a + u * ra * 0.87, b - u * rb * 0.87);
+            return;
+        }
         var middle = p1 + (p2 - p1) / 2;
         var waist = small ? 0 : Math.Min(ra, rb) * 0.02;
         var shape = new StreamGeometry();
@@ -749,11 +828,16 @@ internal sealed class DiskMapScene : FrameworkElement
                 light.Freeze();
                 dc.DrawEllipse(light, null, at, outer, outer);
             }
-            if (!item.IsFolder) dc.DrawEllipse(ChartShapes.Solid(theme.Dark ? Color.FromRgb(0x0B, 0x10, 0x18) : theme.Page), null, at, r, r);
-            dc.DrawEllipse(Body(color, item.IsDisk), null, at, r, r);
-            if (item.Glow > 0.02 && !item.IsDisk) dc.DrawEllipse(ChartShapes.Solid(Alpha(color, 0.1 * item.Glow)), null, at, r, r);
-            if (opened < 1 && item.IsPart && item.Used is { } used) DrawLevel(dc, at, r, used, color, 1 - opened);
-            dc.DrawEllipse(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.6 + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree), at, Math.Max(1, r - 0.5), Math.Max(1, r - 0.5));
+            if (Rings) DrawRing(dc, item, at, r);
+            else if (Crystals) DrawCrystal(dc, item, at, r, opened);
+            else
+            {
+                if (!item.IsFolder) dc.DrawEllipse(ChartShapes.Solid(theme.Dark ? Color.FromRgb(0x0B, 0x10, 0x18) : theme.Page), null, at, r, r);
+                dc.DrawEllipse(Body(color, item.IsDisk), null, at, r, r);
+                if (item.Glow > 0.02 && !item.IsDisk) dc.DrawEllipse(ChartShapes.Solid(Alpha(color, 0.1 * item.Glow)), null, at, r, r);
+                if (opened < 1 && item.IsPart && item.Used is { } used) DrawLevel(dc, at, r, used, color, 1 - opened);
+                dc.DrawEllipse(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.6 + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree), at, Math.Max(1, r - 0.5), Math.Max(1, r - 0.5));
+            }
         }
         dc.Pop();
         // Si è «dentro» la sfera che riempie la vista, non in una più piccola che capita al centro.
@@ -762,7 +846,224 @@ internal sealed class DiskMapScene : FrameworkElement
         _labels.Add((item, at, r, Ease(opacity, 0.4, 0.95), opened));
         if (opened > 0)
             foreach (var c in item.Children)
-                DrawBall(dc, c, new Point(at.X + c.AtX * r, at.Y + c.AtY * r), c.AtRadius * r, opacity * opened, ref open);
+                DrawBall(dc, c, new Point(at.X + c.AtX * r * Inner, at.Y + c.AtY * r * Inner), c.AtRadius * r * Inner, opacity * opened, ref open);
+    }
+
+    // ---------------- Stile «Anelli» ----------------
+
+    /// <summary>Cerchi vuoti e sottili: l'arco più spesso, dall'alto in senso orario, dice quanto è occupato il volume.</summary>
+    private void DrawRing(DrawingContext dc, DiskMapItem item, Point at, double r)
+    {
+        var color = item.Color;
+        var glow = item.Glow;
+        if (item.IsDisk)
+        {
+            dc.DrawEllipse(ChartShapes.Solid(Alpha(color, 0.13 + 0.06 * glow)), ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.92)), 3), at, Math.Max(1, r - 1.5), Math.Max(1, r - 1.5));
+            if (r > 26) dc.DrawEllipse(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.36)), 1), at, r - 9, r - 9);
+            return;
+        }
+        if (item.IsFolder)
+        {
+            dc.DrawEllipse(ChartShapes.Solid(Alpha(color, 0.05 + 0.1 * glow)), ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.7 + 0.3 * glow)), 1.4), at, Math.Max(1, r - 0.7), Math.Max(1, r - 0.7));
+            return;
+        }
+        dc.DrawEllipse(ChartShapes.Solid(Alpha(color, 0.04 + 0.07 * glow)), ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.42 + 0.4 * glow)), 1.2, dashed: item.IsFree), at, Math.Max(1, r - 0.6), Math.Max(1, r - 0.6));
+        if (item.Used is not { } used || used <= 0.002 || r < 6) return;
+        var thick = Math.Clamp(r * 0.07, 2.5, 14);
+        var arc = r - thick / 2;
+        var pen = new Pen(ChartShapes.Solid(Alpha(color, 1)), thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        pen.Freeze();
+        if (used > 0.995) { dc.DrawEllipse(null, pen, at, arc, arc); return; }
+        var angle = 2 * Math.PI * used;
+        var shape = new StreamGeometry();
+        using (var g = shape.Open())
+        {
+            g.BeginFigure(new Point(at.X, at.Y - arc), false, false);
+            g.ArcTo(new Point(at.X + arc * Math.Sin(angle), at.Y - arc * Math.Cos(angle)), new Size(arc, arc), 0, used > 0.5, SweepDirection.Clockwise, true, true);
+        }
+        shape.Freeze();
+        dc.DrawGeometry(null, pen, shape);
+    }
+
+    // ---------------- Stile «Cristalli» ----------------
+
+    private static StreamGeometry Hexagon(Point at, double r)
+    {
+        var shape = new StreamGeometry();
+        using (var g = shape.Open())
+        {
+            for (var i = 0; i < 6; i++)
+            {
+                var t = Math.PI / 3 * i - Math.PI / 2;
+                var p = new Point(at.X + r * Math.Cos(t), at.Y + r * Math.Sin(t));
+                if (i == 0) g.BeginFigure(p, true, true);
+                else g.LineTo(p, true, true);
+            }
+        }
+        shape.Freeze();
+        return shape;
+    }
+
+    /// <summary>Esagoni sfaccettati al posto delle sfere; il livello dello spazio usato è una linea dritta.</summary>
+    private void DrawCrystal(DrawingContext dc, DiskMapItem item, Point at, double r, double opened)
+    {
+        var theme = ThemeManager.Current;
+        var color = item.Color;
+        var hex = Hexagon(at, r);
+        if (!item.IsFolder) dc.DrawGeometry(ChartShapes.Solid(theme.Dark ? Color.FromRgb(0x0B, 0x10, 0x18) : theme.Page), null, hex);
+        dc.DrawGeometry(Body(color, item.IsDisk), null, hex);
+        if (item.Glow > 0.02 && !item.IsDisk) dc.DrawGeometry(ChartShapes.Solid(Alpha(color, 0.1 * item.Glow)), null, hex);
+        if (opened < 1 && item.IsPart && item.Used is { } used and > 0.002)
+        {
+            var y = at.Y + r - 2 * r * Math.Min(used, 0.998);
+            dc.PushClip(hex);
+            dc.PushOpacity(1 - opened);
+            dc.DrawRectangle(ChartShapes.Solid(Alpha(color, 0.36)), null, new Rect(at.X - r, y, 2 * r, at.Y + r - y));
+            dc.DrawLine(ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.95)), 1.6), new Point(at.X - r, y), new Point(at.X + r, y));
+            dc.Pop();
+            dc.Pop();
+        }
+        if (r > 16 && opened < 0.5)
+        {
+            // Tre facce più chiare, una sì e una no.
+            var light = ChartShapes.Solid(Alpha(Colors.White, (theme.Dark ? 0.07 : 0.16) * (1 - 2 * opened)));
+            for (var i = 0; i < 6; i += 2)
+            {
+                double t1 = Math.PI / 3 * i - Math.PI / 2, t2 = t1 + Math.PI / 3;
+                var face = new StreamGeometry();
+                using (var g = face.Open())
+                {
+                    g.BeginFigure(at, true, true);
+                    g.LineTo(new Point(at.X + r * Math.Cos(t1), at.Y + r * Math.Sin(t1)), false, false);
+                    g.LineTo(new Point(at.X + r * Math.Cos(t2), at.Y + r * Math.Sin(t2)), false, false);
+                }
+                face.Freeze();
+                dc.DrawGeometry(light, null, face);
+            }
+        }
+        dc.DrawGeometry(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.6 + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree), Hexagon(at, Math.Max(1, r - 0.5)));
+    }
+
+    // ---------------- Stile «Mattonelle» ----------------
+
+    private readonly List<(DiskMapItem Item, Rect Box)> _tileHits = new();
+
+    private List<(DiskMapItem Disk, MapBox Box)> TileDisks()
+    {
+        var present = _disks.Where(d => !d.Leaving).ToList();
+        var boxes = DiskTiles.Disks(present.Select(d => d.Size).ToList());
+        return present.Select((d, i) => (d, boxes[i])).ToList();
+    }
+
+    /// <summary>Le mattonelle del contenuto: le partizioni dentro il disco, le cartelle nella parte usata del volume.</summary>
+    private static MapBox[] TileChildren(DiskMapItem item, MapBox box)
+    {
+        var inside = DiskTiles.Inside(box);
+        if (item.IsDisk) return DiskTiles.Split(DiskTiles.PartWeights(item.Children.Select(c => c.Size).ToList()), inside);
+        if (item.IsPart) inside = inside with { Width = inside.Width * UsedShare(item) };
+        return DiskTiles.Split(item.Children.Select(c => (double)Math.Max(1, c.Size)).ToList(), inside);
+    }
+
+    private static double UsedShare(DiskMapItem part) => part.Used is { } used ? Math.Clamp(used, 0.14, 1) : 1;
+
+    /// <summary>Il posto di una mattonella, nelle unità della mappa.</summary>
+    private MapBox? TileBox(DiskMapItem item)
+    {
+        if (item.Parent is not { } parent)
+        {
+            foreach (var (disk, box) in TileDisks())
+                if (disk == item) return box;
+            return null;
+        }
+        var i = parent.Children.IndexOf(item);
+        return i < 0 || TileBox(parent) is not { } up ? null : TileChildren(parent, up)[i];
+    }
+
+    private Rect OnScreen(MapBox b) => new(b.X * _zoom + _x, b.Y * _zoom + _y, b.Width * _zoom, b.Height * _zoom);
+
+    private void DrawTile(DrawingContext dc, DiskMapItem item, MapBox box, ref DiskMapItem? open)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        var s = OnScreen(box);
+        if (s.Width < 2 || s.Height < 2 || s.Right < 0 || s.Bottom < 0 || s.Left > w || s.Top > h) return;
+        _tileHits.Add((item, s));
+        var dark = ThemeManager.Current.Dark;
+        var color = item.Color;
+        var gap = Math.Min(1.5, Math.Min(s.Width, s.Height) * 0.08);
+        var body = new Rect(s.X + gap, s.Y + gap, s.Width - 2 * gap, s.Height - 2 * gap);
+        var round = Math.Min(7, Math.Min(body.Width, body.Height) * 0.2);
+        var kids = item.Children.Count > 0 && Math.Min(s.Width, s.Height) >= 76;
+        var fill = (item.IsDisk ? 0.1 : item.IsFolder ? 0.2 : 0.06) + 0.1 * item.Glow;
+        dc.DrawRoundedRectangle(ChartShapes.Solid(Alpha(color, fill)), null, body, round, round);
+        if (item.IsPart && item.Used is { } used and > 0.002)
+        {
+            // Senza cartelle lette il livello sale dal basso come nelle sfere; con le cartelle la parte usata è quella a sinistra.
+            dc.PushClip(new RectangleGeometry(body, round, round));
+            var level = kids
+                ? new Rect(body.X, body.Y, body.Width * (0.03 + 0.94 * UsedShare(item)) + body.Width * 0.015, body.Height)
+                : new Rect(body.X, body.Bottom - body.Height * used, body.Width, body.Height * used);
+            dc.DrawRectangle(ChartShapes.Solid(Alpha(color, kids ? 0.08 : 0.24)), null, level);
+            dc.Pop();
+        }
+        dc.DrawRoundedRectangle(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, (item.IsDisk ? 0.75 : 0.5) + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree), body, round, round);
+
+        Color ink = dark ? Color.FromRgb(0xF3, 0xF6, 0xFB) : Color.FromRgb(0x15, 0x19, 0x20), quiet = dark ? Color.FromRgb(0xD3, 0xDA, 0xE6) : Color.FromRgb(0x44, 0x4C, 0x5A);
+        var size = item.IsDisk ? 15.0 : 13;
+        var room = body.Width - 16;
+        var head = kids ? s.Height * 0.15 : body.Height;
+        var numbers = ByteFormat.Format(item.Size) + (item.Used is { } share ? $" · {share * 100:0}%" : "");
+        if (room >= 34 && head >= size + 7)
+        {
+            var name = Fit(item.Name, size, room, ink);
+            var top = body.Y + Math.Max(3, Math.Min(7, (head - size - 5) / 2));
+            WriteLeft(dc, name, body.X + 8, top, size, true, ink);
+            var named = TextOf(name, size, true, ink).Text.Width;
+            if (kids || head < size + 26)
+            {
+                // Una riga sola: la dimensione segue il nome, se c'è posto.
+                if (named + 12 + TextOf(numbers, 12, false, quiet).Text.Width <= room) WriteLeft(dc, numbers, body.X + 8 + named + 10, top + size - 12, 12, false, quiet);
+            }
+            else
+            {
+                WriteLeft(dc, Fit(numbers, 12, room, quiet, false), body.X + 8, top + size + 4, 12, false, quiet);
+                if (item.Labels.Count > 0 && head >= size + 52 && TagsWidth(item.Labels) is var tags && tags <= room)
+                    DrawTags(dc, item.Labels, body.X + 8 + tags / 2, top + size + 24);
+            }
+        }
+        else if (room >= 10 && body.Height >= 42 && body.Width < 34 && item.IsSmall)
+        {
+            // Le partizioni nascoste sono strisce strette: il nome sta in verticale.
+            dc.PushTransform(new RotateTransform(-90, body.X + body.Width / 2, body.Y + body.Height / 2));
+            Write(dc, Fit(item.Name, 11.5, body.Height - 10, quiet, false), body.X + body.Width / 2, body.Y + body.Height / 2 - 8, 11.5, false, quiet);
+            dc.Pop();
+        }
+        if (!kids) return;
+        if (item is { IsPart: true, Used: not null } && UsedShare(item) < 0.8)
+        {
+            var free = item.Part!.Partition.FreeBytes is { } bytes ? "Libero " + ByteFormat.Format(bytes) : "";
+            var left = body.X + body.Width * (0.045 + 0.94 * UsedShare(item));
+            if (free.Length > 0 && TextOf(free, 12, false, quiet).Text.Width + 12 <= body.Right - left)
+                Write(dc, free, (left + body.Right) / 2, body.Y + body.Height / 2 - 8, 12, false, quiet);
+        }
+        // Si è «dentro» la mattonella che riempie la vista.
+        if (!item.IsDisk && s.Contains(Middle) && (s.Width >= 0.62 * 2 * Middle.X || s.Height >= 0.62 * h)) open = item;
+        var boxes = TileChildren(item, box);
+        for (var i = 0; i < boxes.Length; i++) DrawTile(dc, item.Children[i], boxes[i], ref open);
+    }
+
+    /// <summary>Il testo accorciato con i puntini finché sta nella larghezza.</summary>
+    private string Fit(string text, double size, double room, Color color, bool bold = true)
+    {
+        if (TextOf(text, size, bold, color).Text.Width <= room) return text;
+        var cut = text;
+        while (cut.Length > 1 && TextOf(cut + "…", size, bold, color).Text.Width > room) cut = cut[..^1].TrimEnd();
+        return cut.Length <= 1 ? "" : cut + "…";
+    }
+
+    private void WriteLeft(DrawingContext dc, string text, double left, double top, double size, bool bold, Color color)
+    {
+        if (text.Length == 0) return;
+        Write(dc, text, left + TextOf(text, size, bold, color).Text.Width / 2, top, size, bold, color);
     }
 
     private static readonly Dictionary<(Color, bool, bool), Brush> Bodies = new();

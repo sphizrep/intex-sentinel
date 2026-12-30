@@ -241,6 +241,96 @@ public readonly record struct MapBox(double X, double Y, double Width, double He
         X < other.X + other.Width + gap && other.X < X + Width + gap && Y < other.Y + other.Height + gap && other.Y < Y + Height + gap;
 }
 
+/// <summary>Gli stili della mappa dei dischi, scelti in «Personalizza». I primi tre sono lo stesso grafo disegnato in modo diverso.</summary>
+public static class DiskMapStyles
+{
+    public const string Spheres = "spheres", Rings = "rings", Crystals = "crystals", Tiles = "tiles";
+
+    public static readonly (string Id, string Name)[] All = [(Spheres, "Sfere"), (Rings, "Anelli"), (Crystals, "Cristalli"), (Tiles, "Mattonelle")];
+
+    /// <summary>Uno stile sconosciuto o mancante (impostazioni di un'altra versione) vale Sfere.</summary>
+    public static string Normalize(string? id) => All.Any(s => s.Id == id) ? id! : Spheres;
+}
+
+/// <summary>Lo stile «Mattonelle»: ogni disco un rettangolo, diviso fra partizioni e cartelle in proporzione allo spazio.</summary>
+public static class DiskTiles
+{
+    /// <summary>Lato della mattonella del disco più grande, nelle unità della mappa, e spazio fra due dischi.</summary>
+    public const double Side = 420, Gap = 28, MinSide = 110;
+
+    /// <summary>Parte minima di un disco data a una partizione: quelle nascoste, di pochi MB, devono restare visibili.</summary>
+    public const double MinShare = 0.035;
+
+    /// <summary>I dischi in fila, dal primo: l'area segue la capacità, allineati in basso.</summary>
+    public static MapBox[] Disks(IReadOnlyList<long> sizes)
+    {
+        var boxes = new MapBox[sizes.Count];
+        if (sizes.Count == 0) return boxes;
+        var largest = Math.Max(1, sizes.Max());
+        double x = 0;
+        for (var i = 0; i < sizes.Count; i++)
+        {
+            var side = Math.Max(MinSide, Side * Math.Sqrt((double)Math.Max(0, sizes[i]) / largest));
+            boxes[i] = new MapBox(x, Side - side, side, side);
+            x += side + Gap;
+        }
+        return boxes;
+    }
+
+    /// <summary>I pesi delle partizioni di un disco: la dimensione, ma mai meno della parte minima.</summary>
+    public static double[] PartWeights(IReadOnlyList<long> sizes)
+    {
+        var total = Math.Max(1.0, sizes.Sum(s => (double)Math.Max(0, s)));
+        return sizes.Select(s => Math.Max(Math.Max(0, s) / total, MinShare)).ToArray();
+    }
+
+    /// <summary>
+    /// Divide un rettangolo in mattonelle con l'area in proporzione ai pesi, tenendole più quadrate possibile. Il risultato
+    /// è nell'ordine dei pesi; un peso nullo ha una mattonella vuota.
+    /// </summary>
+    public static MapBox[] Split(IReadOnlyList<double> weights, MapBox area)
+    {
+        var boxes = new MapBox[weights.Count];
+        var total = weights.Sum(w => Math.Max(0, w));
+        if (total <= 0 || area.Width <= 0 || area.Height <= 0) return boxes;
+        var order = Enumerable.Range(0, weights.Count).Where(i => weights[i] > 0).OrderByDescending(i => weights[i]).ToList();
+        var scale = area.Width * area.Height / total;
+        var (x, y, w, h) = (area.X, area.Y, area.Width, area.Height);
+        var next = 0;
+        while (next < order.Count)
+        {
+            var side = Math.Min(w, h);
+            var row = new List<int>();
+            double sum = 0, worst = double.MaxValue, first = 0;
+            while (next < order.Count)
+            {
+                var a = weights[order[next]] * scale;
+                if (row.Count == 0) first = a;
+                var grown = sum + a;
+                var ratio = Math.Max(side * side * first / (grown * grown), grown * grown / (side * side * a));
+                if (row.Count > 0 && ratio > worst) break;
+                row.Add(order[next++]);
+                (sum, worst) = (grown, ratio);
+            }
+            // L'ultima fila prende tutto lo spazio rimasto: gli arrotondamenti non lasciano fessure.
+            var thick = next >= order.Count ? (w >= h ? w : h) : sum / side;
+            double along = 0;
+            foreach (var i in row)
+            {
+                var length = weights[i] * scale / sum * side;
+                boxes[i] = w >= h ? new MapBox(x, y + along, thick, length) : new MapBox(x + along, y, length, thick);
+                along += length;
+            }
+            if (w >= h) (x, w) = (x + thick, w - thick);
+            else (y, h) = (y + thick, h - thick);
+        }
+        return boxes;
+    }
+
+    /// <summary>La parte di una mattonella lasciata al contenuto: sotto la riga del nome, con un piccolo margine.</summary>
+    public static MapBox Inside(MapBox tile) => new(tile.X + tile.Width * 0.03, tile.Y + tile.Height * 0.15, tile.Width * 0.94, tile.Height * 0.82);
+}
+
 /// <summary>Quali scritte della mappa mostrare quando non c'è posto per tutte.</summary>
 public static class DiskMapLabels
 {
