@@ -292,6 +292,11 @@ internal static class ExampleData
     /// <summary>Quanti livelli di cartelle ha la gerarchia lunga dell'analisi d'esempio.</summary>
     public const int DeepLevels = 14;
 
+    private static readonly string[] LongParts = ["userexperience-desktop", "dual-hellofaceinstaller", "microsoft-windows-esempio", "winappsdk-vnext-runtime", "microsoft-edge-webview", "netfx4-esempio-servizi"];
+
+    /// <summary>Un nome nello stile delle cartelle dei componenti di Windows: lungo, senza spazi, diverso dagli altri solo in fondo.</summary>
+    private static string LongName(int i) => $"amd64_{LongParts[i % LongParts.Length]}_31bf3856ad364e35_10.0.26100.{9000 + i * 7}_none_{(uint)(i * 2654435761u):x8}{(uint)(i * 40503u + 77):x8}";
+
     private static string? _scanRoot;
     private static DateTimeOffset _scanStarted;
 
@@ -319,6 +324,13 @@ internal static class ExampleData
         IReadOnlyList<FolderEntryDto> children = deep is >= 0 and < DeepLevels
             ? Enumerable.Range(1, 12).Select(i => new FolderEntryDto($"Cartella {i}", (long)(142 * gb / Math.Pow(3, deep) * 0.9 / (i + 1.6)), 2_000 / (deep + 1) + 13 - i, HasChildren: deep + 1 < DeepLevels)).ToList()
             : deep >= DeepLevels ? []
+            // Dentro «Windows» una cartella come WinSxS: duecento sottocartelle dai nomi lunghissimi e quasi uguali.
+            : first && path.Equals("Windows", StringComparison.OrdinalIgnoreCase)
+            ? [new("Componenti", 16 * gb, 123_302, HasChildren: true), new("System32", 9 * gb, 61_400), new("Caratteri", 2 * gb, 1_900), new(FolderEntryDto.FilesHere, 400 * mb, 85, IsFilesHere: true)]
+            : first && path.Equals(@"Windows\Componenti", StringComparison.OrdinalIgnoreCase)
+            ? Enumerable.Range(0, 201).Select(i => new FolderEntryDto(LongName(i), (long)(669 * mb / (1 + i * 0.35)), 900 - i * 3, HasChildren: true)).ToList()
+            : first && path.StartsWith(@"Windows\Componenti\", StringComparison.OrdinalIgnoreCase)
+            ? Enumerable.Range(0, 9).Select(i => new FolderEntryDto(i == 0 ? "Locales" : i == 1 ? "WidevineCdm" : LongName(300 + i), 128 * mb / (i + 1), 40 - i)).Append(new FolderEntryDto(FolderEntryDto.FilesHere, 504 * mb, 61, IsFilesHere: true)).ToList()
             : first && path.Equals("Utenti", StringComparison.OrdinalIgnoreCase)
             ? [new("Esempio", 296 * gb, 402_100, HasChildren: true), new("Pubblica", 22 * gb, 10_200, HasChildren: true)]
             : first && path.Equals(@"Utenti\Esempio", StringComparison.OrdinalIgnoreCase)

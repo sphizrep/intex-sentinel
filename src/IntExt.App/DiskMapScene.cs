@@ -327,6 +327,13 @@ internal sealed class DiskMapScene : FrameworkElement
 
     internal double SelfTestZoom => _zoom;
 
+    /// <summary>Porta subito la vista dove sta andando e la ridisegna.</summary>
+    internal void SelfTestSettle()
+    {
+        (_x, _y, _zoom) = (_toX, _toY, _toZoom);
+        InvalidateVisual();
+    }
+
     /// <summary>Quante volte la mappa è stata ridisegnata.</summary>
     internal int SelfTestRenders { get; private set; }
 
