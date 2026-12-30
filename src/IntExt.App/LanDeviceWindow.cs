@@ -83,8 +83,7 @@ public sealed class LanDeviceWindow : Window
 
         // ---- Colonna destra: come si presenta ----
         var presents = profile is null || profile.IsEmpty
-            ? (FrameworkElement)Note("Non ha ancora risposto alle domande mDNS e SSDP. Succede con telefoni e PC (di solito non si annunciano) " +
-                   "o se il dispositivo era spento durante l'ultima scansione. Il tipo è dedotto da nome e produttore.")
+            ? (FrameworkElement)Note("Non si è ancora presentato in rete: il tipo è dedotto da nome e produttore.")
             : Facts(
                 ("Si chiama", profile.FriendlyName),
                 ("Produttore", profile.Manufacturer),

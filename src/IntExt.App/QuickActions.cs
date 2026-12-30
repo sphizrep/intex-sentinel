@@ -78,7 +78,7 @@ internal static class QuickActions
         root.Items.Add(Item("Apri le cartelle condivise", () => Open($@"\\{ip}\"), v4 && !device.IsSelf, "Apre \\\\" + ip + " in Esplora file (condivisioni di Windows o di un NAS)."));
         root.Items.Add(Item("Desktop remoto", () => RemoteDesktop(ip), v4 && !device.IsSelf, "Apre Connessione Desktop remoto di Windows verso il dispositivo (porta 3389)."));
         root.Items.Add(Item("Accendi da remoto (Wake-on-LAN)", () => _ = WakeAsync(owner, monitor, device), !device.IsSelf && MacAddresses.Normalize(device.Mac) is not null,
-            "Manda il «pacchetto magico» nella rete di casa: accende PC e NAS che hanno il Wake-on-LAN attivo."));
+            "Accende PC e NAS che hanno il Wake-on-LAN attivo."));
         if (launch is not null)
         {
             root.Items.Add(new Separator());
@@ -89,7 +89,7 @@ internal static class QuickActions
             root.Items.Add(Item("Analisi completa delle porte", () => launch(NetTool.Ports, ip, PortScanDepth.Full), !device.IsSelf,
                 $"Le porte 1-1024 più i servizi comuni ({PortCatalog.Full.Count:N0} porte), in Strumenti › Porte."));
             root.Items.Add(Item("Test di throughput…", () => launch(NetTool.Throughput, ip, null), v4 && !device.IsSelf,
-                "Apre Strumenti › Throughput con l'indirizzo già scritto: sul dispositivo deve girare iperf3 -s o InteX in «Ricevi test». Parte solo con Avvia."));
+                "Apre Strumenti › Throughput con l'indirizzo già scritto."));
         }
         return root;
     }

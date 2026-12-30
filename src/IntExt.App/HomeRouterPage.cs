@@ -37,8 +37,7 @@ public sealed class HomeRouterPage : UserControl
         _dhcpGrid.ColumnDefinitions.Add(new ColumnDefinition());
         _dhcpGrid.Margin = new Thickness(0, 6, 0, 0);
         var dhcpCard = Card(Stack(_dhcpGrid, Header("DHCP", _dhcpCaption)));
-        Note(dhcpCard, "Chi ha dato al PC il suo indirizzo nella rete di casa (di solito il router), letto dalla scheda di rete di Windows.\n" +
-                       "Un server DHCP diverso dal solito è segnalato dalla Sentinella.");
+        Note(dhcpCard, "Chi ha dato al PC il suo indirizzo nella rete di casa, di solito il router.");
         var cards = new List<(string Key, string Title, FrameworkElement Card)> { ("sentinel", "Sentinella", _sentinel.Card) };
         if (_router is not null) cards.Add(("router", "Router", _router.Card));
         cards.Add(("dhcp", "DHCP", dhcpCard));

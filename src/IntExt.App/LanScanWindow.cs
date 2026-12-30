@@ -69,7 +69,7 @@ public sealed class LanScanWindow : Window
         buttons.Children.Add(_unknown);
         buttons.Children.Add(_close);
         panel.Children.Add(buttons);
-        panel.Children.Add(Caption("Puoi chiudere questa finestra: la scansione continua e il risultato compare nella tabella.", wrap: true));
+        panel.Children.Add(Caption("Puoi chiudere questa finestra: la scansione continua.", wrap: true));
         Content = panel;
 
         _detail.Text = "Avvio…";
@@ -113,8 +113,7 @@ public sealed class LanScanWindow : Window
                 break;
             case LanScanStep.Identify:
                 _bar.IsIndeterminate = true;
-                _detail.Text = "Domanda «come ti presenti?» a tutta la rete di casa (mDNS e SSDP, pochi secondi): " +
-                               "stampanti, TV, decoder e altoparlanti rispondono con tipo e modello.";
+                _detail.Text = "Domanda del tipo e del modello ai dispositivi (mDNS e SSDP).";
                 break;
             case LanScanStep.Done:
                 _bar.IsIndeterminate = false;

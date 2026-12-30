@@ -68,12 +68,10 @@ public sealed class SentinelPanel
         var data = monitor.Sentinel.Data;
         var options = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         options.Children.Add(Option("Avvisami di possibili intercettazioni",
-            "Il router della rete di casa risponde con un altro indirizzo fisico (MAC), il suo MAC compare su un altro indirizzo, " +
-            "o due dispositivi si contendono lo stesso indirizzo IP. Sono i segni tipici di chi si finge il router (ARP spoofing).",
+            "Il router cambia indirizzo fisico (MAC) o due dispositivi si contendono lo stesso IP: i segni di chi si finge il router.",
             () => data.NotifyInterception, v => data.NotifyInterception = v));
         options.Children.Add(Option("Avvisami se cambiano DNS o DHCP",
-            "I server DNS (che traducono i nomi dei siti) o il server DHCP principale (che dà gli indirizzi) della rete di casa cambiano. " +
-            "Si guarda solo il server che risponde al PC: nessuna ricerca attiva di altri server.",
+            "Cambiano i server DNS o il server DHCP della rete di casa.",
             () => data.NotifyDnsDhcp, v => data.NotifyDnsDhcp = v));
         options.Children.Add(Option("Avvisami quando cambia il collegamento",
             "Il PC passa da cavo a Wi-Fi o viceversa, o una VPN si accende o si spegne.",
@@ -85,17 +83,16 @@ public sealed class SentinelPanel
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 10) };
         for (var i = 0; i < 5; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
         kpis.Children.Add(At(Kpi("Collegamento", _link, TwoLines(_linkDetail), motifMetric: Metric.Download,
-            toolTip: "Come esce il PC: cavo (Ethernet), Wi-Fi o rete mobile, più l'eventuale VPN. Letto dalle impostazioni di rete di Windows.\n" +
-                     "In Wi-Fi anche nome della rete, segnale, banda e protezione. Clic: Rete di casa › Collegamento.",
+            toolTip: "Come esce il PC: cavo, Wi-Fi o rete mobile, più l'eventuale VPN.",
             click: () => WifiMonitor.OpenPage(_link)), 0, 0));
         kpis.Children.Add(At(Kpi("Router", _router, _routerDetail, motifColor: GoodColor,
-            toolTip: "Indirizzo IP e indirizzo fisico (MAC) del router, dalla tabella ARP di Windows. Sorvegliato solo sulle reti di casa confermate."), 0, 1));
+            toolTip: "Indirizzo IP e indirizzo fisico (MAC) del router"), 0, 1));
         kpis.Children.Add(At(Kpi("DNS", _dns, _dnsDetail, motifMetric: Metric.Memory,
-            toolTip: "Server DNS della scheda di rete, come li ha impostati il router (DHCP) o tu a mano."), 0, 2));
+            toolTip: "Server DNS della scheda di rete"), 0, 2));
         kpis.Children.Add(At(Kpi("DHCP", _dhcp, _dhcpDetail, motifMetric: Metric.Cpu,
-            toolTip: "Il server che ha dato l'indirizzo al PC (di solito il router). Vuoto con un indirizzo impostato a mano."), 0, 3));
+            toolTip: "Il server che ha dato l'indirizzo al PC, di solito il router"), 0, 3));
         kpis.Children.Add(At(Kpi("Da vagliare", _review, _reviewDetail, last: true, motifColor: WarnColor,
-            toolTip: "Situazioni sospette su cui non hai ancora deciso. Clic: mostra solo quelle.",
+            toolTip: "Situazioni sospette su cui non hai ancora deciso",
             click: () => { _onlyReview.IsChecked = true; _table.Refresh(); }), 0, 4));
 
         // Finestra stretta (portatile, 0.23.0): i cinque riquadri vanno su più righe invece di troncare il testo.

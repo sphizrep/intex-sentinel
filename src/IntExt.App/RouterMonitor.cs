@@ -197,8 +197,7 @@ public sealed class RouterMonitor : IDisposable
         }
         if (!_lan.CurrentTrusted)
         {
-            Status = "Questa rete non è confermata come rete di casa: il router non viene interrogato. " +
-                     "Conferma la rete con «Scansiona ora» nella scheda Rete attuale.";
+            Status = "Rete non confermata come rete di casa: il router non viene interrogato.";
             Network = network;
             _triedKey = null;
             _updatedEvent.Handlers?.Invoke();
@@ -228,10 +227,10 @@ public sealed class RouterMonitor : IDisposable
                 ? $"Router {gateway} · ultima lettura alle {DateTimeOffset.Now:HH:mm:ss} · prossima tra un minuto" +
                   (Current?.MappingsReadable == true ? "; porte aperte rilette ogni 5 minuti" : "")
                 : !Watch.UpnpSilent(network, gateway.ToString())
-                    ? $"Il router {gateway} non ha risposto alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm:ss}; riprovo tra un minuto (può essere in riavvio)."
+                    ? $"Il router {gateway} non ha risposto a UPnP alle {DateTimeOffset.Now:HH:mm:ss}; riprovo tra un minuto."
                 : Current?.LastOkAt is { } ok && DateTimeOffset.Now - ok < RouterWatch.RebootWindow
-                    ? $"Il router {gateway} non risponde più alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo ogni 10 minuti per un'ora (può essere in riavvio), poi solo all'avvio dell'app, se cambia la rete o con «Aggiorna ora»."
-                    : $"Il router {gateway} non risponde alle domande UPnP · ultima prova alle {DateTimeOffset.Now:HH:mm}; riprovo all'avvio dell'app, se cambia la rete o con «Aggiorna ora».";
+                    ? $"Il router {gateway} non risponde più a UPnP dalle {DateTimeOffset.Now:HH:mm}; riprovo ogni 10 minuti per un'ora."
+                    : $"Il router {gateway} non risponde a UPnP (ultima prova alle {DateTimeOffset.Now:HH:mm}).";
             foreach (var e in raised) _raisedEvent.Handlers?.Invoke(e);
         }
         catch (OperationCanceledException)

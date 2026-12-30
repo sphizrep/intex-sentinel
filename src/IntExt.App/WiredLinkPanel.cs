@@ -52,17 +52,15 @@ public sealed class WiredLinkPanel
         // Le righe sotto «Velocità», «Errori» e «Scartati» sono frasi («nessun errore da pochi secondi · 0 errori
         // dall'accensione»): su due righe, invece che tagliate con «…» dopo la prima.
         kpis.Children.Add(At(Kpi("Velocità", _speed, TwoLines(_speedDetail), motifMetric: Metric.Memory,
-            toolTip: "Velocità concordata tra la scheda del PC e il router (o lo switch) sul cavo: non è la velocità di Internet."), 0, 0));
+            toolTip: "Velocità concordata sul cavo tra PC e router: non è quella di Internet."), 0, 0));
         kpis.Children.Add(At(Kpi("Indirizzo", _address, _addressDetail, motifMetric: Metric.Download,
             toolTip: "Indirizzo del PC nella rete di casa (IPv4) e quanti indirizzi IPv6 ha la scheda."), 0, 1));
         kpis.Children.Add(At(Kpi("Gateway", _gateway, _gatewayDetail, motifMetric: Metric.Cpu,
             toolTip: "Il router da cui il PC esce verso Internet."), 0, 2));
         kpis.Children.Add(At(Kpi("Errori", _errors, TwoLines(_errorsDetail), motifColor: WarnColor,
-            toolTip: "Pacchetti arrivati o partiti rovinati. Se crescono di continuo il colpevole è quasi sempre il cavo, il connettore o la porta " +
-                     "del router: prova un altro cavo o un'altra porta."), 0, 3));
+            toolTip: "Pacchetti rovinati: se crescono di continuo prova un altro cavo o un'altra porta."), 0, 3));
         kpis.Children.Add(At(Kpi("Scartati", _discarded, TwoLines(_discardedDetail), last: true, motifColor: Color.FromRgb(0xC4, 0x9B, 0xFF),
-            toolTip: "Pacchetti buttati via dalla scheda senza errori (non richiesti, protocollo sconosciuto o code piene). " +
-                     "Qualcuno ogni tanto è normale; tanti e di continuo indicano una rete affollata o un problema del driver."), 0, 4));
+            toolTip: "Pacchetti scartati dalla scheda: tanti e di continuo indicano rete affollata o un problema del driver."), 0, 4));
         _speed.FontSize = _address.FontSize = _gateway.FontSize = 20;
         _address.FontFamily = _gateway.FontFamily = new FontFamily("Cascadia Mono, Consolas");
 
@@ -73,9 +71,6 @@ public sealed class WiredLinkPanel
         body.Children.Add(head);
         body.Children.Add(kpis);
         body.Children.Add(_facts);
-        var note = Caption("Letto dalla scheda di rete tramite Windows ogni 3 secondi con questa pagina aperta: nulla esce dal PC.", wrap: true);
-        note.Margin = new Thickness(0, 10, 0, 0);
-        body.Children.Add(note);
         Card = UiParts.Card(body).CardId("wired", "Collegamento via cavo");
         Card.Margin = new Thickness(0, 0, 0, 12);
         Card.ShowCard(false);

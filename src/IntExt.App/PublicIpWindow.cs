@@ -69,8 +69,7 @@ public sealed class PublicIpWindow : Window
 
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = "IP pubblico", FontSize = 20, FontWeight = FontWeights.SemiBold });
-        header.Children.Add(Caption("Le letture fatte a mano con «Leggi IP pubblico» negli ultimi 90 giorni (una richiesta HTTPS a Cloudflare 1.1.1.1 " +
-                                    "solo quando premi il pulsante: nessuna lettura automatica). In arancione le letture in cui l'indirizzo era cambiato.", wrap: true));
+        header.Children.Add(Caption("Letture degli ultimi 90 giorni, da Cloudflare 1.1.1.1 e solo su richiesta. In arancione quelle in cui l'indirizzo era cambiato.", wrap: true));
         _summary.Margin = new Thickness(0, 8, 0, 0);
         header.Children.Add(_summary);
 
@@ -100,7 +99,7 @@ public sealed class PublicIpWindow : Window
         var distinct = list.Select(r => r.Ip).Distinct().Count();
         var changes = _rows.Count(r => r.Changed);
         _summary.Text = list.Count == 0
-            ? "Nessuna lettura ancora: premi «Leggi IP pubblico» in Rete di casa › Sentinella e router."
+            ? "Nessuna lettura ancora."
             : $"{list.Count} {(list.Count == 1 ? "lettura" : "letture")} · {distinct} {(distinct == 1 ? "indirizzo diverso" : "indirizzi diversi")} · " +
               $"{(changes == 0 ? "mai cambiato fra due letture" : changes == 1 ? "cambiato 1 volta" : $"cambiato {changes} volte")} · " +
               $"ultima {list[0].Time.ToLocalTime():dd/MM/yyyy HH:mm}: {list[0].Ip}";

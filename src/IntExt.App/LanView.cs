@@ -26,22 +26,17 @@ public sealed class LanView : UserControl
     private readonly TextBlock _kpiOnlineDetail = Caption(""), _kpiUnknownDetail = Caption(""), _kpiTotalDetail = Caption(""), _kpiNetworkDetail = Caption("");
     private readonly CheckBox _onlyOnline = new() { Content = "Solo accesi", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
     private readonly CheckBox _otherNetworks = new() { Content = "Anche altre reti", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
-        ToolTip = "Dispositivi visti in altre reti (es. un'altra casa o l'ufficio, se il PC è un portatile)" };
+        ToolTip = "Dispositivi visti in altre reti" };
     private readonly CheckBox _notify = new() { Content = "Avvisami dei dispositivi nuovi", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
     private readonly CheckBox _auto = new() { Content = "Scansione ogni 15 minuti", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
-        ToolTip = "Un ping a ogni indirizzo della rete di casa ogni 15 minuti, per vedere anche i dispositivi che non parlano con questo PC.\n" +
-                  "Vale solo per le reti che hai confermato come tue premendo «Scansiona ora» (mai su reti di ufficio, hotel o Wi-Fi pubblici).\n" +
-                  "Spenta: l'app legge solo la tabella ARP di Windows (i dispositivi con cui il PC ha già parlato) e scansiona quando premi «Scansiona ora»." };
+        ToolTip = "Un ping a ogni indirizzo ogni 15 minuti, solo sulle reti confermate con «Scansiona ora»." };
     private readonly Button _scan, _untrust;
     private readonly TableSetup _table;
     private readonly CheckBox _showIpv6 = new() { Content = "Mostra IPv6", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
-        ToolTip = "Aggiunge la colonna IPv6 per tutti i dispositivi.\n" +
-                  "Spenta, l'IPv6 compare solo per i dispositivi che non hanno un IPv4 (nella colonna IP).\n" +
-                  "Gli IPv6 si leggono in modo passivo dalla tabella dei vicini di Windows: nessun pacchetto in rete. " +
-                  "Gli avvisi dei dispositivi nuovi valgono anche per quelli visti solo in IPv6." };
+        ToolTip = "Aggiunge la colonna IPv6 per tutti i dispositivi" };
     private DataGridColumn _ipv6Column = null!;
     private readonly CheckBox _markUnknown = new() { Content = "Evidenzia da riconoscere", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
-        ToolTip = "Colora le righe dei dispositivi non ancora segnati come conosciuti, senza nascondere gli altri." };
+        ToolTip = "Colora le righe dei dispositivi non ancora conosciuti" };
 
     // Scheda "Dispositivi conosciuti": tutti quelli segnati come conosciuti, in ogni rete, con l'ultima volta che si sono visti.
     private readonly RowSync<LanDevice, LanRow> _knownRows;
@@ -128,7 +123,7 @@ public sealed class LanView : UserControl
         options.Children.Add(_showIpv6);
         options.Children.Add(Button("Segna tutti come conosciuti", MarkAllKnown));
         _untrust = Button("Non scansionare più questa rete", Untrust);
-        _untrust.ToolTip = "Smette di scansionare questa rete: resta solo la lettura della tabella ARP di Windows, senza avvisi.";
+        _untrust.ToolTip = "Smette di scansionare questa rete e di avvisare";
         options.Children.Add(_untrust);
 
         _status.Margin = new Thickness(0, 6, 0, 0);
@@ -162,11 +157,7 @@ public sealed class LanView : UserControl
         knownRight.Children.Add(_knownTable.SelectAllButton());
         knownRight.Children.Add(new ColumnFilterButton(_knownTable, "lan-known") { Margin = new Thickness(0, 0, 8, 0) });
         knownRight.Children.Add(_knownSearch);
-        var knownNote = Caption("Tutti i dispositivi che hai segnato come conosciuti, in ogni rete, anche quelli spenti da tempo. " +
-                                "«Ultima connessione nota» è l'ultima volta che l'app li ha visti in rete. Doppio clic per la scheda del dispositivo. " +
-                                "Ctrl+clic, Maiusc+clic o Ctrl+A per sceglierne più di uno e agire su tutti con il tasto destro.", wrap: true);
-        knownNote.Margin = new Thickness(0, 6, 0, 0);
-        _knownCard = Card(Stack(_knownGrid, Header("Dispositivi conosciuti", _knownCount, knownRight), knownNote)).CardId("known");
+        _knownCard = Card(Stack(_knownGrid, Header("Dispositivi conosciuti", _knownCount, knownRight))).CardId("known");
         _knownCard.ShowCard(false);
         foreach (var tab in new[] { _tabNetwork, _tabKnown })
         {
@@ -187,17 +178,16 @@ public sealed class LanView : UserControl
         kpis.Children.Add(At(Kpi("Dispositivi accesi", _kpiOnline, _kpiOnlineDetail, motif: MotifKind.Rings, motifColor: GoodColor,
             click: () => { _onlyOnline.IsChecked = true; _table.Refresh(); }), 0, 0));
         kpis.Children.Add(At(Kpi("Da riconoscere", _kpiUnknown, _kpiUnknownDetail, motif: MotifKind.Triangles, motifColor: WarnColor,
-            toolTip: "Dispositivi non ancora segnati come conosciuti. Clic: li evidenzia nella tabella.",
+            toolTip: "Dispositivi non ancora segnati come conosciuti",
             click: () => MarkUnknown(true)), 0, 1));
         kpis.Children.Add(At(Kpi("Dispositivi ricordati", _kpiTotal, _kpiTotalDetail, motif: MotifKind.Hexagons, motifMetric: Metric.Memory,
-            toolTip: "Clic: l'elenco dei dispositivi conosciuti, con nome e ultima connessione.",
+            toolTip: "Dispositivi conosciuti, con nome e ultima connessione",
             click: () => _tabKnown.IsChecked = true), 0, 2));
         kpis.Children.Add(At(Kpi("Collegamento", _kpiNetwork, TwoLines(_kpiNetworkDetail), motif: MotifKind.Grid, motifMetric: Metric.Download,
-            toolTip: "Come è collegato il PC (cavo, Wi-Fi, VPN) e a quale rete. Clic: Rete di casa › Sentinella e router.",
+            toolTip: "Come è collegato il PC e a quale rete",
             click: _openSentinel), 0, 3));
         kpis.Children.Add(At(Kpi("Sentinella", _kpiSentinel, _kpiSentinelDetail, last: true, motifColor: GoodColor,
-            toolTip: "Sorveglia router, DNS, DHCP e indirizzi contesi della rete di casa. Clic: Rete di casa › Sentinella e router\n" +
-                     "(con Router, DNS, DHCP e analisi delle porte).",
+            toolTip: "Sorveglia router, DNS, DHCP e indirizzi contesi della rete di casa",
             click: _openSentinel), 0, 4));
 
         Content = Stack(cards, kpis, switcher);
@@ -302,7 +292,7 @@ public sealed class LanView : UserControl
         _scan.IsEnabled = !_monitor.Scanning && _monitor.Current is not null;
         _scan.Content = _monitor.Scanning ? "Scansione in corso…" : "Scansiona ora";
         _scan.ToolTip = trusted ? null
-            : "Rete non ancora scansionata: prima di partire ti viene chiesto se sei autorizzato a scansionarla. La risposta viene ricordata per questa rete.";
+            : "Prima di partire ti viene chiesto se sei autorizzato a scansionare questa rete.";
         _untrust.Visibility = trusted ? Visibility.Visible : Visibility.Collapsed;
         _status.Text = _monitor.Status;
         _status.Visibility = string.IsNullOrEmpty(_status.Text) ? Visibility.Collapsed : Visibility.Visible;

@@ -87,8 +87,7 @@ public sealed class WifiView : UserControl
         // «Misura ora»: misura fresca su richiesta (la scheda rinnova il segnale da sola anche solo ogni minuto).
         var measureRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
         _measure = Button("Misura ora", () => _ = MeasureAsync());
-        _measure.ToolTip = "Chiede alla scheda Wi-Fi una misura nuova del segnale invece di aspettare la sua (anche più di un minuto). " +
-                           "La misura dura 1-3 secondi e nel frattempo la connessione rallenta. Nulla esce dal PC.";
+        _measure.ToolTip = "Misura nuova del segnale: dura 1-3 secondi e intanto la connessione rallenta.";
         _measureState.VerticalAlignment = VerticalAlignment.Center;
         _measureState.Margin = new Thickness(10, 0, 0, 0);
         measureRow.Children.Add(_measure);
@@ -162,10 +161,6 @@ public sealed class WifiView : UserControl
         var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute", Caption("tasto destro: dimentica, avvisi")))).CardId("networks");
         networksCard.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(networksCard);
-        var privacy = Caption("Tutto viene letto dalla scheda Wi-Fi del PC tramite Windows. Nessuna informazione esce dal PC, " +
-                              "nessuna scansione attiva, nessuna domanda al router, nessun permesso di amministratore.", wrap: true);
-        privacy.Margin = new Thickness(0, 12, 0, 0);
-        privacy.Foreground = GoodBrush;
         var options = OptionsCard();
         options.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(options);
@@ -190,7 +185,6 @@ public sealed class WifiView : UserControl
         var body = new StackPanel();
         body.Children.Add(_connectedTop);
         body.Children.Add(cards);
-        body.Children.Add(privacy);
 
         // A destra il posto della barra di scorrimento della pagina: copriva la fine delle righe delle reti conosciute.
         Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, ScrollBarRoom, 0) };
@@ -294,13 +288,13 @@ public sealed class WifiView : UserControl
         else if (!r.HasAdapter)
         {
             _emptyTitle.Text = "Nessuna scheda Wi-Fi in questo PC";
-            _emptyText.Text = "Il PC usa solo il cavo (Ethernet). Su un portatile con il Wi-Fi qui compaiono segnale, rete e avvisi.";
+            _emptyText.Text = "Il PC usa solo il cavo (Ethernet).";
         }
         else if (!r.Connected)
         {
             var cable = (Application.Current as App)?.Lan?.Sentinel.Link.Kind == LinkKind.Ethernet;
             _emptyTitle.Text = cable ? "Stai usando il cavo (Ethernet)" : "Il Wi-Fi non è collegato";
-            _emptyText.Text = "La scheda Wi-Fi non è collegata a una rete. Restano gli eventi e l'elenco delle reti Wi-Fi conosciute." +
+            _emptyText.Text = "La scheda Wi-Fi non è collegata a una rete." +
                               (watch.Data.LastSsid is { } last && watch.Data.LastConnectedAt is { } at
                                   ? $"\nUltima rete: {last} · {at.LocalDateTime:dd/MM HH:mm}" : "");
         }
@@ -437,7 +431,7 @@ public sealed class WifiView : UserControl
                 ? "Gli access point compaiono con il permesso Posizione." : "Nessuna rete Wi-Fi ancora vista.", wrap: true));
             return;
         }
-        _apCaption.Text = $"{net.Ssid} · stesso nome di rete, antenne diverse (router, ripetitori, mesh) · tasto destro: rinomina, conferma";
+        _apCaption.Text = $"{net.Ssid} · stesso nome di rete, antenne diverse";
         _apList.Children.Add(ApRow(null, net));
         foreach (var ap in net.AccessPoints.OrderByDescending(a => a.Bssid == r?.Bssid).ThenByDescending(a => a.LastSeen))
             _apList.Children.Add(ApRow(ap, net, ap.Bssid == r?.Bssid && r.Connected));
@@ -521,7 +515,7 @@ public sealed class WifiView : UserControl
         var list = _allEvents ? recent : recent.Take(EventsShort).ToList();
         if (list.Count == 0)
         {
-            _events.Children.Add(Caption("Nessun evento ancora: cambi di rete o di access point, segnale debole e avvisi compaiono qui.", wrap: true));
+            _events.Children.Add(Caption("Nessun evento ancora.", wrap: true));
             return;
         }
         foreach (var e in list)
@@ -618,14 +612,10 @@ public sealed class WifiView : UserControl
     {
         var body = new StackPanel();
         body.Children.Add(Header("Serve il permesso «Posizione» di Windows"));
-        body.Children.Add(Caption("Da Windows 11 24H2 il nome della rete Wi-Fi (SSID), l'access point (BSSID), il canale e la protezione si leggono " +
-                                  "solo se le app desktop possono usare la posizione. Windows li tratta così perché, con il nome delle reti vicine, " +
-                                  "qualcuno potrebbe capire dove ti trovi.", wrap: true));
+        body.Children.Add(Caption("Da Windows 11 24H2 nome della rete, access point, canale e protezione si leggono solo con il permesso Posizione.", wrap: true));
         foreach (var (mark, text, warn) in new[]
                  {
                      ("✓", "InteX Sentinel non legge il GPS e non calcola dove sei.", false),
-                     ("✓", "Nessun dato esce dal PC: tutto resta in %LOCALAPPDATA%\\IntExtMonitor.", false),
-                     ("✓", "Non servono permessi di amministratore e il firewall non viene toccato.", false),
                      ("!", "Il permesso vale per tutte le app desktop, non solo per questa: lo decide Windows.", true),
                  })
         {
@@ -641,8 +631,7 @@ public sealed class WifiView : UserControl
         buttons.Margin = new Thickness(0, 10, 0, 4);
         ask.IsEnabled = !_asking;
         body.Children.Add(buttons);
-        body.Children.Add(Caption("«Chiedi a Windows» mostra la finestra di sistema. «Non ora»: la scheda funziona lo stesso con meno dettagli " +
-                                  "(tacche e velocità) e non lo richiede più finché non premi il pulsante.", wrap: true));
+        body.Children.Add(Caption("«Non ora»: restano tacche e velocità.", wrap: true));
         var card = Card(body);
         card.Margin = new Thickness(0, 0, 0, 12);
         return card;
@@ -665,16 +654,14 @@ public sealed class WifiView : UserControl
     {
         var body = new StackPanel();
         body.Children.Add(Header("Hai negato il permesso, oppure è spento in Impostazioni di Windows"));
-        body.Children.Add(Caption("Restano segnale in tacche, velocità e scheda. Gli avvisi «rete aperta», «protezione declassata» e «cambio di access point» " +
-                                  "restano spenti finché manca il permesso; «segnale debole» funziona con le tacche.", wrap: true));
+        body.Children.Add(Caption("Restano tacche, velocità e scheda; senza permesso funziona solo l'avviso «segnale debole».", wrap: true));
         var open = Button("Apri Impostazioni › Privacy › Posizione", WifiMonitor.OpenLocationSettings, accent: true);
         var retry = Button("Riprova", () => _ = AskAsync());
         retry.Margin = new Thickness(8, 0, 0, 0);
         var buttons = Inline(open, retry);
         buttons.Margin = new Thickness(0, 10, 0, 4);
         body.Children.Add(buttons);
-        body.Children.Add(Caption("Devono essere attivi «Servizi di localizzazione» e «Consenti alle app desktop di accedere alla posizione». " +
-                                  "L'app se ne accorge da sola alla lettura successiva.", wrap: true));
+        body.Children.Add(Caption("Attiva «Servizi di localizzazione» e «Consenti alle app desktop di accedere alla posizione».", wrap: true));
         var card = Card(body);
         card.Margin = new Thickness(0, 0, 0, 12);
         card.BorderBrush = WarnBrush;
@@ -715,8 +702,7 @@ public sealed class WifiView : UserControl
         body.Children.Add(Toggle(WifiMonitor.EnabledKey, true, "Sorveglia il Wi-Fi (lettura ogni 10 secondi, ogni 2 con questa scheda aperta; salvataggio al minuto)",
             "Spento: la scheda Wi-Fi non viene letta e non ci sono avvisi del Wi-Fi.", () => _ = _wifi.RefreshAsync()));
         body.Children.Add(Toggle(WifiMonitor.FastScanKey, false, "Misura periodica del segnale con questa scheda aperta (ogni 10 secondi)",
-            "Come premere «Misura ora» ogni 10 secondi, solo finché questa scheda è in vista: utile spostandosi col portatile. " +
-            "Ogni misura dura 1-3 secondi e nel frattempo la connessione rallenta (possibili scatti in videochiamate o giochi). Nulla esce dal PC.",
+            "Ogni misura dura 1-3 secondi e intanto la connessione rallenta.",
             () => _ = _wifi.RefreshAsync()));
         body.Children.Add(Toggle(WifiMonitor.OpenKey, true, "Avviso rete aperta", "Una volta per rete, quando ti colleghi a una rete senza password."));
         body.Children.Add(Toggle(WifiMonitor.DowngradeKey, true, "Avviso protezione declassata o access point sospetto su rete nota",
@@ -736,8 +722,7 @@ public sealed class WifiView : UserControl
             "Con ripetitori o mesh il PC cambia antenna spostandosi in casa: è normale."));
         body.Children.Add(Toggle(WifiMonitor.AnyNetworkKey, false, "Avvisa del declassamento anche sulle reti non di casa (spento: solo sulle reti di casa confermate)",
             "Le reti di casa sono quelle confermate con «Scansiona ora» in Rete di casa."));
-        var note = Caption("La prima lettura di ogni rete è silenziosa per gli access point e la protezione abituale; ogni situazione avvisa una volta; " +
-                           "gli interruttori spengono solo le notifiche (gli eventi restano registrati).", wrap: true);
+        var note = Caption("Ogni situazione avvisa una volta; gli interruttori spengono solo le notifiche.", wrap: true);
         note.Margin = new Thickness(0, 6, 0, 0);
         body.Children.Add(note);
         return Card(body).CardId("options");

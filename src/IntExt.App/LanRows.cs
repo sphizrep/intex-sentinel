@@ -66,16 +66,16 @@ public sealed class LanRow(LanDevice device, LanDeviceBook book) : LiveRow, ISea
         $"{CategoryText}{(ModelText.Length > 0 ? " · " + ModelText : "")} ({(Device.UserCategory is null ? "riconosciuto: " : "")}{Guess.Reason})",
         $"{Device.Ip} · {Device.Mac}",
         Device.Ipv6.Count > 0 && Device.HasIpv4 ? "IPv6: " + string.Join(", ", Device.Ipv6.Take(3)) + (Device.Ipv6.Count > 3 ? "…" : "") : null,
-        !Device.HasIpv4 ? "Visto solo in IPv6 (lettura passiva della tabella dei vicini di Windows)." : null,
+        !Device.HasIpv4 ? "Visto solo in IPv6" : null,
         Device.Owner is { } owner ? "Di: " + owner : null,
         Device.Notes is { } notes ? "Note: " + notes : null,
         Vendor is { } v ? "Produttore: " + v : Device.RandomMac
-            ? "MAC casuale (privato): telefoni, tablet e PC ne usano uno per ogni rete Wi-Fi, quindi il produttore non si può sapere."
+            ? "MAC casuale: il produttore non si può sapere."
             : "Produttore non presente nel registro IEEE.",
         Device.HostName is { } h ? "Nome dichiarato dal dispositivo: " + h : "Il dispositivo non ha detto il suo nome (NetBIOS o mDNS).",
         $"Visto la prima volta il {FirstSeenText}, l'ultima {(IsOnline ? "adesso" : "il " + LastSeenText)}",
-        Device.Known ? "Conosciuto" : "Non ancora segnato come conosciuto: tasto destro → Segna come conosciuto",
-        Likely is { } p ? $"Sembra «{LanDeviceBook.DisplayName(p, LanMonitor.VendorOf(p))}» con un MAC nuovo: {Device.LikelyReason}.\nTasto destro → È lui / Non è lui" : null,
+        Device.Known ? "Conosciuto" : "Non ancora segnato come conosciuto",
+        Likely is { } p ? $"Sembra «{LanDeviceBook.DisplayName(p, LanMonitor.VendorOf(p))}» con un MAC nuovo: {Device.LikelyReason}." : null,
         Device.PreviousMacs.Count > 0 ? "MAC usati in passato: " + string.Join(", ", Device.PreviousMacs) : null,
         "Doppio clic: scheda del dispositivo",
     }.Where(l => l is not null));
