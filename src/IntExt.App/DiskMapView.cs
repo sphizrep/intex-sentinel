@@ -42,6 +42,9 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     private readonly System.Windows.Controls.Primitives.UniformGrid _facts = new() { Columns = 2, Margin = new Thickness(0, 12, 0, 0) };
     private readonly TextBlock _scanNote = Caption("", wrap: true);
     private readonly Button _enter, _analyze, _stop, _tidy;
+    private readonly System.Windows.Controls.Primitives.UniformGrid _place = new() { Columns = 2, Margin = new Thickness(0, 8, 0, 0) };
+    private readonly TextBlock _filesTitle = Caption(L.T("disk-map.largest-files"));
+    private readonly StackPanel _files = new();
     private readonly StackPanel _labels = new();
     private readonly TextBox _newLabel = new() { MaxLength = DiskMapLabel.MaxLength };
     private readonly Button _newColor;
@@ -72,6 +75,17 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         {
             b.Margin = new Thickness(0, 8, 0, 0);
             b.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+        var explore = Button(L.T("disk-map.file-explorer"), () => { if (_scene.Selected is { } s && PlaceOf(s) is { } place) OpenInExplorer(place.Folder, select: false); });
+        explore.ToolTip = L.T("disk-map.opens-folder-in-file-explorer");
+        explore.Margin = new Thickness(0, 0, 3, 0);
+        var copy = Button(L.T("disk-map.copy-path"), () => { if (_scene.Selected is { } s && PlaceOf(s) is { } place) CopyPath(place.Folder); });
+        copy.Margin = new Thickness(3, 0, 0, 0);
+        foreach (var b in new[] { explore, copy })
+        {
+            b.HorizontalAlignment = HorizontalAlignment.Stretch;
+            b.Padding = new Thickness(6, 4, 6, 4);
+            _place.Children.Add(b);
         }
         _newColor = ColorButton(() => _color, c => _color = c, L.T("disk-map.colour-new-label"));
         _panel = BuildPanel();
@@ -388,7 +402,8 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         labelsTitle.Margin = new Thickness(0, 16, 0, 0);
         _scanNote.Margin = new Thickness(0, 10, 0, 0);
         var stack = new StackPanel { Margin = new Thickness(16, 14, 16, 16) };
-        foreach (var part in new UIElement[] { _name, _why, _facts, _scanNote, _enter, _analyze, _stop, labelsTitle, _labels, row }) stack.Children.Add(part);
+        _filesTitle.Margin = new Thickness(0, 16, 0, 2);
+        foreach (var part in new UIElement[] { _name, _why, _facts, _scanNote, _enter, _analyze, _stop, _place, _filesTitle, _files, labelsTitle, _labels, row }) stack.Children.Add(part);
         var panel = new Border
         {
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(Edge),
@@ -460,6 +475,9 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             _ => L.T("disk-map.analysis-failed", scanned.Error),
         };
         _scanNote.Visibility = Show(_scanNote.Text.Length > 0);
+        var place = PlaceOf(item);
+        _place.Visibility = Show(place is not null);
+        ShowFiles(place is { } at && scanned is not null ? DiskFiles.Under(scanned.Largest, at.Folder, at.LooseOnly) : []);
 
         static Visibility Show(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
 
@@ -470,6 +488,77 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             cell.Children.Add(new TextBlock { Text = value, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
             _facts.Children.Add(cell);
         }
+    }
+
+    // ---------------- File e cartelle ----------------
+
+    /// <summary>
+    /// La cartella di Windows di una sfera: la radice per un volume con la lettera, la cartella stessa, oppure (per i file
+    /// sciolti) quella che li contiene. Nulla per dischi e partizioni senza lettera.
+    /// </summary>
+    private static (string Folder, bool LooseOnly)? PlaceOf(DiskMapItem item)
+    {
+        if (item.Volume?.Part?.Partition.Root is not { Length: 3 } root) return null;
+        if (item.Folder is not { } folder) return (root, false);
+        return folder.IsFilesHere ? (DiskFiles.FullPath(root, item.Parent!.Path), true) : (DiskFiles.FullPath(root, item.Path), false);
+    }
+
+    /// <summary>I file più grandi dentro la sfera scelta: il clic su uno apre le stesse due azioni della cartella.</summary>
+    private void ShowFiles(IReadOnlyList<LargeFileDto> files)
+    {
+        _filesTitle.Visibility = _files.Visibility = files.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_files.Tag is string shown && shown == string.Join("|", files.Select(f => f.Path))) return; // gli stessi di prima: un menu aperto resta aperto
+        _files.Tag = string.Join("|", files.Select(f => f.Path));
+        _files.Children.Clear();
+        foreach (var file in files)
+        {
+            var size = Caption(ByteFormat.Format(file.Bytes));
+            size.Margin = new Thickness(8, 0, 0, 0);
+            var name = new TextBlock { Text = Path.GetFileName(file.Path), TextTrimming = TextTrimming.CharacterEllipsis };
+            var line = new DockPanel();
+            DockPanel.SetDock(size, Dock.Right);
+            line.Children.Add(size);
+            line.Children.Add(name);
+            var row = new Button
+            {
+                Content = line, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 4, 0, 0), ToolTip = file.Path,
+            };
+            AutomationProperties.SetName(row, $"{Path.GetFileName(file.Path)}, {ByteFormat.Format(file.Bytes)}");
+            row.Click += (_, _) =>
+            {
+                var menu = new ContextMenu { PlacementTarget = row, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+                menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.show-in-file-explorer"), () => OpenInExplorer(file.Path, select: true)));
+                menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.copy-path"), () => CopyPath(file.Path)).In(MenuBand.Copy));
+                menu.IsOpen = true;
+            };
+            _files.Children.Add(row);
+        }
+    }
+
+    /// <summary>Esplora file sulla cartella, o con il file scelto. Gira come l'utente, senza permessi di amministratore.</summary>
+    private void OpenInExplorer(string path, bool select)
+    {
+        // Solo cartelle che ci sono ancora: a Esplora file non si passa mai un file da aprire.
+        if (!select && !Directory.Exists(path))
+        {
+            _status.Text = L.T("disk-map.folder-isnt-there-any-more", path);
+            return;
+        }
+        try
+        {
+            Process.Start(new ProcessStartInfo(WindowsPrograms.Explorer, DiskFiles.ExplorerArguments(path, select)) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            _status.Text = L.T("disk-map.file-explorer-didnt-open", ex.Message);
+        }
+    }
+
+    private static void CopyPath(string path)
+    {
+        try { Clipboard.SetText(path); }
+        catch (System.Runtime.InteropServices.COMException) { /* appunti occupati da un altro programma */ }
     }
 
     // ---------------- Etichette ----------------
@@ -566,6 +655,8 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     // ---------------- Per la prova con le foto ----------------
 
     internal DiskMapScene SelfTestScene => _scene;
+
+    internal string SelfTestFiles => $"{(_place.Visibility == Visibility.Visible ? "pulsanti della cartella visibili" : "PULSANTI DELLA CARTELLA NASCOSTI")}, {_files.Children.Count} file più grandi";
 
     internal void SelfTestLabel(string text)
     {

@@ -83,5 +83,12 @@
   "disk-map.partition-without-letter-windows-doesnt-show": "A partition without a letter: Windows doesn't show it in File Explorer.",
   "disk-map.windows-cant-read-whats-in-it": "Windows can't read what's in it right now: it may be encrypted and locked, or not formatted yet.",
   "disk-map.windows-volume-system-programs-and-user": "The Windows volume: system, programs and user profiles.",
-  "disk-map.data-volume": "A data volume."
+  "disk-map.data-volume": "A data volume.",
+  "disk-map.file-explorer": "File Explorer",
+  "disk-map.opens-folder-in-file-explorer": "Opens the folder in Windows File Explorer.",
+  "disk-map.copy-path": "Copy path",
+  "disk-map.largest-files": "Largest files",
+  "disk-map.show-in-file-explorer": "Show in File Explorer",
+  "disk-map.file-explorer-didnt-open": "File Explorer didn't open: {0}",
+  "disk-map.folder-isnt-there-any-more": "The folder {0} is no longer there."
 }

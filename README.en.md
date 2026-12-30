@@ -183,6 +183,11 @@ The map sits on the page background, without a card, and comes in four styles, c
 first three are the same drawing, with the same positions. In Tiles each disk is a rectangle divided between partitions and
 folders in proportion to their space: positions are fixed and nothing can be dragged.
 
+For a volume with a letter or a folder, the details panel has **File Explorer**, which opens the folder in Windows, and
+**Copy path**. After the analysis it also lists the largest files inside, up to five, taken from the hundred largest on the
+volume: from each one you can open File Explorer with the file already selected, or copy its path. These actions run as the
+person using the PC, without administrator rights; InteX doesn't open, move or delete files.
+
 The map is for looking only: InteX doesn't create, format or resize partitions. For that, a button opens Windows *Disk
 Management*.
 

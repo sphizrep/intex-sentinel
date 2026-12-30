@@ -83,5 +83,12 @@
   "disk-map.partition-without-letter-windows-doesnt-show": "Una partizione senza lettera: Windows non la mostra in Esplora file.",
   "disk-map.windows-cant-read-whats-in-it": "Windows non ne legge il contenuto adesso: può essere cifrata e bloccata, o non ancora formattata.",
   "disk-map.windows-volume-system-programs-and-user": "Il volume di Windows: sistema, programmi e profili degli utenti.",
-  "disk-map.data-volume": "Un volume di dati."
+  "disk-map.data-volume": "Un volume di dati.",
+  "disk-map.file-explorer": "Esplora file",
+  "disk-map.opens-folder-in-file-explorer": "Apre la cartella in Esplora file di Windows.",
+  "disk-map.copy-path": "Copia percorso",
+  "disk-map.largest-files": "File più grandi",
+  "disk-map.show-in-file-explorer": "Mostra in Esplora file",
+  "disk-map.file-explorer-didnt-open": "Esplora file non si è aperto: {0}",
+  "disk-map.folder-isnt-there-any-more": "La cartella {0} non c'è più."
 }

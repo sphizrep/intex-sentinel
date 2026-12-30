@@ -402,3 +402,36 @@ public static class DiskMapText
         _ => L.T("disk-map.data-volume"),
     };
 }
+
+/// <summary>Cartelle e file della mappa come percorsi di Windows: per aprirli in Esplora file e per l'elenco dei file più grandi.</summary>
+public static class DiskFiles
+{
+    /// <summary>Quanti file più grandi si mostrano nel pannello dei dettagli.</summary>
+    public const int Shown = 5;
+
+    /// <summary>Il percorso intero di una cartella dell'analisi: la radice del volume ("C:\") più il percorso dentro il volume.</summary>
+    public static string FullPath(string root, string inside)
+    {
+        var start = root.TrimEnd('\\', '/');
+        var rest = inside.Replace('/', '\\').Trim('\\');
+        return rest.Length == 0 ? start + "\\" : start + "\\" + rest;
+    }
+
+    /// <summary>
+    /// I file più grandi che stanno dentro una cartella, dal più grande: si cercano fra quelli che l'analisi tiene per tutto
+    /// il volume. Con <paramref name="looseOnly"/> solo quelli direttamente nella cartella, non nelle sue sottocartelle.
+    /// </summary>
+    public static IReadOnlyList<LargeFileDto> Under(IReadOnlyList<LargeFileDto> largest, string folder, bool looseOnly = false, int max = Shown)
+    {
+        var start = folder.TrimEnd('\\', '/') + "\\";
+        return largest
+            .Where(f => f.Path.Length > start.Length && f.Path.StartsWith(start, StringComparison.OrdinalIgnoreCase)
+                        && (!looseOnly || f.Path.IndexOf('\\', start.Length) < 0))
+            .OrderByDescending(f => f.Bytes)
+            .Take(max)
+            .ToList();
+    }
+
+    /// <summary>Gli argomenti per Esplora file: apre la cartella, oppure (con <paramref name="select"/>) quella che contiene il file, con il file scelto.</summary>
+    public static string ExplorerArguments(string path, bool select) => select ? $"/select,\"{path}\"" : $"\"{path}\"";
+}
