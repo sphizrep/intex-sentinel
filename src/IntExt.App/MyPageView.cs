@@ -67,12 +67,12 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
             menu.Placement = PlacementMode.Bottom;
             menu.IsOpen = true;
         };
-        add.ToolTip = "Mini-panoramiche, grafici, ping rapido o valori singoli; anche dal tasto destro su una scheda o un programma";
+        add.ToolTip = "Mini-panoramiche, grafici, ping rapido o valori singoli";
         var templates = UiParts.Button("Modelli…", () =>
         {
             if (Window.GetWindow(this) is { } owner) new MyPageTemplatesWindow(owner).ShowDialog();
         });
-        templates.ToolTip = "Parti da un modello: Solo il PC, Sicurezza o Tutto (in una pagina nuova o al posto di questa)";
+        templates.ToolTip = "Parti da un modello: Solo il PC, Sicurezza o Tutto";
         var commands = UiParts.Inline(templates, add);
         commands.Children.Add(_customizeSlot);
         var header = UiParts.Header("La mia pagina", null, commands);
@@ -121,7 +121,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
             var pill = new RadioButton
             {
                 Content = pages[i].Name, GroupName = "mypages", IsChecked = i == MyPage.ActiveIndex, Margin = new Thickness(0, 0, 4, 0),
-                ToolTip = "Clic per mostrare questa pagina · tasto destro per rinominarla, duplicarla, spostarla o eliminarla",
+                ToolTip = "Tasto destro per rinominarla, duplicarla, spostarla o eliminarla",
             };
             pill.SetResourceReference(StyleProperty, "Segment");
             pill.Checked += (_, _) => Dispatcher.BeginInvoke(() => MyPage.SetActive(index));

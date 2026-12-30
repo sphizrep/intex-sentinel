@@ -42,7 +42,7 @@ public sealed class DnsLookupCard
     {
         _ask = ask;
         _search = Button("Cerca", () => _ = SearchAsync(), accent: true);
-        _query.ToolTip = "Un nome (es. example.com) per avere i suoi indirizzi, o un indirizzo IP per avere il suo nome.";
+        _query.ToolTip = "Un nome per avere i suoi indirizzi, o un indirizzo IP per avere il suo nome";
         _query.KeyDown += (_, e) =>
         {
             if (e.Key != System.Windows.Input.Key.Enter) return;

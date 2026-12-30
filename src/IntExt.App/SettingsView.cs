@@ -155,7 +155,7 @@ public sealed partial class SettingsView : UserControl
 
     private StackPanel General()
     {
-        var panel = Page("Generale", "Scheda all'apertura, sezioni nella barra, unità e orari, le impostazioni in un file e il ripristino delle pagine.");
+        var panel = Page("Generale", "");
         var start = new ComboBox { MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (var (name, label) in Preferences.Pages) start.Items.Add(new ComboBoxItem { Content = label, Tag = name });
         var current = NavAliases.Resolve(_settings.StartPage ?? "NavNetOverview");
@@ -166,13 +166,12 @@ public sealed partial class SettingsView : UserControl
             StartPageChoice.Set(_settings, name);
         };
         panel.Children.Add(Row("Guida al primo avvio", GuideButton(),
-            "Si riapre in ogni momento, anche da Impostazioni › Guida e glossario, dove c'è anche il significato dei termini tecnici."));
+            ""));
         panel.Children.Add(Row("Scheda all'apertura", start, "Se è in una sezione nascosta si apre la prima sezione visibile."));
         var sectionsTitle = Title("Sezioni nella barra in alto");
         sectionsTitle.Margin = new Thickness(0, 6, 0, 2);
         panel.Children.Add(sectionsTitle);
-        var sectionsNote = Caption("Le stesse della guida al primo avvio. Una sezione spenta sparisce dalla barra; se apri una sua pagina " +
-                                   "da un avviso o da un collegamento ricompare finché resti lì. La mia pagina resta sempre.", wrap: true);
+        var sectionsNote = Caption("La mia pagina resta sempre.", wrap: true);
         sectionsNote.Margin = new Thickness(0, 0, 0, 10);
         panel.Children.Add(sectionsNote);
         var picker = (FrameworkElement)SectionPicker.Build(_settings, columns: 4, _owner.ApplyHiddenSections, barOrder: true);
@@ -187,8 +186,7 @@ public sealed partial class SettingsView : UserControl
             _settings.ReleaseDashboardOnClose = on;
             _settings.Save();
             _owner.ReleaseOnClose = on;
-        }), "Acceso: chiudendo la finestra pagine e grafici escono dalla memoria (restano icona, notifiche, Blocca e Consenti e gli storici); " +
-            "riaprirla richiede 1-2 secondi in più. Spento: la finestra resta in memoria, solo nascosta."));
+        }), "Acceso: la finestra chiusa libera memoria e si riapre in 1-2 secondi in più."));
         panel.Children.Add(DeviceFormRow());
         panel.Children.Add(Row(WriteSplitSetting.RowName, WriteSplitSetting.Control(_model), WriteSplitSetting.Note));
         return panel;
@@ -222,7 +220,7 @@ public sealed partial class SettingsView : UserControl
             box.HorizontalAlignment = HorizontalAlignment.Left;
             stack.Children.Add(box);
         }
-        return Row("Unità e orari", stack, "Valgono subito in tutta l'app; le tabelle si aggiornano al prossimo giro.");
+        return Row("Unità e orari", stack, "");
     }
 
     /// <summary>
@@ -256,13 +254,12 @@ public sealed partial class SettingsView : UserControl
         verdict.Margin = new Thickness(0, 6, 0, 0);
         stack.Children.Add(verdict);
         return Row("Tipo di PC", stack,
-            "Sui portatili Sistema › Panoramica mostra la batteria (carica, stato, tempo rimasto e salute) al posto dell'alimentatore. " +
-            "Automatico: portatile se c'è una batteria e il telaio è da portatile; un PC fisso con gruppo di continuità USB resta fisso.");
+            "Sui portatili la Panoramica mostra la batteria al posto dell'alimentatore.");
     }
 
     private StackPanel Look()
     {
-        var panel = Page("Aspetto", "Tema, colori e grafici. La grafica resta quella «Costellazione».");
+        var panel = Page("Aspetto", "");
         var themes = new WrapPanel();
         foreach (var theme in ThemeManager.Themes)
         {
@@ -273,7 +270,7 @@ public sealed partial class SettingsView : UserControl
         }
         panel.Children.Add(Row("Tema", themes));
         panel.Children.Add(Row("Colori delle misure", Button("Ripristina i colori delle schede", ThemeManager.ResetColors),
-            "I colori di CPU, memoria, disco e rete si cambiano col tasto destro su un grafico."));
+            ""));
         panel.Children.Add(Row("Spessore delle linee", Choice(LineWidths.Select(w => w.Value).OrderBy(v => Math.Abs(v - _settings.ChartLineWidth)).First(), width =>
         {
             _settings.ChartLineWidth = IntExt.Core.Charts.ChartLook.GlobalLineWidth = width;
@@ -284,7 +281,7 @@ public sealed partial class SettingsView : UserControl
         {
             _settings.ChartHoverAll = ChartHover.Sync = on;
             _settings.Save();
-        }), "Spento: passando il mouse su un grafico il dettaglio compare solo lì. Acceso: nello stesso istante su tutti i grafici della pagina."));
+        }), "Acceso: il dettaglio compare su tutti i grafici della pagina nello stesso istante."));
         panel.Children.Add(Row("Logo in filigrana", Toggle("Logo dietro le Panoramiche e gli Strumenti", _settings.ShowBrandWatermark, on =>
         {
             _settings.ShowBrandWatermark = on;
@@ -300,8 +297,7 @@ public sealed partial class SettingsView : UserControl
 
     private StackPanel Alerts()
     {
-        var panel = Page("Avvisi e soglie", "Tutti gli avvisi finiscono nel centro avvisi (pulsante «Avvisi» in alto), salvati sul PC per 90 giorni. " +
-                                            "Le soglie si regolano accanto a ciò che misurano:");
+        var panel = Page("Avvisi e soglie", "Le soglie si regolano accanto a ciò che misurano:");
         panel.Children.Add(Row("Traffico", Button("Soglie di traffico…", () => _owner.OpenNav("NavNetwork")),
             "Rete › Protezione › Firewall e soglie: avviso se un programma o la linea superano una velocità per un certo tempo."));
         panel.Children.Add(Row("Quote", Button("Quote di traffico…", () => _owner.OpenNav("NavNetControl")),
@@ -337,17 +333,12 @@ public sealed partial class SettingsView : UserControl
         };
         return Row("Programmi nuovi in rete", Inline(box, Button("Elenco dei programmi…", () => _owner.OpenNav("NavNetControl"))),
             (enabled is null ? "Servizio non raggiungibile o precedente alla 1.1.0. " : "") +
-            "Avviso quando un programma mai visto usa la rete per la prima volta, o quando uno conosciuto cambia: firma sparita, " +
-            "non valida o di un altro editore, oppure file non firmato modificato. Un aggiornamento firmato dallo stesso editore non avvisa. " +
-            "Nell'avviso: Blocca (blocco del programma nel firewall, spiegato prima), Va bene, Verifica su VirusTotal (apre nel browser " +
-            "solo l'impronta del file, mai il file). Nessun blocco a priori. La firma si controlla sul PC, senza richieste in rete. " +
-            "Alla prima accensione i programmi già presenti nello storico del traffico diventano conosciuti, senza avvisi.");
+            "Avviso quando un programma mai visto usa la rete, o quando uno conosciuto cambia firma o file.");
     }
 
     private StackPanel Lists()
     {
-        var panel = Page("Liste e database", "Nulla si scarica da solo: liste e database si aggiornano soltanto quando premi un pulsante. " +
-                                             "Dopo 7 giorni compare un promemoria, senza scaricare nulla.");
+        var panel = Page("Liste e database", "Nulla si scarica da solo: liste e database si aggiornano solo quando premi un pulsante.");
         var all = Button("Aggiorna tutto", () => _ = UpdateAllAsync(), accent: true);
         all.HorizontalAlignment = HorizontalAlignment.Left;
         all.Margin = new Thickness(0, 0, 0, 12);
@@ -377,7 +368,7 @@ public sealed partial class SettingsView : UserControl
 
     private StackPanel Pin()
     {
-        var panel = Page("PIN", "Un PIN chiesto all'apertura della dashboard (il monitoraggio continua anche senza).");
+        var panel = Page("PIN", "Un PIN chiesto all'apertura della dashboard.");
         // Come le altre sezioni: etichetta nella colonna di sinistra, pulsanti e stato in quella di destra.
         var buttons = new WrapPanel();
         var stack = new StackPanel();
@@ -411,7 +402,7 @@ public sealed partial class SettingsView : UserControl
 
     private StackPanel Updates()
     {
-        var panel = Page("Aggiornamenti", "Le versioni nuove arrivano solo dalla pagina Releases di InteX Sentinel su GitHub. Nulla si scarica o si installa finché non lo chiedi tu.");
+        var panel = Page("Aggiornamenti", "Le versioni nuove arrivano dalla pagina Releases di InteX Sentinel su GitHub.");
         var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
         panel.Children.Add(Row("Versione installata", new TextBlock { Text = version is null ? "—" : $"{version.Major}.{version.Minor}.{version.Build}", VerticalAlignment = VerticalAlignment.Center }));
         panel.Children.Add(Row("Versione nuova", Button("Cerca aggiornamenti…", () => UpdateWindow.Open(_owner), accent: true),
@@ -422,9 +413,7 @@ public sealed partial class SettingsView : UserControl
         {
             _settings.CheckUpdatesAtStart = on;
             _settings.Save();
-        }), "Acceso: a ogni avvio del servizio di InteX Sentinel l'app chiede a GitHub l'elenco delle versioni. Se ce n'è una nuova arriva una notifica, e nella dashboard resta un riquadro finché non la installi o la salti. GitHub vede l'indirizzo IP " +
-            "del PC e la versione installata, come quando premi il pulsante; nessun altro dato viene inviato. Senza rete non compare nulla. " +
-            "Spento: l'app cerca solo quando premi «Cerca aggiornamenti…»."));
+        }), "A ogni avvio del servizio l'app chiede a GitHub le versioni: GitHub vede l'IP del PC e la versione installata."));
         return panel;
     }
 
@@ -450,7 +439,7 @@ public sealed partial class SettingsView : UserControl
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.UpdateBlacklists, null, null));
         if (response is { Ok: true })
         {
-            _listsState.Text = "Download delle liste avviato: l'avanzamento è qui sopra, una barra per lista.";
+            _listsState.Text = "Download delle liste avviato.";
             _progress?.Start(lists: true, asn: false, geo: false);
             return;
         }
@@ -476,16 +465,14 @@ public sealed partial class SettingsView : UserControl
 
     private StackPanel Guide()
     {
-        var panel = Page("Guida e glossario", "La guida dei primi passi, i tutorial guidati e il significato dei termini tecnici che compaiono nell'app.");
+        var panel = Page("Guida e glossario", "");
         panel.Children.Add(Row("Guida al primo avvio", GuideButton(),
-            "Le cinque schermate dell'inizio: cosa fa l'app, liste e database, sezioni da mostrare, avvisare o bloccare, PIN. " +
-            "Riaprirla non scarica nulla: i download partono solo se premi «Scarica tutto»."));
+            "Le cinque schermate del primo avvio."));
 
         var tutorialsTitle = Title("Tutorial guidati");
         tutorialsTitle.Margin = new Thickness(0, 10, 0, 2);
         panel.Children.Add(tutorialsTitle);
-        panel.Children.Add(Caption("Una guida a passi dentro la pagina vera: un riquadro accanto all'elemento di cui parla, con Avanti, Indietro e Salta. " +
-                                   "Non cambiano nessuna impostazione. Si aprono anche dal pulsante «?» in alto.", wrap: true));
+        panel.Children.Add(Caption("Si aprono anche dal pulsante «?» in alto.", wrap: true));
         foreach (var (group, items) in IntExt.Core.Help.Tutorials.Grouped)
         {
             var groupTitle = new TextBlock { Text = group, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 2) };
@@ -504,7 +491,7 @@ public sealed partial class SettingsView : UserControl
         glossaryTitle.Margin = new Thickness(0, 10, 0, 6);
         panel.Children.Add(glossaryTitle);
         var search = new SearchField { MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 12) };
-        search.Box.ToolTip = "Cerca un termine o una parola nella spiegazione (Esc per svuotare)";
+        search.Box.ToolTip = "Cerca un termine";
         var list = new StackPanel();
         void Fill()
         {
@@ -541,6 +528,7 @@ public sealed partial class SettingsView : UserControl
         panel.Children.Add(Title(title));
         var caption = Caption(note, wrap: true);
         caption.Margin = new Thickness(0, 4, 0, 14);
+        if (note.Length == 0) caption.Height = 0; // resta solo lo spazio sotto il titolo
         panel.Children.Add(caption);
         return panel;
     }
@@ -561,7 +549,7 @@ public sealed partial class SettingsView : UserControl
         // Un elenco da solo non dice che cosa sceglie: chi usa un lettore di schermo sente l'etichetta della riga.
         if (control is ComboBox box && string.IsNullOrEmpty(AutomationProperties.GetName(box))) AutomationProperties.SetName(box, label);
         right.Children.Add(control);
-        if (note is not null)
+        if (!string.IsNullOrEmpty(note))
         {
             var n = Caption(note, wrap: true);
             n.Margin = new Thickness(0, 4, 0, 0);

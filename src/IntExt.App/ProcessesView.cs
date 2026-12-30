@@ -75,7 +75,7 @@ public sealed class ProcessesView : UserControl
         right.Children.Add(_search);
         var header = Header("Processi", _count, right);
         _status.Margin = new Thickness(0, 6, 0, 0);
-        _status.Text = Hint;
+        _status.Text = "";
         _grid.Margin = new Thickness(0, 10, 0, 0);
         var card = Card(Stack(_grid, header, _status)).CardId("processes");
 

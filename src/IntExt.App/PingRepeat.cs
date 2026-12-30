@@ -21,8 +21,7 @@ public static class PingRepeat
     public static readonly (string Label, int Minutes)[] Choices =
         [("Solo col pulsante", 0), ("Ogni 5 minuti", 5), ("Ogni 15 minuti", 15), ("Ogni 60 minuti", 60)];
 
-    public const string Tip = "Ripete la prova da sola mentre la finestra della dashboard è aperta (non con l'app chiusa nell'area di notifica).\n" +
-                              "Spenta di base: il ping parte solo quando premi il pulsante. Ogni prova finisce nel Registro.";
+    public const string Tip = "Ripete la prova mentre la finestra della dashboard è aperta.";
 
     /// <summary>Scelta "Solo col pulsante / Ogni 5, 15, 60 minuti" con <paramref name="minutes"/> già selezionato.</summary>
     /// <remarks>Larga 160: a 130 e a 140 la prima voce, «Solo col pulsante», usciva tagliata.</remarks>

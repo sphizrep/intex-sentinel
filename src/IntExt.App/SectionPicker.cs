@@ -15,8 +15,7 @@ namespace IntExt.App;
 internal static class SectionPicker
 {
     public const string ProtectionNote =
-        "La protezione resta sempre attiva. Anche con «Rete» spenta l'app continua a controllare le connessioni, " +
-        "ad aggiornare gli avvisi e ad avvisarti se un programma si collega a un indirizzo pericoloso.";
+        "La protezione resta attiva anche con «Rete» spenta.";
 
     /// <param name="changed">Chiamata dopo ogni cambio, già salvato (la finestra principale aggiorna la barra in alto).</param>
     /// <param name="barOrder">

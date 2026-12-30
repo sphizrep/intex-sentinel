@@ -53,7 +53,7 @@ public sealed class ColumnFilterButton : Button
         SetResourceReference(StyleProperty, typeof(Button));
         Padding = new Thickness(10, 4, 10, 4);
         VerticalAlignment = VerticalAlignment.Center;
-        ToolTip = "Filtri per singola colonna: mostra solo, escludi o evidenzia le righe con certi valori\n(programma, PID, indirizzo, porta, stato…)";
+        ToolTip = "Mostra solo, escludi o evidenzia le righe con certi valori";
         if (compact) Padding = new Thickness(8, 4, 8, 4);
         Click += (_, _) => Open();
         Apply();
@@ -138,9 +138,7 @@ public sealed class ColumnFilterButton : Button
         }
 
         var help = UiParts.Caption(
-            "Più valori separati da virgola, per esempio: firefox, chrome. Nei testi basta una parte del valore; " +
-            "PID e porte devono essere uguali. Con l'asterisco: 192.168.* (inizia con), *.exe (finisce con). " +
-            "I filtri di colonne diverse valgono insieme.", wrap: true);
+            "Più valori separati da virgola. Con l'asterisco: 192.168.* (inizia con), *.exe (finisce con).", wrap: true);
         help.MaxWidth = 600;
         help.Margin = new Thickness(0, 10, 0, 0);
 

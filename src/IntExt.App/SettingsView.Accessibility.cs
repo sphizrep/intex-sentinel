@@ -36,7 +36,7 @@ public sealed partial class SettingsView
 
     private StackPanel AccessibilityPanel()
     {
-        var panel = Page("Accessibilità", "Valgono subito in tutta l'app e restano salvate. Le più usate sono anche nel pulsante «Aa» in alto.");
+        var panel = Page("Accessibilità", "");
         var o = Accessibility.Options;
 
         // Un elenco e non un cursore: il cursore cambierebbe dimensione sotto il mouse mentre lo si trascina.
@@ -44,21 +44,20 @@ public sealed partial class SettingsView
             .Select(i => Math.Round(Accessibility.MinScale + i * 0.1, 1))
             .Select(s => (s, $"{s:P0}")).ToArray();
         panel.Children.Add(Row("Dimensione del testo", Choice(Math.Round(o.TextScale, 1), v => ChangeAccessibility(a => a.TextScale = v), scales),
-            "Ingrandisce tutta l'interfaccia, non solo le scritte: niente testo tagliato. Anche con Ctrl+più e Ctrl+meno, da qualsiasi pagina."));
+            "Anche con Ctrl+più e Ctrl+meno."));
         panel.Children.Add(Row("Contrasto", Choice(o.Contrast, v => ChangeAccessibility(a => a.Contrast = v),
                 ("windows", "Segui Windows"), ("normal", "Normale"), ("high", "Alto")),
             "Alto contrasto: sfondo nero, testo bianco, evidenze gialle, linee marcate."));
         panel.Children.Add(Row("Animazioni", Choice(o.Motion, v => ChangeAccessibility(a => a.Motion = v),
                 ("windows", "Segui Windows"), ("full", "Complete (anche a batteria)"), ("reduced", "Ridotte"), ("none", "Nessuna")),
-            "Segui Windows: come le impostazioni di Windows, e a batteria le Panoramiche e la mappa si fermano. " +
-            "Complete: sempre in movimento, anche a batteria. Ridotte o Nessuna: scene ferme, numeri senza scorrimento."));
+            "Segui Windows: a batteria le Panoramiche e la mappa si fermano."));
         panel.Children.Add(Row("Colori degli stati", Choice(o.Palette, v => ChangeAccessibility(a => a.Palette = v),
                 ("standard", "Standard"), ("redgreen", "Rosso-verde"), ("blueyellow", "Blu-giallo"), ("mono", "Solo luminosità")),
-            "Per chi distingue male alcuni colori: cambia sicuro, attenzione e pericolo. Le viste già aperte si aggiornano quando le riapri."));
+            "Per chi distingue male alcuni colori."));
         panel.Children.Add(Row("Forme", Toggle("Forme accanto ai colori", o.Shapes, on => ChangeAccessibility(a => a.Shapes = on)),
-            "● sicuro, ▲ attenzione, ■ pericolo: lo stato si capisce anche senza colore."));
+            "● sicuro, ▲ attenzione, ■ pericolo"));
         panel.Children.Add(Row("Elemento attivo", Toggle("Evidenzia l'elemento attivo", o.StrongFocus, on => ChangeAccessibility(a => a.StrongFocus = on)),
-            "Bordo marcato attorno a ciò che riceve i tasti (Tab per spostarsi)."));
+            "Bordo marcato attorno a ciò che riceve i tasti."));
         panel.Children.Add(Row("Spazio tra le righe", Choice(o.RowSpacing, v => ChangeAccessibility(a => a.RowSpacing = v),
                 ("comfy", "Ampio"), ("normal", "Normale"), ("tight", "Compatto")),
             "Altezza delle righe di tutte le tabelle."));

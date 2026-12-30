@@ -29,7 +29,7 @@ internal sealed class MyPageTemplatesWindow : Window
         _replace = new RadioButton { Content = $"Al posto dei riquadri di «{MyPage.Active?.Name ?? "La mia pagina"}»" };
         var root = new StackPanel { Margin = new Thickness(26, 20, 26, 22) };
         root.Children.Add(new TextBlock { Text = "La mia pagina: parti da un modello", FontSize = 22, FontWeight = FontWeights.SemiBold });
-        var sub = Caption("Scegli un punto di partenza. Poi aggiungi, togli e sposta i riquadri come sempre.", wrap: true);
+        var sub = Caption("Scegli un punto di partenza.", wrap: true);
         sub.Margin = new Thickness(0, 4, 0, 12);
         root.Children.Add(sub);
         var where = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };

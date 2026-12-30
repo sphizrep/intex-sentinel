@@ -59,7 +59,7 @@ public partial class PinWindow : Window
         if (mode == Mode.Unlock)
         {
             TitleText.Text = "Inserisci il PIN";
-            SubtitleText.Text = "La dashboard di InteX Sentinel è protetta. Il monitoraggio continua anche se annulli.";
+            SubtitleText.Text = "La dashboard di InteX Sentinel è protetta.";
             PinLabel.Text = "PIN";
             ConfirmPanel.Visibility = Visibility.Collapsed;
             ForgotButton.Visibility = Visibility.Visible;
@@ -68,8 +68,7 @@ public partial class PinWindow : Window
         else
         {
             TitleText.Text = "Nuovo PIN";
-            SubtitleText.Text = $"Da {PinHash.MinLength} a {PinHash.MaxLength} cifre. Servirà per aprire la dashboard. " +
-                                "Ferma chi si siede al tuo PC, non un programma già in esecuzione con il tuo utente.";
+            SubtitleText.Text = $"Da {PinHash.MinLength} a {PinHash.MaxLength} cifre. Ferma chi si siede al tuo PC, non un programma già in esecuzione.";
             PinLabel.Text = "Nuovo PIN";
             ConfirmPanel.Visibility = Visibility.Visible;
             ForgotButton.Visibility = Visibility.Collapsed;

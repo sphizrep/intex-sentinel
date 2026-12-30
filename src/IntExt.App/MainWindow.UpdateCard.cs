@@ -45,7 +45,7 @@ public partial class MainWindow
         DockPanel.SetDock(icon, Dock.Left);
 
         _updateCardTitle = UiParts.Title("");
-        var detail = UiParts.Caption($"Hai la {current}. Nulla si scarica finché non lo chiedi tu.", wrap: true);
+        var detail = UiParts.Caption($"Hai la {current}.", wrap: true);
         detail.Margin = new Thickness(0, 4, 0, 0);
 
         var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };

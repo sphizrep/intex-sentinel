@@ -27,7 +27,7 @@ public sealed partial class SettingsView
         _fileState.Margin = new Thickness(0, 6, 0, 0);
         _fileState.Visibility = _fileState.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         stack.Children.Add(Free(_fileState));
-        return Row("Salva e carica", stack, "Tutte le tue scelte in un file: per un altro PC, o da passare ai collaboratori. Il PIN non entra nel file.");
+        return Row("Salva e carica", stack, "Il PIN non entra nel file.");
     }
 
     private void FileState(string? text)
@@ -88,8 +88,7 @@ public sealed partial class SettingsView
         _resetState.Margin = new Thickness(0, 6, 0, 0);
         _resetState.Visibility = _resetState.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         stack.Children.Add(Free(_resetState));
-        return Row("Ripristina", stack, "Riporta tutte le pagine come appena installate: disposizione, colonne, grafici e intervalli. " +
-                                        "Chiede conferma. Non tocca La mia pagina, tema, avvisi e liste.");
+        return Row("Ripristina", stack, "Non tocca La mia pagina, tema, avvisi e liste.");
     }
 
     /// <summary>
@@ -146,11 +145,11 @@ public sealed partial class SettingsView
         {
             List("Il file cambia anche quando l'app ti avvisa:", protective);
             panel.Children.Add(include);
-            var note = Caption("Senza la spunta restano le tue. Mettila solo se il file è tuo o di una persona di cui ti fidi.", wrap: true);
+            var note = Caption("Mettila solo se il file è tuo o di una persona di cui ti fidi.", wrap: true);
             note.Margin = new Thickness(8, 4, 0, 0);
             panel.Children.Add(note);
         }
-        var after = Caption("Il PIN resta quello di adesso. Dopo il caricamento InteX Sentinel si chiude e si riapre da solo; il monitoraggio non si ferma.", wrap: true);
+        var after = Caption("Dopo il caricamento InteX Sentinel si chiude e si riapre da solo.", wrap: true);
         after.Margin = new Thickness(0, 14, 0, 0);
         panel.Children.Add(after);
         var ok = Button("Carica", () => window.DialogResult = true, accent: true);

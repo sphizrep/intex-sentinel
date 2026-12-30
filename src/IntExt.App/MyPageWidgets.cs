@@ -80,7 +80,7 @@ public abstract class MyTile : IDisposable
             all.Items.Add(MenuGrammar.Check(seconds == 60 ? "Ultimi 60 secondi (tempo reale)" : $"Ultimi {MetricChart.Span(seconds)}",
                 common == seconds, _ => MyPage.SetAllRanges(page, seconds)));
         all.IsEnabled = page.Widgets.Any(w => w.Kind is "chart" or "value");
-        all.ToolTip = "Stesso intervallo per tutti i grafici della pagina; dopo puoi cambiare un singolo riquadro";
+        all.ToolTip = "Stesso intervallo per tutti i grafici della pagina";
         return all;
     }
 
@@ -641,7 +641,7 @@ public sealed class PingTile : MyTile
     {
         foreach (var fav in Favourites()) _target.Items.Add(fav);
         _target.Text = widget.Target;
-        _target.ToolTip = "Indirizzo o nome da provare; nell'elenco i preferiti (router, 1.1.1.1, 8.8.8.8, google.com)";
+        _target.ToolTip = "Indirizzo o nome da provare";
         foreach (var n in new[] { 4, 20, 100 }) _count.Items.Add(new ComboBoxItem { Content = n.ToString(CultureInfo.CurrentCulture), Tag = n });
         _count.SelectedIndex = widget.Count switch { >= 100 => 2, >= 20 => 1, _ => 0 };
         _count.ToolTip = "Quanti pacchetti inviare";

@@ -15,8 +15,7 @@ public sealed class AsnPanel
     private readonly CheckBox _enabled = new()
     {
         Content = "Ricerca ASN", VerticalAlignment = VerticalAlignment.Center,
-        ToolTip = "Accesa: il traceroute mostra la rete (ASN), il titolare e il Paese di ogni passaggio, letti dal database sul PC.\n" +
-                  "Spenta: niente colonna né riga del percorso, il database non viene letto e l'avviso dei 7 giorni non compare.",
+        ToolTip = "Il traceroute mostra rete (ASN), titolare e Paese di ogni passaggio.",
     };
     private readonly TextBlock _when = Big();
     private readonly TextBlock _age = Caption("", wrap: true);
@@ -33,8 +32,7 @@ public sealed class AsnPanel
         _enabled.Click += (_, _) => AsnStore.Enabled = _enabled.IsChecked == true;
         // Sulla pagina il pulsante in evidenza è uno solo, «Aggiorna tutto»: quelli dei riquadri sono normali.
         _update = Button("Aggiorna database ASN", () => _ = AsnStore.UpdateAsync());
-        _update.ToolTip = "Scarica adesso iptoasn.com (blocchi IP → reti), i nomi delle reti del RIPE e i file dei 5 registri (RIR).\n" +
-                          "Circa 20 MB di download. Si scaricano file interi uguali per tutti: nessun indirizzo esce dal PC.";
+        _update.ToolTip = "Scarica i file di iptoasn.com, RIPE e dei 5 registri: circa 20 MB.";
         _delete = Button("Elimina database", () =>
         {
             if (MessageBox.Show(Window.GetWindow(Card)!, "Eliminare il database ASN dal PC? Si può riscaricare con «Aggiorna database ASN».",
@@ -45,9 +43,7 @@ public sealed class AsnPanel
         _warning.Foreground = WarnBrush;
         _warning.Margin = new Thickness(0, 6, 0, 0);
         _numbers.Margin = new Thickness(0, 4, 0, 0);
-        var sources = Caption("Fonti: iptoasn.com (blocchi IP → ASN dalle tabelle BGP, pubblico dominio), RIPE NCC asn.txt (titolari) e i file " +
-                              "«delegated» di RIPE NCC, ARIN, APNIC, LACNIC e AFRINIC (registro e Paese). Il confronto con gli indirizzi del " +
-                              "traceroute avviene sul PC: nessun indirizzo viene inviato.", wrap: true);
+        var sources = Caption("Fonti: iptoasn.com (pubblico dominio), RIPE NCC asn.txt e i file «delegated» dei 5 registri.", wrap: true);
         sources.Margin = new Thickness(0, 8, 0, 0);
         var buttons = Inline(_update, _delete);
         buttons.Margin = new Thickness(0, 8, 0, 0);
@@ -63,7 +59,7 @@ public sealed class AsnPanel
         body.Children.Add(buttons);
         body.Children.Add(sources);
         Card = UiParts.Card(body);
-        Note(Card, "Si aggiorna solo quando premi «Aggiorna database ASN»: nessun download automatico.");
+        Note(Card, "");
         AsnStore.Changed += Reload;
         Card.Unloaded += (_, _) => AsnStore.Changed -= Reload;
         Card.Loaded += (_, _) => { AsnStore.Changed -= Reload; AsnStore.Changed += Reload; Reload(); };
@@ -79,13 +75,12 @@ public sealed class AsnPanel
         _when.Text = available && meta.LastUpdate is { } t ? t.LocalDateTime.ToString("dd/MM/yyyy HH:mm") : "mai";
         _age.Text = AsnStore.Updating ? $"Download in corso: {AsnStore.Progress}…"
             : available ? ListFreshness.Age(meta.LastUpdate, now) + (AsnStore.Enabled ? "" : " · Ricerca ASN spenta: il database non viene letto")
-            : "Il database non è sul PC: premi «Aggiorna database ASN» per scaricarlo (circa 20 MB).";
+            : "Il database non è sul PC (circa 20 MB).";
         _numbers.Text = available && meta.Ranges > 0
             ? $"{meta.Networks:N0} reti (ASN) · {meta.Ranges:N0} blocchi di indirizzi · {meta.Bytes / 1024.0 / 1024.0:0.#} MB su disco"
             : "";
         var stale = AsnStore.Enabled && !AsnStore.Updating && available && ListFreshness.IsStale(meta.LastUpdate, now);
-        var warning = AsnStore.Error ?? (stale ? "Il database ha più di 7 giorni: le reti cambiate di recente potrebbero avere il nome vecchio. " +
-                                                 "Nulla è stato scaricato: premi «Aggiorna database ASN» quando vuoi." : null);
+        var warning = AsnStore.Error ?? (stale ? "Il database ha più di 7 giorni." : null);
         _warning.Text = warning ?? "";
         _warning.Visibility = warning is null ? Visibility.Collapsed : Visibility.Visible;
         _update.IsEnabled = !AsnStore.Updating;

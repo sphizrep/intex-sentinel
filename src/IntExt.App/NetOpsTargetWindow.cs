@@ -118,7 +118,7 @@ public sealed class NetOpsTargetWindow : Window
             item.Click += (_, _) => _repeat(row.Entry);
             _grid.ContextMenu.Items.Add(item);
         };
-        _grid.ToolTip = "Clic su un traceroute: i suoi passaggi qui sotto. Tasto destro: ripeti la prova negli Strumenti.";
+        _grid.ToolTip = "Clic su un traceroute: i suoi passaggi qui sotto";
 
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = target, FontSize = 20, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });

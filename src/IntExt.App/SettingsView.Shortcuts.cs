@@ -28,8 +28,7 @@ public sealed partial class SettingsView
 
     private StackPanel ShortcutEditor()
     {
-        var panel = Page("Scorciatoie", "Tasti per fare prima. Per cambiarne una clicca i suoi tasti e premi la nuova combinazione (Esc annulla): " +
-                                         "vale subito e resta salvata. Se la combinazione era di un'altra azione passa a questa, e l'altra resta senza.");
+        var panel = Page("Scorciatoie", "Clicca i tasti di un'azione e premi la nuova combinazione (Esc annulla).");
         TextBlock? note = null;
         if (_shortcutNote.Length > 0)
         {

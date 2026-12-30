@@ -74,7 +74,7 @@ public sealed class ConnectionDetailsWindow : Window
             new ChartSeries("Ricevuti", received, ChartPalette.Received),
         ];
         _note.Text = _model.Last?.TrafficCountersAvailable == true
-            ? "Velocità da quando la dashboard ha visto la connessione, al massimo gli ultimi 5 minuti."
+            ? "Al massimo gli ultimi 5 minuti."
             : "Byte non disponibili: il servizio non è attivo o non ha i privilegi.";
     }
 }
