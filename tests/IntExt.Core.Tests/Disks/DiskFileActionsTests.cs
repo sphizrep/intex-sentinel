@@ -167,4 +167,65 @@ public class DiskFileActionsTests
             Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public void Deleting_for_ever_removes_a_file_or_a_whole_folder()
+    {
+        var root = Directory.CreateTempSubdirectory("intex-file-").FullName;
+        try
+        {
+            var folder = Directory.CreateDirectory(Path.Combine(root, "vecchia", "dentro")).Parent!.FullName;
+            File.WriteAllText(Path.Combine(folder, "dentro", "a.txt"), "x");
+            var file = Path.Combine(root, "b.txt");
+            File.WriteAllText(file, "x");
+            Assert.True(DiskFileActions.DeleteForever(file).Ok);
+            Assert.False(File.Exists(file));
+            Assert.True(DiskFileActions.DeleteForever(folder + Path.DirectorySeparatorChar).Ok);
+            Assert.False(Directory.Exists(folder));
+            Assert.Equal(FileActionProblem.Missing, DiskFileActions.DeleteForever(folder).Problem);
+            Assert.True(Directory.Exists(root));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void Deleting_a_link_leaves_what_it_points_to()
+    {
+        var root = Directory.CreateTempSubdirectory("intex-file-").FullName;
+        try
+        {
+            var real = Directory.CreateDirectory(Path.Combine(root, "vera")).FullName;
+            File.WriteAllText(Path.Combine(real, "resta.txt"), "x");
+            var link = Path.Combine(root, "collegamento");
+            try { Directory.CreateSymbolicLink(link, real); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; } // Windows senza il permesso di creare collegamenti
+            Assert.True(DiskFileActions.DeleteForever(link).Ok);
+            Assert.False(Directory.Exists(link));
+            Assert.True(File.Exists(Path.Combine(real, "resta.txt")));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void Only_fixed_disks_have_a_recycle_bin()
+    {
+        Assert.True(DiskFileActions.HasRecycleBin(DriveType.Fixed));
+        foreach (var other in new[] { DriveType.Removable, DriveType.Network, DriveType.CDRom, DriveType.Ram, DriveType.Unknown, DriveType.NoRootDirectory })
+            Assert.False(DiskFileActions.HasRecycleBin(other));
+    }
+
+    [Fact]
+    public void What_cannot_be_renamed_cannot_be_deleted()
+    {
+        Assert.False(DiskFileRules.CanDelete(Places.Windows, Places));
+        Assert.False(DiskFileRules.CanDelete(@"C:\", Places));
+        Assert.False(DiskFileRules.CanDelete(Places.Profile, Places));
+        Assert.True(DiskFileRules.CanDelete(@"D:\Archivio\2024", Places));
+    }
 }

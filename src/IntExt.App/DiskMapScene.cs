@@ -220,6 +220,16 @@ internal sealed class DiskMapScene : FrameworkElement
         Wake();
     }
 
+    /// <summary>Toglie una cartella dalla mappa (è stata eliminata): la scelta passa a chi la conteneva.</summary>
+    public void Remove(DiskMapItem item)
+    {
+        if (item.Parent is not { } parent || !parent.Children.Remove(item)) return;
+        if (parent.FoldersInside is > 0 and var n) parent.FoldersInside = n - 1;
+        if (_selected is { } s && !Present(s)) Select(parent);
+        if (_hover is { } h && !Present(h)) _hover = null;
+        Wake();
+    }
+
     private bool Present(DiskMapItem item)
     {
         for (var i = item; ; i = i.Parent)
