@@ -44,6 +44,9 @@ public sealed record DiskScanDto(
     IReadOnlyList<LargeFileDto> Largest)
 {
     public string? Error { get; init; }
+
+    /// <summary>Quante sottocartelle ha la cartella mostrata, anche oltre quelle elencate in Children.</summary>
+    public int PathFolders { get; init; }
 }
 
 /// <summary>
@@ -211,7 +214,7 @@ public sealed class DiskScanner
             var largest = _largest.UnorderedItems.Select(i => i.Element).OrderByDescending(f => f.Bytes).ToList();
 
             return new DiskScanDto(Root, _state, StartedAt, _finished, _files, _folders, _root.Bytes, _inaccessible, _links,
-                string.Join('\\', shown), node.Bytes, children, extensions, largest) { Error = _error };
+                string.Join('\\', shown), node.Bytes, children, extensions, largest) { Error = _error, PathFolders = node.Children?.Count ?? 0 };
         }
     }
 }

@@ -189,9 +189,12 @@ La mappa sta sullo sfondo della pagina, senza un riquadro, e si può vedere in q
 diviso fra partizioni e cartelle in proporzione allo spazio: i posti sono fissi e non si trascina niente.
 
 Per un volume con la lettera o una cartella, il pannello dei dettagli ha **Esplora file**, che apre la cartella in Windows, e
-**Copia percorso**. Dopo l'analisi elenca anche i file più grandi che contiene, fino a cinque, presi fra i cento più grandi
-del volume: da ognuno si apre Esplora file con il file già scelto o se ne copia il percorso. Sono azioni fatte come l'utente
-che usa il PC, senza permessi di amministratore; InteX non apre, sposta o elimina file.
+**Copia percorso**. Sulla mappa ci sono solo le cartelle, ognuna con la sua grandezza e il numero dei suoi file; i file non
+sono sfere. Il pannello di una cartella dice quante cartelle e quanti file stanno direttamente lì, e il pulsante **File** ne
+apre l'elenco, dal più grande (fino a duecento): la dashboard legge la cartella in quel momento, solo nomi e dimensioni. Per
+un volume, dopo l'analisi, il pannello elenca anche i suoi cinque file più grandi. Da ogni file si apre Esplora file con il
+file già scelto o se ne copia il percorso. Sono azioni fatte come l'utente che usa il PC, senza permessi di amministratore;
+InteX non apre, sposta o elimina file.
 
 Dallo stesso pannello si crea una **Nuova cartella** dentro quella scelta e si **Rinomina** una cartella o uno dei file
 dell'elenco. Anche queste azioni le fa la dashboard come l'utente, mai il servizio: non sovrascrivono niente e non passano

@@ -192,9 +192,12 @@ internal sealed class DiskMapScene : FrameworkElement
     /// <summary>La voce del servizio per i file che stanno direttamente nella cartella, troppo lunga per una sfera.</summary>
 
     /// <summary>Le cartelle dentro un volume o una cartella: quelle già a schermo si spostano piano nel posto nuovo.</summary>
-    public void SetFolders(DiskMapItem parent, IReadOnlyList<FolderEntryDto> folders)
+    public void SetFolders(DiskMapItem parent, IReadOnlyList<FolderEntryDto> folders, int count = 0)
     {
         var shown = DiskMap.Biggest(folders);
+        // L'elenco arriva tagliato alle cartelle più grandi: il conto vero, se c'è, lo dà l'analisi.
+        parent.FoldersInside = Math.Max(count, folders.Count(f => f.Name != FolderEntryDto.FilesHere));
+        parent.FilesInside = folders.FirstOrDefault(f => f.Name == FolderEntryDto.FilesHere)?.Files ?? 0;
         var capacity = parent.Volume == parent ? parent.Part!.Partition.TotalBytes ?? parent.Size : parent.Size;
         var pack = DiskMap.Pack(shown.Select(f => f.Bytes).ToList(), capacity);
         var before = parent.Children.ToDictionary(c => c.Folder!.Name);
@@ -1362,7 +1365,8 @@ internal sealed class DiskMapScene : FrameworkElement
                 else names[i] = names[i][..Math.Min(4, names[i].Length)] + "…";
             if (names.Count > 3) names = [names[0], names[1], names[2].TrimEnd('…') + "…"];
         }
-        var numbers = ByteFormat.Format(item.Size) + (item.Used is { } used && !whole ? $" · {used * 100:0}%" : "");
+        var numbers = ByteFormat.Format(item.Size) + (item.Used is { } used && !whole ? $" · {used * 100:0}%" : "")
+            + (item.Folder is { } folder ? " · " + L.N("common.files", folder.Files) : "");
         double line = size + 4, height = names.Count * line + 16 + (item.Labels.Count > 0 ? 22 : 0);
         var y = top ?? center - height / 2;
         var width = Math.Max(names.Max(Wide), WidthOf(numbers, 12, false));

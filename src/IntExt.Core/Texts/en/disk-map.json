@@ -108,5 +108,12 @@
   "disk-map.link-not-changed-here": "It's a link to another folder: it can't be changed from here.",
   "disk-map.folder-wasnt-created": "The folder wasn't created: {0}",
   "disk-map.name-wasnt-changed": "The name wasn't changed: {0}",
-  "disk-map.folder-created": "Folder created: {0}"
+  "disk-map.folder-created": "Folder created: {0}",
+  "disk-map.files-in-total": "Files in total",
+  "disk-map.folders-here": "Folders in here",
+  "disk-map.files-here": "Files in here",
+  "disk-map.files-button": "Files ({0:N0})",
+  "disk-map.no-files-here": "No files directly in here.",
+  "disk-map.largest-of": "The largest {0:N0} of {1:N0}.",
+  "disk-map.folder-not-readable": "Windows won't let this folder be read."
 }
