@@ -12,6 +12,13 @@ internal static class UiParts
     public static readonly Brush WarnBrush = ChartShapes.Solid(Color.FromRgb(0xF5, 0x9E, 0x0B));
     public static readonly Brush GoodBrush = ChartShapes.Solid(Color.FromRgb(0x10, 0xB9, 0x81));
 
+    /// <summary>Perdite di pacchetti nel percorso: giallo sotto la metà, arancione dalla metà in su, mai rosso (il rosso è delle blacklist).</summary>
+    public static readonly Brush LossLowBrush = ChartShapes.Solid(Color.FromRgb(0xFA, 0xCC, 0x15));
+    public static readonly Brush LossHighBrush = ChartShapes.Solid(Color.FromRgb(0xF9, 0x73, 0x16));
+
+    /// <summary>Barretta di un router intermedio che non risponde: grigia, non è un problema.</summary>
+    public static readonly Brush LossQuietBrush = ChartShapes.Solid(Color.FromArgb(0x70, 0x94, 0xA3, 0xB8));
+
     public static Border Card(UIElement child)
     {
         var card = new Border { Child = child };
