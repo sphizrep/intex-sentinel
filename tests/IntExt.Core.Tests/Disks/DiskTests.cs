@@ -198,7 +198,7 @@ public class DiskHealthTests
         Assert.Empty(watch.Check([Disk(new SmartData { ReallocatedSectors = 0 })], Defaults));
 
         var first = Assert.Single(watch.Check([Disk(new SmartData { ReallocatedSectors = 2 })], Defaults));
-        Assert.Contains("attenzione", first.Title);
+        Assert.StartsWith("Disco da controllare", first.Title);
         Assert.Contains("(C:)", first.Title);
 
         // Stesso stato: niente di nuovo.
@@ -317,7 +317,7 @@ public sealed class DiskFileTests : IDisposable
         Assert.Equal(DiskScanState.Cancelled, scanner.Snapshot(null).State);
     }
 
-    private static readonly CleanupCategory OldOnly = new("t", "Test", "", CleanupRunner.Service, OnlyOldFiles: true);
+    private static readonly CleanupCategory OldOnly = new("t", CleanupRunner.Service, OnlyOldFiles: true);
 
     [Fact]
     public void Plan_skips_recent_files_and_links_and_execute_deletes_only_planned_files()

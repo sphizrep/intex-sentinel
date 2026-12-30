@@ -1,0 +1,6 @@
+{
+  "disks-module.invalid-drive-only-local-volumes-can": "Unità non valida: si possono analizzare solo i volumi locali.",
+  "disks-module.is-already-being-analysed": "È già in corso l'analisi di {0}.",
+  "disks-module.no-system-category-chosen": "Nessuna categoria di sistema scelta.",
+  "disks-module.clean-up-is-already-in-progress": "È già in corso una pulizia."
+}

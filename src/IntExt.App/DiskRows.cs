@@ -12,7 +12,7 @@ public sealed class FolderRow(FolderEntryDto dto, long parentBytes) : LiveRow, I
     public static string KeyOf(FolderEntryDto d) => (d.IsFilesHere ? "*" : "") + d.Name.ToUpperInvariant();
 
     public FolderEntryDto Dto => _dto;
-    public string Name => _dto.Name;
+    public string Name => _dto.Label;
     public long Bytes => _dto.Bytes;
     public string SizeText => ByteFormat.Format(_dto.Bytes);
     public long Files => _dto.Files;
@@ -21,9 +21,9 @@ public sealed class FolderRow(FolderEntryDto dto, long parentBytes) : LiveRow, I
     public string ShareText => _parent > 0 ? $"{Share:P1}" : "";
     public bool CanOpen => !_dto.IsFilesHere && _dto.HasChildren;
     public string ToolTipText => _dto.IsFilesHere
-        ? $"{_dto.Files:N0} file che {Counted.Word(_dto.Files, "sta", "stanno")} direttamente in questa cartella"
-        : $"{_dto.Name}: {SizeText} in {_dto.Files:N0} file";
-    public string SearchText => _dto.Name;
+        ? L.N("disk-rows.file-directly-in-this-folder", _dto.Files)
+        : $"{_dto.Name}: {SizeText} in {L.N("common.files", _dto.Files)}";
+    public string SearchText => _dto.Label;
 
     public void Update(FolderEntryDto dto, long parentBytes)
     {
@@ -38,12 +38,12 @@ public sealed class ExtensionRow(ExtensionDto dto) : LiveRow, ISearchable
 {
     private ExtensionDto _dto = dto;
     public static string KeyOf(ExtensionDto d) => d.Extension.ToUpperInvariant();
-    public string Extension => _dto.Extension;
+    public string Extension => _dto.Label;
     public long Bytes => _dto.Bytes;
     public string SizeText => ByteFormat.Format(_dto.Bytes);
     public long Files => _dto.Files;
     public string FilesText => _dto.Files.ToString("N0");
-    public string SearchText => _dto.Extension;
+    public string SearchText => _dto.Label;
 
     public void Update(ExtensionDto dto)
     {
@@ -87,8 +87,8 @@ public sealed class SmartAttributeRow(SmartAttributeDto dto)
     public string RawText => dto.Raw.ToString("N0");
     public bool Flag => dto.Failing || (dto.Important && dto.Raw > 0 && dto.Id is 5 or 196 or 197 or 198 or 187);
     public string ToolTipText => dto.Failing
-        ? $"Sotto la soglia del produttore ({dto.Threshold}): il disco prevede un guasto."
-        : dto.Important ? "Attributo importante per la salute del disco." : "Valore normalizzato: più alto è meglio.";
+        ? L.T("disk-rows.below-manufacturers-threshold-disk-expects-to", dto.Threshold)
+        : dto.Important ? L.T("disk-rows.attribute-that-matters-for-disks-health") : L.T("disk-rows.normalised-value-higher-is-better");
 }
 
 /// <summary>File più grande di una categoria nell'anteprima della pulizia.</summary>

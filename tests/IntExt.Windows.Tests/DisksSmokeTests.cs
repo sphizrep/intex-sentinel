@@ -13,7 +13,7 @@ public sealed class DisksSmokeTests : IDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "intext-win-disk-" + Guid.NewGuid().ToString("N"));
     private readonly string _outside = Path.Combine(Path.GetTempPath(), "intext-win-keep-" + Guid.NewGuid().ToString("N"));
     private static readonly DateTime Old = DateTime.UtcNow.AddDays(-5);
-    private static readonly CleanupCategory OldOnly = new("t", "Test", "", CleanupRunner.Service, OnlyOldFiles: true);
+    private static readonly CleanupCategory OldOnly = new("t", CleanupRunner.Service, OnlyOldFiles: true);
 
     public DisksSmokeTests()
     {

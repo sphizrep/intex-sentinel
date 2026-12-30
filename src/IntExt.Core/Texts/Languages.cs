@@ -21,12 +21,6 @@ public static class Languages
 
     public static readonly IReadOnlyList<AppLanguage> All = [Italian, English];
 
-    /// <summary>
-    /// Falso finché le pagine non sono tutte tradotte: la scelta in Impostazioni non si vede e un'installazione nuova parte
-    /// sempre in italiano, qualunque sia la lingua di Windows.
-    /// </summary>
-    public static bool ChoiceAvailable => false;
-
     public static AppLanguage? Find(string? code) =>
         All.FirstOrDefault(l => string.Equals(l.Code, code, StringComparison.OrdinalIgnoreCase));
 
@@ -34,13 +28,10 @@ public static class Languages
     /// Lingua con cui parte l'app. Quella salvata vale sempre. Senza: chi aggiorna da una versione solo italiana resta in
     /// italiano; un'installazione nuova prende l'italiano se Windows è in italiano, altrimenti l'inglese.
     /// </summary>
-    public static AppLanguage AtStart(string? saved, bool newInstall, CultureInfo windows) =>
-        AtStart(saved, newInstall, windows, ChoiceAvailable);
-
-    internal static AppLanguage AtStart(string? saved, bool newInstall, CultureInfo windows, bool choiceAvailable)
+    public static AppLanguage AtStart(string? saved, bool newInstall, CultureInfo windows)
     {
         if (Find(saved) is { } chosen) return chosen;
-        if (!newInstall || !choiceAvailable) return Italian;
+        if (!newInstall) return Italian;
         return windows.TwoLetterISOLanguageName == Italian.Code ? Italian : English;
     }
 }

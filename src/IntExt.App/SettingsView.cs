@@ -165,7 +165,7 @@ public sealed partial class SettingsView : UserControl
             if (start.SelectedItem is not ComboBoxItem { Tag: string name }) return;
             StartPageChoice.Set(_settings, name);
         };
-        if (Languages.ChoiceAvailable) panel.Children.Add(LanguageRow());
+        panel.Children.Add(LanguageRow());
         panel.Children.Add(Row(L.T("settings.welcome-guide"), GuideButton(),
             ""));
         panel.Children.Add(Row(L.T("settings.start-page"), start, L.T("settings.if-its-in-hidden-section-first")));
@@ -477,7 +477,7 @@ public sealed partial class SettingsView : UserControl
     private StackPanel Guide()
     {
         var panel = Page(L.T("settings.guide-and-glossary"), "");
-        if (Languages.ChoiceAvailable) panel.Children.Add(LanguageRow());
+        panel.Children.Add(LanguageRow());
         panel.Children.Add(Row(L.T("settings.welcome-guide"), GuideButton(),
             L.T("settings.five-screens-shown-at-first-start")));
 

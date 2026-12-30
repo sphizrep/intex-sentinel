@@ -230,7 +230,7 @@ public static class DiskMap
         var sorted = folders.Where(f => f.Bytes > 0).OrderByDescending(f => f.Bytes).ToList();
         if (sorted.Count <= max) return sorted;
         var rest = sorted.Skip(max - 1).ToList();
-        return [.. sorted.Take(max - 1), new FolderEntryDto($"Altre {rest.Count}", rest.Sum(f => f.Bytes), rest.Sum(f => f.Files), IsFilesHere: true)];
+        return [.. sorted.Take(max - 1), new FolderEntryDto(L.T("disk-map.others", rest.Count), rest.Sum(f => f.Bytes), rest.Sum(f => f.Files), IsFilesHere: true)];
     }
 }
 
@@ -246,7 +246,7 @@ public static class DiskMapStyles
 {
     public const string Spheres = "spheres", Rings = "rings", Crystals = "crystals", Tiles = "tiles";
 
-    public static readonly (string Id, string Name)[] All = [(Spheres, "Sfere"), (Rings, "Anelli"), (Crystals, "Cristalli"), (Tiles, "Mattonelle")];
+    public static (string Id, string Name)[] All => [(Spheres, L.T("disk-map.spheres")), (Rings, L.T("disk-map.rings")), (Crystals, L.T("disk-map.crystals")), (Tiles, L.T("disk-map.tiles"))];
 
     /// <summary>Uno stile sconosciuto o mancante (impostazioni di un'altra versione) vale Sfere.</summary>
     public static string Normalize(string? id) => All.Any(s => s.Id == id) ? id! : Spheres;
@@ -362,43 +362,43 @@ public static class DiskMapText
         var clock = finished.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         return (now.Date - finished.Date).Days switch
         {
-            0 => $"alle {clock}",
-            1 => $"ieri alle {clock}",
-            _ => $"il {finished.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture)} alle {clock}",
+            0 => L.T("disk-map.at", clock),
+            1 => L.T("disk-map.yesterday-at", clock),
+            _ => L.T("disk-map.on-at", finished.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture), clock),
         };
     }
 
-    public static string NameOf(PhysicalDiskDto disk) => $"Disco {disk.Number}" + (disk.Bus == "USB" ? " (USB)" : "");
+    public static string NameOf(PhysicalDiskDto disk) => disk.Bus == "USB" ? L.T("disk-map.disk-usb", disk.Number) : L.T("disk-map.disk", disk.Number);
 
     public static string NameOf(PartitionDto p) => p switch
     {
         { Root: { } root } => p.Label is { } label ? $"{root.TrimEnd('\\')} {label}" : root.TrimEnd('\\'),
-        { Kind: PartitionKind.Efi } => "Avvio",
-        { Kind: PartitionKind.Reserved } => "Riservata",
-        { Kind: PartitionKind.Recovery } => "Ripristino",
-        { Kind: PartitionKind.Unallocated } => "Non assegnato",
+        { Kind: PartitionKind.Efi } => L.T("disk-map.boot"),
+        { Kind: PartitionKind.Reserved } => L.T("disk-map.reserved"),
+        { Kind: PartitionKind.Recovery } => L.T("disk-map.recovery"),
+        { Kind: PartitionKind.Unallocated } => L.T("disk-map.unallocated"),
         { Label: { } label } => label,
         { Kind: PartitionKind.Linux } => "Linux",
-        { Kind: PartitionKind.Dynamic } => "Disco dinamico",
-        { Kind: PartitionKind.StorageSpaces } => "Spazi di archiviazione",
-        { Kind: PartitionKind.Basic } => "Senza lettera",
-        _ => p.Name ?? "Altra partizione",
+        { Kind: PartitionKind.Dynamic } => L.T("disk-map.dynamic-disk"),
+        { Kind: PartitionKind.StorageSpaces } => L.T("disk-map.storage-spaces"),
+        { Kind: PartitionKind.Basic } => L.T("disk-map.no-letter"),
+        _ => p.Name ?? L.T("disk-map.other-partition"),
     };
 
     public static string Explain(PartitionDto p, bool system) => p switch
     {
-        { Kind: PartitionKind.Efi } => "I file che fanno partire Windows. È nascosta apposta e di solito non ha una lettera.",
-        { Kind: PartitionKind.Reserved } => "Un piccolo spazio che Windows tiene per sé. Non contiene file tuoi.",
-        { Kind: PartitionKind.Recovery } => "Gli strumenti con cui il PC si ripara se Windows non parte più. È nascosta apposta.",
-        { Kind: PartitionKind.Unallocated } => "Spazio che non appartiene a nessuna partizione. Per usarlo si passa da Gestione disco di Windows.",
-        { Kind: PartitionKind.Linux } => "Una partizione di Linux: Windows non ne legge il contenuto.",
-        { Kind: PartitionKind.Dynamic } => "Spazio gestito da Windows come disco dinamico.",
-        { Kind: PartitionKind.StorageSpaces } => "Spazio messo in comune con altri dischi da «Spazi di archiviazione» di Windows.",
-        { Kind: PartitionKind.Other } => "Una partizione creata da un altro sistema o dal produttore del PC.",
-        { Spanned: true } => "Un volume che occupa più dischi: totale e spazio libero sono di tutto il volume.",
-        { Root: null } => "Una partizione senza lettera: Windows non la mostra in Esplora file.",
-        { FileSystem: null } => "Windows non ne legge il contenuto adesso: può essere cifrata e bloccata, o non ancora formattata.",
-        _ when system => "Il volume di Windows: sistema, programmi e profili degli utenti.",
-        _ => "Un volume di dati.",
+        { Kind: PartitionKind.Efi } => L.T("disk-map.files-that-start-windows-its-hidden"),
+        { Kind: PartitionKind.Reserved } => L.T("disk-map.small-space-that-windows-keeps-for"),
+        { Kind: PartitionKind.Recovery } => L.T("disk-map.tools-pc-uses-to-repair-itself"),
+        { Kind: PartitionKind.Unallocated } => L.T("disk-map.space-that-doesnt-belong-to-any"),
+        { Kind: PartitionKind.Linux } => L.T("disk-map.linux-partition-windows-cant-read-whats"),
+        { Kind: PartitionKind.Dynamic } => L.T("disk-map.space-that-windows-manages-as-dynamic"),
+        { Kind: PartitionKind.StorageSpaces } => L.T("disk-map.space-pooled-with-other-disks-by"),
+        { Kind: PartitionKind.Other } => L.T("disk-map.partition-created-by-another-system-or"),
+        { Spanned: true } => L.T("disk-map.volume-spread-over-several-disks-total"),
+        { Root: null } => L.T("disk-map.partition-without-letter-windows-doesnt-show"),
+        { FileSystem: null } => L.T("disk-map.windows-cant-read-whats-in-it"),
+        _ when system => L.T("disk-map.windows-volume-system-programs-and-user"),
+        _ => L.T("disk-map.data-volume"),
     };
 }

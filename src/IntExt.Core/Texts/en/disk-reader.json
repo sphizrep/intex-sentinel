@@ -1,0 +1,13 @@
+{
+  "disk-reader.disk-couldnt-be-opened-for-full": "The disk couldn't be opened for a full read: SMART data not available.",
+  "disk-reader.nvme-disk-didnt-respond-to-health": "The NVMe disk didn't respond to the health log request.",
+  "disk-reader.controller-doesnt-let-smart-data-be": "The controller ({0}) doesn't let SMART data be read.",
+  "disk-reader.disk-didnt-respond-to-smart-read": "The disk didn't respond to the SMART read (SMART turned off or not supported).",
+  "disk-reader.usb-disk-smart-data-doesnt-usually": "USB disk: SMART data doesn't usually get through the USB adapter.",
+  "disk-reader.connection-smart-data-not-available": "{0} connection: SMART data not available.",
+  "disk-reader.smart-read-failed": "The SMART read failed: {0}",
+  "disk-reader.virtual": "Virtual",
+  "disk-reader.virtual-file": "Virtual (file)",
+  "disk-reader.storage-spaces": "Storage Spaces",
+  "disk-reader.unknown": "Unknown"
+}

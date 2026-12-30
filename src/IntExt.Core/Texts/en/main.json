@@ -453,5 +453,6 @@
   "main.added-on": "Added on",
   "main.remove-3": "Remove",
   "main.alert-unit": "alert",
-  "main.alerts-unit": "alerts"
+  "main.alerts-unit": "alerts",
+  "main.choose-style-with": "choose the style with “{0}”"
 }

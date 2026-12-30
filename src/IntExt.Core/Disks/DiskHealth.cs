@@ -32,7 +32,7 @@ public static class DiskHealthRules
 {
     public static (DiskHealthLevel Level, IReadOnlyList<string> Reasons) Evaluate(SmartData? smart, DiskHealthThresholds thresholds, string? problem = null)
     {
-        if (smart is null) return (DiskHealthLevel.Unknown, [problem ?? "Dati SMART non disponibili."]);
+        if (smart is null) return (DiskHealthLevel.Unknown, [problem ?? L.T("disk-health.smart-data-not-available")]);
         var t = thresholds.Sanitized();
         var level = DiskHealthLevel.Good;
         var reasons = new List<string>();
@@ -45,49 +45,49 @@ public static class DiskHealthRules
 
         if (smart.CriticalWarning is { } cw and not 0)
         {
-            if ((cw & 0x01) != 0) Add(DiskHealthLevel.Critical, "Il disco segnala lo spazio di riserva sotto la soglia minima.");
-            if ((cw & 0x02) != 0) Add(DiskHealthLevel.Warning, "Il disco segnala una temperatura fuori dai limiti.");
-            if ((cw & 0x04) != 0) Add(DiskHealthLevel.Critical, "Il disco segnala un'affidabilità ridotta per errori interni.");
-            if ((cw & 0x08) != 0) Add(DiskHealthLevel.Critical, "Il disco è passato in sola lettura.");
-            if ((cw & 0x10) != 0) Add(DiskHealthLevel.Critical, "Il disco segnala un guasto della memoria di backup.");
+            if ((cw & 0x01) != 0) Add(DiskHealthLevel.Critical, L.T("disk-health.disk-reports-that-its-spare-space"));
+            if ((cw & 0x02) != 0) Add(DiskHealthLevel.Warning, L.T("disk-health.disk-reports-temperature-outside-its-limits"));
+            if ((cw & 0x04) != 0) Add(DiskHealthLevel.Critical, L.T("disk-health.disk-reports-reduced-reliability-because-internal"));
+            if ((cw & 0x08) != 0) Add(DiskHealthLevel.Critical, L.T("disk-health.disk-has-become-read-only"));
+            if ((cw & 0x10) != 0) Add(DiskHealthLevel.Critical, L.T("disk-health.disk-reports-fault-in-its-backup"));
         }
         if (smart.AvailableSparePercent is { } spare && smart.AvailableSpareThreshold is { } spareMin && spareMin > 0 && spare < spareMin && (smart.CriticalWarning & 0x01) == 0)
-            Add(DiskHealthLevel.Critical, $"Spazio di riserva {spare}% sotto la soglia del produttore ({spareMin}%).");
+            Add(DiskHealthLevel.Critical, L.T("disk-health.spare-space-at-below-manufacturers-threshold", spare, spareMin));
 
         foreach (var a in smart.Attributes.Where(a => a.Failing))
-            Add(DiskHealthLevel.Critical, $"«{a.Name}» ({a.Id}) è a {a.Value}, sotto la soglia del produttore ({a.Threshold}): il disco prevede un guasto.");
+            Add(DiskHealthLevel.Critical, L.T("disk-health.is-at-below-manufacturers-threshold-disk", a.Name, a.Id, a.Value, a.Threshold));
 
         if (smart.WearPercent is { } wear)
         {
-            if (wear >= t.WearCriticalPercent) Add(DiskHealthLevel.Critical, $"Usura {wear}% della vita stimata (soglia critica {t.WearCriticalPercent}%).");
-            else if (wear >= t.WearWarningPercent) Add(DiskHealthLevel.Warning, $"Usura {wear}% della vita stimata (soglia {t.WearWarningPercent}%).");
+            if (wear >= t.WearCriticalPercent) Add(DiskHealthLevel.Critical, L.T("disk-health.wear-at-estimated-life-critical-threshold", wear, t.WearCriticalPercent));
+            else if (wear >= t.WearWarningPercent) Add(DiskHealthLevel.Warning, L.T("disk-health.wear-at-estimated-life-threshold", wear, t.WearWarningPercent));
         }
 
         if (smart.ReallocatedSectors is { } realloc and > 0)
             Add(realloc >= t.ReallocatedCriticalCount ? DiskHealthLevel.Critical : DiskHealthLevel.Warning,
-                $"{realloc} settori riallocati: il disco ha sostituito parti danneggiate.");
+                L.T("disk-health.reallocated-sectors-disk-has-replaced-damaged", realloc));
         if (smart.PendingSectors is { } pending and > 0)
-            Add(DiskHealthLevel.Warning, $"{pending} settori instabili in attesa di riallocazione.");
+            Add(DiskHealthLevel.Warning, L.T("disk-health.unstable-sectors-waiting-to-be-reallocated", pending));
         if (smart.UncorrectableErrors is { } unc and > 0)
-            Add(DiskHealthLevel.Warning, $"{unc} errori non correggibili.");
+            Add(DiskHealthLevel.Warning, L.T("disk-health.uncorrectable-errors", unc));
         if (smart.MediaErrors is { } media and > 0)
-            Add(DiskHealthLevel.Warning, $"{media} errori di integrità dei dati.");
+            Add(DiskHealthLevel.Warning, L.T("disk-health.data-integrity-errors", media));
         // «Oltre», come la regola dei Sensori: a 65 °C esatti con la soglia a 65 nessuna delle due pagine segnala.
         if (smart.TemperatureC is { } temp && temp > t.TemperatureWarningC)
-            Add(DiskHealthLevel.Warning, $"Temperatura {temp} °C (soglia {t.TemperatureWarningC} °C).");
+            Add(DiskHealthLevel.Warning, L.T("disk-health.temperature-c-threshold-c", temp, t.TemperatureWarningC));
 
-        if (reasons.Count == 0) reasons.Add("Nessun problema rilevato.");
+        if (reasons.Count == 0) reasons.Add(L.T("disk-health.no-problems-found"));
         if (smart.CrcErrors is { } crc and > 0)
-            reasons.Add($"Nota: {crc} errori CRC di comunicazione. Di solito dipendono dal cavo SATA o dal connettore, non dal disco.");
+            reasons.Add(L.T("disk-health.note-crc-communication-errors-they-usually", crc));
         return (level, reasons);
     }
 
     public static string Label(DiskHealthLevel level) => level switch
     {
-        DiskHealthLevel.Good => "Buono",
-        DiskHealthLevel.Warning => "Attenzione",
-        DiskHealthLevel.Critical => "Critico",
-        _ => "Sconosciuto",
+        DiskHealthLevel.Good => L.T("disk-health.good"),
+        DiskHealthLevel.Warning => L.T("disk-health.warning"),
+        DiskHealthLevel.Critical => L.T("disk-health.critical"),
+        _ => L.T("disk-health.unknown"),
     };
 }
 
@@ -114,23 +114,23 @@ public sealed class DiskHealthWatch(Dictionary<string, DiskWatchState> state)
             var (level, reasons) = DiskHealthRules.Evaluate(smart, thresholds);
             var now = new DiskWatchState(level, smart.ReallocatedSectors ?? 0, smart.PendingSectors ?? 0,
                 smart.UncorrectableErrors ?? 0, smart.MediaErrors ?? 0);
-            var name = $"{disk.Model}{(disk.Volumes.Count > 0 ? " (" + string.Join(" ", disk.Volumes.Select(v => v.TrimEnd('\\'))) + ")" : "")}";
+            var name = $"{disk.Name}{(disk.Volumes.Count > 0 ? " (" + string.Join(" ", disk.Volumes.Select(v => v.TrimEnd('\\'))) + ")" : "")}";
             State.TryGetValue(disk.Key, out var before);
 
             if (level >= DiskHealthLevel.Warning && (before is null || level > before.Level))
             {
-                alerts.Add(new DiskHealthAlert(disk.Key, $"Disco {DiskHealthRules.Label(level).ToLowerInvariant()}: {name}",
+                alerts.Add(new DiskHealthAlert(disk.Key, level == DiskHealthLevel.Critical ? L.T("disk-health.critical-disk", name) : L.T("disk-health.disk-to-check", name),
                     string.Join(" ", reasons.Take(2))));
             }
             else if (before is not null)
             {
                 var grown = new List<string>();
-                if (now.Reallocated > before.Reallocated) grown.Add($"settori riallocati {before.Reallocated} → {now.Reallocated}");
-                if (now.Pending > before.Pending) grown.Add($"settori in attesa {before.Pending} → {now.Pending}");
-                if (now.Uncorrectable > before.Uncorrectable) grown.Add($"errori non correggibili {before.Uncorrectable} → {now.Uncorrectable}");
-                if (now.MediaErrors > before.MediaErrors) grown.Add($"errori di integrità {before.MediaErrors} → {now.MediaErrors}");
+                if (now.Reallocated > before.Reallocated) grown.Add(L.T("disk-health.reallocated-sectors", before.Reallocated, now.Reallocated));
+                if (now.Pending > before.Pending) grown.Add(L.T("disk-health.pending-sectors", before.Pending, now.Pending));
+                if (now.Uncorrectable > before.Uncorrectable) grown.Add(L.T("disk-health.uncorrectable-errors-2", before.Uncorrectable, now.Uncorrectable));
+                if (now.MediaErrors > before.MediaErrors) grown.Add(L.T("disk-health.integrity-errors", before.MediaErrors, now.MediaErrors));
                 if (grown.Count > 0)
-                    alerts.Add(new DiskHealthAlert(disk.Key, $"Il disco {name} sta peggiorando",
+                    alerts.Add(new DiskHealthAlert(disk.Key, L.T("disk-health.disk-is-getting-worse", name),
                         char.ToUpperInvariant(grown[0][0]) + string.Join(", ", grown)[1..] + "."));
             }
             State[disk.Key] = now;

@@ -1,0 +1,5 @@
+{
+  "disk-activity-monitor.disk-watch-stopped": "disk watch stopped",
+  "disk-activity-monitor.disk-watch-couldnt-start": "the disk watch couldn't start: {0}",
+  "disk-activity-monitor.disk-watch-couldnt-start-2": "The disk watch couldn't start: {0}"
+}

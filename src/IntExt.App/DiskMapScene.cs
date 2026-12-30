@@ -126,7 +126,7 @@ internal sealed class DiskMapScene : FrameworkElement
     {
         if (item is null || item == _selected) return;
         _selected = item;
-        var said = $"Mappa dei dischi. {item.Name}, {ByteFormat.Format(item.Size)}";
+        var said = L.T("disk-map-scene.disk-map", item.Name, ByteFormat.Format(item.Size));
         AutomationProperties.SetName(this, said);
         SelectionChanged?.Invoke();
         Wake();
@@ -189,7 +189,6 @@ internal sealed class DiskMapScene : FrameworkElement
     }
 
     /// <summary>La voce del servizio per i file che stanno direttamente nella cartella, troppo lunga per una sfera.</summary>
-    private const string LooseFiles = "(file in questa cartella)";
 
     /// <summary>Le cartelle dentro un volume o una cartella: quelle già a schermo si spostano piano nel posto nuovo.</summary>
     public void SetFolders(DiskMapItem parent, IReadOnlyList<FolderEntryDto> folders)
@@ -205,7 +204,7 @@ internal sealed class DiskMapScene : FrameworkElement
             if (!before.TryGetValue(f.Name, out var item))
             {
                 var path = parent.Path.Length == 0 ? f.Name : parent.Path + "\\" + f.Name;
-                item = new DiskMapItem { Key = parent.Volume!.Key + "|" + path, Parent = parent, Path = path, Name = f.Name == LooseFiles ? "File sciolti" : f.Name };
+                item = new DiskMapItem { Key = parent.Volume!.Key + "|" + path, Parent = parent, Path = path, Name = f.Name == FolderEntryDto.FilesHere ? L.T("disk-map-scene.loose-files") : f.Name };
             }
             item.Folder = f;
             item.Size = f.Bytes;
@@ -663,7 +662,7 @@ internal sealed class DiskMapScene : FrameworkElement
     private sealed class Peer(DiskMapScene owner) : FrameworkElementAutomationPeer(owner)
     {
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Custom;
-        protected override string GetLocalizedControlTypeCore() => "mappa";
+        protected override string GetLocalizedControlTypeCore() => L.T("disk-map-scene.map");
         protected override string GetClassNameCore() => nameof(DiskMapScene);
         protected override bool IsControlElementCore() => true;
         protected override bool IsContentElementCore() => true;
@@ -1066,7 +1065,7 @@ internal sealed class DiskMapScene : FrameworkElement
         if (!kids) return;
         if (item is { IsPart: true, Used: not null } && UsedShare(item) < 0.8)
         {
-            var free = item.Part!.Partition.FreeBytes is { } bytes ? "Libero " + ByteFormat.Format(bytes) : "";
+            var free = item.Part!.Partition.FreeBytes is { } bytes ? L.T("disk-map-scene.free", ByteFormat.Format(bytes)) : "";
             var left = body.X + body.Width * (0.045 + 0.94 * UsedShare(item));
             if (free.Length > 0 && TextOf(free, 12, false, quiet).Text.Width + 12 <= body.Right - left)
                 Write(dc, free, (left + body.Right) / 2, body.Y + body.Height / 2 - 8, 12, false, quiet);

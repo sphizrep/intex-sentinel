@@ -1,0 +1,19 @@
+{
+  "cleanup.user-temporary-files": "User temporary files",
+  "cleanup.program-crash-dumps": "Program crash dumps",
+  "cleanup.recycle-bin": "Recycle Bin",
+  "cleanup.windows-temporary-files": "Windows temporary files",
+  "cleanup.windows-update-downloads": "Windows Update downloads",
+  "cleanup.delivery-optimization-cache": "Delivery Optimization cache",
+  "cleanup.windows-error-reports": "Windows error reports",
+  "cleanup.your-users-temp-folder-temp-files": "Your user's Temp folder (%TEMP%): files left behind by installers and programs. Only files older than 24 hours.",
+  "cleanup.copies-memory-saved-when-program-crashes": "Copies of memory saved when a program crashes (%LOCALAPPDATA%\\CrashDumps). Only needed to investigate the crash.",
+  "cleanup.empties-your-users-recycle-bin-on": "Empties your user's Recycle Bin on every drive. Files in the Recycle Bin can no longer be recovered.",
+  "cleanup.c-windows-temp-temporary-files-from": "C:\\Windows\\Temp: temporary files from services and system installations. Only files older than 24 hours. Needs administrator rights.",
+  "cleanup.c-windows-softwaredistribution-download-update-packages": "C:\\Windows\\SoftwareDistribution\\Download: update packages already downloaded. If they're still needed, Windows downloads them again. Only files older than 24 hours. Needs administrator rights.",
+  "cleanup.update-files-kept-to-share-with": "Update files kept to share with other PCs. Windows creates them again if needed. Only files older than 24 hours. Needs administrator rights.",
+  "cleanup.c-programdata-microsoft-windows-wer-archived": "C:\\ProgramData\\Microsoft\\Windows\\WER: archived and queued error reports. Only files older than 24 hours. Needs administrator rights.",
+  "cleanup.preview-is-no-longer-valid-run": "The preview is no longer valid: run it again and confirm once more.",
+  "cleanup.preview-has-expired-more-than-15": "The preview has expired (more than 15 minutes): run it again and confirm once more.",
+  "cleanup.no-category-chosen": "No category chosen."
+}

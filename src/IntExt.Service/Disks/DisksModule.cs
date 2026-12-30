@@ -39,10 +39,10 @@ public sealed class DisksModule(ILogger<DisksModule> logger)
 
     public string? StartScan(string? root)
     {
-        if (string.IsNullOrEmpty(root) || !DiskReader.IsLocalVolumeRoot(root)) return "Unità non valida: si possono analizzare solo i volumi locali.";
+        if (string.IsNullOrEmpty(root) || !DiskReader.IsLocalVolumeRoot(root)) return L.T("disks-module.invalid-drive-only-local-volumes-can");
         lock (_lock)
         {
-            if (_scan is { State: DiskScanState.Running } running) return $"È già in corso l'analisi di {running.Root}.";
+            if (_scan is { State: DiskScanState.Running } running) return L.T("disks-module.is-already-being-analysed", running.Root);
             _scanCancel?.Dispose();
             _scanCancel = new CancellationTokenSource();
             var scanner = new DiskScanner(root, DateTimeOffset.Now);
@@ -101,7 +101,7 @@ public sealed class DisksModule(ILogger<DisksModule> logger)
     {
         var categories = (ids ?? []).Select(CleanupCatalog.Find).OfType<CleanupCategory>()
             .Where(c => c.Runner == CleanupRunner.Service).Distinct().ToList();
-        if (categories.Count == 0) return (null, "Nessuna categoria di sistema scelta.");
+        if (categories.Count == 0) return (null, L.T("disks-module.no-system-category-chosen"));
         var paths = SystemPaths();
         var lister = new ManagedDirectoryLister();
         var plans = categories.Select(c => CleanupPlanner.Plan(c, CleanupCatalog.Roots(c, paths), lister, DateTime.UtcNow, ct: CancellationToken.None)).ToList();
@@ -113,7 +113,7 @@ public sealed class DisksModule(ILogger<DisksModule> logger)
     {
         lock (_lock)
         {
-            if (_cleaning) return ([], "È già in corso una pulizia.");
+            if (_cleaning) return ([], L.T("disks-module.clean-up-is-already-in-progress"));
             _cleaning = true;
         }
         try

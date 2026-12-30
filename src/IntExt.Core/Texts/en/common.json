@@ -24,5 +24,8 @@
   "common.ago": "{0} ago",
   "common.and": "{0} and {1}",
   "common.app": "app",
-  "common.apps": "apps"
+  "common.apps": "apps",
+  "common.files": "{0:N0} file|{0:N0} files",
+  "common.items": "{0:N0} item|{0:N0} items",
+  "common.file-count": "Files"
 }

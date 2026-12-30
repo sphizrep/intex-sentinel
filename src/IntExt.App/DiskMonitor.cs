@@ -51,7 +51,7 @@ public sealed class DiskMonitor(UiSettings settings) : IDisposable
             var response = await SendAsync(new IpcRequest(IpcRequestKind.GetDisks));
             if (response is not { Ok: true, Disks: { } disks })
             {
-                Error = response?.Error ?? "Il servizio di InteX Sentinel non risponde.";
+                Error = response?.Error ?? L.T("disk-monitor.intex-sentinel-service-isnt-responding");
                 _updatedEvent.Handlers?.Invoke();
                 return;
             }

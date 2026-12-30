@@ -31,8 +31,8 @@ public sealed class DisksView : UserControl
     /// Pulizia in fondo alla pagina, richiudibile (0.23.1: niente più sotto-schede «Spazio e salute / Pulizia», scelta
     /// dell'utente). Chiusa all'apertura; il riquadro «Si può liberare» la apre e la porta in vista.
     /// </summary>
-    private readonly Expander _cleanupExpander = new Expander { Header = "Pulizia · file temporanei, cache e Cestino", IsExpanded = false, Margin = new Thickness(0, 10, 0, 0) }
-        .CardId("cleanup", "Pulizia");
+    private readonly Expander _cleanupExpander = new Expander { Header = L.T("disks.clean-up-temporary-files-caches-and"), IsExpanded = false, Margin = new Thickness(0, 10, 0, 0) }
+        .CardId("cleanup", L.T("disks.clean-up"));
     private readonly FrameworkElement _spacePanel, _healthPanel, _cleanupPanel;
 
     private readonly TextBlock _kpiFree = Big(), _kpiFull = Big(), _kpiHealth = Big(), _kpiClean = Big();
@@ -48,21 +48,21 @@ public sealed class DisksView : UserControl
         _cleanupPanel = BuildCleanup();
         _cleanupPanel.Margin = new Thickness(0, 8, 0, 0);
         _cleanupExpander.Content = _cleanupPanel;
-        _cleanupExpander.ToolTip = "Pulizia dei file temporanei, con anteprima e conferma";
+        _cleanupExpander.ToolTip = L.T("disks.clean-up-temporary-files-with-preview");
         _spaceHealth = SpaceAndHealth(_healthPanel, _spacePanel, _cleanupExpander);
 
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
         for (var i = 0; i < 4; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        kpis.Children.Add(At(Kpi("Spazio libero", _kpiFree, _kpiFreeDetail, motif: MotifKind.Rings, motifMetric: Metric.Disk,
+        kpis.Children.Add(At(Kpi(L.T("disks.free-space"), _kpiFree, _kpiFreeDetail, motif: MotifKind.Rings, motifMetric: Metric.Disk,
             click: ShowHealth), 0, 0));
-        kpis.Children.Add(At(Kpi("Volume più pieno", _kpiFull, _kpiFullDetail, motif: MotifKind.Grid, motifMetric: Metric.Memory,
+        kpis.Children.Add(At(Kpi(L.T("disks.fullest-volume"), _kpiFull, _kpiFullDetail, motif: MotifKind.Grid, motifMetric: Metric.Memory,
             click: ShowHealth), 0, 1));
-        kpis.Children.Add(At(Kpi("Salute dei dischi", _kpiHealth, _kpiHealthDetail, motif: MotifKind.Hexagons, motifColor: GoodColor,
+        kpis.Children.Add(At(Kpi(L.T("disks.disk-health"), _kpiHealth, _kpiHealthDetail, motif: MotifKind.Hexagons, motifColor: GoodColor,
             click: ShowHealth), 0, 2));
-        kpis.Children.Add(At(Kpi("Si può liberare", _kpiClean, _kpiCleanDetail, last: true, motif: MotifKind.Triangles, motifMetric: Metric.Upload,
+        kpis.Children.Add(At(Kpi(L.T("disks.can-be-freed"), _kpiClean, _kpiCleanDetail, last: true, motif: MotifKind.Triangles, motifMetric: Metric.Upload,
             click: ShowCleanup), 0, 3));
         _kpiClean.Text = "–";
-        _kpiCleanDetail.Text = "fai l'anteprima in Pulizia, in fondo alla pagina";
+        _kpiCleanDetail.Text = L.T("disks.run-preview-in-clean-up-at");
 
         // 1.0.1: la pagina scorre tutta (niente più parte dei dischi ad altezza fissa, che tagliava il secondo disco).
         var page = new StackPanel();
@@ -130,13 +130,12 @@ public sealed class DisksView : UserControl
     private void ShowDisks()
     {
         var data = _monitor.Latest;
-        _spaceStatus.Text = _monitor.Error ?? (data is null ? "Lettura dei volumi…" :
-            $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}.");
+        _spaceStatus.Text = _monitor.Error ?? (data is null ? L.T("disks.reading-volumes") :
+            L.T("disks.read-at", data.Time.ToLocalTime()));
         _healthStatus.Text = _monitor.Error is { } error
-            ? "I dati dei dischi non sono arrivati: " + error + "\nI dati SMART li legge il servizio di InteX Sentinel (installato con l'app, " +
-              "ha già i permessi di amministratore). Controlla in Sistema · Avvio e servizi che «InteX Sentinel» sia in esecuzione, poi premi «Rileggi i dischi»."
-            : data is null ? "Lettura dei dischi in corso…"
-            : $"Letti alle {data.Time.ToLocalTime():HH:mm:ss}.";
+            ? L.T("disks.disk-data-didnt-arrive-smart-data", error)
+            : data is null ? L.T("disks.reading-disks")
+            : L.T("disks.read-at", data.Time.ToLocalTime());
         if (_monitor.Error is null) _healthStatus.ClearValue(TextBlock.ForegroundProperty);
         else _healthStatus.Foreground = WarnBrush;
         if (data is null)
@@ -147,23 +146,23 @@ public sealed class DisksView : UserControl
         ShowHealthCards(data.Disks, data.Volumes);
         ShowVolumes(data.Volumes, data.Disks);
 
-        var total = data.Volumes.Where(v => v.DriveType == "Locale").ToList();
+        var total = data.Volumes.Where(v => v.DriveType == VolumeDto.Local).ToList();
         _kpiFree.Text = ByteFormat.Format(total.Sum(v => v.FreeBytes));
-        _kpiFreeDetail.Text = $"su {ByteFormat.Format(total.Sum(v => v.TotalBytes))} in {Counted.Of(total.Count, "volume locale", "volumi locali")}";
+        _kpiFreeDetail.Text = L.T("disks.on", ByteFormat.Format(total.Sum(v => v.TotalBytes)), L.N("disks.local-volume", total.Count));
         if (data.Volumes.MaxBy(v => v.UsedFraction) is { } full)
         {
             _kpiFull.Text = $"{full.Root.TrimEnd('\\')} {full.UsedFraction:P0}";
             if (full.UsedFraction >= 0.8) _kpiFull.Foreground = full.UsedFraction >= 0.9 ? AlertBrush : WarnBrush;
             else _kpiFull.ClearValue(TextBlock.ForegroundProperty);
-            _kpiFullDetail.Text = $"{ByteFormat.Format(full.FreeBytes)} liberi";
+            _kpiFullDetail.Text = L.T("disks.free", ByteFormat.Format(full.FreeBytes));
         }
         var levels = data.Disks.Select(d => DiskHealthRules.Evaluate(d.Smart, _settings.DiskThresholds, d.SmartProblem).Level).ToList();
         var known = levels.Where(l => l != DiskHealthLevel.Unknown).ToList();
         var worst = known.Count > 0 ? known.Max() : DiskHealthLevel.Unknown;
         _kpiHealth.Text = DiskHealthRules.Label(worst);
         _kpiHealth.Foreground = LevelBrush(worst);
-        _kpiHealthDetail.Text = $"{Counted.Of(data.Disks.Count, "disco", "dischi")} · {Counted.Of(levels.Count(l => l == DiskHealthLevel.Good), "buono", "buoni")}" +
-                                (levels.Count(l => l == DiskHealthLevel.Unknown) is var u and > 0 ? $" · {u} senza dati SMART" : "");
+        _kpiHealthDetail.Text = $"{L.N("disks.disk", data.Disks.Count)} · {L.N("disks.good", levels.Count(l => l == DiskHealthLevel.Good))}" +
+                                (levels.Count(l => l == DiskHealthLevel.Unknown) is var u and > 0 ? L.T("disks.without-smart-data", u) : "");
     }
 
     private static Brush LevelBrush(DiskHealthLevel level) => level switch
@@ -197,11 +196,11 @@ public sealed class DisksView : UserControl
     {
         _folderRows = new RowSync<FolderEntryDto, FolderRow>(FolderRow.KeyOf, d => new FolderRow(d, _scanPathBytes), (r, d) => r.Update(d, _scanPathBytes));
 
-        _folderGrid.Columns.Add(TableCells.Named("Cartella", nameof(FolderRow.Name), new DataGridLength(1.6, DataGridLengthUnitType.Star)));
-        _folderGrid.Columns.Add(TableCells.Bar("Dimensione", nameof(FolderRow.SizeText), nameof(FolderRow.Share), new DataGridLength(1, DataGridLengthUnitType.Star), 1.0));
-        _folderGrid.Columns.Add(TableCells.Text("% della cartella", nameof(FolderRow.ShareText), nameof(FolderRow.Bytes), new DataGridLength(110)));
-        _folderGrid.Columns.Add(TableCells.Text("File", nameof(FolderRow.FilesText), nameof(FolderRow.Files), new DataGridLength(90)));
-        var folderTable = new TableSetup(_folderGrid, _folderRows.Rows, null, nameof(FolderRow.Bytes), ListSortDirection.Descending).StartWith("Analizza");
+        _folderGrid.Columns.Add(TableCells.Named(L.T("disks.folder"), nameof(FolderRow.Name), new DataGridLength(1.6, DataGridLengthUnitType.Star)));
+        _folderGrid.Columns.Add(TableCells.Bar(L.T("disks.size"), nameof(FolderRow.SizeText), nameof(FolderRow.Share), new DataGridLength(1, DataGridLengthUnitType.Star), 1.0));
+        _folderGrid.Columns.Add(TableCells.Text(L.T("disks.folder-2"), nameof(FolderRow.ShareText), nameof(FolderRow.Bytes), new DataGridLength(110)));
+        _folderGrid.Columns.Add(TableCells.Text(L.T("common.file-count"), nameof(FolderRow.FilesText), nameof(FolderRow.Files), new DataGridLength(90)));
+        var folderTable = new TableSetup(_folderGrid, _folderRows.Rows, null, nameof(FolderRow.Bytes), ListSortDirection.Descending).StartWith(L.T("disks.analyse"));
         var folderFilter = new ColumnFilterButton(folderTable, "disks-folders", _settings, compact: true);
         TableSetup.StyleRows(_folderGrid, nameof(FolderRow.ToolTipText));
         _folderGrid.MouseDoubleClick += async (_, _) =>
@@ -210,17 +209,17 @@ public sealed class DisksView : UserControl
                 await NavigateAsync(_scanRelPath.Length == 0 ? row.Name : _scanRelPath + "\\" + row.Name);
         };
 
-        _extGrid.Columns.Add(TableCells.Text("Tipo", nameof(ExtensionRow.Extension), nameof(ExtensionRow.Extension), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _extGrid.Columns.Add(TableCells.Text("Dimensione", nameof(ExtensionRow.SizeText), nameof(ExtensionRow.Bytes), new DataGridLength(90)));
-        _extGrid.Columns.Add(TableCells.Text("File", nameof(ExtensionRow.FilesText), nameof(ExtensionRow.Files), new DataGridLength(80)));
-        var extTable = new TableSetup(_extGrid, _extRows.Rows, null, nameof(ExtensionRow.Bytes), ListSortDirection.Descending).StartWith("Analizza");
+        _extGrid.Columns.Add(TableCells.Text(L.T("disks.type"), nameof(ExtensionRow.Extension), nameof(ExtensionRow.Extension), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _extGrid.Columns.Add(TableCells.Text(L.T("disks.size"), nameof(ExtensionRow.SizeText), nameof(ExtensionRow.Bytes), new DataGridLength(90)));
+        _extGrid.Columns.Add(TableCells.Text(L.T("common.file-count"), nameof(ExtensionRow.FilesText), nameof(ExtensionRow.Files), new DataGridLength(80)));
+        var extTable = new TableSetup(_extGrid, _extRows.Rows, null, nameof(ExtensionRow.Bytes), ListSortDirection.Descending).StartWith(L.T("disks.analyse"));
         var extFilter = new ColumnFilterButton(extTable, "disks-types", _settings, compact: true);
 
         _largeGrid.Columns.Add(TableCells.Named("File", nameof(LargeFileRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _largeGrid.Columns.Add(TableCells.Text("Dimensione", nameof(LargeFileRow.SizeText), nameof(LargeFileRow.Bytes), new DataGridLength(90)));
-        _largeGrid.Columns.Add(TableCells.Text("Modificato", nameof(LargeFileRow.ModifiedText), nameof(LargeFileRow.Modified), new DataGridLength(90)));
-        _largeGrid.Columns.Add(TableCells.Text("Cartella", nameof(LargeFileRow.Folder), nameof(LargeFileRow.Folder), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
-        var largeTable = new TableSetup(_largeGrid, _largeRows.Rows, null, nameof(LargeFileRow.Bytes), ListSortDirection.Descending).StartWith("Analizza");
+        _largeGrid.Columns.Add(TableCells.Text(L.T("disks.size"), nameof(LargeFileRow.SizeText), nameof(LargeFileRow.Bytes), new DataGridLength(90)));
+        _largeGrid.Columns.Add(TableCells.Text(L.T("disks.modified"), nameof(LargeFileRow.ModifiedText), nameof(LargeFileRow.Modified), new DataGridLength(90)));
+        _largeGrid.Columns.Add(TableCells.Text(L.T("disks.folder"), nameof(LargeFileRow.Folder), nameof(LargeFileRow.Folder), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
+        var largeTable = new TableSetup(_largeGrid, _largeRows.Rows, null, nameof(LargeFileRow.Bytes), ListSortDirection.Descending).StartWith(L.T("disks.analyse"));
         _largeFilter = new ColumnFilterButton(largeTable, "disks-large", _settings, compact: true);
         TableSetup.StyleRows(_largeGrid, nameof(LargeFileRow.Path));
         _largeGrid.ContextMenu = new ContextMenu();
@@ -228,14 +227,14 @@ public sealed class DisksView : UserControl
         {
             if (_largeGrid.SelectedItem is not LargeFileRow row) { e.Handled = true; return; }
             _largeGrid.ContextMenu.Items.Clear();
-            _largeGrid.ContextMenu.Items.Add(MenuGrammar.Plain("Apri percorso del file", () => OpenFolder(row.Path)));
-            _largeGrid.ContextMenu.Items.Add(MenuGrammar.Plain("Copia percorso", () => Clipboard.SetText(row.Path)).In(MenuBand.Copy));
+            _largeGrid.ContextMenu.Items.Add(MenuGrammar.Plain(L.T("disks.open-file-location"), () => OpenFolder(row.Path)));
+            _largeGrid.ContextMenu.Items.Add(MenuGrammar.Plain(L.T("disks.copy-path"), () => Clipboard.SetText(row.Path)).In(MenuBand.Copy));
         };
 
         _scanTitle.SetResourceReference(StyleProperty, "CardTitle");
-        _scanTitle.Text = "Analisi dello spazio";
-        _scanStop = Button("Ferma", async () => await SendScanAsync(IpcRequestKind.CancelDiskScan, null));
-        _scanUp = Button("Su", async () =>
+        _scanTitle.Text = L.T("disks.space-analysis");
+        _scanStop = Button(L.T("disks.stop"), async () => await SendScanAsync(IpcRequestKind.CancelDiskScan, null));
+        _scanUp = Button(L.T("disks.up"), async () =>
         {
             var cut = _scanRelPath.LastIndexOf('\\');
             await NavigateAsync(cut < 0 ? "" : _scanRelPath[..cut]);
@@ -262,14 +261,14 @@ public sealed class DisksView : UserControl
         lists.RowDefinitions.Add(new RowDefinition());
         lists.RowDefinitions.Add(new RowDefinition { Height = new GridLength(14) });
         lists.RowDefinitions.Add(new RowDefinition());
-        var folders = Stack(_folderGrid, Header("", Caption("Cartelle, dalla più grande"), folderFilter));
+        var folders = Stack(_folderGrid, Header("", Caption(L.T("disks.folders-largest-first")), folderFilter));
         Grid.SetRowSpan(folders, 3);
         lists.Children.Add(At(folders, 0, 0));
-        lists.Children.Add(At(Stack(_extGrid, Header("", Caption("Tipi di file che occupano di più (tutto il volume)"), extFilter)), 0, 2));
-        lists.Children.Add(At(Stack(_largeGrid, Header("", Caption("File più grandi (tutto il volume)"), _largeFilter)), 2, 2));
+        lists.Children.Add(At(Stack(_extGrid, Header("", Caption(L.T("disks.file-types-taking-up-most-space")), extFilter)), 0, 2));
+        lists.Children.Add(At(Stack(_largeGrid, Header("", Caption(L.T("disks.largest-files-whole-volume")), _largeFilter)), 2, 2));
         lists.Margin = new Thickness(0, 10, 0, 0);
         _scanStatus.Margin = new Thickness(0, 6, 0, 0);
-        _scanStatus.Text = "Scegli «Analizza» su un volume.";
+        _scanStatus.Text = L.T("disks.choose-analyse-on-volume");
         _scanCard = Card(Stack(lists, header, _scanStatus));
         _scanCard.Margin = new Thickness(0, 12, 0, 0);
 
@@ -280,7 +279,7 @@ public sealed class DisksView : UserControl
         top.Children.Add(_volumes);
         top.Children.Add(_spaceStatus);
         // Volumi e analisi sono un riquadro solo per «Personalizza»: i volumi sono il modo di far partire l'analisi.
-        return Stack(_scanCard, top).CardId("space", "Analisi dello spazio");
+        return Stack(_scanCard, top).CardId("space", L.T("disks.space-analysis"));
     }
 
     /// <summary>
@@ -305,7 +304,7 @@ public sealed class DisksView : UserControl
         {
             // Cilindro di vetro riempito fino alla percentuale usata, con accanto la percentuale luminosa e il nome.
             var cylinder = new GlassCylinder { LookKey = "disks.donut", BaseColor = diskColor, Fraction = v.UsedFraction, Margin = new Thickness(0, 0, 18, 0) };
-            cylinder.ToolTip = $"{v.UsedFraction:P0} usato";
+            cylinder.ToolTip = L.T("disks.used", v.UsedFraction);
             var color = cylinder.CurrentColor;
             var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MinWidth = 200 };
             var percent = new TextBlock { Text = $"{v.UsedFraction:P0}", Foreground = ChartShapes.Solid(color) };
@@ -317,21 +316,21 @@ public sealed class DisksView : UserControl
             head.Children.Add(Glowing(percent, 0.6));
             head.Children.Add(title);
             info.Children.Add(head);
-            info.Children.Add(Caption($"{ByteFormat.Format(v.UsedBytes)} usati di {ByteFormat.Format(v.TotalBytes)} · {ByteFormat.Format(v.FreeBytes)} liberi"));
-            info.Children.Add(Caption($"{v.DriveType} · {v.FileSystem}" + (v.DiskNumbers.Count > 0 ? $" · disco {string.Join(", ", v.DiskNumbers)}" : "")));
+            info.Children.Add(Caption(L.T("disks.used-free", ByteFormat.Format(v.UsedBytes), ByteFormat.Format(v.TotalBytes), ByteFormat.Format(v.FreeBytes))));
+            info.Children.Add(Caption($"{v.DriveLabel} · {v.FileSystem}" + (v.DiskNumbers.Count > 0 ? L.T("disks.disk-2", string.Join(", ", v.DiskNumbers)) : "")));
             var bar = new MiniBar { Value = v.UsedFraction, Maximum = 1, Height = 6, Width = 220, Margin = new Thickness(0, 8, 0, 6), HorizontalAlignment = HorizontalAlignment.Left };
             info.Children.Add(bar);
             if (v.UsedFraction >= 0.9)
                 info.Children.Add(new TextBlock
                 {
-                    Text = "Quasi pieno: con meno del 10% libero un SSD rallenta molto.", FontSize = 12, TextWrapping = TextWrapping.Wrap,
+                    Text = L.T("disks.nearly-full-with-less-than-10"), FontSize = 12, TextWrapping = TextWrapping.Wrap,
                     Foreground = ChartShapes.Solid(Color.FromRgb(0xFF, 0xB2, 0x7A)), Margin = new Thickness(0, 0, 0, 6),
                 });
             var root = v.Root;
-            var analyze = Button("Analizza", async () => await StartScanAsync(root), accent: true);
+            var analyze = Button(L.T("disks.analyse"), async () => await StartScanAsync(root), accent: true);
             analyze.Margin = new Thickness(0, 2, 0, 0);
             analyze.HorizontalAlignment = HorizontalAlignment.Left;
-            analyze.ToolTip = "Conta cartelle e file per trovare cosa occupa spazio";
+            analyze.ToolTip = L.T("disks.counts-folders-and-files-to-find");
             info.Children.Add(analyze);
             // Senza riquadro: il volume galleggia sullo sfondo, come nelle Panoramiche.
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 48, 16) };
@@ -401,15 +400,13 @@ public sealed class DisksView : UserControl
                 // si riprova e si dice cosa succede, invece di lasciare fermi i numeri come se l'analisi si fosse interrotta.
                 if (_scanSeenRunning && ++_scanFailures < MaxScanFailures && IsVisible)
                 {
-                    _scanStatus.Text = $"Il servizio non risponde da {_scanFailures * _scanTimer.Interval.TotalSeconds:0} secondi: riprovo. " +
-                                       "L'analisi, se il servizio è attivo, continua.";
+                    _scanStatus.Text = L.T("disks.service-hasnt-responded-for-seconds-trying", _scanFailures * _scanTimer.Interval.TotalSeconds);
                     _scanTimer.Start();
                 }
                 else
                 {
                     if (_scanSeenRunning)
-                        _scanStatus.Text = "Il servizio non ha risposto per un minuto: l'analisi potrebbe essersi interrotta. " +
-                                           "Riapri la pagina per controllare o avviala di nuovo.";
+                        _scanStatus.Text = L.T("disks.service-hasnt-responded-for-minute-analysis");
                     _scanSeenRunning = false;
                     _scanTimer.Stop();
                 }
@@ -429,7 +426,7 @@ public sealed class DisksView : UserControl
             _folderRows.Apply(scan.Children);
             _extRows.Apply(scan.Extensions);
             _largeRows.Apply(scan.Largest);
-            _scanTitle.Text = $"Analisi di {scan.Root.TrimEnd('\\')}";
+            _scanTitle.Text = L.T("disks.analysis", scan.Root.TrimEnd('\\'));
             _scanPath.Text = (scan.Path.Length == 0 ? scan.Root : Path.Combine(scan.Root, scan.Path)) + $" · {ByteFormat.Format(scan.PathBytes)}";
             _scanUp.IsEnabled = scan.Path.Length > 0;
 
@@ -444,15 +441,15 @@ public sealed class DisksView : UserControl
             _scanSeenRunning = running;
             _scanStop.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
             var elapsed = (scan.FinishedAt ?? DateTimeOffset.Now) - scan.StartedAt;
-            var counted = $"{scan.Files:N0} file in {Counted.Of(scan.Folders, "cartella", "cartelle")}, {ByteFormat.Format(scan.Bytes)}";
-            var notes = (scan.Inaccessible > 0 ? $" · {Counted.Of(scan.Inaccessible, "cartella non leggibile", "cartelle non leggibili")}" : "") +
-                        (scan.LinksSkipped > 0 ? $" · {Counted.Of(scan.LinksSkipped, "collegamento non seguito", "collegamenti non seguiti")}" : "");
+            var counted = $"{L.N("common.files", scan.Files)} in {L.N("disks.folder-3", scan.Folders)}, {ByteFormat.Format(scan.Bytes)}";
+            var notes = (scan.Inaccessible > 0 ? $" · {L.N("disks.folder-couldnt-be-read", scan.Inaccessible)}" : "") +
+                        (scan.LinksSkipped > 0 ? $" · {L.N("disks.link-not-followed", scan.LinksSkipped)}" : "");
             _scanStatus.Text = scan.State switch
             {
-                DiskScanState.Running => $"Analisi in corso ({elapsed:mm\\:ss}): {counted}{notes}. I numeri crescono mentre procede; va piano di proposito per lasciare il disco libero agli altri programmi.",
-                DiskScanState.Done => $"Analisi finita alle {scan.FinishedAt!.Value.ToLocalTime():HH:mm} in {elapsed:mm\\:ss}: {counted}{notes}.",
-                DiskScanState.Cancelled => $"Analisi fermata: {counted}{notes}. I totali sono parziali.",
-                _ => $"Analisi non riuscita: {scan.Error}",
+                DiskScanState.Running => L.T("disks.analysing-numbers-grow-as-it-goes", elapsed, counted, notes),
+                DiskScanState.Done => L.T("disks.analysis-finished-at-in", scan.FinishedAt!.Value.ToLocalTime(), elapsed, counted, notes),
+                DiskScanState.Cancelled => L.T("disks.analysis-stopped-totals-are-partial", counted, notes),
+                _ => L.T("disks.analysis-failed", scan.Error),
             };
             if (running && IsVisible) _scanTimer.Start();
             else _scanTimer.Stop();
@@ -470,7 +467,7 @@ public sealed class DisksView : UserControl
     private readonly StackPanel _diskCards = new();
     private readonly TextBox _wearWarn = new() { Width = 56 }, _wearCritical = new() { Width = 56 }, _tempWarn = new() { Width = 56 }, _reallocCritical = new() { Width = 70 };
     private readonly TextBlock _thresholdStatus = Caption("", wrap: true);
-    private readonly TextBlock _healthStatus = Caption("Lettura dei dischi in corso…", wrap: true);
+    private readonly TextBlock _healthStatus = Caption(L.T("disks.reading-disks"), wrap: true);
     private readonly ItemsControl _alerts = new();
 
     private DockPanel BuildHealth()
@@ -482,18 +479,18 @@ public sealed class DisksView : UserControl
         _reallocCritical.Text = t.ReallocatedCriticalCount.ToString();
 
         var form = new StackPanel();
-        form.Children.Add(Header("Soglie degli avvisi"));
-        form.Children.Add(FieldRow("Usura: attenzione da", _wearWarn, "%"));
-        form.Children.Add(FieldRow("Usura: critico da", _wearCritical, "%"));
+        form.Children.Add(Header(L.T("disks.alert-thresholds")));
+        form.Children.Add(FieldRow(L.T("disks.wear-warning-from"), _wearWarn, "%"));
+        form.Children.Add(FieldRow(L.T("disks.wear-critical-from"), _wearCritical, "%"));
         // «Oltre», come nella pagina Sensori: è la stessa soglia e si confronta allo stesso modo.
-        form.Children.Add(FieldRow("Temperatura: attenzione oltre", _tempWarn, "°C"));
-        _tempWarn.ToolTip = "Da 30 a 100 °C, la stessa soglia della pagina Sensori";
-        form.Children.Add(FieldRow("Settori riallocati: critico da", _reallocCritical, ""));
+        form.Children.Add(FieldRow(L.T("disks.temperature-warning-above"), _tempWarn, "°C"));
+        _tempWarn.ToolTip = L.T("disks.from-30-to-100-c-same");
+        form.Children.Add(FieldRow(L.T("disks.reallocated-sectors-critical-from"), _reallocCritical, ""));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        var save = Button("Salva soglie", SaveThresholds, accent: true);
+        var save = Button(L.T("disks.save-thresholds"), SaveThresholds, accent: true);
         save.Margin = new Thickness(0);
         buttons.Children.Add(save);
-        buttons.Children.Add(Button("Consigliate", () =>
+        buttons.Children.Add(Button(L.T("disks.recommended"), () =>
         {
             var d = new DiskHealthThresholds();
             _wearWarn.Text = d.WearWarningPercent.ToString();
@@ -504,14 +501,14 @@ public sealed class DisksView : UserControl
         }));
         form.Children.Add(buttons);
         _thresholdStatus.Margin = new Thickness(0, 8, 0, 0);
-        _thresholdStatus.Text = "Avviso quando un disco passa ad Attenzione o Critico, o aumentano settori danneggiati ed errori. Controllo ogni 30 minuti.";
+        _thresholdStatus.Text = L.T("disks.youre-alerted-when-disk-turns-to");
         form.Children.Add(_thresholdStatus);
         var formCard = Card(form).CardId("thresholds");
 
         _alerts.ItemsSource = _monitor.Recent;
         _alerts.ItemTemplate = AlertTemplate();
         var alertsCard = Card(Stack(new ScrollViewer { Content = _alerts, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 320 },
-            Header("Avvisi recenti"), Caption("Da quando l'app è aperta."))).CardId("alerts");
+            Header(L.T("disks.recent-alerts")), Caption(L.T("disks.since-app-was-opened")))).CardId("alerts");
         alertsCard.Margin = new Thickness(0, 12, 0, 0);
 
         var side = new DockPanel { Width = 330, Margin = new Thickness(12, 0, 0, 0) };
@@ -519,7 +516,7 @@ public sealed class DisksView : UserControl
         side.Children.Add(formCard);
         side.Children.Add(alertsCard);
 
-        var refresh = Button("Rileggi i dischi", async () => await _monitor.PollAsync());
+        var refresh = Button(L.T("disks.read-disks-again"), async () => await _monitor.PollAsync());
         refresh.HorizontalAlignment = HorizontalAlignment.Left;
         refresh.Margin = new Thickness(0, 0, 0, 10);
         // Rientrati come il testo dentro i riquadri veri: senza, in «Personalizza» la cornice passava sulla prima lettera.
@@ -532,7 +529,7 @@ public sealed class DisksView : UserControl
         tools.Children.Add(_ioToggle);
         // I riquadri dei dischi nascono e spariscono a ogni lettura: per «Personalizza» il riquadro è questa colonna
         // intera, con il suo stato e i suoi pulsanti, che resta sempre la stessa.
-        var main = new StackPanel().CardId("disks", "Dischi");
+        var main = new StackPanel().CardId("disks", L.T("disks.disks"));
         main.Children.Add(_healthStatus);
         main.Children.Add(tools);
         main.Children.Add(_diskCards);
@@ -604,7 +601,7 @@ public sealed class DisksView : UserControl
         if (!int.TryParse(_wearWarn.Text, out var ww) || !int.TryParse(_wearCritical.Text, out var wc) ||
             !int.TryParse(_tempWarn.Text, out var tw) || !int.TryParse(_reallocCritical.Text, out var rc))
         {
-            _thresholdStatus.Text = "Scrivi solo numeri interi nelle soglie.";
+            _thresholdStatus.Text = L.T("disks.use-whole-numbers-only-for-thresholds");
             return;
         }
         var t = new DiskHealthThresholds { WearWarningPercent = ww, WearCriticalPercent = wc, TemperatureWarningC = tw, ReallocatedCriticalCount = rc }.Sanitized();
@@ -616,7 +613,7 @@ public sealed class DisksView : UserControl
         _tempShown = t.TemperatureWarningC;
         _tempWarn.Text = t.TemperatureWarningC.ToString();
         _reallocCritical.Text = t.ReallocatedCriticalCount.ToString();
-        _thresholdStatus.Text = "Soglie salvate.";
+        _thresholdStatus.Text = L.T("disks.thresholds-saved");
         _monitor.Check();
         ShowDisks();
     }
@@ -627,7 +624,7 @@ public sealed class DisksView : UserControl
         _ioPanels.Clear();
         if (disks.Count == 0)
         {
-            _diskCards.Children.Add(Caption("Nessun disco fisico letto. Il servizio di InteX Sentinel è in esecuzione?", wrap: true));
+            _diskCards.Children.Add(Caption(L.T("disks.no-physical-disk-was-read-is"), wrap: true));
             return;
         }
         foreach (var disk in disks)
@@ -660,7 +657,7 @@ public sealed class DisksView : UserControl
             Text = DiskHealthRules.Label(level), FontWeight = FontWeights.SemiBold, FontSize = 18, Foreground = LevelBrush(level),
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0),
         };
-        var model = Title(disk.Model);
+        var model = Title(disk.Name);
         model.TextTrimming = TextTrimming.CharacterEllipsis;
         model.VerticalAlignment = VerticalAlignment.Center;
         model.SizeChanged += (_, _) => TipIfTrimmed(model); // il nome intero al passaggio del mouse, solo se è accorciato
@@ -671,9 +668,9 @@ public sealed class DisksView : UserControl
         var chips = new WrapPanel { Margin = new Thickness(0, 4, 0, 6) };
         foreach (var text in new[]
                  {
-                     disk.Bus, disk.IsSsd ? "SSD" : "Disco rigido", ByteFormat.Format(disk.SizeBytes),
-                     disk.Volumes.Count > 0 ? "Volumi " + string.Join(" ", disk.Volumes.Select(v => v.TrimEnd('\\'))) : null,
-                     disk.Removable ? "Rimovibile" : null, $"Disco {disk.Number}",
+                     disk.Bus, disk.IsSsd ? "SSD" : L.T("disks.hard-disk"), ByteFormat.Format(disk.SizeBytes),
+                     disk.Volumes.Count > 0 ? L.T("disks.volumes", string.Join(" ", disk.Volumes.Select(v => v.TrimEnd('\\')))) : null,
+                     disk.Removable ? L.T("disks.removable") : null, L.T("disks.disk-3", disk.Number),
                  }.OfType<string>())
         {
             chips.Children.Add(new Pill { Text = text, Margin = new Thickness(0, 0, 6, 0) });
@@ -697,19 +694,19 @@ public sealed class DisksView : UserControl
                 facts.Children.Add(box);
             }
             var t = _settings.DiskThresholds;
-            Fact("Ore di accensione", s.PowerOnHours is { } h ? $"{h:N0} h" + (h >= 24 ? $" ({h / 24.0 / 365:0.#} anni)" : "") : null);
-            Fact("Accensioni", s.PowerCycles?.ToString("N0"));
-            Fact("Temperatura", s.TemperatureC is { } c ? DisplayUnits.Temp(c) : null, s.TemperatureC > t.TemperatureWarningC ? WarnBrush : null);
-            Fact("Usura", s.WearPercent is { } w ? $"{w}%" : null, s.WearPercent >= t.WearCriticalPercent ? AlertBrush : s.WearPercent >= t.WearWarningPercent ? WarnBrush : null);
-            Fact("Riserva disponibile", s.AvailableSparePercent is { } sp ? $"{sp}%" + (s.AvailableSpareThreshold is { } m ? $" (min {m}%)" : "") : null);
-            Fact("Settori riallocati", s.ReallocatedSectors?.ToString("N0"), s.ReallocatedSectors > 0 ? WarnBrush : null);
-            Fact("Settori in attesa", s.PendingSectors?.ToString("N0"), s.PendingSectors > 0 ? WarnBrush : null);
-            Fact("Errori non correggibili", s.UncorrectableErrors?.ToString("N0"), s.UncorrectableErrors > 0 ? WarnBrush : null);
-            Fact("Errori di integrità", s.MediaErrors?.ToString("N0"), s.MediaErrors > 0 ? WarnBrush : null);
-            Fact("Spegnimenti non corretti", s.UnsafeShutdowns?.ToString("N0"));
-            Fact("Errori CRC (cavo)", s.CrcErrors?.ToString("N0"));
-            Fact("Dati letti", s.DataReadBytes is { } r ? ByteFormat.Format(r) : null);
-            Fact("Dati scritti", s.DataWrittenBytes is { } wr ? ByteFormat.Format(wr) : null);
+            Fact(L.T("disks.power-on-time"), s.PowerOnHours is { } h ? $"{h:N0} h" + (h >= 24 ? L.T("disks.years", h / 24.0 / 365) : "") : null);
+            Fact(L.T("disks.power-ons"), s.PowerCycles?.ToString("N0"));
+            Fact(L.T("disks.temperature"), s.TemperatureC is { } c ? DisplayUnits.Temp(c) : null, s.TemperatureC > t.TemperatureWarningC ? WarnBrush : null);
+            Fact(L.T("disks.wear"), s.WearPercent is { } w ? $"{w}%" : null, s.WearPercent >= t.WearCriticalPercent ? AlertBrush : s.WearPercent >= t.WearWarningPercent ? WarnBrush : null);
+            Fact(L.T("disks.available-spare"), s.AvailableSparePercent is { } sp ? $"{sp}%" + (s.AvailableSpareThreshold is { } m ? $" (min {m}%)" : "") : null);
+            Fact(L.T("disks.reallocated-sectors"), s.ReallocatedSectors?.ToString("N0"), s.ReallocatedSectors > 0 ? WarnBrush : null);
+            Fact(L.T("disks.pending-sectors"), s.PendingSectors?.ToString("N0"), s.PendingSectors > 0 ? WarnBrush : null);
+            Fact(L.T("disks.uncorrectable-errors"), s.UncorrectableErrors?.ToString("N0"), s.UncorrectableErrors > 0 ? WarnBrush : null);
+            Fact(L.T("disks.integrity-errors"), s.MediaErrors?.ToString("N0"), s.MediaErrors > 0 ? WarnBrush : null);
+            Fact(L.T("disks.unsafe-shutdowns"), s.UnsafeShutdowns?.ToString("N0"));
+            Fact(L.T("disks.crc-errors-cable"), s.CrcErrors?.ToString("N0"));
+            Fact(L.T("disks.data-read"), s.DataReadBytes is { } r ? ByteFormat.Format(r) : null);
+            Fact(L.T("disks.data-written"), s.DataWrittenBytes is { } wr ? ByteFormat.Format(wr) : null);
             panel.Children.Add(facts);
 
             if (s.Attributes.Count > 0)
@@ -717,14 +714,14 @@ public sealed class DisksView : UserControl
                 var grid = new DataGrid { MaxHeight = 360, Margin = new Thickness(0, 6, 0, 0) };
                 TableSetup.ApplyLook(grid);
                 grid.Columns.Add(TableCells.Text("ID", nameof(SmartAttributeRow.Id), nameof(SmartAttributeRow.Id), new DataGridLength(50)));
-                grid.Columns.Add(TableCells.Text("Attributo", nameof(SmartAttributeRow.Name), nameof(SmartAttributeRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
-                grid.Columns.Add(TableCells.Text("Valore", nameof(SmartAttributeRow.Value), nameof(SmartAttributeRow.Value), new DataGridLength(70)));
-                grid.Columns.Add(TableCells.Text("Peggiore", nameof(SmartAttributeRow.Worst), nameof(SmartAttributeRow.Worst), new DataGridLength(80)));
-                grid.Columns.Add(TableCells.Text("Soglia", nameof(SmartAttributeRow.ThresholdText), nameof(SmartAttributeRow.ThresholdText), new DataGridLength(70)));
-                grid.Columns.Add(TableCells.Text("Grezzo", nameof(SmartAttributeRow.RawText), nameof(SmartAttributeRow.Raw), new DataGridLength(130)));
+                grid.Columns.Add(TableCells.Text(L.T("disks.attribute"), nameof(SmartAttributeRow.Name), nameof(SmartAttributeRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
+                grid.Columns.Add(TableCells.Text(L.T("disks.value"), nameof(SmartAttributeRow.Value), nameof(SmartAttributeRow.Value), new DataGridLength(70)));
+                grid.Columns.Add(TableCells.Text(L.T("disks.worst"), nameof(SmartAttributeRow.Worst), nameof(SmartAttributeRow.Worst), new DataGridLength(80)));
+                grid.Columns.Add(TableCells.Text(L.T("disks.threshold"), nameof(SmartAttributeRow.ThresholdText), nameof(SmartAttributeRow.ThresholdText), new DataGridLength(70)));
+                grid.Columns.Add(TableCells.Text(L.T("disks.raw"), nameof(SmartAttributeRow.RawText), nameof(SmartAttributeRow.Raw), new DataGridLength(130)));
                 grid.ItemsSource = s.Attributes.Select(a => new SmartAttributeRow(a)).ToList();
                 TableSetup.StyleRows(grid, nameof(SmartAttributeRow.ToolTipText), nameof(SmartAttributeRow.Flag), WarnBrush);
-                outer.Children.Add(new Expander { Header = $"Attributi SMART ({s.Attributes.Count})", Content = grid, Margin = new Thickness(0, 4, 0, 0) });
+                outer.Children.Add(new Expander { Header = L.T("disks.smart-attributes", s.Attributes.Count), Content = grid, Margin = new Thickness(0, 4, 0, 0) });
             }
         }
 
@@ -763,8 +760,8 @@ public sealed class DisksView : UserControl
 
     private readonly CheckBox _ioToggle = new()
     {
-        Content = "App che leggono e scrivono su ogni disco",
-        ToolTip = "Sotto ogni disco le app che lo usano di più, mentre la pagina è aperta.",
+        Content = L.T("disks.apps-reading-and-writing-on-each"),
+        ToolTip = L.T("disks.under-each-disk-apps-using-it"),
     };
 
     /// <summary>
@@ -807,7 +804,7 @@ public sealed class DisksView : UserControl
             else
             {
                 _ioPrev = null;
-                _ioLast = new DiskActivityDto(false, response?.Error ?? "Il servizio di InteX Sentinel non risponde.", DateTimeOffset.Now, DateTimeOffset.Now, []);
+                _ioLast = new DiskActivityDto(false, response?.Error ?? L.T("disks.intex-sentinel-service-isnt-responding"), DateTimeOffset.Now, DateTimeOffset.Now, []);
             }
             foreach (var (number, io) in _ioPanels) FillIo(io, number);
         }
@@ -820,11 +817,11 @@ public sealed class DisksView : UserControl
     private void FillIo(StackPanel io, int diskNumber)
     {
         io.Children.Clear();
-        var title = new TextBlock { Text = "App che leggono e scrivono di più su questo disco", FontWeight = FontWeights.SemiBold };
+        var title = new TextBlock { Text = L.T("disks.apps-reading-and-writing-most-on"), FontWeight = FontWeights.SemiBold };
         io.Children.Add(title);
         if (_ioLast is not { } now)
         {
-            io.Children.Add(Caption("Misurazione in avvio…"));
+            io.Children.Add(Caption(L.T("disks.starting-to-measure")));
             return;
         }
         if (now.Problem is { } problem && !now.Running)
@@ -836,10 +833,10 @@ public sealed class DisksView : UserControl
         var before = _ioPrev?.Disks.FirstOrDefault(d => d.DiskNumber == diskNumber);
         var seconds = _ioPrev is { } p ? Math.Max(0.5, (now.Time - p.Time).TotalSeconds) : 0;
         var since = now.Since.LocalDateTime;
-        io.Children.Add(Caption($"Da quando hai aperto questa scheda (alle {since:HH:mm:ss})", wrap: true));
+        io.Children.Add(Caption(L.T("disks.since-you-opened-this-tab-at", since), wrap: true));
         if (disk is null || disk.Apps.Count == 0)
         {
-            io.Children.Add(Caption("Nessuna lettura o scrittura su questo disco finora."));
+            io.Children.Add(Caption(L.T("disks.nothing-read-or-written-on-this")));
             return;
         }
 
@@ -860,10 +857,10 @@ public sealed class DisksView : UserControl
         }
         grid.RowDefinitions.Add(new RowDefinition());
         Cell(0, 0, "App", head: true, right: false);
-        Cell(0, 1, "Lettura ora", head: true);
-        Cell(0, 2, "Scrittura ora", head: true);
-        Cell(0, 3, "Letti", head: true);
-        Cell(0, 4, "Scritti", head: true);
+        Cell(0, 1, L.T("disks.reading-now"), head: true);
+        Cell(0, 2, L.T("disks.writing-now"), head: true);
+        Cell(0, 3, L.T("disks.read"), head: true);
+        Cell(0, 4, L.T("disks.written"), head: true);
         var row = 1;
         foreach (var app in disk.Apps.Take(8))
         {
@@ -880,8 +877,8 @@ public sealed class DisksView : UserControl
             row++;
         }
         io.Children.Add(grid);
-        if (disk.Apps.Any(a => a.Name.StartsWith("Sistema", StringComparison.Ordinal)))
-            io.Children.Add(Caption("«Sistema»: letture e scritture di Windows o non attribuibili a un programma.", wrap: true));
+        if (disk.Apps.Any(a => a.Key == DiskActivityCounters.SystemKey))
+            io.Children.Add(Caption(L.T("disks.system-reads-and-writes-by-windows"), wrap: true));
     }
 
     // =====================================================================
@@ -920,11 +917,11 @@ public sealed class DisksView : UserControl
             name.Children.Add(new TextBlock { Text = category.Name, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
             name.Children.Add(new Pill
             {
-                Text = category.Runner == CleanupRunner.Service ? "amministratore · servizio" : "utente · app",
+                Text = category.Runner == CleanupRunner.Service ? L.T("disks.administrator-service") : L.T("disks.user-app"),
                 Margin = new Thickness(8, 0, 0, 0),
                 ToolTip = category.Runner == CleanupRunner.Service
-                    ? "La esegue il servizio di InteX Sentinel, che ha i privilegi di amministratore."
-                    : "La esegue l'app con i permessi del tuo utente, senza privilegi elevati.",
+                    ? L.T("disks.done-by-intex-sentinel-service-which")
+                    : L.T("disks.done-by-app-with-your-own"),
             });
             var text = new StackPanel();
             text.Children.Add(name);
@@ -938,16 +935,16 @@ public sealed class DisksView : UserControl
             list.Children.Add(row);
         }
 
-        _previewButton = Button("Anteprima", async () => await PreviewAsync(), accent: true);
+        _previewButton = Button(L.T("disks.preview"), async () => await PreviewAsync(), accent: true);
         _previewButton.Margin = new Thickness(0);
-        _cleanButton = Button("Pulisci…", async () => await CleanAsync());
+        _cleanButton = Button(L.T("disks.clean-up-2"), async () => await CleanAsync());
         _cleanButton.IsEnabled = false;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
         buttons.Children.Add(_previewButton);
         buttons.Children.Add(_cleanButton);
-        _cleanupStatus.Text = "I file eliminati non vanno nel Cestino.";
+        _cleanupStatus.Text = L.T("disks.deleted-files-dont-go-to-recycle");
         var left = new StackPanel();
-        left.Children.Add(Header("Cosa pulire"));
+        left.Children.Add(Header(L.T("disks.what-to-clean-up")));
         left.Children.Add(new Border { Height = 8 });
         left.Children.Add(list);
         left.Children.Add(buttons);
@@ -955,17 +952,17 @@ public sealed class DisksView : UserControl
         var leftScroll = new ScrollViewer { Content = left, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var leftCard = Card(leftScroll);
 
-        _cleanupGrid.Columns.Add(TableCells.Text("Categoria", nameof(CleanupFileRow.Category), nameof(CleanupFileRow.Category), new DataGridLength(170)));
-        _cleanupGrid.Columns.Add(TableCells.Text("Dimensione", nameof(CleanupFileRow.SizeText), nameof(CleanupFileRow.Bytes), new DataGridLength(90)));
-        _cleanupGrid.Columns.Add(TableCells.Text("Modificato", nameof(CleanupFileRow.ModifiedText), nameof(CleanupFileRow.ModifiedText), new DataGridLength(120)));
+        _cleanupGrid.Columns.Add(TableCells.Text(L.T("disks.category"), nameof(CleanupFileRow.Category), nameof(CleanupFileRow.Category), new DataGridLength(170)));
+        _cleanupGrid.Columns.Add(TableCells.Text(L.T("disks.size"), nameof(CleanupFileRow.SizeText), nameof(CleanupFileRow.Bytes), new DataGridLength(90)));
+        _cleanupGrid.Columns.Add(TableCells.Text(L.T("disks.modified"), nameof(CleanupFileRow.ModifiedText), nameof(CleanupFileRow.ModifiedText), new DataGridLength(120)));
         _cleanupGrid.Columns.Add(TableCells.Text("File", nameof(CleanupFileRow.Path), nameof(CleanupFileRow.Path), new DataGridLength(1, DataGridLengthUnitType.Star)));
         TableSetup.ApplyLook(_cleanupGrid);
         TableSetup.StyleRows(_cleanupGrid, nameof(CleanupFileRow.Path));
         // Si riempie solo con «Anteprima»: finché non è stata fatta lo dice la tabella, invece di restare bianca.
-        TableEmptyState.SetStartHint(_cleanupGrid, "Anteprima");
+        TableEmptyState.SetStartHint(_cleanupGrid, L.T("disks.preview"));
         TableEmptyState.Attach(_cleanupGrid);
-        var rightCard = Card(Stack(_cleanupGrid, Header("File più grandi dell'anteprima"),
-            Caption("I 30 file più grandi di ogni categoria.")));
+        var rightCard = Card(Stack(_cleanupGrid, Header(L.T("disks.largest-files-in-preview")),
+            Caption(L.T("disks.30-largest-files-in-each-category"))));
 
         var grid = new Grid { Height = CleanupHeight };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
@@ -989,6 +986,9 @@ public sealed class DisksView : UserControl
         return grid;
     }
 
+    private static string CountOf(CleanupPreviewDto p) =>
+        p.Runner == CleanupRunner.RecycleBin ? L.N("common.items", p.Files) : L.N("common.files", p.Files);
+
     private List<CleanupCategory> Chosen() =>
         CleanupCatalog.All.Where(c => _categoryChecks[c.Id].IsChecked == true).ToList();
 
@@ -1000,11 +1000,11 @@ public sealed class DisksView : UserControl
         _appPlans.Clear();
         _recycle = null;
         _cleanButton.IsEnabled = false;
-        _cleanButton.Content = "Pulisci…";
+        _cleanButton.Content = L.T("disks.clean-up-2");
         foreach (var s in _categorySizes.Values) s.Text = "";
         _cleanupGrid.ItemsSource = null;
-        TableEmptyState.SetStartHint(_cleanupGrid, "Anteprima");
-        _cleanupStatus.Text = "Hai cambiato le categorie: rifai l'anteprima prima di pulire.";
+        TableEmptyState.SetStartHint(_cleanupGrid, L.T("disks.preview"));
+        _cleanupStatus.Text = L.T("disks.youve-changed-categories-run-preview-again");
     }
 
     private static CleanupPaths UserPaths() => new(
@@ -1018,12 +1018,12 @@ public sealed class DisksView : UserControl
         var chosen = Chosen();
         if (chosen.Count == 0)
         {
-            _cleanupStatus.Text = "Scegli almeno una categoria.";
+            _cleanupStatus.Text = L.T("disks.choose-at-least-one-category");
             return;
         }
         _previewButton.IsEnabled = false;
         _cleanButton.IsEnabled = false;
-        _cleanupStatus.Text = "Anteprima in corso: conto i file, senza cancellare nulla…";
+        _cleanupStatus.Text = L.T("disks.preparing-preview-counting-files-deleting-nothing");
         foreach (var s in _categorySizes.Values) s.Text = "";
         try
         {
@@ -1047,7 +1047,7 @@ public sealed class DisksView : UserControl
                 if (_recycle is { } r)
                     previews.Add(new CleanupPreviewDto(bin.Id, bin.Name, bin.Description, bin.Runner, r.Items, r.Bytes, 0, 0, 0, 0, [], []));
                 else
-                    problems.Add("Il Cestino non si è potuto leggere.");
+                    problems.Add(L.T("disks.recycle-bin-couldnt-be-read"));
             }
 
             // Categorie di sistema: le conta il servizio.
@@ -1063,7 +1063,7 @@ public sealed class DisksView : UserControl
                 }
                 else
                 {
-                    problems.Add("Categorie di sistema non disponibili: " + (response?.Error ?? "il servizio non risponde."));
+                    problems.Add(L.T("disks.system-categories-not-available", response?.Error ?? L.T("disks.service-isnt-responding")));
                 }
             }
 
@@ -1071,28 +1071,25 @@ public sealed class DisksView : UserControl
             foreach (var p in previews)
             {
                 if (!_categorySizes.TryGetValue(p.CategoryId, out var label)) continue;
-                label.Text = $"{ByteFormat.Format(p.Bytes)} · {p.Files:N0} {(p.Runner == CleanupRunner.RecycleBin ? "elementi" : "file")}" +
-                             (p.SkippedRecentFiles > 0 ? $"\n+ {p.SkippedRecentFiles:N0} recenti esclusi ({ByteFormat.Format(p.SkippedRecentBytes)})" : "");
+                label.Text = $"{ByteFormat.Format(p.Bytes)} · {CountOf(p)}" +
+                             (p.SkippedRecentFiles > 0 ? L.T("disks.recent-left-out", p.SkippedRecentFiles, ByteFormat.Format(p.SkippedRecentBytes)) : "");
             }
             _cleanupGrid.ItemsSource = previews.SelectMany(p => p.Largest.Select(f => new CleanupFileRow(f, p.Name))).ToList();
             // Anteprima fatta: se non ha trovato file la tabella non deve più dire di premere «Anteprima».
             TableEmptyState.SetStartHint(_cleanupGrid, null);
-            TableEmptyState.SetEmptyText(_cleanupGrid, "Nessun file da eliminare", "Nelle categorie scelte non c'è niente da pulire");
+            TableEmptyState.SetEmptyText(_cleanupGrid, L.T("disks.no-files-to-delete"), L.T("disks.theres-nothing-to-clean-up-in"));
 
             var files = previews.Sum(p => p.Files);
             var bytes = previews.Sum(p => p.Bytes);
             _kpiClean.Text = ByteFormat.Format(bytes);
-            _kpiCleanDetail.Text = $"{files:N0} file nelle categorie scelte";
+            _kpiCleanDetail.Text = L.N("disks.file-in-chosen-categories", files);
             var notes = new List<string>();
-            if (previews.Sum(p => p.LinksSkipped) is var links and > 0) notes.Add(Counted.Of(links, "collegamento o junction non seguito", "collegamenti o junction non seguiti"));
-            if (previews.Sum(p => p.Inaccessible) is var blocked and > 0) notes.Add(Counted.Of(blocked, "cartella non leggibile saltata", "cartelle non leggibili saltate"));
-            if (previews.Any(p => p.Truncated)) notes.Add("anteprima limitata a 200.000 file per categoria: ripeti la pulizia dopo");
-            _cleanupStatus.Text = $"Anteprima: {files:N0} file, {ByteFormat.Format(bytes)} da liberare." +
-                                  (notes.Count > 0 ? " Note: " + string.Join("; ", notes) + "." : "") +
-                                  (problems.Count > 0 ? "\n" + string.Join("\n", problems) : "") +
-                                  (_servicePlan is not null ? "\nL'anteprima delle categorie di sistema vale 15 minuti." : "");
+            if (previews.Sum(p => p.LinksSkipped) is var links and > 0) notes.Add(L.N("disks.link-or-junction-not-followed", links));
+            if (previews.Sum(p => p.Inaccessible) is var blocked and > 0) notes.Add(L.N("disks.unreadable-folder-skipped", blocked));
+            if (previews.Any(p => p.Truncated)) notes.Add(L.T("disks.preview-is-limited-to-200-000"));
+            _cleanupStatus.Text = L.T("disks.preview-to-free-up", L.N("common.files", files), ByteFormat.Format(bytes), notes.Count > 0 ? L.T("disks.notes") + string.Join("; ", notes) + "." : "", problems.Count > 0 ? "\n" + string.Join("\n", problems) : "", _servicePlan is not null ? L.T("disks.preview-system-categories-is-valid-for") : "");
             _cleanButton.IsEnabled = files > 0;
-            _cleanButton.Content = files > 0 ? $"Pulisci {ByteFormat.Format(bytes)}…" : "Niente da pulire";
+            _cleanButton.Content = files > 0 ? L.T("disks.clean-up-3", ByteFormat.Format(bytes)) : L.T("disks.nothing-to-clean-up");
         }
         finally
         {
@@ -1104,19 +1101,16 @@ public sealed class DisksView : UserControl
     {
         if (_cleaning || _previews.Count == 0) return;
         var chosen = _previews.Where(p => p.Files > 0).ToList();
-        var lines = string.Join("\n", chosen.Select(p => $"• {p.Name}: {p.Files:N0} {(p.Runner == CleanupRunner.RecycleBin ? "elementi" : "file")}, {ByteFormat.Format(p.Bytes)}" +
-                                                         (p.Runner == CleanupRunner.Service ? " (servizio, amministratore)" : "")));
-        var message = $"Eliminare definitivamente questi file?\n\n{lines}\n\n" +
-                      "Si cancellano solo i file dell'anteprima, e solo se non sono cambiati nel frattempo. " +
-                      "I file in uso vengono saltati. Non vanno nel Cestino e non si possono recuperare." +
-                      (chosen.Any(p => p.Runner == CleanupRunner.RecycleBin) ? "\n\nIl Cestino viene svuotato del tutto." : "");
-        if (MessageBox.Show(Window.GetWindow(this)!, message, "Pulizia dei file", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+        var lines = string.Join("\n", chosen.Select(p => $"• {p.Name}: {CountOf(p)}, {ByteFormat.Format(p.Bytes)}" +
+                                                         (p.Runner == CleanupRunner.Service ? L.T("disks.service-administrator") : "")));
+        var message = L.T("disks.permanently-delete-these-files-only-files", lines, chosen.Any(p => p.Runner == CleanupRunner.RecycleBin) ? L.T("disks.recycle-bin-is-emptied-completely") : "");
+        if (MessageBox.Show(Window.GetWindow(this)!, message, L.T("disks.file-clean-up"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
             != MessageBoxResult.Yes) return;
 
         _cleaning = true;
         _cleanButton.IsEnabled = false;
         _previewButton.IsEnabled = false;
-        _cleanupStatus.Text = "Pulizia in corso…";
+        _cleanupStatus.Text = L.T("disks.cleaning-up");
         var results = new List<CleanupResultDto>();
         var problems = new List<string>();
         try
@@ -1136,7 +1130,7 @@ public sealed class DisksView : UserControl
             {
                 var response = await _monitor.SendAsync(new IpcRequest(IpcRequestKind.RunCleanup, Text: plan.PlanId) { Categories = serviceIds });
                 if (response is { Ok: true, CleanupResults: { } done }) results.AddRange(done);
-                else problems.Add("Categorie di sistema: " + (response?.Error ?? "il servizio non risponde."));
+                else problems.Add(L.T("disks.system-categories", response?.Error ?? L.T("disks.service-isnt-responding")));
             }
         }
         finally
@@ -1153,18 +1147,14 @@ public sealed class DisksView : UserControl
         _previews = new();
         _servicePlan = null;
         _appPlans.Clear();
-        _cleanButton.Content = "Pulisci…";
+        _cleanButton.Content = L.T("disks.clean-up-2");
         foreach (var res in results)
             if (_categorySizes.TryGetValue(res.CategoryId, out var label))
-                label.Text = $"liberati {ByteFormat.Format(res.DeletedBytes)}" + (res.InUse > 0 ? $"\n{res.InUse:N0} in uso, saltati" : "");
+                label.Text = L.T("disks.freed", ByteFormat.Format(res.DeletedBytes), res.InUse > 0 ? L.T("disks.in-use-skipped", res.InUse) : "");
         _cleanupGrid.ItemsSource = null;
         _kpiClean.Text = "–";
-        _kpiCleanDetail.Text = $"liberati {ByteFormat.Format(freed)} poco fa";
-        _cleanupStatus.Text = $"Pulizia finita: {deleted:N0} file {Counted.Word(deleted, "eliminato", "eliminati")}, {ByteFormat.Format(freed)} liberati." +
-                              (inUse > 0 ? $" {inUse:N0} file {Counted.Word(inUse, "era in uso o protetto ed è rimasto", "erano in uso o protetti e sono rimasti")}." : "") +
-                              (changed > 0 ? $" {changed:N0} file {Counted.Word(changed, "era cambiato dopo l'anteprima e non è stato toccato", "erano cambiati dopo l'anteprima e non sono stati toccati")}." : "") +
-                              (failed > 0 ? $" {failed:N0} file non si {Counted.Word(failed, "è potuto", "sono potuti")} eliminare." : "") +
-                              (problems.Count > 0 ? "\n" + string.Join("\n", problems) : "");
+        _kpiCleanDetail.Text = L.T("disks.freed-just-now", ByteFormat.Format(freed));
+        _cleanupStatus.Text = L.T("disks.clean-up-finished-freed", L.N("disks.file-deleted", deleted), ByteFormat.Format(freed), inUse > 0 ? " " + L.N("disks.file-was-in-use-or-protected", inUse) : "", changed > 0 ? " " + L.N("disks.file-had-changed-since-preview-and", changed) : "", failed > 0 ? " " + L.N("disks.file-couldnt-be-deleted", failed) : "", problems.Count > 0 ? "\n" + string.Join("\n", problems) : "");
         await _monitor.PollAsync();
     }
 
@@ -1176,8 +1166,8 @@ public sealed class DisksView : UserControl
     {
         var error = response switch
         {
-            null => "Il servizio non è in esecuzione: operazione non eseguita.",
-            { Ok: false } => response.Error ?? "Operazione non riuscita.",
+            null => L.T("disks.service-isnt-running-nothing-was-done"),
+            { Ok: false } => response.Error ?? L.T("disks.that-didnt-work"),
             _ => null,
         };
         if (error is not null)
@@ -1193,7 +1183,7 @@ public sealed class DisksView : UserControl
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            MessageBox.Show(Window.GetWindow(this)!, $"Impossibile aprire la cartella: {ex.Message}", "InteX Sentinel",
+            MessageBox.Show(Window.GetWindow(this)!, L.T("disks.folder-couldnt-be-opened", ex.Message), "InteX Sentinel",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

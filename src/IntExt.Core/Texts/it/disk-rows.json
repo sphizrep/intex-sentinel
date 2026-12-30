@@ -1,0 +1,6 @@
+{
+  "disk-rows.file-directly-in-this-folder": "{0:N0} file che sta direttamente in questa cartella|{0:N0} file che stanno direttamente in questa cartella",
+  "disk-rows.below-manufacturers-threshold-disk-expects-to": "Sotto la soglia del produttore ({0}): il disco prevede un guasto.",
+  "disk-rows.attribute-that-matters-for-disks-health": "Attributo importante per la salute del disco.",
+  "disk-rows.normalised-value-higher-is-better": "Valore normalizzato: più alto è meglio."
+}

@@ -84,11 +84,7 @@ public sealed partial class TextsTests
     [InlineData(null, true, "de-DE", "en")]
     [InlineData(null, false, "en-US", "it")] // chi aggiorna da una versione solo italiana
     public void The_first_start_follows_windows(string? saved, bool newInstall, string windows, string expected) =>
-        Assert.Equal(expected, Languages.AtStart(saved, newInstall, CultureInfo.GetCultureInfo(windows), choiceAvailable: true).Code);
-
-    [Fact]
-    public void Until_the_translation_is_complete_a_new_install_starts_in_italian() =>
-        Assert.Equal("it", Languages.AtStart(null, newInstall: true, CultureInfo.GetCultureInfo("en-GB"), choiceAvailable: false).Code);
+        Assert.Equal(expected, Languages.AtStart(saved, newInstall, CultureInfo.GetCultureInfo(windows)).Code);
 
     /// <summary>I codici stanno nelle soglie e nelle pagine salvate: in italiano il nome a schermo è rimasto lo stesso.</summary>
     [Fact]

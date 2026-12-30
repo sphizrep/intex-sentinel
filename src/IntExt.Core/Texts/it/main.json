@@ -453,5 +453,6 @@
   "main.added-on": "Aggiunto il",
   "main.remove-3": "Rimuovi",
   "main.alert-unit": "alert",
-  "main.alerts-unit": "alert"
+  "main.alerts-unit": "alert",
+  "main.choose-style-with": "scegli lo stile con «{0}»"
 }

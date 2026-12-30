@@ -1,0 +1,6 @@
+{
+  "disk-rows.file-directly-in-this-folder": "{0:N0} file directly in this folder|{0:N0} files directly in this folder",
+  "disk-rows.below-manufacturers-threshold-disk-expects-to": "Below the manufacturer's threshold ({0}): the disk expects to fail.",
+  "disk-rows.attribute-that-matters-for-disks-health": "An attribute that matters for the disk's health.",
+  "disk-rows.normalised-value-higher-is-better": "Normalised value: higher is better."
+}

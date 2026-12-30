@@ -526,7 +526,7 @@ public partial class MainWindow
                 : _editDensityButton is { Visibility: Visibility.Visible } ? L.T("main.there-are-no-cards-on-this")
                 : L.T("main.there-are-no-cards-to-arrange");
         if (_editStyleButton is { Visibility: Visibility.Visible, Content: string style } && shown.Count == 1 && !shown.Any(CanMove))
-            return $"scegli lo stile con «{style.TrimEnd(' ', '▾')}»";
+            return L.T("main.choose-style-with", style.TrimEnd(' ', '▾'));
         if (!shown.Any(CanMove)) return L.T("main.cards-on-this-page-cant-be");
         return shown.Count == 1
             ? L.T("main.theres-only-one-card-here-drag")
