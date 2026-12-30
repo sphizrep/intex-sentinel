@@ -280,4 +280,29 @@ public class RirParsersTests
         Assert.Equal(NetTarget.PrefixKey(" 10.0.0.5 "), NetTarget.PrefixKey("10.0.0.5"));
         Assert.StartsWith("z", NetTarget.PrefixKey(null));
     }
+
+    [Fact]
+    public void Il_titolare_e_quello_della_registrazione_e_il_registro_solo_come_ripiego()
+    {
+        static RirResult Ip(RirRegistration? reg, string? block = "RIPE NCC (Status: ALLOCATED)") =>
+            new() { Query = "192.0.2.10", Kind = RirQueryKind.Ip, Holder = block, Asn = 64500, AsnHolder = "EXAMPLE-NET", Registration = reg };
+
+        Assert.Equal("Example Telecom S.p.A.", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK", Registrant = "Example Telecom S.p.A." }).HolderShown());
+        // Senza un titolare leggibile: il nome della registrazione, non il registro.
+        Assert.Equal("EXAMPLE-BLOCK", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK" }).HolderShown());
+        Assert.Equal("EXAMPLE-BLOCK", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK", Registrant = "  " }).HolderShown());
+        Assert.Equal("EXAMPLE-BLOCK", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK", Registrant = "REDACTED FOR PRIVACY" }).HolderShown());
+        Assert.Equal("EXAMPLE-BLOCK", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK", Handle = "ORG-EX1-TEST", Registrant = "ORG-EX1-TEST" }).HolderShown());
+        // Nessuna registrazione: il registro, senza lo stato fra parentesi.
+        Assert.Equal("RIPE NCC", Ip(null).HolderShown());
+        Assert.Equal("RIPE NCC", Ip(new RirRegistration { Name = "---" }).HolderShown());
+        Assert.Equal("EXAMPLE-NET", Ip(null, block: null).HolderShown());
+        Assert.Null(new RirResult { Kind = RirQueryKind.Ip }.HolderShown());
+
+        // Per un ASN: titolare della registrazione, poi il nome della rete.
+        var asn = new RirResult { Query = "AS64500", Kind = RirQueryKind.Asn, Asn = 64500, AsnHolder = "EXAMPLE-NET", Registration = new RirRegistration { Name = "EXAMPLE-AS" } };
+        Assert.Equal("EXAMPLE-NET", asn.HolderShown());
+        asn.Registration.Registrant = "Example Telecom S.p.A.";
+        Assert.Equal("Example Telecom S.p.A.", asn.HolderShown());
+    }
 }

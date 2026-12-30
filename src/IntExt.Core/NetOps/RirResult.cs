@@ -46,7 +46,42 @@ public sealed class RirResult
     public DateTimeOffset Time { get; set; }
     public double Seconds { get; set; }
 
+    /// <summary>
+    /// Per un indirizzo o un prefisso è il blocco di «prefix-overview», cioè il registro che lo ha assegnato
+    /// («RIPE NCC (Status: ALLOCATED)»), non chi lo possiede: a schermo va <see cref="HolderShown"/>.
+    /// </summary>
     public string? Holder { get; set; }
+
+    /// <summary>
+    /// Il titolare da mostrare: quello della registrazione (RDAP); se non ha un nome leggibile, il nome della
+    /// registrazione (per un ASN prima il nome della rete); il registro solo quando non c'è altro. Calcolato qui e non
+    /// salvato, così vale anche per le ricerche già nel Registro.
+    /// </summary>
+    public string? HolderShown()
+    {
+        var reg = Registration;
+        var registrant = Readable(reg?.Registrant) is { } who && !string.Equals(who, reg?.Handle, StringComparison.OrdinalIgnoreCase) ? who : null;
+        if (Kind == RirQueryKind.Asn) return registrant ?? Readable(Holder) ?? Readable(AsnHolder) ?? Readable(reg?.Name);
+        return registrant ?? Readable(reg?.Name) ?? RegistryName(Holder) ?? Readable(AsnHolder);
+    }
+
+    /// <summary>Un nome che dice qualcosa: non vuoto, con almeno una lettera, non oscurato dal registro.</summary>
+    private static string? Readable(string? text)
+    {
+        var value = text?.Trim();
+        if (string.IsNullOrEmpty(value) || !value.Any(char.IsLetter)) return null;
+        return value.Contains("REDACTED", StringComparison.OrdinalIgnoreCase) ? null : value;
+    }
+
+    /// <summary>«RIPE NCC (Status: ALLOCATED)» → «RIPE NCC».</summary>
+    private static string? RegistryName(string? block)
+    {
+        var value = Readable(block);
+        if (value is null) return null;
+        var at = value.IndexOf(" (Status:", StringComparison.OrdinalIgnoreCase);
+        return at > 0 ? value[..at].TrimEnd() : value;
+    }
+
     public int? Asn { get; set; }
     public string? AsnHolder { get; set; }
     public List<int> Origins { get; set; } = new();
@@ -86,7 +121,7 @@ public sealed class RirResult
         {
             var parts = new List<string>();
             if (Asn is { } a) parts.Add($"AS{a}" + (AsnHolder is { Length: > 0 } h ? " " + h : ""));
-            else if (Holder is { Length: > 0 } holder) parts.Add(holder);
+            else if (HolderShown() is { } holder) parts.Add(holder);
             if (Kind != RirQueryKind.Asn && Prefix is { } p && p != Query) parts.Add(p);
             if (Rir is { } r) parts.Add(r + (Country is { } c ? " " + c : ""));
             if (RpkiStatus is { } rpki) parts.Add("RPKI " + RpkiText(rpki));
