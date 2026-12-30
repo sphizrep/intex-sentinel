@@ -344,6 +344,7 @@ public partial class App
                                 still = scene.SelfTestRenders - still;
                                 scene.SelfTestLook(deep, 1);
                                 await Task.Delay(300);
+                                if (level == 6) Photo($"96-esempio-05-mappa-i-sei-livelli-dentro-{id ?? "spheres"}");
                                 var watch2 = System.Diagnostics.Stopwatch.StartNew();
                                 for (var i = 0; i < 10; i++) { scene.InvalidateVisual(); scene.UpdateLayout(); }
                                 var draw = watch2.Elapsed.TotalMilliseconds / 10;
