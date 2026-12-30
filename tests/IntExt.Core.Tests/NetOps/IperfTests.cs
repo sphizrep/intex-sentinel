@@ -267,13 +267,28 @@ public class IperfInteropTests
         return null;
     }
 
+    /// <summary>
+    /// Una porta libera su tutte le interfacce, sia TCP sia UDP: il ricevitore le apre entrambe con lo stesso numero.
+    /// Su Windows una porta TCP libera può avere la gemella UDP riservata dal sistema (errore «access permissions»):
+    /// in quel caso ne prova un'altra.
+    /// </summary>
     internal static int FreePort()
     {
-        var l = new TcpListener(IPAddress.Loopback, 0);
-        l.Start();
-        var port = ((IPEndPoint)l.LocalEndpoint).Port;
-        l.Stop();
-        return port;
+        for (var attempt = 0; ; attempt++)
+        {
+            using var tcp = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            tcp.Bind(new IPEndPoint(IPAddress.Any, 0));
+            var port = ((IPEndPoint)tcp.LocalEndPoint!).Port;
+            try
+            {
+                using var udp = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+                udp.Bind(new IPEndPoint(IPAddress.Any, port));
+                return port;
+            }
+            catch (SocketException) when (attempt < 200)
+            {
+            }
+        }
     }
 
     private static async Task<Process?> StartServerAsync(int port)
