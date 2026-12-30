@@ -44,7 +44,7 @@ public static class ThroughputReceiver
         server.Stopped += reason => Ui(() =>
         {
             if (_server == server) { _server = null; Code = null; }
-            LastStatus = "«Ricevi test» spento: " + reason + ".";
+            LastStatus = L.T("throughput-receiver.receive-tests-off", reason);
             ChangedEvent.Handlers?.Invoke();
         });
         try
@@ -65,7 +65,7 @@ public static class ThroughputReceiver
 
     public static void Stop()
     {
-        if (_server is { } s) _ = s.StopAsync("spento a mano");
+        if (_server is { } s) _ = s.StopAsync(L.T("throughput-receiver.turned-off-by-hand"));
     }
 
     /// <summary>Chi è il dispositivo a un indirizzo (nome e MAC dalla Rete di casa): lo imposta l'app all'avvio.</summary>

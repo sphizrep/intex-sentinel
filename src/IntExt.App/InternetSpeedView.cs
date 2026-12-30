@@ -31,7 +31,7 @@ internal sealed class InternetSpeedView : UserControl
     private readonly ComboBox _seconds = new() { MinWidth = 110, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBox _label = new() { MinWidth = 180, MaxLength = 60, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly Button _run;
-    private readonly TextBlock _status = Caption("Pronto.", wrap: true), _who = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _status = Caption(L.T("internet-speed.ready"), wrap: true), _who = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _serverText = Caption("");
     private readonly Button _copyIp;
     private readonly WrapPanel _where = new() { Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed };
@@ -42,7 +42,7 @@ internal sealed class InternetSpeedView : UserControl
     private readonly TextBlock _pingDetail = Caption(""), _loadedDetail = Caption(""), _dataDetail = Caption("");
     private readonly Grid _kpis = new() { Margin = new Thickness(0, 4, 0, 12) };
     private readonly SpeedDial _dial = new();
-    private readonly LineChart _downChart = SpeedChart("internet.down", "Il download comincia tra poco"), _upChart = SpeedChart("internet.up", "L'upload comincia dopo il download");
+    private readonly LineChart _downChart = SpeedChart("internet.down", L.T("internet-speed.download-starts-shortly")), _upChart = SpeedChart("internet.up", L.T("internet-speed.upload-starts-after-download"));
     private readonly Border _privacyCard, _dialCard, _chartCard, _limitsCard;
     private readonly Grid _limits = new();
     private readonly TextBlock _verdict = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) };
@@ -51,7 +51,7 @@ internal sealed class InternetSpeedView : UserControl
     private readonly DataGrid _grid = new() { MinHeight = 120 };
 
     private CancellationTokenSource? _running;
-    private static readonly string StopText = "Ferma";
+    private static string StopText => L.T("internet-speed.stop");
     private readonly List<double> _downNow = new(), _upNow = new();
     private int _secondsNow;
 
@@ -60,62 +60,62 @@ internal sealed class InternetSpeedView : UserControl
         _model = model;
         _lan = lan;
 
-        _server.Items.Add(new ComboBoxItem { Content = "Automatico: il primo libero" });
+        _server.Items.Add(new ComboBoxItem { Content = L.T("internet-speed.automatic-first-one-free") });
         foreach (var s in InternetServers.All) _server.Items.Add(new ComboBoxItem { Content = s.Label, Tag = s.Id });
         _server.SelectedIndex = 0;
         _server.SelectionChanged += (_, _) => _who.Text = WhoText();
-        _server.ToolTip = "«Automatico» prova i gestori in quest'ordine e si ferma al primo libero.";
-        foreach (var s in new[] { 5, 10 }) _seconds.Items.Add(new ComboBoxItem { Content = $"{s} secondi", Tag = s });
+        _server.ToolTip = L.T("internet-speed.automatic-tries-operators-in-this-order");
+        foreach (var s in new[] { 5, 10 }) _seconds.Items.Add(new ComboBoxItem { Content = L.T("internet-speed.seconds", s), Tag = s });
         _seconds.SelectedIndex = 1;
-        _seconds.ToolTip = "Durata della misura del download, e poi dell'upload";
-        _label.ToolTip = "Facoltativa: dove sei o come sei collegato";
+        _seconds.ToolTip = L.T("internet-speed.how-long-download-is-measured-and");
+        _label.ToolTip = L.T("internet-speed.optional-where-you-are-or-how");
         AutomationProperties.SetName(_server, "Server");
-        AutomationProperties.SetName(_seconds, "Durata per verso");
-        AutomationProperties.SetName(_label, "Etichetta");
+        AutomationProperties.SetName(_seconds, L.T("internet-speed.duration-each-way"));
+        AutomationProperties.SetName(_label, L.T("internet-speed.label"));
         AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Polite);
-        _run = Button("Avvia", () => _ = RunOrStopAsync(), accent: true);
+        _run = Button(L.T("internet-speed.start"), () => _ = RunOrStopAsync(), accent: true);
         _run.MinWidth = 96;
         _run.Margin = new Thickness(0, 0, 0, 4);
 
-        _copyIp = Button("Copia IP", () => { if (_ip is { } ip) QuickActions.Copy(ip); });
+        _copyIp = Button(L.T("internet-speed.copy-ip"), () => { if (_ip is { } ip) QuickActions.Copy(ip); });
         _serverText.VerticalAlignment = VerticalAlignment.Center;
         foreach (var child in new UIElement[] { _serverText, _copyIp }) _where.Children.Add(child);
 
         // ---- Comandi ----
-        var note = Caption($"Scarica e invia dati verso un server pubblico, con {InternetSpeedTest.Streams} connessioni insieme.", wrap: true);
+        var note = Caption(L.T("internet-speed.downloads-and-uploads-data-with-public", InternetSpeedTest.Streams), wrap: true);
         note.Margin = new Thickness(0, 4, 0, 10);
         var options = new WrapPanel();
         options.Children.Add(Labeled("Server", _server));
-        options.Children.Add(Labeled("Durata per verso", _seconds));
-        options.Children.Add(Labeled("Etichetta", _label));
+        options.Children.Add(Labeled(L.T("internet-speed.duration-each-way"), _seconds));
+        options.Children.Add(Labeled(L.T("internet-speed.label"), _label));
         options.Children.Add(_run);
-        var servers = Caption("Gestori che pubblicano il server di prova sul proprio sito.", wrap: true);
+        var servers = Caption(L.T("internet-speed.operators-that-publish-test-server-on"), wrap: true);
         servers.Margin = new Thickness(0, 4, 0, 0);
         _status.Margin = new Thickness(0, 8, 0, 0);
         var command = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        foreach (var child in new UIElement[] { Header("Velocità della linea Internet"), note, options, servers, _status, _where, _progress }) command.Children.Add(child);
+        foreach (var child in new UIElement[] { Header(L.T("internet-speed.internet-connection-speed")), note, options, servers, _status, _where, _progress }) command.Children.Add(child);
 
         // ---- Risultato ----
         for (var i = 0; i < 3; i++) _kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        _kpis.Children.Add(At(Kpi("Ping a riposo", _ping, _pingDetail, motifMetric: Metric.Cpu, toolTip: "Quanto ci mette il server a rispondere prima della prova."), 0, 0));
-        _kpis.Children.Add(At(Kpi("Ping a linea piena", _loaded, _loadedDetail, motifMetric: Metric.Cpu,
-            toolTip: "Tempo di risposta con la linea piena: se sale molto, chiamate e giochi vanno a scatti."), 0, 1));
-        _kpis.Children.Add(At(Kpi("Dati consumati", _data, _dataDetail, last: true, motifMetric: Metric.Disk, toolTip: "Quanti dati sono passati durante la prova, nei due versi."), 0, 2));
+        _kpis.Children.Add(At(Kpi(L.T("internet-speed.ping-at-rest"), _ping, _pingDetail, motifMetric: Metric.Cpu, toolTip: L.T("internet-speed.how-long-server-takes-to-answer")), 0, 0));
+        _kpis.Children.Add(At(Kpi(L.T("internet-speed.ping-under-full-load"), _loaded, _loadedDetail, motifMetric: Metric.Cpu,
+            toolTip: L.T("internet-speed.response-time-with-connection-at-full")), 0, 1));
+        _kpis.Children.Add(At(Kpi(L.T("internet-speed.data-used"), _data, _dataDetail, last: true, motifMetric: Metric.Disk, toolTip: L.T("internet-speed.how-much-data-went-through-during")), 0, 2));
 
         // ---- Chi riceve l'IP ----
         var facts = TwoColumns();
-        AddFact(facts, "Chi", _who);
-        AddFact(facts, "Cosa vede", Plain("il tuo indirizzo IP pubblico e l'ora della prova, come ogni sito che visiti"));
-        AddFact(facts, "Cosa non riceve", Plain("nome del PC, programmi, etichetta, risultati passati"));
-        AddFact(facts, "I risultati", Plain("restano su questo PC, nel Registro, per 90 giorni"));
+        AddFact(facts, L.T("internet-speed.who"), _who);
+        AddFact(facts, L.T("internet-speed.what-they-see"), Plain(L.T("internet-speed.your-public-ip-address-and-time")));
+        AddFact(facts, L.T("internet-speed.what-they-dont-get"), Plain(L.T("internet-speed.pcs-name-programs-label-past-results")));
+        AddFact(facts, L.T("internet-speed.results"), Plain(L.T("internet-speed.stay-on-this-pc-in-log")));
         _who.Text = WhoText();
-        _privacyCard = Card(Stack(facts, Header("Chi riceve il tuo indirizzo IP"))).CardId("internet.privacy");
+        _privacyCard = Card(Stack(facts, Header(L.T("internet-speed.who-receives-your-ip-address")))).CardId("internet.privacy");
         _privacyCard.Margin = new Thickness(0, 0, 0, 12);
 
         // ---- Contachilometri ----
         _dial.Margin = new Thickness(0, 8, 0, 0);
-        _dial.ToolTip = "Scala fissa da 0 a 10 Gbit/s, più larga in basso";
-        _dialCard = Card(Stack(_dial, Header("Velocità misurata"))).CardId("internet.dial");
+        _dial.ToolTip = L.T("internet-speed.fixed-scale-from-0-to-10");
+        _dialCard = Card(Stack(_dial, Header(L.T("internet-speed.measured-speed")))).CardId("internet.dial");
         _dialCard.Margin = new Thickness(0, 0, 12, 12);
 
         // ---- Grafici: uno per verso, con la stessa scala ----
@@ -125,13 +125,13 @@ internal sealed class InternetSpeedView : UserControl
         charts.ColumnDefinitions.Add(new ColumnDefinition());
         charts.Children.Add(At(Stack(_downChart, Caption("Download")), 0, 0));
         charts.Children.Add(At(Stack(_upChart, Caption("Upload")), 0, 2));
-        _chartCard = Card(Stack(charts, Header("Velocità secondo per secondo", Caption("i primi 2 secondi non entrano nella media")))).CardId("internet.chart");
+        _chartCard = Card(Stack(charts, Header(L.T("internet-speed.speed-second-by-second"), Caption(L.T("internet-speed.first-2-seconds-dont-count-towards"))))).CardId("internet.chart");
         _chartCard.Margin = new Thickness(0, 0, 12, 12);
 
         _limits.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _limits.ColumnDefinitions.Add(new ColumnDefinition());
         _limits.Margin = new Thickness(0, 6, 0, 0);
-        _limitsCard = Card(Stack(new StackPanel { Children = { _limits, _verdict } }, Header("Cosa può averla limitata"))).CardId("internet.limits");
+        _limitsCard = Card(Stack(new StackPanel { Children = { _limits, _verdict } }, Header(L.T("internet-speed.what-may-have-held-it-back")))).CardId("internet.limits");
         _limitsCard.Margin = new Thickness(0, 0, 0, 12);
 
         var cards = new Grid();
@@ -161,16 +161,16 @@ internal sealed class InternetSpeedView : UserControl
 
     private Border BuildTable()
     {
-        _grid.Columns.Add(TableCells.Text("Quando", nameof(InternetSpeedRow.TimeText), nameof(InternetSpeedRow.Time), new DataGridLength(130)));
+        _grid.Columns.Add(TableCells.Text(L.T("internet-speed.when"), nameof(InternetSpeedRow.TimeText), nameof(InternetSpeedRow.Time), new DataGridLength(130)));
         _grid.Columns.Add(TableCells.Text("Download", nameof(InternetSpeedRow.DownText), nameof(InternetSpeedRow.Down), new DataGridLength(105)));
         _grid.Columns.Add(TableCells.Text("Upload", nameof(InternetSpeedRow.UpText), nameof(InternetSpeedRow.Up), new DataGridLength(105)));
         _grid.Columns.Add(TableCells.Text("Ping", nameof(InternetSpeedRow.PingText), nameof(InternetSpeedRow.Ping), new DataGridLength(80)));
-        _grid.Columns.Add(TableCells.Text("A linea piena", nameof(InternetSpeedRow.LoadedText), nameof(InternetSpeedRow.Loaded), new DataGridLength(110)));
+        _grid.Columns.Add(TableCells.Text(L.T("internet-speed.under-full-load"), nameof(InternetSpeedRow.LoadedText), nameof(InternetSpeedRow.Loaded), new DataGridLength(110)));
         _grid.Columns.Add(TableCells.Text("Server", nameof(InternetSpeedRow.Server), nameof(InternetSpeedRow.Server), new DataGridLength(1.1, DataGridLengthUnitType.Star)));
-        _grid.Columns.Add(TableCells.Text("Collegamento", nameof(InternetSpeedRow.Link), nameof(InternetSpeedRow.Link), new DataGridLength(140)));
-        _grid.Columns.Add(TableCells.Text("Dati", nameof(InternetSpeedRow.DataText), nameof(InternetSpeedRow.Data), new DataGridLength(85)));
-        _grid.Columns.Add(TableCells.Text("Etichetta", nameof(InternetSpeedRow.Label), nameof(InternetSpeedRow.Label), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        var table = new TableSetup(_grid, _rows, null, nameof(InternetSpeedRow.Time), ListSortDirection.Descending).Remember("internet-speed").StartWith("Avvia").AllowMultiSelect();
+        _grid.Columns.Add(TableCells.Text(L.T("internet-speed.link"), nameof(InternetSpeedRow.Link), nameof(InternetSpeedRow.Link), new DataGridLength(140)));
+        _grid.Columns.Add(TableCells.Text(L.T("internet-speed.data"), nameof(InternetSpeedRow.DataText), nameof(InternetSpeedRow.Data), new DataGridLength(85)));
+        _grid.Columns.Add(TableCells.Text(L.T("internet-speed.label"), nameof(InternetSpeedRow.Label), nameof(InternetSpeedRow.Label), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        var table = new TableSetup(_grid, _rows, null, nameof(InternetSpeedRow.Time), ListSortDirection.Descending).Remember("internet-speed").StartWith(L.T("internet-speed.start")).AllowMultiSelect();
         TableSetup.StyleRows(_grid, nameof(InternetSpeedRow.Hint), nameof(InternetSpeedRow.Bad), WarnBrush);
         _grid.Margin = new Thickness(0, 10, 0, 0);
         _grid.MouseDoubleClick += (_, e) =>
@@ -184,11 +184,11 @@ internal sealed class InternetSpeedView : UserControl
             if (selected.Count == 0) { e.Handled = true; return; }
             var items = _grid.ContextMenu.Items;
             items.Clear();
-            items.Add(MenuGrammar.Plain("Mostra questa prova", () => ShowTest(selected[0].Entry), selected.Count == 1 && _running is null));
-            if (selected is [{ Entry.InternetSpeed.Address: { } ip }]) items.Add(MenuGrammar.Plain("Copia IP del server", () => QuickActions.Copy(ip)).In(MenuBand.Copy));
+            items.Add(MenuGrammar.Plain(L.T("internet-speed.show-this-test"), () => ShowTest(selected[0].Entry), selected.Count == 1 && _running is null));
+            if (selected is [{ Entry.InternetSpeed.Address: { } ip }]) items.Add(MenuGrammar.Plain(L.T("internet-speed.copy-servers-ip"), () => QuickActions.Copy(ip)).In(MenuBand.Copy));
             items.Add(table.SelectAllMenuItem());
         };
-        return Card(Stack(_grid, Header("Prove precedenti", Caption("ultimi 90 giorni")))).CardId("internet.tests");
+        return Card(Stack(_grid, Header(L.T("internet-speed.previous-tests"), Caption(L.T("internet-speed.last-90-days"))))).CardId("internet.tests");
     }
 
     // ================= Prova =================
@@ -199,10 +199,9 @@ internal sealed class InternetSpeedView : UserControl
 
     private string WhoText()
     {
-        if (InternetServers.Find(ServerId) is { } one) return $"{one.Operator}, gestore del server di {one.City}";
+        if (InternetServers.Find(ServerId) is { } one) return L.T("internet-speed.operator-server", one.Operator, one.City);
         var all = InternetServers.All;
-        return $"di solito {all[0].Operator}, gestore del server di {all[0].City}. Se è occupato, anche il successivo: " +
-               string.Join(", poi ", all.Skip(1).Select(s => $"{s.Operator} a {s.City}"));
+        return L.T("internet-speed.usually-operator-server-if-its-busy", all[0].Operator, all[0].City, string.Join(L.T("internet-speed.then"), all.Skip(1).Select(s => $"{s.Operator} a {s.City}")));
     }
 
     private async Task RunOrStopAsync()
@@ -237,7 +236,7 @@ internal sealed class InternetSpeedView : UserControl
         }
         catch (OperationCanceledException)
         {
-            Before("Prova fermata: nessun risultato salvato.");
+            Before(L.T("internet-speed.test-stopped-no-results-saved"));
         }
         catch (ThroughputException ex)
         {
@@ -246,14 +245,14 @@ internal sealed class InternetSpeedView : UserControl
         catch (Exception ex)
         {
             CrashLog.Write("Prova della linea Internet", ex);
-            Before($"La prova non è riuscita: {ex.Message}", problem: true);
+            Before(L.T("internet-speed.test-failed", ex.Message), problem: true);
         }
         finally
         {
             _running = null;
             _server.IsEnabled = _seconds.IsEnabled = true;
             _progress.Visibility = Visibility.Collapsed;
-            if (_run.Content as string == StopText) _run.Content = "Avvia";
+            if (_run.Content as string == StopText) _run.Content = L.T("internet-speed.start");
         }
     }
 
@@ -262,10 +261,8 @@ internal sealed class InternetSpeedView : UserControl
     {
         if (UiSettings.Current is { } s && s.Toggles.TryGetValue(ExplainedKey, out var seen) && seen) return true;
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            $"Il tuo indirizzo IP pubblico lo riceve chi gestisce il server: {WhoText()}.\n\n" +
-            "Non riceve il nome del PC, i programmi, l'etichetta o i risultati passati. I risultati restano su questo PC.\n\n" +
-            "Questa finestra compare solo la prima volta. Chi riceve l'indirizzo resta scritto nella pagina prima di ogni prova.\n\nAvviare la prova?",
-            "InteX Sentinel · Velocità della linea Internet", MessageBoxButton.OKCancel, MessageBoxImage.Information);
+            L.T("internet-speed.your-public-ip-address-is-received", WhoText()),
+            L.T("internet-speed.intex-sentinel-internet-connection-speed"), MessageBoxButton.OKCancel, MessageBoxImage.Information);
         if (answer != MessageBoxResult.OK) return false;
         if (UiSettings.Current is { } settings)
         {
@@ -283,7 +280,7 @@ internal sealed class InternetSpeedView : UserControl
     {
         _ip = ip;
         _where.Visibility = host is null && ip is null ? Visibility.Collapsed : Visibility.Visible;
-        _serverText.Text = $"Server della prova: {host}" + (ip is not null ? $" · IP {ip}" : running ? "" : " · IP non salvato (prova della versione 1.5.0)");
+        _serverText.Text = L.T("internet-speed.test-server", host, ip is not null ? $" · IP {ip}" : running ? "" : L.T("internet-speed.ip-not-saved-test-made-with"));
         _copyIp.Visibility = ip is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -293,16 +290,16 @@ internal sealed class InternetSpeedView : UserControl
         switch (p.Phase)
         {
             case InternetSpeedPhase.Connecting:
-                _status.Text = $"{p.Server.City}: ricerca del server…";
+                _status.Text = L.T("internet-speed.looking-for-server", p.Server.City);
                 return;
             case InternetSpeedPhase.Idle:
-                _status.Text = $"{p.Server.City}: ping a riposo, poi una porta libera…";
+                _status.Text = L.T("internet-speed.ping-at-rest-then-free-port", p.Server.City);
                 return;
         }
         var now = p.Phase == InternetSpeedPhase.Download ? _downNow : _upNow;
         if (p.Mbps is { } mbps) now.Add(mbps);
         else now.Clear(); // fase nuova, o ricominciata su un'altra porta
-        _status.Text = $"{p.Server.City}: {(p.Phase == InternetSpeedPhase.Download ? "download" : "upload")} in corso. «Ferma» interrompe subito.";
+        _status.Text = L.T("internet-speed.in-progress-stop-ends-it-straight", p.Server.City, p.Phase == InternetSpeedPhase.Download ? "download" : "upload");
         _progress.IsIndeterminate = false;
         _progress.Maximum = 2 * (_secondsNow + InternetSpeedTest.WarmupSeconds);
         _progress.Value = _downNow.Count + _upNow.Count;
@@ -318,13 +315,13 @@ internal sealed class InternetSpeedView : UserControl
 
     private void ShowRunning()
     {
-        _status.Text = "Collegamento…";
+        _status.Text = L.T("internet-speed.connecting");
         ShowServer(null, null);
         _dial.Reset();
         foreach (var value in new[] { _ping, _loaded, _data }) value.Text = "—";
-        _pingDetail.Text = "prima della prova";
-        _loadedDetail.Text = "in misura";
-        _dataDetail.Text = "alla fine della prova";
+        _pingDetail.Text = L.T("internet-speed.before-test");
+        _loadedDetail.Text = L.T("internet-speed.measuring");
+        _dataDetail.Text = L.T("internet-speed.at-end-test");
         _kpis.Visibility = Visibility.Visible;
         _dialCard.ShowCard(true);
         _chartCard.ShowCard(true);
@@ -340,7 +337,7 @@ internal sealed class InternetSpeedView : UserControl
         _status.Text = status;
         if (problem) _status.Foreground = WarnBrush;
         else _status.ClearValue(TextBlock.ForegroundProperty);
-        _run.Content = "Avvia";
+        _run.Content = L.T("internet-speed.start");
         _kpis.Visibility = Visibility.Collapsed;
         _dialCard.ShowCard(false);
         _chartCard.ShowCard(false);
@@ -353,16 +350,14 @@ internal sealed class InternetSpeedView : UserControl
     {
         if (entry.InternetSpeed is not { } r || (_running is not null && !justDone)) return;
         _status.ClearValue(TextBlock.ForegroundProperty);
-        _status.Text = (justDone ? "Finito. " : $"Prova del {entry.Time.ToLocalTime():dd/MM/yyyy HH:mm}. ") +
-                       $"Server di {r.City} ({r.Operator}), {r.Streams} connessioni, {r.Seconds} secondi per verso{(r.Label is { } l ? $", «{l}»" : "")}." +
-                       (r.UploadMbps is null ? " L'upload non è stato misurato: dopo il download il server non era più libero." : "");
+        _status.Text = L.T("internet-speed.server-in-connections-seconds-each-way", justDone ? L.T("internet-speed.done") : L.T("internet-speed.test", entry.Time.ToLocalTime()), r.City, r.Operator, r.Streams, r.Seconds, r.Label is { } l ? L.T("internet-speed.text", l) : "", r.UploadMbps is null ? L.T("internet-speed.upload-wasnt-measured-server-was-no") : "");
         ShowServer(HostOf(entry), r.Address);
         _ping.Text = NetTarget.Ms(r.IdlePingMs);
-        _pingDetail.Text = r.IdlePingMs is null ? "il server non risponde al ping" : "prima della prova";
+        _pingDetail.Text = r.IdlePingMs is null ? L.T("internet-speed.server-doesnt-answer-pings") : L.T("internet-speed.before-test");
         _loaded.Text = NetTarget.Ms(r.LoadedPingMs);
-        _loadedDetail.Text = r.LoadedPingMs is null ? "nessuna risposta" : r.IdlePingMs is null ? "durante la prova" : InternetSpeedVerdict.Loaded(r);
+        _loadedDetail.Text = r.LoadedPingMs is null ? L.T("internet-speed.no-reply") : r.IdlePingMs is null ? L.T("internet-speed.during-test") : InternetSpeedVerdict.Loaded(r);
         _data.Text = ByteFormat.Format(r.Bytes);
-        _dataDetail.Text = $"{ByteFormat.Format(r.BytesReceived)} ricevuti, {ByteFormat.Format(r.BytesSent)} inviati";
+        _dataDetail.Text = L.T("internet-speed.received-sent", ByteFormat.Format(r.BytesReceived), ByteFormat.Format(r.BytesSent));
         _secondsNow = r.Seconds;
         _downNow.Clear();
         _downNow.AddRange(r.DownloadPerSecond);
@@ -372,12 +367,12 @@ internal sealed class InternetSpeedView : UserControl
 
         _limits.Children.Clear();
         _limits.RowDefinitions.Clear();
-        AddFact(_limits, "Collegamento del PC", Plain(r.Link == LinkKind.None ? "non letto" : r.LinkText));
-        AddFact(_limits, "Altri programmi", Plain(r.OtherMbps is not { } other ? "non misurati (servizio non attivo)"
-            : other < 0.1 ? "quasi fermi durante la prova" : IperfWire.FormatMbps(other) + (r.OtherProgram is { } top ? $" durante la prova, soprattutto {top}" : " durante la prova")));
-        AddFact(_limits, "VPN", Plain(r.Vpn ?? "nessuna"));
+        AddFact(_limits, L.T("internet-speed.pcs-link"), Plain(r.Link == LinkKind.None ? L.T("internet-speed.not-read") : r.LinkText));
+        AddFact(_limits, L.T("internet-speed.other-programs"), Plain(r.OtherMbps is not { } other ? L.T("internet-speed.not-measured-service-not-running")
+            : other < 0.1 ? L.T("internet-speed.almost-idle-during-test") : IperfWire.FormatMbps(other) + (r.OtherProgram is { } top ? L.T("internet-speed.during-test-mostly", top) : L.T("internet-speed.during-test-2"))));
+        AddFact(_limits, "VPN", Plain(r.Vpn ?? L.T("internet-speed.none")));
         _verdict.Text = InternetSpeedVerdict.Of(r);
-        _run.Content = "Ripeti";
+        _run.Content = L.T("internet-speed.repeat");
         _kpis.Visibility = Visibility.Visible;
         _dialCard.ShowCard(true);
         _chartCard.ShowCard(true);
@@ -417,7 +412,7 @@ internal sealed class InternetSpeedView : UserControl
     private static LineChart SpeedChart(string key, string empty) => new()
     {
         LookKey = key, ByteScale = false, Height = 230, ShowLegend = false, AlignStart = true, ChartStyle = HistoryChartStyle.Area,
-        TimeSpanLabel = "secondo 1", EmptyText = empty, Format = v => IperfWire.FormatMbps(v),
+        TimeSpanLabel = L.T("internet-speed.second-1"), EmptyText = empty, Format = v => IperfWire.FormatMbps(v),
     };
 
     private void DrawCharts()
@@ -427,7 +422,7 @@ internal sealed class InternetSpeedView : UserControl
         foreach (var (chart, values, name, metric) in new[] { (_downChart, _downNow, "Download", Metric.Download), (_upChart, _upNow, "Upload", Metric.Upload) })
         {
             chart.Capacity = length;
-            chart.EndLabel = $"secondo {length}";
+            chart.EndLabel = L.T("internet-speed.second", length);
             chart.Maximum = top;
             chart.Series = values.Count == 0 ? [] : [new ChartSeries(name, values.ToArray(), ThemeManager.ColorOf(metric))];
             chart.InvalidateVisual();
@@ -501,7 +496,7 @@ public sealed class InternetSpeedRow(NetOpsEntry e) : LiveRow, ISearchable
     public double Down => R.DownloadMbps;
     public string DownText => IperfWire.FormatMbps(R.DownloadMbps);
     public double Up => R.UploadMbps ?? -1;
-    public string UpText => R.UploadMbps is { } up ? IperfWire.FormatMbps(up) : "non misurato";
+    public string UpText => R.UploadMbps is { } up ? IperfWire.FormatMbps(up) : L.T("internet-speed.not-measured");
     public double Ping => R.IdlePingMs ?? -1;
     public string PingText => NetTarget.MsColumn(R.IdlePingMs);
     public double Loaded => R.LoadedPingMs ?? -1;

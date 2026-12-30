@@ -23,15 +23,13 @@ public static class LatencyHistoryView
         var min = points.Select(e => e.MinMs ?? e.AvgMs).ToArray();
         var max = points.Select(e => e.MaxMs ?? e.AvgMs).ToArray();
         var lost = points.Select(e => (double?)(e.LossPercent ?? 0)).ToArray();
-        latency.Show(times, points.Count == 0 ? [] : [new TimePointChart.Series("Tempo medio", ThemeManager.ColorOf(Metric.Download), avg, min, max)], from, to);
-        loss.Show(times, points.Count == 0 ? [] : [new TimePointChart.Series("Persi", WarnColor, lost)], from, to);
-        loss.EmptyText = points.Count == 0 ? "" : "Nessun pacchetto perso nel periodo";
+        latency.Show(times, points.Count == 0 ? [] : [new TimePointChart.Series(L.T("net-ops-target.average-time"), ThemeManager.ColorOf(Metric.Download), avg, min, max)], from, to);
+        loss.Show(times, points.Count == 0 ? [] : [new TimePointChart.Series(L.T("net-ops-target.lost"), WarnColor, lost)], from, to);
+        loss.EmptyText = points.Count == 0 ? "" : L.T("net-ops-target.no-packets-lost-in-this-period");
         var measured = points.Where(e => e.AvgMs is not null).ToList();
-        return measured.Count == 0 ? (points.Count > 0 ? "Nessuna risposta nelle prove del periodo." : "")
-            : $"Medio {NetTarget.Ms(measured.Average(e => e.AvgMs!.Value))} · migliore {NetTarget.Ms(measured.Min(e => e.MinMs ?? e.AvgMs!.Value))} · " +
-              $"peggiore {NetTarget.Ms(measured.Max(e => e.MaxMs ?? e.AvgMs!.Value))} · persi in media {points.Average(e => e.LossPercent ?? 0):0.#}%" +
-              (points.Where(e => e.Hops is not null).Select(e => e.Hops!.Value).Distinct().Count() is > 1 and var n
-                  ? $" · il percorso è cambiato ({n} lunghezze diverse)" : "");
+        return measured.Count == 0 ? (points.Count > 0 ? L.T("net-ops-target.no-replies-in-this-periods-tests") : "")
+            : L.T("net-ops-target.average-best-worst-average-loss", NetTarget.Ms(measured.Average(e => e.AvgMs!.Value)), NetTarget.Ms(measured.Min(e => e.MinMs ?? e.AvgMs!.Value)), NetTarget.Ms(measured.Max(e => e.MaxMs ?? e.AvgMs!.Value)), points.Average(e => e.LossPercent ?? 0), points.Where(e => e.Hops is not null).Select(e => e.Hops!.Value).Distinct().Count() is > 1 and var n
+                  ? L.T("net-ops-target.route-has-changed-different-lengths", n) : "");
     }
 
     /// <summary>I passaggi di un traceroute del registro, uno per riga ("" se la prova non ne ha).</summary>
@@ -40,9 +38,9 @@ public static class LatencyHistoryView
         if (entry.HopDetails is not { Count: > 0 } hops) return "";
         var lines = hops.Select(h =>
             $"{h.Ttl,2}. {h.Address ?? "*"}" + (h.HostName is { } n ? $" ({n})" : "") + (h.Network is { } net ? $" · {net}" : "") +
-            $" · {(h.AvgMs is { } ms ? NetTarget.Ms(ms) : "nessuna risposta")}" + (h.LossPercent > 0 ? $" · persi {h.LossPercent:0.#}%" : "") +
-            (h.Destination ? " · destinazione" : ""));
-        return $"Traceroute del {entry.Time.ToLocalTime():dd/MM/yyyy HH:mm} verso {entry.Target}:\n" + string.Join("\n", lines);
+            $" · {(h.AvgMs is { } ms ? NetTarget.Ms(ms) : L.T("net-ops-target.no-reply"))}" + (h.LossPercent > 0 ? L.T("net-ops-target.lost-2", h.LossPercent) : "") +
+            (h.Destination ? L.T("net-ops-target.destination") : ""));
+        return L.T("net-ops-target.traceroute-to", entry.Time.ToLocalTime(), entry.Target, string.Join("\n", lines));
     }
 }
 
@@ -59,7 +57,7 @@ public sealed class NetOpsTargetWindow : Window
     private readonly string _target;
     private readonly Action<NetOpsEntry>? _repeat;
     private readonly HistorySpanBar _span = new("netopsTargetRange", HistorySpan.Month, tabStyle: true);
-    private readonly TimePointChart _latency = new() { LookKey = "netops.latency", AxisUnit = "ms", ShowTrend = true, BridgePauses = true, EmptyText = "Nessun ping o traceroute verso questo bersaglio nel periodo", Height = 170 };
+    private readonly TimePointChart _latency = new() { LookKey = "netops.latency", AxisUnit = "ms", ShowTrend = true, BridgePauses = true, EmptyText = L.T("net-ops-target.no-pings-or-traceroutes-to-this"), Height = 170 };
     private readonly TimePointChart _loss = new() { LookKey = "netops.loss", PeriodLookKey = "netops.latency", DefaultStyle = HistoryChartStyle.Bars, AxisUnit = "%", Maximum = 100, EmptyText = "", Height = 80 };
     private readonly TextBlock _caption = Caption(""), _stats = Caption("", wrap: true), _hops = Caption("", wrap: true), _count = Caption("");
     /// <summary>Test di throughput verso il bersaglio (visibile solo se ce ne sono nel periodo).</summary>
@@ -79,7 +77,7 @@ public sealed class NetOpsTargetWindow : Window
             Owner = owner;
             Icon = owner.Icon;
         }
-        Title = $"{target} · prove e latenza";
+        Title = L.T("net-ops-target.tests-and-latency", target);
         SetResourceReference(BackgroundProperty, "AppPageBrush");
         Width = 820;
         Height = 680;
@@ -100,12 +98,12 @@ public sealed class NetOpsTargetWindow : Window
         HistoryPeriods.Changed += periods;
         Closed += (_, _) => HistoryPeriods.Changed -= periods;
 
-        _grid.Columns.Add(TableCells.Text("Quando", nameof(NetOpsLogRow.TimeText), nameof(NetOpsLogRow.Time), new DataGridLength(120)));
-        _grid.Columns.Add(TableCells.Text("Strumento", nameof(NetOpsLogRow.Tool), nameof(NetOpsLogRow.Tool), new DataGridLength(110)));
-        _grid.Columns.Add(TableCells.Text("Opzioni", nameof(NetOpsLogRow.Options), nameof(NetOpsLogRow.Options), new DataGridLength(100)));
-        _grid.Columns.Add(TableCells.Text("Medio", nameof(NetOpsLogRow.AvgText), nameof(NetOpsLogRow.AvgOrder), new DataGridLength(65)));
-        _grid.Columns.Add(TableCells.Text("Persi", nameof(NetOpsLogRow.LossText), nameof(NetOpsLogRow.LossOrder), new DataGridLength(55)));
-        _grid.Columns.Add(TableCells.Text("Esito", nameof(NetOpsLogRow.Summary), nameof(NetOpsLogRow.Summary), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _grid.Columns.Add(TableCells.Text(L.T("net-ops-target.when"), nameof(NetOpsLogRow.TimeText), nameof(NetOpsLogRow.Time), new DataGridLength(120)));
+        _grid.Columns.Add(TableCells.Text(L.T("net-ops-target.tool"), nameof(NetOpsLogRow.Tool), nameof(NetOpsLogRow.Tool), new DataGridLength(110)));
+        _grid.Columns.Add(TableCells.Text(L.T("net-ops-target.options"), nameof(NetOpsLogRow.Options), nameof(NetOpsLogRow.Options), new DataGridLength(100)));
+        _grid.Columns.Add(TableCells.Text(L.T("net-ops-target.average"), nameof(NetOpsLogRow.AvgText), nameof(NetOpsLogRow.AvgOrder), new DataGridLength(65)));
+        _grid.Columns.Add(TableCells.Text(L.T("net-ops-target.lost"), nameof(NetOpsLogRow.LossText), nameof(NetOpsLogRow.LossOrder), new DataGridLength(55)));
+        _grid.Columns.Add(TableCells.Text(L.T("net-ops-target.result"), nameof(NetOpsLogRow.Summary), nameof(NetOpsLogRow.Summary), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _ = new TableSetup(_grid, _rows, null, nameof(NetOpsLogRow.Time), ListSortDirection.Descending, ownView: true);
         TableSetup.StyleRows(_grid, nameof(NetOpsLogRow.Hint), nameof(NetOpsLogRow.Bad), WarnBrush);
         _grid.SelectionChanged += (_, _) => _hops.Text = _grid.SelectedItem is NetOpsLogRow row ? LatencyHistoryView.Hops(row.Entry) : "";
@@ -114,32 +112,32 @@ public sealed class NetOpsTargetWindow : Window
         {
             if (_grid.SelectedItem is not NetOpsLogRow row || _repeat is null) { e.Handled = true; return; }
             _grid.ContextMenu.Items.Clear();
-            var item = new MenuItem { Header = "Ripeti la prova negli Strumenti" };
+            var item = new MenuItem { Header = L.T("net-ops-target.repeat-test-in-tools") };
             item.Click += (_, _) => _repeat(row.Entry);
             _grid.ContextMenu.Items.Add(item);
         };
-        _grid.ToolTip = "Clic su un traceroute: i suoi passaggi qui sotto";
+        _grid.ToolTip = L.T("net-ops-target.click-traceroute-to-see-its-hops");
 
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = target, FontSize = 20, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
         header.Children.Add(_caption);
         var spanRow = new DockPanel { Margin = new Thickness(0, 10, 0, 6) };
-        spanRow.Children.Add(Caption("Periodo"));
+        spanRow.Children.Add(Caption(L.T("net-ops-target.period")));
         _span.Margin = new Thickness(10, 0, 0, 0);
         spanRow.Children.Add(_span);
         header.Children.Add(spanRow);
         header.Children.Add(_latency);
-        header.Children.Add(Caption("pacchetti persi"));
+        header.Children.Add(Caption(L.T("net-ops-target.packets-lost")));
         header.Children.Add(_loss);
         _stats.Margin = new Thickness(0, 4, 0, 0);
         header.Children.Add(_stats);
         _throughput.Format = v => IntExt.Core.NetOps.Iperf.IperfWire.FormatMbps(v);
-        _throughputBox.Children.Add(new TextBlock { Text = "Test di throughput", FontWeight = FontWeights.SemiBold });
+        _throughputBox.Children.Add(new TextBlock { Text = L.T("net-ops-target.throughput-tests"), FontWeight = FontWeights.SemiBold });
         _throughputBox.Children.Add(_throughput);
         _throughputBox.Children.Add(_throughputCaption);
         header.Children.Add(_throughputBox);
         var tableHead = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
-        tableHead.Children.Add(new TextBlock { Text = "Ultime prove verso questo bersaglio", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        tableHead.Children.Add(new TextBlock { Text = L.T("net-ops-target.latest-tests-to-this-target"), FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         _count.Margin = new Thickness(10, 0, 0, 0);
         _count.VerticalAlignment = VerticalAlignment.Center;
         tableHead.Children.Add(_count);
@@ -170,21 +168,20 @@ public sealed class NetOpsTargetWindow : Window
         var points = _log.LatencyHistory(_target, since);
         _stats.Text = LatencyHistoryView.Fill(_latency, _loss, points, since, now);
         var pings = points.Count(e => e.Tool == NetTool.Ping);
-        _caption.Text = $"{HistorySpans.SinceLabel(_span.Value, now)} · {pings} ping, {points.Count - pings} traceroute nel grafico · ogni punto nel momento della prova";
+        _caption.Text = L.T("net-ops-target.pings-traceroutes-in-chart-each-point", HistorySpans.SinceLabel(_span.Value, now), pings, points.Count - pings);
 
         var tests = _log.ThroughputHistory(_target, since).Where(e => e.Ok).ToList();
         _throughputBox.Visibility = tests.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         _throughput.Show(tests.Select(e => e.Time).ToArray(), tests.Count == 0 ? [] :
-            [new TimePointChart.Series("Velocità media", ThemeManager.ColorOf(Metric.Upload), tests.Select(e => (double?)e.Throughput!.Mbps).ToArray())], since, now);
+            [new TimePointChart.Series(L.T("net-ops-target.average-speed"), ThemeManager.ColorOf(Metric.Upload), tests.Select(e => (double?)e.Throughput!.Mbps).ToArray())], since, now);
         _throughputCaption.Text = tests.Count == 0 ? "" :
-            $"{tests.Count} test · media {IntExt.Core.NetOps.Iperf.IperfWire.FormatMbps(tests.Average(e => e.Throughput!.Mbps))} · " +
-            $"migliore {IntExt.Core.NetOps.Iperf.IperfWire.FormatMbps(tests.Max(e => e.Throughput!.Mbps))}";
+            L.T("net-ops-target.tests-average-best", tests.Count, IntExt.Core.NetOps.Iperf.IperfWire.FormatMbps(tests.Average(e => e.Throughput!.Mbps)), IntExt.Core.NetOps.Iperf.IperfWire.FormatMbps(tests.Max(e => e.Throughput!.Mbps)));
 
         var entries = _log.Entries
             .Where(e => e.Time >= since && string.Equals(e.Target, _target, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(e => e.Time).Take(MaxRows).ToList();
         _rows.Clear();
         foreach (var e in entries) _rows.Add(new NetOpsLogRow(e));
-        _count.Text = entries.Count == MaxRows ? $"le ultime {MaxRows}" : Counted.Of(entries.Count, "prova", "prove");
+        _count.Text = entries.Count == MaxRows ? L.T("net-ops-target.last", MaxRows) : L.N("net-ops-target.test", entries.Count);
     }
 }

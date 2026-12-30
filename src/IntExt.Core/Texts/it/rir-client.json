@@ -1,0 +1,9 @@
+{
+  "rir-client.no-reply-in-time": "nessuna risposta in tempo",
+  "rir-client.unreadable-reply": "{0}: risposta non leggibile",
+  "rir-client.ripe-stat-holder-registry-and-country": "RIPE Stat: titolare, registro e Paese…",
+  "rir-client.ripe-stat-and-rdap-prefixes-neighbours": "RIPE Stat e RDAP: prefissi, vicini, RPKI e storico…",
+  "rir-client.arin-points-to-right-registry": "ARIN (rimanda al registro giusto)",
+  "rir-client.ripe-stat-paths-prefix-that-contains": "RIPE Stat: percorsi del prefisso che lo contiene…",
+  "rir-client.redirected-away-from-https": "reindirizzato fuori da HTTPS"
+}

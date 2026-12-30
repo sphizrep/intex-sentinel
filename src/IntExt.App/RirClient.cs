@@ -32,7 +32,7 @@ public static class RirClient
             try { return await http.GetStringAsync(url, cancel); }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancel.IsCancellationRequested)
             {
-                lock (result.Errors) result.Errors.Add($"{name}: {(ex is TaskCanceledException ? "nessuna risposta in tempo" : ex.Message)}");
+                lock (result.Errors) result.Errors.Add($"{name}: {(ex is TaskCanceledException ? L.T("rir-client.no-reply-in-time") : ex.Message)}");
                 return null;
             }
         }
@@ -43,13 +43,13 @@ public static class RirClient
             try { return parse(json); }
             catch (System.Text.Json.JsonException)
             {
-                lock (result.Errors) result.Errors.Add($"{what}: risposta non leggibile");
+                lock (result.Errors) result.Errors.Add(L.T("rir-client.unreadable-reply", what));
                 return default;
             }
         }
 
         // ---- 1. Risorsa di partenza: prefisso e rete d'origine ----
-        progress?.Report("RIPE Stat: titolare, registro e Paese…");
+        progress?.Report(L.T("rir-client.ripe-stat-holder-registry-and-country"));
         var resource = target.Resource;
         var rirTask = Stat("rir", resource);
         var countryTask = Stat("rir-stats-country", resource);
@@ -81,10 +81,10 @@ public static class RirClient
         if (result.Rir is null && result.Asn is { } known && db?.Info(known) is { Rir: { } localRir }) result.Rir = localRir;
 
         // ---- 2. In parallelo: RDAP, RPKI, storico, prefissi e vicini dell'ASN ----
-        progress?.Report("RIPE Stat e RDAP: prefissi, vicini, RPKI e storico…");
+        progress?.Report(L.T("rir-client.ripe-stat-and-rdap-prefixes-neighbours"));
         var rdapBase = RirParsers.RdapBase(result.Rir) ?? "https://rdap.arin.net/registry/";
         var rdapUrl = target.Kind == RirQueryKind.Asn ? $"{rdapBase}autnum/{target.Asn}" : $"{rdapBase}ip/{target.Resource}";
-        result.Sources.Add("RDAP " + (result.Rir ?? "ARIN (rimanda al registro giusto)"));
+        result.Sources.Add("RDAP " + (result.Rir ?? L.T("rir-client.arin-points-to-right-registry")));
         var rdapTask = GetRdapAsync(http, rdapUrl, result, cancel);
         var rpkiTask = result.Asn is { } ra && result.Prefix is { } rp ? Stat("rpki-validation", $"AS{ra}", $"&prefix={Uri.EscapeDataString(rp)}") : Task.FromResult<string?>(null);
         var historyTask = result.Prefix is { } hp ? Stat("routing-history", hp) : Task.FromResult<string?>(null);
@@ -116,7 +116,7 @@ public static class RirClient
             // indirizzo, e la risposta è il prefisso annunciato che lo contiene.
             if (glass.Routes is not { Count: > 0 } && target.Kind == RirQueryKind.Prefix && target.Address is { } first)
             {
-                progress?.Report("RIPE Stat: percorsi del prefisso che lo contiene…");
+                progress?.Report(L.T("rir-client.ripe-stat-paths-prefix-that-contains"));
                 glass = Safe(await Stat("looking-glass", first.ToString()), RirParsers.LookingGlass, "looking-glass");
             }
             if (glass.Routes is { Count: > 0 } routes)
@@ -149,7 +149,7 @@ public static class RirClient
         try
         {
             using var response = await http.GetAsync(url, cancel);
-            if (response.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps) throw new HttpRequestException("reindirizzato fuori da HTTPS");
+            if (response.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps) throw new HttpRequestException(L.T("rir-client.redirected-away-from-https"));
             response.EnsureSuccessStatusCode();
             var reg = RirParsers.Rdap(await response.Content.ReadAsStringAsync(cancel));
             reg.Source ??= response.RequestMessage?.RequestUri?.Host;
@@ -157,7 +157,7 @@ public static class RirClient
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !cancel.IsCancellationRequested)
         {
-            lock (result.Errors) result.Errors.Add("RDAP: " + (ex is TaskCanceledException ? "nessuna risposta in tempo" : ex.Message));
+            lock (result.Errors) result.Errors.Add("RDAP: " + (ex is TaskCanceledException ? L.T("rir-client.no-reply-in-time") : ex.Message));
             return null;
         }
     }

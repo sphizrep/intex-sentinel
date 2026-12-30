@@ -12,11 +12,11 @@ public sealed class PingRow(PingResult r) : LiveRow, ISearchable
     public DateTimeOffset Time => r.Time;
     public string TimeText => r.Time.ToLocalTime().ToString("HH:mm:ss");
     public double MsOrder => r.Ms ?? double.MaxValue;
-    public string MsText => r.Ms is { } ms ? NetTarget.MsColumn(ms) : "persa";
+    public string MsText => r.Ms is { } ms ? NetTarget.MsColumn(ms) : L.T("net-ops-rows.lost");
     public string From => r.From ?? "—";
     public string Status => r.Status;
     public bool Lost => r.Ms is null;
-    public string Hint => Lost ? "Nessuna risposta entro 2 secondi." : $"Risposta da {From} in {MsText}.";
+    public string Hint => Lost ? L.T("net-ops-rows.no-reply-within-2-seconds") : L.T("net-ops-rows.reply-from-in", From, MsText);
     public string SearchText => $"{Sequence} {TimeText} {MsText} {From} {Status}";
 }
 
@@ -25,7 +25,7 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
 {
     public HopStats Hop { get; } = hop;
     public int Ttl => Hop.Ttl;
-    public string Address => Hop.Address ?? "* nessuna risposta";
+    public string Address => Hop.Address ?? L.T("net-ops-rows.no-reply");
     public string AddressOrder => NetTarget.SortKey(Hop.Address is { } a && IPAddress.TryParse(a, out var ip) ? ip : null);
     public string HostName => Hop.HostName ?? "";
     public string ScopeText => Hop.Address is { } a && IPAddress.TryParse(a, out var ip) ? NetTarget.ScopeText(NetTarget.ScopeOf(ip)) : "—";
@@ -51,18 +51,17 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
     public bool AsnLooked { get; set; }
 
     public string AsnText => Asn?.Label ?? (Hop.Address is { } a && IPAddress.TryParse(a, out var ip)
-        ? NetTarget.ScopeOf(ip) is TargetScope.Public ? AsnLooked ? "non trovata" : "" : "rete privata"
+        ? NetTarget.ScopeOf(ip) is TargetScope.Public ? AsnLooked ? L.T("net-ops-rows.not-found") : "" : L.T("net-ops-rows.private-network")
         : "");
 
     public string CountryText => Asn?.Country ?? "";
 
     /// <summary>Perdita sopra il 5% fino alla fine del percorso (la vera perdita, non il router che ignora le prove).</summary>
     public bool Flagged { get; set; }
-    public string Hint => (Hop.Addresses.Count > 1 ? "Indirizzi visti a questo passaggio (percorso bilanciato): " + string.Join(", ", Hop.Addresses) + "\n" : "") +
-                          (Hop.Address is null ? "Nessuna risposta: conta solo se la perdita continua fino alla fine."
-                                               : Hop.IsDestination ? "La destinazione." : "Router intermedio.") +
-                          (Asn is { } n ? $"\nRete: {n.Label}" + (n.Country is { } c ? $", {c}" : "") + (n.Rir is { } r ? $" · registro {r}" : "") +
-                                          $"\nBlocco nel database ASN: {n.Range}" : "");
+    public string Hint => (Hop.Addresses.Count > 1 ? L.T("net-ops-rows.addresses-seen-at-this-hop-load", string.Join(", ", Hop.Addresses)) : "") +
+                          (Hop.Address is null ? L.T("net-ops-rows.no-reply-it-only-matters-if")
+                                               : Hop.IsDestination ? L.T("net-ops-rows.destination") : L.T("net-ops-rows.intermediate-router")) +
+                          (Asn is { } n ? L.T("net-ops-rows.network-block-in-asn-database", n.Label, n.Country is { } c ? $", {c}" : "", n.Rir is { } r ? L.T("net-ops-rows.registry", r) : "", n.Range) : "");
     public string SearchText => $"{Ttl} {Address} {HostName} {ScopeText} {AsnText} {CountryText}";
     public void Refresh() => RaiseAll();
 }
@@ -76,7 +75,7 @@ public sealed class DnsRow(string kind, string value, string scope, string lists
     public string ScopeText => scope;
     public string Lists { get; private set; } = lists;
     public bool Listed => Lists.Length > 0 && Lists != "—" && !Lists.StartsWith('…');
-    public string Hint => Listed ? "In blacklist: " + Lists : "Non presente nelle blacklist caricate.";
+    public string Hint => Listed ? L.T("net-ops-rows.blacklisted-by", Lists) : L.T("net-ops-rows.not-on-loaded-blacklists");
     public string SearchText => $"{Kind} {Value} {ScopeText} {Lists}";
     public void SetLists(string text) { Lists = text; RaiseAll(); }
 }
@@ -91,7 +90,7 @@ public sealed class PortRow(PortResult r) : LiveRow, ISearchable
     public string MsText => NetTarget.MsColumn(r.Ms);
     public bool IsWeb => Port is 80 or 81 or 82 or 443 or 4443 or 5000 or 5001 or 8000 or 8008 or 8080 or 8081 or 8088 or 8123 or 8443 or 8888 or 9000 or 9090 or 10000;
     public bool IsRisky => Port is 23 or 2375 or 5555 or 21 or 1723;
-    public string Hint => IsRisky ? "Servizio da tenere spento se non lo usi: " + Note : Note.Length > 0 ? Note : $"Porta {Port} aperta.";
+    public string Hint => IsRisky ? L.T("net-ops-rows.best-turned-off-if-you-dont", Note) : Note.Length > 0 ? Note : L.T("net-ops-rows.port-open", Port);
     public string SearchText => $"{Port} {Service} {Note}";
 }
 

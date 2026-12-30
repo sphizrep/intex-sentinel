@@ -20,7 +20,7 @@ public sealed class RirResultWindow : Window
             Owner = owner;
             Icon = owner.Icon;
         }
-        Title = $"{result.Query} · RiR Query del {result.Time.LocalDateTime:dd/MM/yyyy HH:mm}";
+        Title = L.T("rir-result.rir-query-from", result.Query, result.Time.LocalDateTime);
         SetResourceReference(BackgroundProperty, "AppPageBrush");
         Width = 1100;
         Height = 760;
@@ -34,8 +34,8 @@ public sealed class RirResultWindow : Window
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         if (searchAgain is not null)
         {
-            var again = UiParts.Button("Cerca di nuovo", () => searchAgain(result.Query));
-            again.ToolTip = "Apre la scheda RiR Query con lo stesso testo";
+            var again = UiParts.Button(L.T("rir-result.search-again"), () => searchAgain(result.Query));
+            again.ToolTip = L.T("rir-result.opens-rir-query-tab-with-same");
             DockPanel.SetDock(again, Dock.Right);
             header.Children.Add(again);
         }

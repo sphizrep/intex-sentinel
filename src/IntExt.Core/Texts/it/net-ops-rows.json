@@ -1,0 +1,18 @@
+{
+  "net-ops-rows.lost": "persa",
+  "net-ops-rows.no-reply-within-2-seconds": "Nessuna risposta entro 2 secondi.",
+  "net-ops-rows.reply-from-in": "Risposta da {0} in {1}.",
+  "net-ops-rows.no-reply": "* nessuna risposta",
+  "net-ops-rows.not-found": "non trovata",
+  "net-ops-rows.private-network": "rete privata",
+  "net-ops-rows.addresses-seen-at-this-hop-load": "Indirizzi visti a questo passaggio (percorso bilanciato): {0}\n",
+  "net-ops-rows.no-reply-it-only-matters-if": "Nessuna risposta: conta solo se la perdita continua fino alla fine.",
+  "net-ops-rows.destination": "La destinazione.",
+  "net-ops-rows.intermediate-router": "Router intermedio.",
+  "net-ops-rows.network-block-in-asn-database": "\nRete: {0}{1}{2}\nBlocco nel database ASN: {3}",
+  "net-ops-rows.registry": " · registro {0}",
+  "net-ops-rows.blacklisted-by": "In blacklist: {0}",
+  "net-ops-rows.not-on-loaded-blacklists": "Non presente nelle blacklist caricate.",
+  "net-ops-rows.best-turned-off-if-you-dont": "Servizio da tenere spento se non lo usi: {0}",
+  "net-ops-rows.port-open": "Porta {0} aperta."
+}

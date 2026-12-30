@@ -121,7 +121,7 @@ internal sealed class SpeedDial : FrameworkElement
             Center(dc, "Download", 15, ChartShapes.Solid(down), 98);
             Number(dc, _shownDown, 42, 15, ink, muted, 114);
             Center(dc, "Upload", 15, ChartShapes.Solid(up), 200);
-            if (_up is null) Center(dc, "non misurato", 15, muted, 222);
+            if (_up is null) Center(dc, L.T("speed-dial.not-measured"), 15, muted, 222);
             else Number(dc, _shownUp, 28, 14, ink, muted, 217);
         }
         dc.Pop();
@@ -178,9 +178,9 @@ internal sealed class SpeedDial : FrameworkElement
 
     private string Spoken => _phase switch
     {
-        null => $"Download {IperfWire.FormatMbps(_down ?? 0)}, upload {(_up is { } u ? IperfWire.FormatMbps(u) : "non misurato")}",
-        InternetSpeedPhase.Upload => $"Upload in corso, {(_up is { } u ? IperfWire.FormatMbps(u) : "in partenza")}",
-        _ => $"Download in corso, {(_down is { } d ? IperfWire.FormatMbps(d) : "in partenza")}",
+        null => $"Download {IperfWire.FormatMbps(_down ?? 0)}, upload {(_up is { } u ? IperfWire.FormatMbps(u) : L.T("speed-dial.not-measured"))}",
+        InternetSpeedPhase.Upload => L.T("speed-dial.uploading", _up is { } u ? IperfWire.FormatMbps(u) : L.T("speed-dial.starting")),
+        _ => L.T("speed-dial.downloading", _down is { } d ? IperfWire.FormatMbps(d) : L.T("speed-dial.starting")),
     };
 
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);

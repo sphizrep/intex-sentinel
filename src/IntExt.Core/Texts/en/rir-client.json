@@ -1,0 +1,9 @@
+{
+  "rir-client.no-reply-in-time": "no reply in time",
+  "rir-client.unreadable-reply": "{0}: unreadable reply",
+  "rir-client.ripe-stat-holder-registry-and-country": "RIPE Stat: holder, registry and country…",
+  "rir-client.ripe-stat-and-rdap-prefixes-neighbours": "RIPE Stat and RDAP: prefixes, neighbours, RPKI and history…",
+  "rir-client.arin-points-to-right-registry": "ARIN (points to the right registry)",
+  "rir-client.ripe-stat-paths-prefix-that-contains": "RIPE Stat: paths of the prefix that contains it…",
+  "rir-client.redirected-away-from-https": "redirected away from HTTPS"
+}

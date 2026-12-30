@@ -1,0 +1,7 @@
+{
+  "net-ops-log-store.reading-failed": "reading failed",
+  "net-ops-log-store.read-public-ip-cloudflare-1-1": "Read public IP · Cloudflare 1.1.1.1",
+  "net-ops-log-store.first-reading-on-record": "first reading on record",
+  "net-ops-log-store.same-as-reading-on": "same as the reading on {0:dd/MM HH:mm}",
+  "net-ops-log-store.changed-it-was": "changed: it was {0} ({1:dd/MM HH:mm})"
+}
