@@ -352,7 +352,7 @@ public sealed class OverviewTile : MyTile
         var sys = SystemPanel.Shared;
         Set(0, $"↓ {ByteFormat.Rate(sys.NetReceived.Last)}  ↑ {ByteFormat.Rate(sys.NetSent.Last)}", "tutte le schede di rete");
         var connections = CurrentApp?.NetworkHistory.ActiveConnections;
-        Set(1, connections is null ? "—" : connections.Last.ToString("0", CultureInfo.CurrentCulture), "escluse le porte solo in ascolto");
+        Set(1, connections is null ? "—" : connections.Last.ToString("0", CultureInfo.CurrentCulture), "");
         var pending = MyPage.Model?.Last?.Alerts.Count(a => a.Status == IntExt.Core.Ipc.VettedStatus.Pending) ?? 0;
         Set(2, pending.ToString(CultureInfo.CurrentCulture), pending == 0 ? "nessuna destinazione in blacklist in attesa" : "destinazioni in blacklist in attesa",
             pending == 0 ? UiParts.GoodColor : UiParts.AlertColor);

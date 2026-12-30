@@ -368,7 +368,7 @@ public static class MyPage
                 return new(id, "Rete · Connessioni · Grafici", "Connessioni attive", "NavTraffic", () =>
                 {
                     var h = CurrentApp?.NetworkHistory.ActiveConnections;
-                    return new PinValue(h is null ? "—" : $"{h.Last:0}", "escluse le porte solo in ascolto", h is null ? null : Trend(h), ThemeManager.ColorOf(Metric.Cpu));
+                    return new PinValue(h is null ? "—" : $"{h.Last:0}", "", h is null ? null : Trend(h), ThemeManager.ColorOf(Metric.Cpu));
                 });
             case "net.pending":
                 return new(id, "Rete · Protezione", "Da vagliare", "NavVetted", () =>
