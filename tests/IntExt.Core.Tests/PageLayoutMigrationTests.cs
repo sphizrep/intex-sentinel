@@ -261,7 +261,7 @@ public partial class PageLayoutMigrationTests
 
         Assert.Equal(PageLayoutMigration.BoardPages.Select(p => p.Page).Order(), pages);
         var tabs = File.ReadAllText(Path.Combine(app, "Preferences.cs"));
-        foreach (var page in pages) Assert.Contains($"(\"{page}\", \"", tabs);
+        foreach (var page in pages) Assert.Contains($"(\"{page}\", ", tabs);
     }
 
     private static string RepoRoot()

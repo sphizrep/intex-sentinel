@@ -62,5 +62,6 @@
   "sentinel.new-network": "Rete nuova",
   "sentinel.first-seen-on": "{0}\n{1}\n\nVista la prima volta il {2:dd/MM/yyyy HH:mm}{3}",
   "sentinel.last-on-times": ", l'ultima il {0} ({1} volte)",
-  "sentinel.normal": "NORMALE"
+  "sentinel.normal": "NORMALE",
+  "sentinel.dns-and-dhcp": "DNS e DHCP"
 }

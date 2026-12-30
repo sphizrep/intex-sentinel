@@ -187,4 +187,42 @@ public sealed class LanguageSwitchTests : IDisposable
         Assert.False(L.IsText("Dischi", "sensors.group.fans"));
         Assert.False(L.IsText(null, "sensors.group.fans"));
     }
+
+    /// <summary>Gli agganci dei tutorial sono in italiano: a schermo l'elemento ha il testo della lingua scelta.</summary>
+    [Fact]
+    public void An_italian_anchor_finds_what_is_on_screen()
+    {
+        Assert.Contains("Total traffic", L.Shown("Traffico totale"));
+        L.Use(Languages.Italian);
+        Assert.Contains("Traffico totale", L.Shown("Traffico totale"));
+    }
+
+    /// <summary>Il nome salvato nello storico resta uno solo: si riconosce, e si mostra nella lingua di adesso.</summary>
+    [Fact]
+    public void Unattributed_traffic_is_one_program_in_every_language()
+    {
+        Assert.Equal("Unassigned traffic", IntExt.Core.Connections.ProgramGroups.Display(IntExt.Core.Connections.UnattributedTraffic.Name));
+        Assert.True(IntExt.Core.Connections.UnattributedTraffic.Is("Unassigned traffic"));
+        L.Use(Languages.Italian);
+        Assert.True(IntExt.Core.Connections.UnattributedTraffic.Is("Unassigned traffic"));
+    }
+
+    [Fact]
+    public void Tutorials_and_glossary_agree_in_english_too()
+    {
+        var terms = IntExt.Core.Help.Glossary.Build().Select(e => e.Term).ToList();
+        Assert.Equal(terms.Count, terms.Distinct().Count());
+        string[] sections = [IntExt.Core.Help.Tutorials.GroupNet, IntExt.Core.Help.Tutorials.GroupHome, IntExt.Core.Help.Tutorials.GroupSystem, IntExt.Core.Help.Tutorials.GroupTools];
+        foreach (var t in IntExt.Core.Help.Tutorials.Build())
+        {
+            if (sections.Contains(t.Group)) Assert.StartsWith(t.Group + " › ", t.Title);
+            Assert.EndsWith(".", t.Summary);
+            foreach (var step in t.Steps)
+            {
+                Assert.InRange(step.Text.Length, 20, IntExt.Core.Help.Tutorials.MaxStepText);
+                Assert.True(step.Text.EndsWith('.') || step.Text.EndsWith('?'), $"{t.Id}: «{step.Title}» non finisce con un punto");
+                if (step.Term is not null) Assert.Contains(step.Term, terms);
+            }
+        }
+    }
 }
