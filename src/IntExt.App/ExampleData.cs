@@ -289,6 +289,9 @@ internal static class ExampleData
 
     // ---------------- Analisi dello spazio ----------------
 
+    /// <summary>Quanti livelli di cartelle ha la gerarchia lunga dell'analisi d'esempio.</summary>
+    public const int DeepLevels = 14;
+
     private static string? _scanRoot;
     private static DateTimeOffset _scanStarted;
 
@@ -310,12 +313,18 @@ internal static class ExampleData
         const long gb = 1000L * 1000 * 1000, mb = 1000L * 1000;
         var when = new DateTime(2026, 11, 3, 9, 30, 0, DateTimeKind.Utc);
         var first = root.StartsWith("C", StringComparison.OrdinalIgnoreCase);
-        IReadOnlyList<FolderEntryDto> children = first && path.Equals("Utenti", StringComparison.OrdinalIgnoreCase)
+        // Dentro «Video» una gerarchia lunga, per misurare la mappa quando si scende di molti livelli.
+        const string deepStart = @"Utenti\Esempio\Video";
+        var deep = first && path.StartsWith(deepStart, StringComparison.OrdinalIgnoreCase) ? path[deepStart.Length..].Count(c => c == '\\') : -1;
+        IReadOnlyList<FolderEntryDto> children = deep is >= 0 and < DeepLevels
+            ? Enumerable.Range(1, 12).Select(i => new FolderEntryDto($"Cartella {i}", (long)(142 * gb / Math.Pow(3, deep) * 0.9 / (i + 1.6)), 2_000 / (deep + 1) + 13 - i, HasChildren: deep + 1 < DeepLevels)).ToList()
+            : deep >= DeepLevels ? []
+            : first && path.Equals("Utenti", StringComparison.OrdinalIgnoreCase)
             ? [new("Esempio", 296 * gb, 402_100, HasChildren: true), new("Pubblica", 22 * gb, 10_200, HasChildren: true)]
             : first && path.Equals(@"Utenti\Esempio", StringComparison.OrdinalIgnoreCase)
             ?
             [
-                new("Video", 142 * gb, 1_930), new("Immagini", 88 * gb, 61_200), new("Download", 41 * gb, 870),
+                new("Video", 142 * gb, 1_930, HasChildren: true), new("Immagini", 88 * gb, 61_200), new("Download", 41 * gb, 870),
                 new("Documenti", 25 * gb, 338_100),
             ]
             : first && path.Length > 0 ? [new("Esempio", 6 * gb, 1_100), new("Altro", 2 * gb, 140)]

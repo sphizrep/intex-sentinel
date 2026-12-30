@@ -326,6 +326,47 @@ public partial class App
                         scene.Home();
                         await Task.Delay(900);
                     }
+                    // Quanto costa disegnare molto dentro una cartella, stile per stile: tempi da confrontare fra una versione e l'altra.
+                    foreach (var id in new string?[] { null, DiskMapStyles.Rings, DiskMapStyles.Crystals, DiskMapStyles.Tiles })
+                    {
+                        styles.ShowStyle(id);
+                        await Task.Delay(600);
+                        if (scene.All().FirstOrDefault(i => i.Name == "Video") is not { } deep) { Console.WriteLine("Misura mappa: cartella «Video» NON TROVATA"); break; }
+                        // Si scende un livello alla volta, come con il doppio clic, e ogni tre livelli si misura.
+                        for (var level = 0; level <= ExampleData.DeepLevels; level++)
+                        {
+                            await view.SelfTestEnter(deep);
+                            await Task.Delay(level % 3 == 0 ? 1800 : 500);
+                            if (level % 3 == 0)
+                            {
+                                var still = scene.SelfTestRenders;
+                                await Task.Delay(1000);
+                                still = scene.SelfTestRenders - still;
+                                scene.SelfTestLook(deep, 1);
+                                await Task.Delay(300);
+                                var watch2 = System.Diagnostics.Stopwatch.StartNew();
+                                for (var i = 0; i < 10; i++) { scene.InvalidateVisual(); scene.UpdateLayout(); }
+                                var draw = watch2.Elapsed.TotalMilliseconds / 10;
+                                var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(Math.Max(1, (int)scene.ActualWidth), Math.Max(1, (int)scene.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                                watch2.Restart();
+                                for (var i = 0; i < 3; i++) picture.Render(scene);
+                                var paint = watch2.Elapsed.TotalMilliseconds / 3;
+                                var shown = 0;
+                                void Each(object? s, EventArgs e) { shown++; scene.InvalidateVisual(); }
+                                System.Windows.Media.CompositionTarget.Rendering += Each;
+                                watch2.Restart();
+                                await Task.Delay(1500);
+                                System.Windows.Media.CompositionTarget.Rendering -= Each;
+                                var rate = shown / watch2.Elapsed.TotalSeconds;
+                                using var me = System.Diagnostics.Process.GetCurrentProcess();
+                                Console.WriteLine(FormattableString.Invariant($"Misura mappa, stile {id ?? "spheres"}, livello {level} (zoom {scene.SelfTestZoom:0.#}, {scene.All().Count()} sfere): comandi {draw:0.0} ms, disegno {paint:0.0} ms, {rate:0} fotogrammi/s, da ferma {still} ridisegni/s, memoria {me.WorkingSet64 / 1048576.0:0} MB"));
+                            }
+                            if (deep.Children.FirstOrDefault(c => c.Folder is { HasChildren: true }) is not { } next) break;
+                            deep = next;
+                        }
+                        scene.Home();
+                        await Task.Delay(700);
+                    }
                     styles.ShowStyle(null);
                     await Task.Delay(900);
                     var theme = ThemeManager.Current;

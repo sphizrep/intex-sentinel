@@ -322,6 +322,36 @@ internal sealed class DiskMapScene : FrameworkElement
         Wake();
     }
 
+    // ---------------- Per la prova con le foto ----------------
+
+    internal double SelfTestZoom => _zoom;
+
+    /// <summary>Quante volte la mappa è stata ridisegnata.</summary>
+    internal int SelfTestRenders { get; private set; }
+
+    /// <summary>
+    /// Porta subito la vista sul bordo destro di una sfera (o mattonella), ingrandita <paramref name="times"/> volte rispetto a
+    /// quando la si apre: è il caso più pesante, perché i bordi di tutte quelle che la contengono attraversano la vista.
+    /// </summary>
+    internal void SelfTestLook(DiskMapItem item, double times)
+    {
+        _homeWanted = false;
+        double room = Math.Min(2 * Middle.X, ActualHeight), x, y, r;
+        if (Tiles)
+        {
+            if (TileBox(item) is not { Width: > 0, Height: > 0 } box) return;
+            (x, y, r) = (box.X + box.Width, box.Y + box.Height / 2, Math.Min(box.Width, box.Height) / 2);
+        }
+        else
+        {
+            (x, y, r) = Rest(item);
+            x += r;
+        }
+        Aim(x, y, room * 0.42 / r * times);
+        (_x, _y, _zoom) = (_toX, _toY, _toZoom);
+        InvalidateVisual();
+    }
+
     /// <summary>Dove starà una sfera quando il movimento è finito, nelle unità della mappa.</summary>
     private (double X, double Y, double R) Rest(DiskMapItem i)
     {
@@ -681,6 +711,7 @@ internal sealed class DiskMapScene : FrameworkElement
     {
         double w = ActualWidth, h = ActualHeight;
         if (w < 40 || h < 40) return;
+        SelfTestRenders++;
         _hits.Clear();
         _tileHits.Clear();
         _labels.Clear();
