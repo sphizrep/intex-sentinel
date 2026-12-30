@@ -445,7 +445,7 @@
   "tutorials.who-each-hop-belongs-to": "Di chi è ogni passaggio",
   "tutorials.in-traceroute-tick-asn-lookup-and": "Nel traceroute, con la spunta «Ricerca ASN» ogni passaggio mostra a quale rete appartiene, letto dal database sul PC.",
   "tutorials.tests-already-run-to-this-destination": "Le prove già fatte verso questa destinazione, per confrontare oggi con ieri.",
-  "tutorials.this-card-explains-test-and-sums": "Questo riquadro spiega la prova e riassume l'esito in parole. Si può chiudere per lasciare spazio ai risultati.",
+  "tutorials.this-card-explains-test-and-sums": "Riassume gli ultimi risultati. Si può chiudere per lasciare più spazio alla prova.",
   "tutorials.tools-ports": "Strumenti › Porte",
   "tutorials.which-services-device-on-your-home": "Quali servizi ha accesi un dispositivo della rete di casa.",
   "tutorials.what-its-for": "A cosa serve",

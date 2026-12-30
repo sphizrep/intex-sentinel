@@ -21,7 +21,6 @@
   "sys-overview.sensor-alert-thresholds": "Sensor alert thresholds",
   "sys-overview.sensor-alerts": "Sensor alerts",
   "sys-overview.alerts": "Alerts",
-  "sys-overview.past-their-threshold-now-then-most": "past their threshold now, then the most recent",
   "sys-overview.temperatures-by-component": "Temperatures by component",
   "sys-overview.open-charts": "Open charts",
   "sys-overview.processor-in-use": "processor in use",
@@ -68,7 +67,6 @@
   "sys-overview.now": "{0}: {1} {2} now",
   "sys-overview.threshold": "{0} ({1}) · threshold {2} {3}",
   "sys-overview.no-alerts-2": "No alerts.",
-  "sys-overview.each-components-highest-against-its-threshold": "each component's highest, against its threshold",
   "sys-overview.no-active-thresholds": "no active thresholds",
   "sys-overview.threshold-2": "threshold {0}"
 }

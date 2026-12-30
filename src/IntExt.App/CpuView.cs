@@ -290,7 +290,7 @@ public sealed class CpuView : UserControl
         _temps.InvalidateVisual();
         _tempsCaption.Text = series.Count == 0
             ? (latest.DriverInstalled ? L.T("cpu.no-processor-temperatures-read") : L.T("cpu.needs-pawnio-driver-see-system-sensors"))
-            : L.T("cpu.average-maximum-and-package-then-hottest");
+            : "";
     }
 
     private static string Percent(double? v) => v is { } x ? x.ToString("0", It) + "%" : "—";

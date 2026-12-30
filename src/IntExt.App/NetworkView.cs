@@ -79,7 +79,6 @@ public sealed class NetworkView : UserControl
         _manual.Columns.Add(Text(L.T("network.added-on"), nameof(MainWindow.ManualRow.AddedText), 110));
         TableEmptyState.Attach(_manual);
         var manualCard = Card(L.T("network.manual-blacklist"), Button(L.T("network.manage"), openBlacklist),
-            Caption(L.T("network.addresses-added-by-hand-in-protection")),
             _manual).CardId("manual");
         Grid.SetRow(manualCard, 2);
         left.Children.Add(manualCard);

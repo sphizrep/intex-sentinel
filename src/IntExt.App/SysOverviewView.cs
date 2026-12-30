@@ -187,7 +187,7 @@ public sealed class SysOverviewView : UserControl
 
         var listCard = UiParts.Card(UiParts.Stack(
             WithEmpty(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 10, 0, 0) }, _listEmpty),
-            UiParts.Header(L.T("sys-overview.alerts"), UiParts.Caption(L.T("sys-overview.past-their-threshold-now-then-most"))))).CardId("alerts");
+            UiParts.Header(L.T("sys-overview.alerts")))).CardId("alerts");
 
         var componentsCard = UiParts.Card(UiParts.Stack(
             WithEmpty(new ScrollViewer { Content = _components, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) }, _componentsEmpty),
@@ -605,7 +605,7 @@ public sealed class SysOverviewView : UserControl
         _components.Children.Clear();
         var groups = temps.GroupBy(SensorGroups.ComponentOf)
             .OrderBy(g => SensorGroups.Order.ToList().IndexOf(g.Key)).ToList();
-        _componentsCaption.Text = groups.Count == 0 ? "" : L.T("sys-overview.each-components-highest-against-its-threshold");
+        _componentsCaption.Text = "";
         NoTemperatures(groups.Count == 0 ? whyNone : null);
         if (groups.Count == 0) return;
         foreach (var group in groups)
