@@ -1,0 +1,21 @@
+{
+  "app-history.resource-history": "{0} · resource history",
+  "app-history.today": "Today",
+  "app-history.memory": "Memory",
+  "app-history.disk": "Disk",
+  "app-history.network": "Network",
+  "app-history.history-not-available": "History not available: {0}",
+  "app-history.intex-sentinel-service-isnt-responding-history": "The InteX Sentinel service isn't responding: history not available.",
+  "app-history.where-app-wasnt-among-heaviest-value": "Where the app wasn't among the heaviest, the value is zero.",
+  "app-history.private-memory": "Private memory",
+  "app-history.read": "Read",
+  "app-history.write": "Write",
+  "app-history.network-sent-received": "Network (sent + received)",
+  "app-history.whole-pc": "% of the whole PC",
+  "app-history.average-private-memory": "average private memory",
+  "app-history.reads-and-writes-per-second": "reads and writes per second",
+  "app-history.bytes-per-second": "bytes per second",
+  "app-history.no-data-for-this-app-in": "No data for this app in the period.",
+  "app-history.average-cpu-peak-average-memory-peak": "Average CPU {0} (peak {1}) · average memory {2} (peak {3}) · disk {4} read, {5} written · network {6}",
+  "app-history.app-cpu": "App CPU"
+}

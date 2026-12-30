@@ -106,7 +106,7 @@ public sealed class MiniChartGrid : FrameworkElement
             dc.PushOpacity(0.5);
             var y = h - axisH + 1;
             var left = ChartText.Make(this, MetricChart.Ago(RangeSeconds), 9.5, fg);
-            var right = ChartText.Make(this, "adesso", 9.5, fg);
+            var right = ChartText.Make(this, L.T("mini-chart-grid.now"), 9.5, fg);
             dc.DrawText(left, new Point(0, y));
             dc.DrawText(right, new Point(w - right.Width, y));
             dc.Pop();

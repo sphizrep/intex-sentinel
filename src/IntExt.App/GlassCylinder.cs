@@ -73,7 +73,7 @@ public sealed class GlassCylinder : Canvas
         ChartMenu.Attach(this, () => LookKey is null ? null : new ChartMenuSpec
         {
             Key = LookKey,
-            Series = [("Usato", ChartLooks.ColorOf(LookKey, "Usato", _base))],
+            Series = [(L.T("glass-cylinder.used"), ChartLooks.ColorOf(LookKey, L.T("glass-cylinder.used"), _base))],
             Hide = false, Styles = false, AveragePeak = false, Grid = false,
         });
     }
@@ -87,7 +87,7 @@ public sealed class GlassCylinder : Canvas
     /// <summary>Colore usato adesso: rosso o arancione sopra le soglie, altrimenti quello scelto.</summary>
     public Color CurrentColor => _fraction >= 0.9 ? UiParts.AlertColor
         : _fraction >= 0.8 ? UiParts.WarnColor
-        : ChartLooks.ColorOf(LookKey, "Usato", _base);
+        : ChartLooks.ColorOf(LookKey, L.T("glass-cylinder.used"), _base);
 
     private void Redraw()
     {

@@ -52,6 +52,6 @@ public static class TimeAxis
     public static string When(DateTimeOffset time)
     {
         var t = time.ToLocalTime().DateTime;
-        return t.Date == DateTime.Today ? "oggi " + t.ToString("HH:mm", It) : t.ToString("ddd d MMM HH:mm", It);
+        return t.Date == DateTime.Today ? L.T("time-axis.today", t.ToString("HH:mm", It)) : t.ToString("ddd d MMM HH:mm", It);
     }
 }

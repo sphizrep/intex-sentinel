@@ -203,7 +203,7 @@ public sealed class TimePointChart : FrameworkElement
             : null;
         UpdateView();
         _hover = -1;
-        ToolTip = Zoomed ? "Doppio clic: torna alla vista di prima dello zoom" : null;
+        ToolTip = Zoomed ? L.T("time-point-chart.double-click-back-to-view-before") : null;
         InvalidateVisual();
     }
 
@@ -249,7 +249,7 @@ public sealed class TimePointChart : FrameworkElement
         _fullTo = end;
         UpdateView();
         _hover = -1;
-        ToolTip = Zoomed ? "Doppio clic: torna alla vista di prima dello zoom" : null;
+        ToolTip = Zoomed ? L.T("time-point-chart.double-click-back-to-view-before") : null;
         InvalidateVisual();
     }
 
@@ -438,7 +438,7 @@ public sealed class TimePointChart : FrameworkElement
                     dc.DrawGeometry(null, bridgePen, bridge);
                     // Una sola scritta, sul primo vuoto abbastanza largo e visibile: dice che lì non ci sono prove.
                     if (labelled) continue;
-                    var note = ChartText.Make(this, $"senza prove · di solito {Format(usual)}", 10, fg);
+                    var note = ChartText.Make(this, L.T("time-point-chart.no-tests-usually", Format(usual)), 10, fg);
                     var from = Math.Max(p0.X + ramp, Left);
                     var to = Math.Min(p1.X - ramp, Left + PlotW);
                     if (to - from < note.Width + 12) continue;
@@ -511,7 +511,7 @@ public sealed class TimePointChart : FrameworkElement
                     dc.PushOpacity(0.8);
                     dc.DrawLine(trendPen, p0, p1);
                     var perDay = trend.Slope * 86400;
-                    var text = ChartText.Make(this, $"tendenza {(perDay >= 0 ? "+" : "−")}{Math.Abs(perDay):0.#} {AxisUnit}/giorno".Replace("  ", " "), 10, fg);
+                    var text = ChartText.Make(this, L.T("time-point-chart.trend-day", perDay >= 0 ? "+" : "−", Math.Abs(perDay), AxisUnit).Replace("  ", " "), 10, fg);
                     dc.DrawText(text, new Point(Math.Max(Left, p1.X - text.Width), Math.Clamp(p1.Y - text.Height - 2, Top, Top + plotH - text.Height)));
                     dc.Pop();
                 }
@@ -528,8 +528,8 @@ public sealed class TimePointChart : FrameworkElement
         }
         if (Zoomed || _yZoom is not null || Fitted)
         {
-            var note = ChartText.Make(this, Zoomed || _yZoom is not null ? "Zoom · doppio clic per tornare"
-                : "Solo il tratto con prove · tasto destro › Mostra › Periodo intero", 10.5, fg);
+            var note = ChartText.Make(this, Zoomed || _yZoom is not null ? L.T("time-point-chart.zoomed-double-click-to-go-back")
+                : L.T("time-point-chart.only-part-with-tests-right-click"), 10.5, fg);
             dc.PushOpacity(0.7);
             dc.DrawText(note, new Point(Math.Max(Left, Left + PlotW - note.Width - 4), Math.Max(0, Top - note.Height - 3)));
             dc.Pop();
@@ -550,7 +550,7 @@ public sealed class TimePointChart : FrameworkElement
                 if (_hover >= s.Values.Length) continue;
                 var v = s.Values[_hover];
                 var range = s.Min?[_hover] is { } lo && s.Max?[_hover] is { } hi ? $" (min {Format(lo)}, max {Format(hi)})" : "";
-                lines.Add((s.Color, v is { } x ? $"{s.Name}  {Format(x)}{range}" : $"{s.Name}  nessuna risposta"));
+                lines.Add((s.Color, v is { } x ? $"{s.Name}  {Format(x)}{range}" : L.T("time-point-chart.no-reply", s.Name)));
             }
             ChartHover.DrawBox(this, dc, X(_times[_hover]), plot, TimeAxis.When(_times[_hover]), lines);
         }

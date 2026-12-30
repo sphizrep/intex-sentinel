@@ -13,9 +13,9 @@ public static class ColorMenu
 {
     public static readonly (string Name, string Hex)[] Choices =
     [
-        ("Blu", "#3987E5"), ("Azzurro", "#38BDF8"), ("Verde acqua", "#199E70"), ("Verde", "#4CAF50"),
-        ("Giallo", "#E3B341"), ("Ambra", "#C98500"), ("Arancione", "#F0883E"), ("Rosso", "#EB6263"),
-        ("Rosa", "#E24D8B"), ("Viola", "#9085E9"),
+        (L.T("color-menu.blue"), "#3987E5"), (L.T("color-menu.light-blue"), "#38BDF8"), (L.T("color-menu.teal"), "#199E70"), (L.T("color-menu.green"), "#4CAF50"),
+        (L.T("color-menu.yellow"), "#E3B341"), (L.T("color-menu.amber"), "#C98500"), (L.T("color-menu.orange"), "#F0883E"), (L.T("color-menu.red"), "#EB6263"),
+        (L.T("color-menu.pink"), "#E24D8B"), (L.T("color-menu.purple"), "#9085E9"),
     ];
 
     /// <summary>Voci con il colore attuale in grassetto; <paramref name="set"/> riceve null per tornare al colore automatico.</summary>
@@ -29,7 +29,7 @@ public static class ColorMenu
             yield return item;
         }
         yield return new Separator();
-        var other = new MenuItem { Header = "Altro colore…", Icon = Swatch(current) };
+        var other = new MenuItem { Header = L.T("color-menu.another-colour"), Icon = Swatch(current) };
         other.Click += (_, _) =>
         {
             using var dialog = new System.Windows.Forms.ColorDialog

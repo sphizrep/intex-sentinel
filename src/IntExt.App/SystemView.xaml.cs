@@ -33,43 +33,43 @@ public partial class SystemView : UserControl
     private bool _laptop;
 
     /// <summary>Spiegazione del "Consumo stimato", ripetuta dove compare.</summary>
-    public const string PowerNote =
-        "Solo processore e scheda video: alla presa il consumo è più alto.";
+    public static string PowerNote =>
+        L.T("system.processor-and-graphics-card-only-power");
 
     public SystemView()
     {
         InitializeComponent();
         CpuCard.Setup("CPU", "M8 8h8v8H8z M10 3v3 M14 3v3 M10 18v3 M14 18v3 M3 10h3 M3 14h3 M18 10h3 M18 14h3", Metric.Cpu, "CPU", lookKey: "system.cpu");
-        MemoryCard.Setup("Memoria", "M4 8h16v8H4z M8 16v3 M12 16v3 M16 16v3 M8 11v2 M12 11v2 M16 11v2", Metric.Memory, "Memoria", lookKey: "system.memory");
-        DiskCard.Setup("Disco", "M5 5h14v14H5z M5 14h14 M15.5 16.5h0.01", Metric.Disk, "Disco", lookKey: "system.disk");
-        NetCard.Setup("Rete", "M8 4v15 M8 19l-3 -3 M8 19l3 -3 M16 20V5 M16 5l-3 3 M16 5l3 3", Metric.Download, "Download", Metric.Upload, "Upload", lookKey: "system.net");
+        MemoryCard.Setup(L.T("system.memory"), "M4 8h16v8H4z M8 16v3 M12 16v3 M16 16v3 M8 11v2 M12 11v2 M16 11v2", Metric.Memory, L.T("system.memory"), lookKey: "system.memory");
+        DiskCard.Setup(L.T("system.disk"), "M5 5h14v14H5z M5 14h14 M15.5 16.5h0.01", Metric.Disk, L.T("system.disk"), lookKey: "system.disk");
+        NetCard.Setup(L.T("system.network"), "M8 4v15 M8 19l-3 -3 M8 19l3 -3 M16 20V5 M16 5l-3 3 M16 5l3 3", Metric.Download, "Download", Metric.Upload, "Upload", lookKey: "system.net");
 
         CpuCard.Chart.Percent = MemoryCard.Chart.Percent = DiskCard.Chart.Percent = true;
-        CpuCard.RingCaption = "in uso";
-        MemoryCard.RingCaption = "occupata";
-        DiskCard.RingCaption = "attività";
+        CpuCard.RingCaption = L.T("system.in-use");
+        MemoryCard.RingCaption = L.T("system.used");
+        DiskCard.RingCaption = L.T("system.activity");
         NetCard.RingCaption = "download";
         NetCard.Chart.Format = v => ByteFormat.Format((long)v) + "/s";
         NetCard.Chart.PrimaryPrefix = "↓ ";
         NetCard.Chart.SecondaryPrefix = "↑ ";
         NetCard.RingValue = -1;
-        CpuCard.Detail = "Tutti i processori";
-        DiskCard.Detail = "Tempo di attività · disco più attivo";
-        NetCard.Detail = "Tutte le schede di rete";
+        CpuCard.Detail = L.T("system.all-processors");
+        DiskCard.Detail = L.T("system.active-time-busiest-disk");
+        NetCard.Detail = L.T("system.all-network-adapters");
         _temps.LookKey = "system.temps";
         _fans.LookKey = "system.fans";
         _power.LookKey = "system.power";
-        TempsCard.Setup("Temperature", "M10 14V5a2 2 0 0 1 4 0v9 M12 21a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 9v8", _temps, () => ThemeManager.Series[0]);
-        FansCard.Setup("Ventole", "M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M12 10c0-4 1-7 4-7 M14 12c4 0 7 1 7 4 M12 14c0 4-1 7-4 7 M10 12c-4 0-7-1-7-4", _fans, () => ThemeManager.Series[1 % ThemeManager.Series.Length]);
+        TempsCard.Setup(L.T("system.temperatures"), "M10 14V5a2 2 0 0 1 4 0v9 M12 21a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 9v8", _temps, () => ThemeManager.Series[0]);
+        FansCard.Setup(L.T("system.fans"), "M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M12 10c0-4 1-7 4-7 M14 12c4 0 7 1 7 4 M12 14c0 4-1 7-4 7 M10 12c-4 0-7-1-7-4", _fans, () => ThemeManager.Series[1 % ThemeManager.Series.Length]);
         FansCard.RingValue = -1;
-        FansCard.RingCaption = "la più veloce";
-        PowerCard.Setup("Consumo stimato", "M13 2L4 14h7l-1 8 9-12h-7z", _power, () => ThemeManager.Series[2 % ThemeManager.Series.Length]);
+        FansCard.RingCaption = L.T("system.fastest");
+        PowerCard.Setup(L.T("system.estimated-power"), "M13 2L4 14h7l-1 8 9-12h-7z", _power, () => ThemeManager.Series[2 % ThemeManager.Series.Length]);
         PowerCard.RingValue = -1;
-        PowerCard.RingCaption = "stima";
+        PowerCard.RingCaption = L.T("system.estimate");
         PowerCard.Note = PowerNote;
         _battery.LookKey = "system.battery";
-        BatteryCard.Setup("Batteria", "M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M21 11v2 M5 11v2 M8 11v2", _battery, () => UiParts.GoodColor);
-        BatteryCard.RingCaption = "carica";
+        BatteryCard.Setup(L.T("system.battery"), "M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M21 11v2 M5 11v2 M8 11v2", _battery, () => UiParts.GoodColor);
+        BatteryCard.RingCaption = L.T("system.charge");
         BatteryCard.Note = BatteryNote;
 
         _system.Updated += () => { if (IsVisible) Refresh(); };
@@ -80,8 +80,8 @@ public partial class SystemView : UserControl
         NetCard.PinIds = ["sys.down", "sys.up"];
         PowerCard.PinIds = ["sys.power"];
         GpuCard.Chart.Percent = true;
-        GpuCard.RingCaption = "in uso";
-        GpuCard.Detail = "lettura delle schede video…";
+        GpuCard.RingCaption = L.T("system.in-use");
+        GpuCard.Detail = L.T("system.reading-graphics-cards");
         GpuPanel.Shared.Updated += () => { if (IsVisible) RefreshGpu(); };
         ComponentNames.Changed += ShowModels;
         ThemeManager.Changed += () => { if (IsVisible) RefreshSensors(); };
@@ -109,14 +109,14 @@ public partial class SystemView : UserControl
         // Riquadri della pagina: all'inizio su due colonne, poi come li si sistema in «Personalizza».
         var cards = new List<(string Key, string Title, FrameworkElement Card)>
         {
-            ("cpu", "CPU", CpuCard), ("memory", "Memoria", MemoryCard), ("disk", "Disco", DiskCard), ("gpu", "GPU", GpuCard), ("net", "Rete", NetCard),
-            ("temps", "Temperature", TempsCard), ("fans", "Ventole", FansCard), ("power", "Consumo stimato", PowerCard),
+            ("cpu", "CPU", CpuCard), ("memory", L.T("system.memory"), MemoryCard), ("disk", L.T("system.disk"), DiskCard), ("gpu", "GPU", GpuCard), ("net", L.T("system.network"), NetCard),
+            ("temps", L.T("system.temperatures"), TempsCard), ("fans", L.T("system.fans"), FansCard), ("power", L.T("system.estimated-power"), PowerCard),
         };
         // Riquadro Batteria solo quando InteX vede un portatile (1.1.3; Impostazioni › Generale › Tipo di PC).
         _laptop = PowerState.Form(settings).IsLaptop;
         if (_laptop)
         {
-            cards.Add(("battery", "Batteria", BatteryCard));
+            cards.Add(("battery", L.T("system.battery"), BatteryCard));
             BatteryWatch.Updated += () => { if (IsVisible) RefreshBattery(); };
             BatteryWatch.Start();
         }
@@ -136,7 +136,7 @@ public partial class SystemView : UserControl
                 GroupName = "systemRange",
                 IsChecked = seconds == _range,
                 Style = (Style)FindResource("Segment"),
-                ToolTip = seconds == 60 ? "In tempo reale: ultimi 60 secondi" : $"Ultimi {MetricChart.Span(seconds)}",
+                ToolTip = seconds == 60 ? L.T("system.live-last-60-seconds") : L.T("system.last", MetricChart.Span(seconds)),
             };
             button.Checked += (_, _) =>
             {
@@ -156,7 +156,7 @@ public partial class SystemView : UserControl
     {
         if (_system.Failure is { } failure)
         {
-            Subtitle.Text = $"Contatori di sistema non disponibili: {failure}";
+            Subtitle.Text = L.T("system.system-counters-not-available", failure);
             return;
         }
         if (_system.Last is not { } s) return;
@@ -164,35 +164,35 @@ public partial class SystemView : UserControl
         var span = MetricChart.Span(_range);
         Subtitle.Text = _system.SecondsCollected >= _range
             ? StepNote(_range).TrimStart(' ', '·')
-            : $"disponibili finora {MetricChart.Span(Math.Max(1, _system.SecondsCollected))}";
+            : L.T("system.available-so-far", MetricChart.Span(Math.Max(1, _system.SecondsCollected)));
 
         // CPU
         Plot(CpuCard, _system.Cpu);
         CpuCard.RingValue = s.CpuPercent;
         CpuCard.SetPrimary(s.CpuPercent.ToString("0", It), "%");
         var cpu = _system.Cpu.Stats(_range);
-        CpuCard.SetStats(("Minimo", Percent(cpu?.Min)), ("Media", Percent(cpu?.Average)), ("Picco", Percent(cpu?.Max)));
+        CpuCard.SetStats((L.T("system.lowest"), Percent(cpu?.Min)), ("Media", Percent(cpu?.Average)), (L.T("system.peak"), Percent(cpu?.Max)));
 
         // Memoria
         const double gb = 1024.0 * 1024 * 1024;
         Plot(MemoryCard, _system.Memory);
         MemoryCard.RingValue = _system.Memory.Last;
         MemoryCard.SetPrimary(_system.Memory.Last.ToString("0", It), "%");
-        MemoryCard.Detail = $"{(s.MemoryUsedBytes / gb).ToString("0.0", It)} di {(s.MemoryTotalBytes / gb).ToString("0.0", It)} GB in uso";
+        MemoryCard.Detail = L.T("system.gb-in-use", (s.MemoryUsedBytes / gb).ToString("0.0", It), (s.MemoryTotalBytes / gb).ToString("0.0", It));
         var free = s.MemoryTotalBytes > s.MemoryUsedBytes ? s.MemoryTotalBytes - s.MemoryUsedBytes : 0;
         MemoryCard.SetStats(
-            ("In uso", (s.MemoryUsedBytes / gb).ToString("0.0", It) + " GB"),
-            ("Disponibile", (free / gb).ToString("0.0", It) + " GB"),
-            ("Picco", Percent(_system.Memory.Stats(_range)?.Max)));
+            (L.T("system.in-use-2"), (s.MemoryUsedBytes / gb).ToString("0.0", It) + " GB"),
+            (L.T("system.available"), (free / gb).ToString("0.0", It) + " GB"),
+            (L.T("system.peak"), Percent(_system.Memory.Stats(_range)?.Max)));
 
         // Disco
         Plot(DiskCard, _system.Disk);
         DiskCard.RingValue = s.DiskActivePercent;
         DiskCard.SetPrimary(s.DiskActivePercent.ToString("0", It), "%");
         DiskCard.SetStats(
-            ("Lettura", Rate(s.DiskReadBytesPerSec)),
-            ("Scrittura", Rate(s.DiskWriteBytesPerSec)),
-            ("Picco", Percent(_system.Disk.Stats(_range)?.Max)));
+            (L.T("system.read"), Rate(s.DiskReadBytesPerSec)),
+            (L.T("system.write"), Rate(s.DiskWriteBytesPerSec)),
+            (L.T("system.peak"), Percent(_system.Disk.Stats(_range)?.Max)));
 
         DiskCard.Model = ComponentNames.Disk(s.BusiestDisk);
         ComponentNames.Ensure(); // le schede di rete si rileggono al massimo una volta al minuto
@@ -211,8 +211,8 @@ public partial class SystemView : UserControl
         NetCard.RingValue = Math.Clamp(100.0 * s.NetReceivedBytesPerSec / downPeak, 0, 100);
         var received = _system.NetReceived.Stats(_range);
         NetCard.SetStats(
-            ("Picco download", Rate(received?.Max)),
-            ("Picco upload", Rate(_system.NetSent.Stats(_range)?.Max)),
+            (L.T("system.download-peak"), Rate(received?.Max)),
+            (L.T("system.upload-peak"), Rate(_system.NetSent.Stats(_range)?.Max)),
             ("Media download", Rate(received?.Average)));
 
         RefreshSensors();
@@ -222,7 +222,7 @@ public partial class SystemView : UserControl
     {
         ByteScale = false,
         Format = format,
-        EmptyText = "Nessun dato nel periodo",
+        EmptyText = L.T("system.no-data-in-this-period"),
     };
 
     /// <summary>Temperature (la più alta di ogni componente, con le soglie) e ventole (le sei più veloci).</summary>
@@ -237,12 +237,12 @@ public partial class SystemView : UserControl
         RefreshBattery();
         if (_sensors?.Latest is not { } latest)
         {
-            var waiting = _sensors is null ? "sensori non disponibili" : _sensors.Error ?? "lettura dei sensori…";
+            var waiting = _sensors is null ? L.T("system.sensors-not-available") : _sensors.Error ?? L.T("system.reading-sensors");
             TempsCard.Detail = FansCard.Detail = waiting;
             TempsCard.SetPrimary("—", DisplayUnits.TempUnit);
             FansCard.SetPrimary("—", "RPM");
-            TempsCard.SetStats(("Media", "—"), ("Picco", "—"), ("Soglia", "—"));
-            FansCard.SetStats(("In movimento", "—"), ("Media", "—"), ("Picco", "—"));
+            TempsCard.SetStats(("Media", "—"), (L.T("system.peak"), "—"), (L.T("system.threshold"), "—"));
+            FansCard.SetStats((L.T("system.spinning"), "—"), ("Media", "—"), (L.T("system.peak"), "—"));
             TempsCard.RingValue = -1;
             return;
         }
@@ -268,7 +268,7 @@ public partial class SystemView : UserControl
                 ? new ChartSeries(SensorGroups.Label(component), values, color, Min: SeriesMath.MaxAligned(ranges.Select(r => r.Min!)), Max: SeriesMath.MaxAligned(ranges.Select(r => r.Max!)))
                 : new ChartSeries(SensorGroups.Label(component), values, color));
             if (Rule(component, SensorGroups.Temperature) is { } rule)
-                temps.Add(new ChartSeries($"soglia {DisplayUnits.Temp(rule.Value)}", SeriesMath.Constant(rule.Value, capacity), color, Dashed: true));
+                temps.Add(new ChartSeries(L.T("system.threshold-2", DisplayUnits.Temp(rule.Value)), SeriesMath.Constant(rule.Value, capacity), color, Dashed: true));
         }
         _temps.Capacity = capacity;
         _temps.Series = temps;
@@ -280,22 +280,22 @@ public partial class SystemView : UserControl
         {
             var component = SensorGroups.ComponentOf(hot);
             var name = SensorGroups.Label(component);
-            TempsCard.Detail = $"La più alta di ogni componente · ora la più calda: {name}";
+            TempsCard.Detail = L.T("system.each-components-highest-hottest-now", name);
             TempsCard.SetPrimary(DisplayUnits.TempValue(hotValue).ToString("0", It), DisplayUnits.TempUnit);
             TempsCard.RingCaption = name;
             var limit = Rule(component, SensorGroups.Temperature)?.Value;
             TempsCard.RingValue = Math.Clamp(100.0 * hotValue / (limit is > 0 ? limit.Value : 100), 0, 100);
             TempsCard.SetStats(
                 ("Media", Degrees(tempStats?.Average)),
-                ("Picco", Degrees(tempStats?.Max)),
-                ($"Soglia {name}", Degrees(limit)));
+                (L.T("system.peak"), Degrees(tempStats?.Max)),
+                (L.T("system.threshold-3", name), Degrees(limit)));
         }
         else
         {
-            TempsCard.Detail = latest.DriverInstalled ? "Nessuna temperatura letta" : "Driver PawnIO non installato: solo GPU e dischi";
+            TempsCard.Detail = latest.DriverInstalled ? L.T("system.no-temperatures-read") : L.T("system.pawnio-driver-not-installed-gpu-and");
             TempsCard.SetPrimary("—", DisplayUnits.TempUnit);
             TempsCard.RingValue = -1;
-            TempsCard.SetStats(("Media", "—"), ("Picco", "—"), ("Soglia", "—"));
+            TempsCard.SetStats(("Media", "—"), (L.T("system.peak"), "—"), (L.T("system.threshold"), "—"));
         }
 
         // ---- Ventole: una linea per ventola (al massimo sei, le più veloci) ----
@@ -313,7 +313,7 @@ public partial class SystemView : UserControl
         }
         var fanStats = StatsOf(fans.SelectMany(f => f.Values));
         if (fans.Count > 0 && _settings.SensorThresholds.FirstOrDefault(r => r.Enabled && r.Value > 0 && r.Kind == SensorGroups.Fan) is { } fanRule)
-            fans.Add(new ChartSeries($"soglia {fanRule.Value.ToString("N0", It)} RPM", SeriesMath.Constant(fanRule.Value, fanCapacity), colors[^1], Dashed: true));
+            fans.Add(new ChartSeries(L.T("system.threshold-rpm", fanRule.Value.ToString("N0", It)), SeriesMath.Constant(fanRule.Value, fanCapacity), colors[^1], Dashed: true));
         _fans.Capacity = fanCapacity;
         _fans.Series = fans;
         _fans.InvalidateVisual();
@@ -321,30 +321,30 @@ public partial class SystemView : UserControl
         var all = latest.Sensors.Count(x => x.Kind == SensorGroups.Fan);
         var moving = latest.Sensors.Count(x => x.Kind == SensorGroups.Fan && x.Value > 0);
         FansCard.Detail = all == 0
-            ? (latest.DriverInstalled ? "Nessuna ventola rilevata" : "Serve il driver PawnIO")
-            : all > MaxFans ? $"Nel grafico le {MaxFans} più veloci" : "Una linea per ventola";
+            ? (latest.DriverInstalled ? L.T("system.no-fans-detected") : L.T("system.needs-pawnio-driver"))
+            : all > MaxFans ? L.T("system.chart-shows-fastest", MaxFans) : L.T("system.one-line-per-fan");
         FansCard.SetPrimary(fanSensors.Count > 0 ? (fanSensors[0].Sensor.Value ?? 0).ToString("N0", It) : "—", "RPM");
         FansCard.RingValue = fanSensors.Count > 0 && fanStats?.Max is > 0
             ? Math.Clamp(100.0 * (fanSensors[0].Sensor.Value ?? 0) / fanStats.Value.Max, 0, 100) : -1;
         FansCard.SetStats(
-            ("In movimento", all == 0 ? "—" : $"{moving} su {all}"),
+            (L.T("system.spinning"), all == 0 ? "—" : L.T("system.text", moving, all)),
             ("Media", Rpm(fanStats?.Average)),
-            ("Picco", Rpm(fanStats?.Max)));
+            (L.T("system.peak"), Rpm(fanStats?.Max)));
     }
 
     /// <summary>"Consumo stimato": un solo valore in watt, senza il dettaglio per componente.</summary>
-    public const string BatteryNote =
-        "Salute: capacità di una carica completa rispetto a quella di fabbrica.";
+    public static string BatteryNote =>
+        L.T("system.health-capacity-full-charge-compared-with");
 
     private void RefreshBattery()
     {
         if (!_laptop) return;
         if (BatteryWatch.Latest is not { } b)
         {
-            BatteryCard.Detail = "Batteria non letta da Windows";
+            BatteryCard.Detail = L.T("system.battery-not-read-by-windows");
             BatteryCard.SetPrimary("—", "%");
             BatteryCard.RingValue = -1;
-            BatteryCard.SetStats(("Stato", "—"), ("Rimasto", "—"), ("Salute", "—"));
+            BatteryCard.SetStats((L.T("system.status"), "—"), (L.T("system.left"), "—"), (L.T("system.health"), "—"));
             _battery.Series = [];
             _battery.InvalidateVisual();
             return;
@@ -352,7 +352,7 @@ public partial class SystemView : UserControl
         var report = BatteryWatch.Report;
         var range = BatteryWatch.Charge.Range(_range);
         _battery.Capacity = range.Capacity;
-        _battery.Series = [ChartSeries.From("Carica", range, UiParts.GoodColor)];
+        _battery.Series = [ChartSeries.From(L.T("system.charge-2"), range, UiParts.GoodColor)];
         _battery.TimeSpanLabel = MetricChart.Span(_range);
         _battery.RangeSeconds = _range;
         _battery.StepSeconds = SampleSteps.For(_range);
@@ -360,33 +360,33 @@ public partial class SystemView : UserControl
         BatteryCard.SetPrimary(b.Percent.ToString(It), "%");
         BatteryCard.RingValue = b.Percent;
         var watts = report?.RateMilliwatts is { } rate && Math.Abs(rate) > 500 ? (Math.Abs(rate) / 1000.0).ToString("0", It) + " W" : null;
-        var state = b.Charging ? b.Percent >= 100 ? "Carica completa" : "In carica" : "A batteria";
+        var state = b.Charging ? b.Percent >= 100 ? L.T("system.fully-charged") : L.T("system.charging") : L.T("system.on-battery");
         BatteryCard.Detail = IntExt.Core.Hardware.DeviceForm.HealthText(report?.FullChargeMilliwattHours, report?.DesignMilliwattHours, report?.Cycles);
         BatteryCard.SetStats(
-            ("Stato", watts is null ? state : $"{state} · {watts}"),
-            ("Rimasto", b.Charging ? "—" : b.Left is { } left ? IntExt.Core.Hardware.DeviceForm.LeftText(left) : "in calcolo…"),
-            ("Salute", IntExt.Core.Hardware.DeviceForm.HealthPercent(report?.FullChargeMilliwattHours, report?.DesignMilliwattHours) is { } h ? h.ToString("0", It) + "%" : "non letta"));
+            (L.T("system.status"), watts is null ? state : $"{state} · {watts}"),
+            (L.T("system.left"), b.Charging ? "—" : b.Left is { } left ? IntExt.Core.Hardware.DeviceForm.LeftText(left) : L.T("system.working-it-out")),
+            (L.T("system.health"), IntExt.Core.Hardware.DeviceForm.HealthPercent(report?.FullChargeMilliwattHours, report?.DesignMilliwattHours) is { } h ? h.ToString("0", It) + "%" : L.T("system.not-read")));
     }
 
     private void RefreshPower()
     {
         if (_sensors is null || !_sensors.HasPower)
         {
-            PowerCard.Detail = _sensors?.Latest is null ? "lettura dei sensori…" : "Nessun sensore di potenza leggibile su questo PC";
+            PowerCard.Detail = _sensors?.Latest is null ? L.T("system.reading-sensors") : L.T("system.no-readable-power-sensors-on-this");
             PowerCard.SetPrimary("—", "W");
-            PowerCard.SetStats(("Media", "—"), ("Picco", "—"), ("Energia", "—"));
+            PowerCard.SetStats(("Media", "—"), (L.T("system.peak"), "—"), (L.T("system.energy"), "—"));
             _power.Series = [];
             _power.InvalidateVisual();
             return;
         }
         var range = _sensors.Power.Range(_range);
         _power.Capacity = range.Capacity;
-        _power.Series = [ChartSeries.From("Consumo stimato", range, ThemeManager.Series[2 % ThemeManager.Series.Length])];
+        _power.Series = [ChartSeries.From(L.T("system.estimated-power"), range, ThemeManager.Series[2 % ThemeManager.Series.Length])];
         _power.InvalidateVisual();
         var now = _sensors.Latest?.PowerWatts;
         PowerCard.Detail = ComponentNames.Gpus.Count > 0
-            ? $"Processore e scheda video ({string.Join(", ", ComponentNames.Gpus)}) · stima per difetto"
-            : "Processore e scheda video · stima per difetto";
+            ? L.T("system.processor-and-graphics-card-low-estimate", string.Join(", ", ComponentNames.Gpus))
+            : L.T("system.processor-and-graphics-card-low-estimate-2");
         PowerCard.SetPrimary(now is { } w ? w.ToString("0", It) : "—", "W");
         var stats = _sensors.Power.Stats(_range);
         PowerCard.RingValue = now is { } pw && stats is { Max: > 0 } ps ? Math.Clamp(100.0 * pw / ps.Max, 0, 100) : -1;
@@ -394,8 +394,8 @@ public partial class SystemView : UserControl
         var hours = Math.Min(_range, _sensors.SecondsCollected) / 3600.0;
         PowerCard.SetStats(
             ("Media", stats is { } a ? a.Average.ToString("0", It) + " W" : "—"),
-            ("Picco", stats is { } m ? m.Max.ToString("0", It) + " W" : "—"),
-            ("Energia", stats is { } e ? Energy(e.Average * hours) : "—"));
+            (L.T("system.peak"), stats is { } m ? m.Max.ToString("0", It) + " W" : "—"),
+            (L.T("system.energy"), stats is { } e ? Energy(e.Average * hours) : "—"));
     }
 
     /// <summary>Wattora in testo: "35 Wh" oppure "1,25 kWh".</summary>
@@ -433,10 +433,10 @@ public partial class SystemView : UserControl
         var gpus = panel.Gpus.ToList();
         if (gpus.Count == 0)
         {
-            GpuCard.Detail = panel.Failure is { } f ? $"Non disponibile: {f}" : panel.Last is null ? "lettura delle schede video…" : "Nessuna scheda video rilevata";
+            GpuCard.Detail = panel.Failure is { } f ? L.T("system.not-available", f) : panel.Last is null ? L.T("system.reading-graphics-cards") : L.T("system.no-graphics-card-detected");
             GpuCard.SetPrimary("—", "%");
             GpuCard.RingValue = -1;
-            GpuCard.SetStats(("Memoria dedicata", "—"), ("Condivisa", "—"), ("Picco", "—"));
+            GpuCard.SetStats((L.T("system.dedicated-memory"), "—"), (L.T("system.shared"), "—"), (L.T("system.peak"), "—"));
             return;
         }
         var main = gpus[0];
@@ -457,19 +457,19 @@ public partial class SystemView : UserControl
         GpuCard.SetPrimary(main.Utilization.ToString("0", It), "%");
         if (second is not null) GpuCard.SetSecondary(second.Utilization.ToString("0", It), "%");
         var busiest = main.Engines.Count == 0 ? null : main.Engines.MaxBy(e => e.Value).Key;
-        GpuCard.Detail = busiest is null || main.Utilization < 1 ? "Scheda più usata, motore più occupato"
-            : $"Motore più occupato: {GpuCounters.EngineName(busiest)}";
+        GpuCard.Detail = busiest is null || main.Utilization < 1 ? L.T("system.busiest-card-busiest-engine")
+            : L.T("system.busiest-engine", GpuCounters.EngineName(busiest));
         GpuCard.SetStats(
-            ("Memoria dedicata", Memory(main.DedicatedUsed, main.DedicatedTotal)),
-            ("Condivisa", Memory(main.SharedUsed, main.SharedTotal)),
-            ("Picco", Percent(history.Utilization.Stats(_range)?.Max)));
+            (L.T("system.dedicated-memory"), Memory(main.DedicatedUsed, main.DedicatedTotal)),
+            (L.T("system.shared"), Memory(main.SharedUsed, main.SharedTotal)),
+            (L.T("system.peak"), Percent(history.Utilization.Stats(_range)?.Max)));
     }
 
     /// <summary>"3,1 di 8,0 GB".</summary>
     public static string Memory(long used, long total)
     {
         const double gb = 1024.0 * 1024 * 1024;
-        return total > 0 ? $"{(used / gb).ToString("0.0", It)} di {(total / gb).ToString("0.0", It)} GB" : $"{(used / gb).ToString("0.0", It)} GB";
+        return total > 0 ? L.T("system.gb", (used / gb).ToString("0.0", It), (total / gb).ToString("0.0", It)) : $"{(used / gb).ToString("0.0", It)} GB";
     }
 
     /// <summary>"NVIDIA GeForce RTX 3060 Ti" → "RTX 3060 Ti", "Intel(R) UHD Graphics 770" → "Intel UHD Graphics 770" (per la legenda).</summary>
@@ -488,7 +488,7 @@ public partial class SystemView : UserControl
     public static string StepNote(int rangeSeconds)
     {
         var step = SampleSteps.For(rangeSeconds);
-        return step > 1 ? $" · un punto ogni {SampleSteps.Label(step)} (media, fascia chiara = minimo e picco)" : "";
+        return step > 1 ? L.T("system.one-point-every-average-light-band", SampleSteps.Label(step)) : "";
     }
 
     private static string Percent(double? v) => v is { } x ? x.ToString("0", It) + "%" : "—";

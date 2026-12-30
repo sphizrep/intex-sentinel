@@ -41,7 +41,7 @@ public sealed class SensorsView : UserControl
     // Finché non arriva una lettura l'asse è già in gradi, non nei byte al secondo che il grafico scrive di suo.
     private readonly LineChart _chart = new()
     {
-        Margin = new Thickness(0, 10, 0, 0), ByteScale = false, EmptyText = "Nessun dato nel periodo",
+        Margin = new Thickness(0, 10, 0, 0), ByteScale = false, EmptyText = L.T("sensors.no-data-in-this-period"),
         Format = v => SensorGroups.WithUnit(v.ToString("0", It), SensorGroups.Unit(SensorGroups.Temperature)),
     };
     private readonly TextBlock _chartCaption = Caption("");
@@ -77,8 +77,8 @@ public sealed class SensorsView : UserControl
         // testo del riquadro, troverebbe prima il valore («52 °C»).
         kpis.Children.Add(Kpi("CPU", _cpu, detail: _cpuNote).CardId("kpi.cpu", "CPU"));
         kpis.Children.Add(Kpi("GPU", _gpu, detail: _gpuNote).CardId("kpi.gpu", "GPU"));
-        kpis.Children.Add(Kpi("Sensore più caldo", _hottest, detail: _hottestName).CardId("kpi.hottest", "Sensore più caldo"));
-        kpis.Children.Add(Kpi("Ventole", _fans, last: true, detail: _fansNote).CardId("kpi.fans", "Ventole"));
+        kpis.Children.Add(Kpi(L.T("sensors.hottest-sensor"), _hottest, detail: _hottestName).CardId("kpi.hottest", L.T("sensors.hottest-sensor")));
+        kpis.Children.Add(Kpi(L.T("sensors.fans"), _fans, last: true, detail: _fansNote).CardId("kpi.fans", L.T("sensors.fans")));
         // Il puntino colorato accanto all'etichetta, come nei numeri in alto delle altre pagine.
         UiParts.AddBeacon((Border)kpis.Children[0], metric: Metric.Cpu);
         UiParts.AddBeacon((Border)kpis.Children[1], metric: Metric.Memory);
@@ -90,8 +90,7 @@ public sealed class SensorsView : UserControl
             Child = new TextBlock
             {
                 TextWrapping = TextWrapping.Wrap,
-                Text = "Driver PawnIO non installato: vedi solo GPU e dischi. Per CPU, scheda madre e ventole riapri " +
-                       "l'installer di InteX Sentinel (anche quello della versione attuale) e spunta «Installa il driver PawnIO».",
+                Text = L.T("sensors.pawnio-driver-not-installed-you-only"),
             },
             Padding = new Thickness(14, 10, 14, 10),
             CornerRadius = new CornerRadius(10),
@@ -103,26 +102,26 @@ public sealed class SensorsView : UserControl
         // ---- Lista dei sensori ----
         var grouping = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(grouping, Dock.Right);
-        grouping.Children.Add(Segment("Per componente", !settings.SensorsByKind, () => SetGrouping(false)));
-        grouping.Children.Add(Segment("Per tipo", settings.SensorsByKind, () => SetGrouping(true)));
+        grouping.Children.Add(Segment(L.T("sensors.by-component"), !settings.SensorsByKind, () => SetGrouping(false)));
+        grouping.Children.Add(Segment(L.T("sensors.by-type"), settings.SensorsByKind, () => SetGrouping(true)));
         var listHeader = new DockPanel();
         listHeader.Children.Add(grouping);
         listHeader.Children.Add(UiParts.TitleDot());
-        listHeader.Children.Add(Title("Temperature e ventole"));
+        listHeader.Children.Add(Title(L.T("sensors.temperatures-and-fans")));
         _status.Margin = new Thickness(10, 0, 10, 0);
         _status.TextTrimming = TextTrimming.CharacterEllipsis;
         listHeader.Children.Add(_status);
 
-        var listCaption = Caption("Minimo e massimo dall'avvio del servizio.");
+        var listCaption = Caption(L.T("sensors.lowest-and-highest-since-service-started"));
         listCaption.TextWrapping = TextWrapping.Wrap;
         listCaption.Margin = new Thickness(0, 6, 0, 8);
 
         var columns = SensorLine.Layout();
         columns.Margin = new Thickness(26, 0, 14, 4);
-        AddHeader(columns, 1, "Sensore", HorizontalAlignment.Left);
-        AddHeader(columns, 2, "Valore", HorizontalAlignment.Right);
-        AddHeader(columns, 3, "Minimo", HorizontalAlignment.Right);
-        AddHeader(columns, 4, "Massimo", HorizontalAlignment.Right);
+        AddHeader(columns, 1, L.T("sensors.sensor"), HorizontalAlignment.Left);
+        AddHeader(columns, 2, L.T("sensors.value"), HorizontalAlignment.Right);
+        AddHeader(columns, 3, L.T("sensors.lowest"), HorizontalAlignment.Right);
+        AddHeader(columns, 4, L.T("sensors.highest"), HorizontalAlignment.Right);
 
         var scroll = new ScrollViewer { Content = _groups, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         var listCard = Card(Stack(Dock.Top, scroll, listHeader, listCaption, columns)).CardId("list");
@@ -133,7 +132,7 @@ public sealed class SensorsView : UserControl
         var chartHeader = new DockPanel();
         chartHeader.Children.Add(rangeBar);
         chartHeader.Children.Add(UiParts.TitleDot());
-        chartHeader.Children.Add(Title("Andamento"));
+        chartHeader.Children.Add(Title(L.T("sensors.trend")));
         _chartCaption.Margin = new Thickness(10, 0, 10, 0);
         _chartCaption.TextTrimming = TextTrimming.CharacterEllipsis;
         chartHeader.Children.Add(_chartCaption);
@@ -143,9 +142,9 @@ public sealed class SensorsView : UserControl
         DockPanel.SetDock(styles, Dock.Right);
         foreach (var (style, label, tip) in new[]
                  {
-                     (HistoryChartStyle.Line, "Linee", "Linee morbide, comode per vedere l'andamento"),
-                     (HistoryChartStyle.Area, "Aree", "Linee con l'area sotto colorata"),
-                     (HistoryChartStyle.Bars, "Colonne", "Colonne affiancate: ognuna è la media di un breve intervallo"),
+                     (HistoryChartStyle.Line, L.T("sensors.lines"), L.T("sensors.smooth-lines-handy-for-seeing-trend")),
+                     (HistoryChartStyle.Area, L.T("sensors.areas"), L.T("sensors.lines-with-area-below-filled-in")),
+                     (HistoryChartStyle.Bars, L.T("sensors.columns"), L.T("sensors.side-by-side-columns-each-one")),
                  })
         {
             var button = new RadioButton { Content = label, GroupName = "sensorChartStyle", ToolTip = tip, IsChecked = _chart.ChartStyle == style };
@@ -168,7 +167,7 @@ public sealed class SensorsView : UserControl
         _chart.ColorSource = name =>
         {
             if (!_legendKeys.TryGetValue(name, out var key)) return null;
-            return (ColorOf(key), _settings.SensorColors.ContainsKey(key), c => SetColor(key, c), "Colore automatico");
+            return (ColorOf(key), _settings.SensorColors.ContainsKey(key), c => SetColor(key, c), L.T("sensors.automatic-colour"));
         };
         _chart.LegendRightClicked += name =>
         {
@@ -180,7 +179,7 @@ public sealed class SensorsView : UserControl
         var chartCard = Card(Stack(Dock.Top, _chart, chartHeader, chartTools)).CardId("chart");
 
         // ---- Soglie e avvisi ----
-        var reset = new Button { Content = "Soglie consigliate", Padding = new Thickness(10, 3, 10, 3), VerticalAlignment = VerticalAlignment.Center };
+        var reset = new Button { Content = L.T("sensors.recommended-thresholds"), Padding = new Thickness(10, 3, 10, 3), VerticalAlignment = VerticalAlignment.Center };
         reset.Click += (_, _) =>
         {
             _settings.SensorThresholds = SensorThresholdRule.Suggested();
@@ -192,11 +191,11 @@ public sealed class SensorsView : UserControl
         var rulesHeader = new DockPanel();
         rulesHeader.Children.Add(reset);
         rulesHeader.Children.Add(UiParts.TitleDot());
-        rulesHeader.Children.Add(Title("Soglie e avvisi"));
-        var rulesCaption = Caption("Dopo un avviso lo stesso sensore tace per 10 minuti.");
+        rulesHeader.Children.Add(Title(L.T("sensors.thresholds-and-alerts")));
+        var rulesCaption = Caption(L.T("sensors.after-alert-same-sensor-stays-quiet"));
         rulesCaption.TextWrapping = TextWrapping.Wrap;
         rulesCaption.Margin = new Thickness(0, 6, 0, 8);
-        var recentTitle = Caption("Avvisi recenti");
+        var recentTitle = Caption(L.T("sensors.recent-alerts"));
         recentTitle.Margin = new Thickness(0, 12, 0, 4);
         recentTitle.FontWeight = FontWeights.SemiBold;
         var rulesBody = new StackPanel();
@@ -264,34 +263,34 @@ public sealed class SensorsView : UserControl
     {
         if (_monitor is null)
         {
-            _status.Text = "Sensori non disponibili.";
+            _status.Text = L.T("sensors.sensors-not-available");
             return;
         }
         if (_monitor.Latest is not { } s)
         {
-            _status.Text = _monitor.Error ?? "Lettura dei sensori…";
+            _status.Text = _monitor.Error ?? L.T("sensors.reading-sensors");
             return;
         }
         _banner.Visibility = s.DriverInstalled ? Visibility.Collapsed : Visibility.Visible;
-        _status.Text = _monitor.Error ?? s.Error ?? $"{Counted.Of(s.Sensors.Count, "sensore", "sensori")} · aggiornato alle {s.Time.ToLocalTime():HH:mm:ss}";
+        _status.Text = _monitor.Error ?? s.Error ?? L.T("sensors.updated-at", L.N("sensors.sensor-2", s.Sensors.Count), s.Time.ToLocalTime());
 
         var temps = SensorGroups.Main(s.Sensors).Where(x => x.Kind == SensorGroups.Temperature).ToList();
         var cpu = temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Cpu).Select(x => x.Value).Max();
         var gpu = temps.Where(x => SensorGroups.ComponentOf(x) == SensorGroups.Gpu).Select(x => x.Value).Max();
         _cpu.Text = Temp(cpu);
         _gpu.Text = Temp(gpu);
-        const string needsDriver = "serve il driver PawnIO: vedi l'avviso qui sopra";
-        Why(_cpuNote, cpu is null, s.DriverInstalled ? "il processore non espone la temperatura" : needsDriver);
-        Why(_gpuNote, gpu is null, "la scheda video non espone la temperatura", "Succede con molte schede integrate nel processore.");
+        var needsDriver = L.T("sensors.needs-pawnio-driver-see-notice-above");
+        Why(_cpuNote, cpu is null, s.DriverInstalled ? L.T("sensors.processor-doesnt-report-its-temperature") : needsDriver);
+        Why(_gpuNote, gpu is null, L.T("sensors.graphics-card-doesnt-report-its-temperature"), L.T("sensors.this-happens-with-many-graphics-cards"));
         var hot = temps.MaxBy(x => x.Value);
         // Il nome da solo spesso non dice nulla ("Temperature"): si indica anche il componente e il suo modello.
         _hottest.Text = Temp(hot?.Value);
         _hottestName.Text = hot is null ? "" : $"{SensorGroups.Label(SensorGroups.ComponentOf(hot))} · {hot.Hardware} · {hot.Name}";
         _hottestName.ToolTip = _hottestName.Text;
         var fans = s.Sensors.Where(x => x.Kind == SensorGroups.Fan).ToList();
-        _fans.Text = fans.Count == 0 ? "—" : $"{fans.Count(f => f.Value > 0)} di {fans.Count} {Counted.Word(fans.Count, "attiva", "attive")}";
-        Why(_fansNote, fans.Count == 0, s.DriverInstalled ? "il PC non fa leggere le ventole" : needsDriver,
-            s.DriverInstalled ? "Succede su molti portatili: la scheda madre non espone la velocità delle ventole." : null);
+        _fans.Text = fans.Count == 0 ? "—" : L.T("sensors.text", fans.Count(f => f.Value > 0), fans.Count, L.N("sensors.running", fans.Count));
+        Why(_fansNote, fans.Count == 0, s.DriverInstalled ? L.T("sensors.pc-doesnt-let-its-fans-be") : needsDriver,
+            s.DriverInstalled ? L.T("sensors.this-happens-on-many-laptops-motherboard") : null);
 
         // Le versioni precedenti potevano aver messo nel grafico una soglia ("Critical Temperature"): si toglie.
         var thresholds = SensorGroups.UniqueKeys(s.Sensors).Where(k => SensorGroups.IsThreshold(k.Sensor)).Select(k => k.Key).ToHashSet();
@@ -387,11 +386,11 @@ public sealed class SensorsView : UserControl
 
     private static string Summary(List<SensorDto> sensors)
     {
-        var parts = new List<string> { Counted.Of(sensors.Count, "sensore", "sensori") };
+        var parts = new List<string> { L.N("sensors.sensor-2", sensors.Count) };
         var hottest = SensorGroups.Main(sensors).Where(x => x.Kind == SensorGroups.Temperature).Select(x => x.Value).Max();
         if (hottest is not null) parts.Add($"max {Temp(hottest)}");
         var fans = sensors.Where(x => x.Kind == SensorGroups.Fan).ToList();
-        if (fans.Count > 0) parts.Add($"{fans.Count(f => f.Value > 0)} di {Counted.Of(fans.Count, "ventola attiva", "ventole attive")}");
+        if (fans.Count > 0) parts.Add(L.T("sensors.text-2", fans.Count(f => f.Value > 0), L.N("sensors.fan-running", fans.Count)));
         return string.Join(" · ", parts);
     }
 
@@ -439,11 +438,11 @@ public sealed class SensorsView : UserControl
         var partial = shown.Count > 0 && collected < _range;
         var soFar = MetricChart.Span(Math.Max(1, collected));
         _chartCaption.Text = shown.Count == 0
-            ? "scegli uno o più sensori dalla lista"
+            ? L.T("sensors.choose-one-or-more-sensors-from")
             : partial
-                ? $"{KindGroupText(KindGroup(kind)).ToLower(It)} · raccolti {soFar} su {span}"
-                : $"{KindGroupText(KindGroup(kind)).ToLower(It)} · ultimi {span}";
-        _chartCaption.ToolTip = partial ? $"Il grafico copre gli ultimi {span}: finora ne sono stati raccolti {soFar}." : null;
+                ? L.T("sensors.collected", KindGroupText(KindGroup(kind)).ToLower(It), soFar, span)
+                : L.T("sensors.last", KindGroupText(KindGroup(kind)).ToLower(It), span);
+        _chartCaption.ToolTip = partial ? L.T("sensors.chart-covers-last-collected-so-far", span, soFar) : null;
     }
 
     // ---------------- Colori e tipo di grafico ----------------
@@ -464,9 +463,9 @@ public sealed class SensorsView : UserControl
         var sensor = SensorGroups.UniqueKeys(s.Sensors).FirstOrDefault(k => k.Key == key).Sensor;
         if (sensor is null || SensorGroups.IsThreshold(sensor)) return false;
         menu.Items.Clear();
-        menu.Items.Add(MenuGrammar.Header($"Colore di «{sensor.Name}» nel grafico"));
+        menu.Items.Add(MenuGrammar.Header(L.T("sensors.colour-in-chart", sensor.Name)));
         var custom = _settings.SensorColors.ContainsKey(key);
-        foreach (var item in ColorMenu.Items(ColorOf(key), custom, c => SetColor(key, c), "Colore automatico"))
+        foreach (var item in ColorMenu.Items(ColorOf(key), custom, c => SetColor(key, c), L.T("sensors.automatic-colour")))
             menu.Items.Add(item);
         return true;
     }
@@ -550,12 +549,12 @@ public sealed class SensorsView : UserControl
             what.Children.Add(new TextBlock { Text = rule.Label, MinWidth = 210, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             var value = DiskTemperatureLimit.IsRule(rule) ? NumberBox(rule.Value, v => SetDiskLimit(rule, v)) : NumberBox(rule.Value, v => rule.Value = v);
             if (DiskTemperatureLimit.IsRule(rule))
-                value.ToolTip = "Da 30 a 100 °C, la stessa soglia della pagina Dischi";
+                value.ToolTip = L.T("sensors.from-30-to-100-c-same");
             what.Children.Add(value);
             what.Children.Add(new TextBlock { Text = rule.Unit, MinWidth = 30, VerticalAlignment = VerticalAlignment.Center });
-            howLong.Children.Add(new TextBlock { Text = "per oltre", VerticalAlignment = VerticalAlignment.Center });
+            howLong.Children.Add(new TextBlock { Text = L.T("sensors.for-more-than"), VerticalAlignment = VerticalAlignment.Center });
             howLong.Children.Add(NumberBox(rule.Seconds, v => rule.Seconds = (int)Math.Clamp(v, 0, 3600)));
-            howLong.Children.Add(new TextBlock { Text = "secondi", VerticalAlignment = VerticalAlignment.Center });
+            howLong.Children.Add(new TextBlock { Text = L.T("sensors.seconds"), VerticalAlignment = VerticalAlignment.Center });
             row.Children.Add(what);
             row.Children.Add(howLong);
             _rules.Children.Add(row);
@@ -567,7 +566,7 @@ public sealed class SensorsView : UserControl
         _recent.Children.Clear();
         if (_monitor is null || _monitor.Recent.Count == 0)
         {
-            var none = Caption("Nessun avviso da quando l'app è aperta.");
+            var none = Caption(L.T("sensors.no-alerts-since-app-was-opened"));
             none.HorizontalAlignment = HorizontalAlignment.Left;
             _recent.Children.Add(none);
             return;
@@ -584,7 +583,7 @@ public sealed class SensorsView : UserControl
         }
         if (_monitor.Recent.Count > RecentShown)
         {
-            var more = Caption($"{IntExt.Core.Counted.Of(_monitor.Recent.Count - RecentShown, "altro avviso", "altri avvisi")} nel centro avvisi (pulsante «Avvisi» in alto).");
+            var more = Caption(L.T("sensors.in-alert-centre-alerts-button-at", L.N("sensors.more-alert", _monitor.Recent.Count - RecentShown)));
             more.HorizontalAlignment = HorizontalAlignment.Left;
             _recent.Children.Add(more);
         }
@@ -797,10 +796,10 @@ public sealed class SensorsView : UserControl
         {
             var threshold = SensorGroups.IsThreshold(sensor);
             var margin = SensorGroups.IsMargin(sensor);
-            _name.Text = threshold ? sensor.Name + " · soglia" : margin ? sensor.Name + " · margine" : sensor.Name;
+            _name.Text = threshold ? L.T("sensors.threshold", sensor.Name) : margin ? L.T("sensors.margin", sensor.Name) : sensor.Name;
             ToolTip = threshold
-                ? $"{sensor.Hardware} · limite fissato dal produttore, non una lettura"
-                : (margin ? $"{sensor.Hardware} · gradi che mancano al limite del processore" : $"{sensor.Hardware} · {SensorGroups.Label(sensor.Kind)}") + (chartColor is null ? " · clic per aggiungerlo al grafico" : " · clic per toglierlo dal grafico") + " · tasto destro per il colore";
+                ? L.T("sensors.limit-set-by-manufacturer-not-reading", sensor.Hardware)
+                : L.T("sensors.right-click-for-colour", margin ? L.T("sensors.degrees-left-before-processors-limit", sensor.Hardware) : $"{sensor.Hardware} · {SensorGroups.Label(sensor.Kind)}", chartColor is null ? L.T("sensors.click-to-add-it-to-chart") : L.T("sensors.click-to-remove-it-from-chart"));
             Cursor = threshold ? Cursors.Arrow : Cursors.Hand;
             _value.Text = (over ? "▲ " : "") + Format(sensor, sensor.Value);
             if (over) _value.Foreground = AlertBrush;

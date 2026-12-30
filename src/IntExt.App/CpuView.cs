@@ -19,9 +19,9 @@ public sealed class CpuView : UserControl
     private readonly MetricCard _usage = new(), _npu = new();
     private readonly MiniChartGrid _cores = new() { MinCellWidth = 110, FaintAxes = true };
     private readonly TextBlock _coresCaption = Caption("");
-    private readonly LineChart _frequency = new() { ByteScale = false, Compact = true, LookKey = "components.cpufreq", FaintAxes = true, EmptyText = "Frequenza non disponibile" };
+    private readonly LineChart _frequency = new() { ByteScale = false, Compact = true, LookKey = "components.cpufreq", FaintAxes = true, EmptyText = L.T("cpu.frequency-not-available") };
     private readonly TextBlock _frequencyCaption = Caption("");
-    private readonly LineChart _temps = new() { ByteScale = false, LookKey = "components.cputemp", EmptyText = "Nessuna temperatura del processore" };
+    private readonly LineChart _temps = new() { ByteScale = false, LookKey = "components.cputemp", EmptyText = L.T("cpu.no-processor-temperatures") };
     private readonly TextBlock _tempsCaption = Caption("");
     private readonly Grid _info = new() { Margin = new Thickness(0, 10, 0, 0) };
     private readonly Dictionary<string, TextBlock> _infoValues = new();
@@ -40,35 +40,35 @@ public sealed class CpuView : UserControl
         _sensors = sensors;
         _range = RangeSelector.Valid(settings.ComponentsRangeSeconds);
 
-        _usage.Setup("Processore", "", Metric.Cpu, "CPU", lookKey: "components.cpu");
+        _usage.Setup(L.T("cpu.processor"), "", Metric.Cpu, "CPU", lookKey: "components.cpu");
         _usage.Chart.Percent = true;
         _usage.Chart.FaintAxes = true;
-        _usage.RingCaption = "in uso";
+        _usage.RingCaption = L.T("cpu.in-use");
         _npu.Setup("NPU", "", Metric.Download, "NPU", lookKey: "components.npu");
         _npu.Chart.Percent = true;
         _npu.Chart.FaintAxes = true;
-        _npu.RingCaption = "in uso";
-        _npu.Note = "NPU: acceleratore di intelligenza artificiale del processore.";
+        _npu.RingCaption = L.T("cpu.in-use");
+        _npu.Note = L.T("cpu.npu-processors-artificial-intelligence-accelerator");
         _frequency.Format = v => (v / 1000).ToString("0.00", It) + " GHz";
         _temps.Format = v => DisplayUnits.Temp(v);
 
-        var coresCard = Card(Stack(_cores, Header("Processori logici", _coresCaption)));
-        Note(coresCard, "Ultimi 60 secondi");
-        var frequencyCard = Card(Stack(_frequency, Header("Frequenza", _frequencyCaption)));
-        Note(frequencyCard, "Sale col turbo, scende a riposo.");
-        var tempsCard = Card(Stack(_temps, Header("Temperature", _tempsCaption)));
+        var coresCard = Card(Stack(_cores, Header(L.T("cpu.logical-processors"), _coresCaption)));
+        Note(coresCard, L.T("cpu.last-60-seconds"));
+        var frequencyCard = Card(Stack(_frequency, Header(L.T("cpu.frequency"), _frequencyCaption)));
+        Note(frequencyCard, L.T("cpu.goes-up-with-turbo-down-at"));
+        var tempsCard = Card(Stack(_temps, Header(L.T("cpu.temperatures"), _tempsCaption)));
         // Etichetta e valore, due volte: la seconda coppia serve solo quando il riquadro è largo (LayoutInfo).
         _info.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _info.ColumnDefinitions.Add(new ColumnDefinition());
         _info.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
         _info.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _info.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
-        foreach (var label in new[] { "Modello", "Core fisici", "Processori logici", "Frequenza base", "Frequenza attuale", "Memoria", "Processi", "Thread", "Handle", "Acceso da" })
+        foreach (var label in new[] { L.T("cpu.model"), L.T("cpu.physical-cores"), L.T("cpu.logical-processors"), L.T("cpu.base-frequency"), L.T("cpu.current-frequency"), L.T("cpu.memory"), L.T("cpu.processes"), L.T("cpu.threads"), L.T("cpu.handles"), L.T("cpu.up-time") })
             AddInfo(label);
         LayoutInfo(0);
         _info.SizeChanged += (_, e) => { if (e.WidthChanged) LayoutInfo(e.NewSize.Width); };
         // Tutte le righe a vista: il riquadro chiede alla pagina l'altezza che gli serve, e se non ci sta scorre la pagina.
-        var infoCard = Card(Stack(new FullHeightScroll(_info), Header("Dati del processore")));
+        var infoCard = Card(Stack(new FullHeightScroll(_info), Header(L.T("cpu.processor-details"))));
 
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal };
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -80,12 +80,12 @@ public sealed class CpuView : UserControl
 
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {
-            ("usage", "Processore", _usage),
-            ("cores", "Processori logici", coresCard),
+            ("usage", L.T("cpu.processor"), _usage),
+            ("cores", L.T("cpu.logical-processors"), coresCard),
             ("npu", "NPU", _npu),
-            ("temps", "Temperature", tempsCard),
-            ("frequency", "Frequenza", frequencyCard),
-            ("info", "Dati del processore", infoCard),
+            ("temps", L.T("cpu.temperatures"), tempsCard),
+            ("frequency", L.T("cpu.frequency"), frequencyCard),
+            ("info", L.T("cpu.processor-details"), infoCard),
         };
         Loaded += (_, _) =>
         {
@@ -173,20 +173,20 @@ public sealed class CpuView : UserControl
     {
         var system = SystemPanel.Shared;
         _usage.Model = ComponentNames.Cpu;
-        Info("Modello", ComponentNames.Cpu);
-        Info("Memoria", ComponentNames.Memory);
-        Info("Processori logici", Environment.ProcessorCount.ToString(It));
-        Info("Acceso da", Uptime(TimeSpan.FromMilliseconds(Environment.TickCount64)));
+        Info(L.T("cpu.model"), ComponentNames.Cpu);
+        Info(L.T("cpu.memory"), ComponentNames.Memory);
+        Info(L.T("cpu.logical-processors"), Environment.ProcessorCount.ToString(It));
+        Info(L.T("cpu.up-time"), Uptime(TimeSpan.FromMilliseconds(Environment.TickCount64)));
         if (system.Last is not { } s) return;
         _usage.Chart.Show(system.Cpu.Range(_range), _range);
         _usage.RingValue = s.CpuPercent;
         _usage.SetPrimary(s.CpuPercent.ToString("0", It), "%");
         var stats = system.Cpu.Stats(_range);
-        _usage.Detail = $"Ultimi {MetricChart.Span(_range)}{Step}";
+        _usage.Detail = L.T("cpu.last", MetricChart.Span(_range), Step);
         var detail = CpuDetailPanel.Shared.Last;
-        _usage.SetStats(("Media", Percent(stats?.Average)), ("Picco", Percent(stats?.Max)),
-            ("Frequenza", detail is { FrequencyMhz: > 0 } d ? Ghz(d.FrequencyMhz) : "—"),
-            ("Processi", detail is null ? "—" : detail.Processes.ToString("N0", It)));
+        _usage.SetStats(("Media", Percent(stats?.Average)), (L.T("cpu.peak"), Percent(stats?.Max)),
+            (L.T("cpu.frequency"), detail is { FrequencyMhz: > 0 } d ? Ghz(d.FrequencyMhz) : "—"),
+            (L.T("cpu.processes"), detail is null ? "—" : detail.Processes.ToString("N0", It)));
         RefreshFrequency();
     }
 
@@ -195,7 +195,7 @@ public sealed class CpuView : UserControl
         var panel = CpuDetailPanel.Shared;
         if (panel.Failure is { } failure)
         {
-            _coresCaption.Text = "non disponibile: " + failure;
+            _coresCaption.Text = L.T("cpu.not-available", failure);
             return;
         }
         if (panel.Last is not { } d) return;
@@ -208,13 +208,13 @@ public sealed class CpuView : UserControl
         _cores.RangeSeconds = _range;
         _cores.Show(items);
         var cores = panel.PhysicalCores;
-        _coresCaption.Text = (cores is { } c ? $"{Counted.Of(c, "core fisico", "core fisici")} · " : "") + $"{Counted.Of(d.Logical.Count, "processore logico", "processori logici")} · ultimi 60 s";
-        Info("Core fisici", cores?.ToString(It));
-        Info("Frequenza base", d.BaseFrequencyMhz > 0 ? Ghz(d.BaseFrequencyMhz) : null);
-        Info("Frequenza attuale", d.FrequencyMhz > 0 ? Ghz(d.FrequencyMhz) : null);
-        Info("Processi", d.Processes.ToString("N0", It));
-        Info("Thread", d.Threads.ToString("N0", It));
-        Info("Handle", d.Handles.ToString("N0", It));
+        _coresCaption.Text = L.T("cpu.last-60-s", cores is { } c ? $"{L.N("cpu.physical-core", c)} · " : "", L.N("cpu.logical-processor", d.Logical.Count));
+        Info(L.T("cpu.physical-cores"), cores?.ToString(It));
+        Info(L.T("cpu.base-frequency"), d.BaseFrequencyMhz > 0 ? Ghz(d.BaseFrequencyMhz) : null);
+        Info(L.T("cpu.current-frequency"), d.FrequencyMhz > 0 ? Ghz(d.FrequencyMhz) : null);
+        Info(L.T("cpu.processes"), d.Processes.ToString("N0", It));
+        Info(L.T("cpu.threads"), d.Threads.ToString("N0", It));
+        Info(L.T("cpu.handles"), d.Handles.ToString("N0", It));
         RefreshFrequency();
     }
 
@@ -226,12 +226,12 @@ public sealed class CpuView : UserControl
         _frequency.RangeSeconds = _range;
         _frequency.StepSeconds = range.StepSeconds;
         _frequency.TimeSpanLabel = $"{MetricChart.Span(_range)} fa";
-        _frequency.Series = [ChartSeries.From("Frequenza", range, ThemeManager.ColorOf(Metric.Cpu))];
+        _frequency.Series = [ChartSeries.From(L.T("cpu.frequency"), range, ThemeManager.ColorOf(Metric.Cpu))];
         _frequency.InvalidateVisual();
         var stats = history.Stats(_range);
         _frequencyCaption.Text = stats is { } s
-            ? $"adesso {Ghz(history.Last)} · media {Ghz(s.Average)} · picco {Ghz(s.Max)} · raccolta solo con questa pagina aperta"
-            : "raccolta solo con questa pagina aperta";
+            ? L.T("cpu.now-average-peak-collected-only-with", Ghz(history.Last), Ghz(s.Average), Ghz(s.Max))
+            : L.T("cpu.collected-only-with-this-page-open");
     }
 
     /// <summary>NPU: l'acceleratore di IA del processore, letto come le schede video (Gestione attività lo mostra a parte).</summary>
@@ -248,21 +248,21 @@ public sealed class CpuView : UserControl
         if (panel.Npu is not { } npu)
         {
             _npu.Model = null;
-            _npu.Detail = panel.Failure is { } f ? "Non disponibile: " + f : "La NPU non si legge più: il driver ha smesso di esporne l'uso";
+            _npu.Detail = panel.Failure is { } f ? L.T("cpu.not-available-2", f) : L.T("cpu.npu-can-no-longer-be-read");
             _npu.SetPrimary("—", "%");
             _npu.RingValue = -1;
-            _npu.SetStats(("Media", "—"), ("Picco", "—"), ("Memoria", "—"));
+            _npu.SetStats(("Media", "—"), (L.T("cpu.peak"), "—"), (L.T("cpu.memory"), "—"));
             return;
         }
         _npu.Model = npu.Name;
-        _npu.Detail = $"Acceleratore di IA · ultimi {MetricChart.Span(_range)}";
+        _npu.Detail = L.T("cpu.ai-accelerator-last", MetricChart.Span(_range));
         _npu.RingValue = npu.Utilization;
         _npu.SetPrimary(npu.Utilization.ToString("0", It), "%");
         if (panel.HistoryOf(npu.Luid) is not { } h) return;
         _npu.Chart.Show(h.Utilization.Range(_range), _range);
         var stats = h.Utilization.Stats(_range);
-        _npu.SetStats(("Media", Percent(stats?.Average)), ("Picco", Percent(stats?.Max)),
-            ("Memoria", SystemView.Memory(npu.DedicatedUsed + npu.SharedUsed, 0)));
+        _npu.SetStats(("Media", Percent(stats?.Average)), (L.T("cpu.peak"), Percent(stats?.Max)),
+            (L.T("cpu.memory"), SystemView.Memory(npu.DedicatedUsed + npu.SharedUsed, 0)));
     }
 
     /// <summary>Temperature del processore dai sensori (media, massimo e package, poi i core più caldi: sei in tutto), con la stessa raccolta di Sensori.</summary>
@@ -273,7 +273,7 @@ public sealed class CpuView : UserControl
         _temps.StepSeconds = SampleSteps.For(_range);
         if (_sensors?.Latest is not { } latest)
         {
-            _tempsCaption.Text = _sensors is null ? "sensori non disponibili" : _sensors.Error ?? "lettura dei sensori…";
+            _tempsCaption.Text = _sensors is null ? L.T("cpu.sensors-not-available") : _sensors.Error ?? L.T("cpu.reading-sensors");
             return;
         }
         var colors = ThemeManager.Series;
@@ -289,8 +289,8 @@ public sealed class CpuView : UserControl
         _temps.Series = series;
         _temps.InvalidateVisual();
         _tempsCaption.Text = series.Count == 0
-            ? (latest.DriverInstalled ? "nessuna temperatura del processore letta" : "serve il driver PawnIO (vedi Sistema · Sensori)")
-            : "media, massimo e package, poi i core più caldi";
+            ? (latest.DriverInstalled ? L.T("cpu.no-processor-temperatures-read") : L.T("cpu.needs-pawnio-driver-see-system-sensors"))
+            : L.T("cpu.average-maximum-and-package-then-hottest");
     }
 
     private static string Percent(double? v) => v is { } x ? x.ToString("0", It) + "%" : "—";

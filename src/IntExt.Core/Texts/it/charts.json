@@ -1,0 +1,19 @@
+{
+  "charts.now": "adesso",
+  "charts.no-traffic-in-this-period": "Nessun traffico nel periodo",
+  "charts.scale": "scala {0}–{1}",
+  "charts.scale-2": "scala {0}",
+  "charts.and-more": "e altre {0}",
+  "charts.no-data": "nessun dato",
+  "charts.second": "secondo {0}",
+  "charts.average-seconds": "media dei secondi {0}–{1}",
+  "charts.average-from-to": "media da {0} a {1}",
+  "charts.peak": "{0}  {1}  (picco {2})",
+  "charts.average": "media di {0} · {1}",
+  "charts.sent": "Inviati",
+  "charts.received": "Ricevuti",
+  "charts.no-traffic-recorded": "Nessun traffico registrato",
+  "charts.sent-2": "Inviati  {0}",
+  "charts.received-2": "Ricevuti  {0}",
+  "charts.total": "Totale  {0}"
+}

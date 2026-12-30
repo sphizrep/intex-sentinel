@@ -61,7 +61,7 @@ public static class ComponentNames
     {
         0 => null,
         1 => Adapters[0],
-        _ => $"{Adapters[0]} + {Adapters.Count - 1} {(Adapters.Count == 2 ? "altra" : "altre")}",
+        _ => $"{Adapters[0]} + {Adapters.Count - 1} {(Adapters.Count == 2 ? L.T("component-names.other") : L.T("component-names.others"))}",
     };
 
     private static T? Safe<T>(Func<T> read)

@@ -51,8 +51,8 @@ public sealed class AppUsageView : UserControl
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(right, Dock.Right);
         var topN = new ComboBox { MinWidth = 120, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Quante app mostrare nei grafici quando non ne segui nessuna" };
-        foreach (var n in new[] { 3, 5, 8 }) topN.Items.Add(new ComboBoxItem { Content = $"Le {n} più attive", Tag = n });
+            ToolTip = L.T("app-usage.how-many-apps-charts-show-when") };
+        foreach (var n in new[] { 3, 5, 8 }) topN.Items.Add(new ComboBoxItem { Content = L.T("app-usage.busiest", n), Tag = n });
         topN.SelectedIndex = settings.AppChartsTopN switch { <= 3 => 0, >= 8 => 2, _ => 1 };
         topN.SelectionChanged += (_, _) =>
         {
@@ -66,7 +66,7 @@ public sealed class AppUsageView : UserControl
 
         var header = new DockPanel { Margin = new Thickness(2, 0, 0, 12) };
         header.Children.Add(right);
-        var title = new TextBlock { Text = "Consumi per applicazione", FontSize = 22, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var title = new TextBlock { Text = L.T("app-usage.usage-by-application"), FontSize = 22, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(title, Dock.Left);
         header.Children.Add(title);
         _subtitle.Margin = new Thickness(14, 4, 14, 0);
@@ -74,13 +74,13 @@ public sealed class AppUsageView : UserControl
 
         // ---- Tabella delle app ----
         _grid.Columns.Add(TableCells.Named("App", nameof(AppRow.Name), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
-        _grid.Columns.Add(Text("Seguita", nameof(AppRow.FollowedText), nameof(AppRow.Followed), 70));
-        _grid.Columns.Add(Text("Processi", nameof(AppRow.Processes), nameof(AppRow.Processes), 70));
+        _grid.Columns.Add(Text(L.T("app-usage.followed"), nameof(AppRow.FollowedText), nameof(AppRow.Followed), 70));
+        _grid.Columns.Add(Text(L.T("app-usage.processes"), nameof(AppRow.Processes), nameof(AppRow.Processes), 70));
         _grid.Columns.Add(TableCells.Bar("CPU", nameof(AppRow.CpuText), nameof(AppRow.Cpu), new DataGridLength(120), 100));
-        _grid.Columns.Add(TableCells.Bar("Memoria", nameof(AppRow.MemoryText), nameof(AppRow.Memory), new DataGridLength(130), 8.0 * 1024 * 1024 * 1024,
+        _grid.Columns.Add(TableCells.Bar(L.T("app-usage.memory"), nameof(AppRow.MemoryText), nameof(AppRow.Memory), new DataGridLength(130), 8.0 * 1024 * 1024 * 1024,
             fill: ChartShapes.Solid(ThemeManager.ColorOf(Metric.Memory))));
-        _grid.Columns.Add(Text("Disco", nameof(AppRow.DiskText), nameof(AppRow.Disk), 90));
-        _grid.Columns.Add(Text("Rete", nameof(AppRow.NetworkText), nameof(AppRow.Network), 90));
+        _grid.Columns.Add(Text(L.T("app-usage.disk"), nameof(AppRow.DiskText), nameof(AppRow.Disk), 90));
+        _grid.Columns.Add(Text(L.T("app-usage.network"), nameof(AppRow.NetworkText), nameof(AppRow.Network), 90));
         _table = new TableSetup(_grid, _rows.Rows, _search, nameof(AppRow.Cpu), ListSortDirection.Descending).Remember("apps");
         _table.CountChanged += () => _table.ShowCount(_appsNow, _table.CountText + " app");
         TableSetup.StyleRows(_grid, nameof(AppRow.ToolTipText), highlightPath: nameof(AppRow.Followed));
@@ -95,15 +95,15 @@ public sealed class AppUsageView : UserControl
         tableRight.Children.Add(new ColumnFilterButton(_table, "apps") { Margin = new Thickness(0, 0, 8, 0) });
         tableRight.Children.Add(new TablePaceBar { Margin = new Thickness(0, 0, 8, 0) });
         tableRight.Children.Add(_search);
-        var appsCard = UiParts.Card(UiParts.Stack(_grid, UiParts.Header("Applicazioni", _appsNow, tableRight)));
+        var appsCard = UiParts.Card(UiParts.Stack(_grid, UiParts.Header(L.T("app-usage.applications"), _appsNow, tableRight)));
 
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {
             ("cpu", "CPU", ChartCard("CPU", _cpuNow, _cpu)),
-            ("memory", "Memoria", ChartCard("Memoria", _memoryNow, _memory)),
-            ("disk", "Disco", ChartCard("Disco", _diskNow, _disk)),
-            ("net", "Rete", ChartCard("Rete", _netNow, _net)),
-            ("apps", "Applicazioni", appsCard),
+            ("memory", L.T("app-usage.memory"), ChartCard(L.T("app-usage.memory"), _memoryNow, _memory)),
+            ("disk", L.T("app-usage.disk"), ChartCard(L.T("app-usage.disk"), _diskNow, _disk)),
+            ("net", L.T("app-usage.network"), ChartCard(L.T("app-usage.network"), _netNow, _net)),
+            ("apps", L.T("app-usage.applications"), appsCard),
         };
         var host = new Grid();
         Content = UiParts.Stack(host, header);
@@ -153,7 +153,7 @@ public sealed class AppUsageView : UserControl
         Margin = new Thickness(0, 10, 0, 0),
         ByteScale = bytes,
         Format = format,
-        EmptyText = "Nessun consumo nel periodo",
+        EmptyText = L.T("app-usage.no-usage-in-this-period"),
     };
 
     private static Border ChartCard(string title, TextBlock now, LineChart chart) =>
@@ -166,18 +166,17 @@ public sealed class AppUsageView : UserControl
     {
         if (_monitor is null)
         {
-            _subtitle.Text = "Dati dei processi non disponibili.";
+            _subtitle.Text = L.T("app-usage.process-data-not-available");
             return;
         }
         var history = _monitor.History;
         var span = MetricChart.Span(_range);
         var followed = _settings.FollowedApps.Where(history.Contains).ToList();
         _subtitle.Text = _monitor.Error
-            ?? (followed.Count > 0 ? Counted.Of(followed.Count, "app seguita", "app seguite") : $"le {_settings.AppChartsTopN} più attive di ogni risorsa") +
+            ?? (followed.Count > 0 ? L.N("app-usage.app-followed", followed.Count) : L.T("app-usage.busiest-for-each-resource", _settings.AppChartsTopN)) +
                (history.SecondsCollected >= _range
-                   ? $" · ultimi {span}"
-                   : $" · ultimi {span}, disponibili finora {MetricChart.Span(Math.Max(1, history.SecondsCollected))}" +
-                     (history.SeededSeconds > 0 ? " (le app più attive anche dallo storico salvato)" : ""));
+                   ? L.T("app-usage.last", span)
+                   : L.T("app-usage.last-available-so-far", span, MetricChart.Span(Math.Max(1, history.SecondsCollected)), history.SeededSeconds > 0 ? L.T("app-usage.busiest-apps-from-saved-history-too") : ""));
 
         Plot(_cpu, _cpuNow, UsageMetric.Cpu, followed, v => v.ToString("0.#", It) + "%");
         Plot(_memory, _memoryNow, UsageMetric.Memory, followed, v => ByteFormat.Format((long)v));
@@ -211,7 +210,7 @@ public sealed class AppUsageView : UserControl
         var withStats = keys.Select(k => (Key: k, Stats: history.Stats(k, metric, _range))).Where(t => t.Stats is not null).ToList();
         var top = withStats.Count == 0 ? default : withStats.MaxBy(t => t.Stats!.Value.Average);
         now.Text = top.Stats is { } stats
-            ? $"più alta in media: {Label(history.NameOf(top.Key))} · media {format(stats.Average)} · picco {format(stats.Max)}"
+            ? L.T("app-usage.highest-average-average-peak", Label(history.NameOf(top.Key)), format(stats.Average), format(stats.Max))
             : "";
     }
 
@@ -229,14 +228,14 @@ public sealed class AppUsageView : UserControl
         var followed = IsFollowed(row.Key);
         var follow = new MenuItem
         {
-            Header = followed ? $"Smetti di seguire {row.Name}" : $"Segui {row.Name} nei grafici",
+            Header = followed ? L.T("app-usage.stop-following", row.Name) : L.T("app-usage.follow-in-charts", row.Name),
             IsEnabled = followed || _settings.FollowedApps.Count < MaxFollowed,
         };
         follow.Click += (_, _) => ToggleFollow(row.Key);
         menu.Items.Add(follow);
         if (_settings.FollowedApps.Count > 0)
         {
-            var clear = new MenuItem { Header = "Non seguire più nessuna app (torna alle più attive)" };
+            var clear = new MenuItem { Header = L.T("app-usage.stop-following-all-apps-back-to") };
             clear.Click += (_, _) =>
             {
                 _settings.FollowedApps.Clear();
@@ -246,7 +245,7 @@ public sealed class AppUsageView : UserControl
             menu.Items.Add(clear);
         }
         menu.Items.Add(new Separator());
-        var open = new MenuItem { Header = "Apri percorso del file", IsEnabled = row.Path is not null };
+        var open = new MenuItem { Header = L.T("app-usage.open-file-location"), IsEnabled = row.Path is not null };
         open.Click += (_, _) => OpenFolder(row.Path);
         menu.Items.Add(open);
     }
@@ -277,7 +276,7 @@ public sealed class AppUsageView : UserControl
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            MessageBox.Show(Window.GetWindow(this)!, $"Impossibile aprire la cartella: {ex.Message}", "InteX Sentinel",
+            MessageBox.Show(Window.GetWindow(this)!, L.T("app-usage.couldnt-open-folder", ex.Message), "InteX Sentinel",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -306,9 +305,9 @@ public sealed class AppRow(AppUsage app, bool followed) : LiveRow, ISearchable
     public string NetworkText => _app.Network < 1 ? "0" : ByteFormat.Rate(_app.Network);
 
     public string ToolTipText =>
-        $"{Name} · {Processes} {(Processes == 1 ? "processo" : "processi")}\n" +
-        (Path ?? "Percorso non leggibile (processo di sistema o protetto)") +
-        (Followed ? "\nSeguita nei grafici" : "");
+        $"{Name} · {Processes} {(Processes == 1 ? L.T("app-usage.process") : L.T("app-usage.processes-2"))}\n" +
+        (Path ?? L.T("app-usage.path-cant-be-read-system-or")) +
+        (Followed ? L.T("app-usage.followed-in-charts") : "");
 
     public string SearchText => $"{Name} {Path}";
 

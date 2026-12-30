@@ -50,13 +50,13 @@ public sealed class ProcessRow(ProcessDto dto) : LiveRow, ISearchable
         string.Join("\n", new[]
         {
             $"{Name} · PID {Pid}" + (_dto.User is null ? "" : $" · {_dto.User}"),
-            _dto.Path ?? "Percorso non leggibile (processo di sistema o protetto)",
-            $"Memoria privata {ByteFormat.Format(_dto.PrivateBytes)} · in uso (working set) {ByteFormat.Format(_dto.WorkingSet)}",
+            _dto.Path ?? L.T("process-row.path-cant-be-read-system-or"),
+            L.T("process-row.private-memory-in-use-working-set", ByteFormat.Format(_dto.PrivateBytes), ByteFormat.Format(_dto.WorkingSet)),
             $"GPU {GpuText}",
-            $"Disco: lettura {ByteFormat.Rate(_dto.DiskReadPerSecond)} · scrittura {ByteFormat.Rate(_dto.DiskWritePerSecond)}",
-            $"Rete: invio {ByteFormat.Rate(_dto.NetSentPerSecond)} · ricezione {ByteFormat.Rate(_dto.NetReceivedPerSecond)} · {Counted.Of(_dto.Connections, "connessione", "connessioni")}",
-            $"{_dto.Threads} thread · {_dto.Handles} handle · priorità {PriorityText}",
-            _dto.ProtectedReason is { } r ? "Protetto: " + r : null,
+            L.T("process-row.disk-read-write", ByteFormat.Rate(_dto.DiskReadPerSecond), ByteFormat.Rate(_dto.DiskWritePerSecond)),
+            L.T("process-row.network-sent-received", ByteFormat.Rate(_dto.NetSentPerSecond), ByteFormat.Rate(_dto.NetReceivedPerSecond), L.N("process-row.connection", _dto.Connections)),
+            L.T("process-row.threads-handles-priority", _dto.Threads, _dto.Handles, PriorityText),
+            _dto.ProtectedReason is { } r ? L.T("process-row.protected", r) : null,
         }.Where(s => s is not null));
 
     public string SearchText => $"{Name} {Pid} {User} {Path}";

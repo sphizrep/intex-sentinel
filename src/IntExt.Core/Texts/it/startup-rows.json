@@ -1,0 +1,17 @@
+{
+  "startup-rows.enabled": "Attivo",
+  "startup-rows.disabled": "Disattivato",
+  "startup-rows.at-sign-in": "all'accesso",
+  "startup-rows.file-not-found": "{0} (file non trovato)",
+  "startup-rows.publisher": "Editore: {0}",
+  "startup-rows.starts": "Parte {0}",
+  "startup-rows.state-stored-in": "Stato in: {0}",
+  "startup-rows.disabled-on": "Disattivato il {0:dd/MM/yyyy HH:mm}",
+  "startup-rows.protected": "Protetto: {0}",
+  "startup-rows.start": "{0} · avvio {1}{2}",
+  "startup-rows.program": "Programma: {0}",
+  "startup-rows.services-that-depend-on-it": "Dipendono da questo: {0}{1}",
+  "startup-rows.local-system": "Sistema locale",
+  "startup-rows.local-service": "Servizio locale",
+  "startup-rows.network-service": "Servizio di rete"
+}

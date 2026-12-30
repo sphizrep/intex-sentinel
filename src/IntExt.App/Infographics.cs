@@ -307,13 +307,13 @@ public sealed class HeatStrip : FrameworkElement
     public Color Color { get; set; } = Color.FromRgb(0xE0, 0x3E, 0x3E);
 
     /// <summary>Testo del suggerimento: valore e quante ore fa (0 = l'ora in corso).</summary>
-    public Func<double, int, string> Describe { get; set; } = (v, hoursAgo) => $"{v:0} · {hoursAgo} ore fa";
+    public Func<double, int, string> Describe { get; set; } = (v, hoursAgo) => L.T("infographics.hours-ago", v, hoursAgo);
 
     /// <summary>Chiave per la personalizzazione col tasto destro (colore).</summary>
     public string? LookKey { get; set; }
 
     /// <summary>Nome della misura nel menu del colore.</summary>
-    public string SeriesName { get; set; } = "Tentativi bloccati";
+    public string SeriesName { get; set; } = L.T("infographics.blocked-attempts");
 
     private Color Effective => ChartLooks.ColorOf(LookKey, SeriesName, Color);
 
@@ -525,9 +525,12 @@ public sealed class Pill : FrameworkElement
         "TCP" => ThemeManager.ColorOf(Metric.Cpu),
         "UDP" => ThemeManager.ColorOf(Metric.Memory),
         // Stati delle decisioni: stessi colori in tutta l'app.
-        "BLOCCATA" or "BLOCCATO" or "BLOCCATI" or "BLOCCATA AUTO" or "PREVENTIVA" => UiParts.AlertColor,
-        "CONSENTITA" or "CONSENTITO" or "ATTIVA" or "ATTIVO" or "OK" => UiParts.GoodColor,
-        "IN ATTESA" or "DA DECIDERE" or "SBLOCCATA" or "ATTENZIONE" or "DALLO STORICO" => UiParts.WarnColor,
+        "BLOCCATA" or "BLOCCATO" or "BLOCCATI" or "BLOCCATA AUTO" or "PREVENTIVA"
+            or "BLOCKED" or "AUTO-BLOCKED" or "PREVENTIVE" => UiParts.AlertColor,
+        "CONSENTITA" or "CONSENTITO" or "ATTIVA" or "ATTIVO" or "OK"
+            or "ALLOWED" or "ACTIVE" => UiParts.GoodColor,
+        "IN ATTESA" or "DA DECIDERE" or "SBLOCCATA" or "ATTENZIONE" or "DALLO STORICO"
+            or "WAITING" or "TO DECIDE" or "UNBLOCKED" or "WARNING" or "FROM HISTORY" => UiParts.WarnColor,
         var other => Monogram.ColorFor(other),
     };
 
@@ -664,7 +667,7 @@ public sealed class TrafficCell : FrameworkElement
     {
         Height = 28;
         VerticalAlignment = VerticalAlignment.Center;
-        ToolTip = "↑ inviati · ↓ ricevuti (la barra indica l'ordine di grandezza, da pochi KB a molti GB)";
+        ToolTip = L.T("infographics.sent-received-bar-shows-order-magnitude");
     }
 
     protected override void OnRender(DrawingContext dc)

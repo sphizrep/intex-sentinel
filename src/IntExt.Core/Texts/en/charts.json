@@ -1,0 +1,19 @@
+{
+  "charts.now": "now",
+  "charts.no-traffic-in-this-period": "No traffic in this period",
+  "charts.scale": "scale {0}–{1}",
+  "charts.scale-2": "scale {0}",
+  "charts.and-more": "and {0} more",
+  "charts.no-data": "no data",
+  "charts.second": "second {0}",
+  "charts.average-seconds": "average of seconds {0}–{1}",
+  "charts.average-from-to": "average from {0} to {1}",
+  "charts.peak": "{0}  {1}  (peak {2})",
+  "charts.average": "average of {0} · {1}",
+  "charts.sent": "Sent",
+  "charts.received": "Received",
+  "charts.no-traffic-recorded": "No traffic recorded",
+  "charts.sent-2": "Sent  {0}",
+  "charts.received-2": "Received  {0}",
+  "charts.total": "Total  {0}"
+}

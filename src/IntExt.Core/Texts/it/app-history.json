@@ -1,0 +1,21 @@
+{
+  "app-history.resource-history": "{0} · storico delle risorse",
+  "app-history.today": "Oggi",
+  "app-history.memory": "Memoria",
+  "app-history.disk": "Disco",
+  "app-history.network": "Rete",
+  "app-history.history-not-available": "Storico non disponibile: {0}",
+  "app-history.intex-sentinel-service-isnt-responding-history": "Il servizio di InteX Sentinel non risponde: storico non disponibile.",
+  "app-history.where-app-wasnt-among-heaviest-value": "Dove l'app non era tra le più pesanti il valore è zero.",
+  "app-history.private-memory": "Memoria privata",
+  "app-history.read": "Lettura",
+  "app-history.write": "Scrittura",
+  "app-history.network-sent-received": "Rete (inviati + ricevuti)",
+  "app-history.whole-pc": "% di tutto il PC",
+  "app-history.average-private-memory": "memoria privata media",
+  "app-history.reads-and-writes-per-second": "letture e scritture al secondo",
+  "app-history.bytes-per-second": "byte al secondo",
+  "app-history.no-data-for-this-app-in": "Nessun dato dell'app nel periodo.",
+  "app-history.average-cpu-peak-average-memory-peak": "CPU media {0} (picco {1}) · memoria media {2} (picco {3}) · disco {4} letti, {5} scritti · rete {6}",
+  "app-history.app-cpu": "CPU dell'app"
+}

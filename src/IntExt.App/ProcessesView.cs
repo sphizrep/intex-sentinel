@@ -42,17 +42,17 @@ public sealed class ProcessesView : UserControl
         _monitor = monitor;
         _showConnections = showConnections;
 
-        _grid.Columns.Add(TableCells.Named("Nome", nameof(ProcessRow.Name), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
+        _grid.Columns.Add(TableCells.Named(L.T("processes.name"), nameof(ProcessRow.Name), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
         _grid.Columns.Add(Column("PID", nameof(ProcessRow.Pid), nameof(ProcessRow.Pid), new DataGridLength(70)));
-        _grid.Columns.Add(Column("Utente", nameof(ProcessRow.User), nameof(ProcessRow.User), new DataGridLength(130)));
+        _grid.Columns.Add(Column(L.T("processes.user"), nameof(ProcessRow.User), nameof(ProcessRow.User), new DataGridLength(130)));
         _grid.Columns.Add(TableCells.Bar("CPU", nameof(ProcessRow.CpuText), nameof(ProcessRow.Cpu), new DataGridLength(120), 100));
-        _grid.Columns.Add(TableCells.Bar("Memoria", nameof(ProcessRow.MemoryText), nameof(ProcessRow.Memory), new DataGridLength(130), 8.0 * 1024 * 1024 * 1024,
+        _grid.Columns.Add(TableCells.Bar(L.T("processes.memory"), nameof(ProcessRow.MemoryText), nameof(ProcessRow.Memory), new DataGridLength(130), 8.0 * 1024 * 1024 * 1024,
             fill: ChartShapes.Solid(ThemeManager.ColorOf(Metric.Memory))));
         _grid.Columns.Add(TableCells.Bar("GPU", nameof(ProcessRow.GpuText), nameof(ProcessRow.Gpu), new DataGridLength(110), 100));
-        _grid.Columns.Add(Column("Disco", nameof(ProcessRow.DiskText), nameof(ProcessRow.Disk), new DataGridLength(90)));
-        _grid.Columns.Add(Column("Rete", nameof(ProcessRow.NetworkText), nameof(ProcessRow.Network), new DataGridLength(90)));
+        _grid.Columns.Add(Column(L.T("processes.disk"), nameof(ProcessRow.DiskText), nameof(ProcessRow.Disk), new DataGridLength(90)));
+        _grid.Columns.Add(Column(L.T("processes.network"), nameof(ProcessRow.NetworkText), nameof(ProcessRow.Network), new DataGridLength(90)));
         _grid.Columns.Add(Column("Conn.", nameof(ProcessRow.Connections), nameof(ProcessRow.Connections), new DataGridLength(60)));
-        _grid.Columns.Add(Column("Priorità", nameof(ProcessRow.PriorityText), nameof(ProcessRow.PriorityOrder), new DataGridLength(120)));
+        _grid.Columns.Add(Column(L.T("processes.priority"), nameof(ProcessRow.PriorityText), nameof(ProcessRow.PriorityOrder), new DataGridLength(120)));
         _table = new TableSetup(_grid, _rows.Rows, _search, nameof(ProcessRow.Cpu), ListSortDirection.Descending).AllowMultiSelect().Remember("processes");
         _table.CountChanged += UpdateCount;
         TableSetup.StyleRows(_grid, nameof(ProcessRow.ToolTipText), highlightPath: nameof(ProcessRow.IsBusy));
@@ -62,10 +62,10 @@ public sealed class ProcessesView : UserControl
         // Riepilogo in alto, come nelle altre Panoramiche.
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
         for (var i = 0; i < 4; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        kpis.Children.Add(At(Kpi("CPU usata dai processi", _cpu, _cpuDetail, motif: MotifKind.Grid, motifMetric: Metric.Cpu), 0, 0));
-        kpis.Children.Add(At(Kpi("Memoria privata totale", _memory, _memoryDetail, motif: MotifKind.Hexagons, motifMetric: Metric.Memory), 0, 1));
-        kpis.Children.Add(At(Kpi("Disco (lettura + scrittura)", _disk, _diskDetail, motif: MotifKind.Rings, motifMetric: Metric.Disk), 0, 2));
-        kpis.Children.Add(At(Kpi("Rete (invio + ricezione)", _network, _networkDetail, last: true, motif: MotifKind.Waves, motifMetric: Metric.Download), 0, 3));
+        kpis.Children.Add(At(Kpi(L.T("processes.cpu-used-by-processes"), _cpu, _cpuDetail, motif: MotifKind.Grid, motifMetric: Metric.Cpu), 0, 0));
+        kpis.Children.Add(At(Kpi(L.T("processes.total-private-memory"), _memory, _memoryDetail, motif: MotifKind.Hexagons, motifMetric: Metric.Memory), 0, 1));
+        kpis.Children.Add(At(Kpi(L.T("processes.disk-read-write"), _disk, _diskDetail, motif: MotifKind.Rings, motifMetric: Metric.Disk), 0, 2));
+        kpis.Children.Add(At(Kpi(L.T("processes.network-sent-received"), _network, _networkDetail, last: true, motif: MotifKind.Waves, motifMetric: Metric.Download), 0, 3));
 
         // Pausa e intervallo valgono per la tabella; il riepilogo in alto resta sempre aggiornato.
         var right = new StackPanel { Orientation = Orientation.Horizontal };
@@ -73,7 +73,7 @@ public sealed class ProcessesView : UserControl
         right.Children.Add(new ColumnFilterButton(_table, "processes") { Margin = new Thickness(0, 0, 8, 0) });
         right.Children.Add(new TablePaceBar { Margin = new Thickness(0, 0, 8, 0) });
         right.Children.Add(_search);
-        var header = Header("Processi", _count, right);
+        var header = Header(L.T("processes.processes"), _count, right);
         _status.Margin = new Thickness(0, 6, 0, 0);
         _status.Text = "";
         _grid.Margin = new Thickness(0, 10, 0, 0);
@@ -118,8 +118,8 @@ public sealed class ProcessesView : UserControl
             if (response is not { Ok: true, Processes: { } data })
             {
                 _status.Text = response?.Error is { } error
-                    ? $"Il servizio non ha potuto leggere i processi: {error}"
-                    : "Il servizio di InteX Sentinel non risponde: l'elenco dei processi non è disponibile.";
+                    ? L.T("processes.service-couldnt-read-processes", error)
+                    : L.T("processes.intex-sentinel-service-isnt-responding-process");
                 return;
             }
             Apply(data, force);
@@ -150,20 +150,20 @@ public sealed class ProcessesView : UserControl
         var busy = data.Processes.Where(p => p.ProcessId != 0).ToList();
         _cpu.Text = busy.Sum(p => p.CpuPercent).ToString("0", It) + "%";
         var top = busy.MaxBy(p => p.CpuPercent);
-        _cpuDetail.Text = top is { CpuPercent: > 0.5 } ? $"il più attivo: {top.Name} ({top.CpuPercent:0}%)" : Counted.Of(data.LogicalProcessors, "processore logico", "processori logici");
+        _cpuDetail.Text = top is { CpuPercent: > 0.5 } ? L.T("processes.busiest", top.Name, top.CpuPercent) : L.N("processes.logical-processor", data.LogicalProcessors);
         _memory.Text = ByteFormat.Format(busy.Sum(p => p.PrivateBytes));
         var heavy = busy.MaxBy(p => p.PrivateBytes);
-        _memoryDetail.Text = heavy is null ? "" : $"il più pesante: {heavy.Name} ({ByteFormat.Format(heavy.PrivateBytes)})";
+        _memoryDetail.Text = heavy is null ? "" : L.T("processes.heaviest", heavy.Name, ByteFormat.Format(heavy.PrivateBytes));
         _disk.Text = ByteFormat.Rate(busy.Sum(p => p.DiskReadPerSecond + p.DiskWritePerSecond));
-        _diskDetail.Text = $"lettura {ByteFormat.Rate(busy.Sum(p => p.DiskReadPerSecond))} · scrittura {ByteFormat.Rate(busy.Sum(p => p.DiskWritePerSecond))}";
+        _diskDetail.Text = L.T("processes.read-write", ByteFormat.Rate(busy.Sum(p => p.DiskReadPerSecond)), ByteFormat.Rate(busy.Sum(p => p.DiskWritePerSecond)));
         _network.Text = data.NetworkAvailable ? ByteFormat.Rate(busy.Sum(p => p.NetSentPerSecond + p.NetReceivedPerSecond)) : "—";
         _networkDetail.Text = data.NetworkAvailable
-            ? $"invio {ByteFormat.Rate(busy.Sum(p => p.NetSentPerSecond))} · ricezione {ByteFormat.Rate(busy.Sum(p => p.NetReceivedPerSecond))}"
-            : "byte per connessione non misurabili";
-        _status.Text = $"Letto alle {data.Time.ToLocalTime():HH:mm:ss}";
+            ? L.T("processes.sent-received", ByteFormat.Rate(busy.Sum(p => p.NetSentPerSecond)), ByteFormat.Rate(busy.Sum(p => p.NetReceivedPerSecond)))
+            : L.T("processes.bytes-per-connection-cant-be-measured");
+        _status.Text = L.T("processes.read-at", data.Time.ToLocalTime());
     }
 
-    private void UpdateCount() => _table.ShowCount(_count, _table.Counted("processo", "processi"));
+    private void UpdateCount() => _table.ShowCount(_count, _table.Counted(L.T("processes.process"), L.T("processes.processes-2")));
 
     // ---------------- Menu ----------------
 
@@ -182,12 +182,12 @@ public sealed class ProcessesView : UserControl
         var editable = dto.ProtectedReason is null;
 
         if (!editable)
-            menu.Items.Add(new MenuItem { Header = "Processo protetto: non si chiude e non si modifica", IsEnabled = false, ToolTip = dto.ProtectedReason });
+            menu.Items.Add(new MenuItem { Header = L.T("processes.protected-process-it-cant-be-ended"), IsEnabled = false, ToolTip = dto.ProtectedReason });
 
-        menu.Items.Add(MenuGrammar.Plain($"Termina {dto.Name}", async () => await KillAsync(dto, tree: false), editable));
-        menu.Items.Add(MenuGrammar.Plain("Termina albero (anche i processi figli)", async () => await KillAsync(dto, tree: true), editable));
+        menu.Items.Add(MenuGrammar.Plain(L.T("processes.end", dto.Name), async () => await KillAsync(dto, tree: false), editable));
+        menu.Items.Add(MenuGrammar.Plain(L.T("processes.end-process-tree-child-processes-too"), async () => await KillAsync(dto, tree: true), editable));
 
-        var priority = new MenuItem { Header = "Priorità", IsEnabled = editable };
+        var priority = new MenuItem { Header = L.T("processes.priority"), IsEnabled = editable };
         foreach (var p in ProcessPriorities.Selectable.Reverse())
         {
             var item = new MenuItem { Header = ProcessPriorities.Label(p), IsCheckable = true, IsChecked = p == dto.Priority };
@@ -197,9 +197,9 @@ public sealed class ProcessesView : UserControl
         menu.Items.Add(priority);
 
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain(dto.Connections > 0 ? $"Mostra connessioni ({dto.Connections})" : "Mostra connessioni (nessuna attiva)",
+        menu.Items.Add(MenuGrammar.Plain(dto.Connections > 0 ? L.T("processes.show-connections", dto.Connections) : L.T("processes.show-connections-none-active"),
             () => _showConnections(dto.Name), dto.Connections > 0));
-        menu.Items.Add(MenuGrammar.Plain("Apri percorso del file", () => OpenFolder(dto.Path), dto.Path is not null));
+        menu.Items.Add(MenuGrammar.Plain(L.T("processes.open-file-location"), () => OpenFolder(dto.Path), dto.Path is not null));
         ProgramActions.AddVirusTotalItem(menu, Window.GetWindow(this), dto.Path);
         menu.Items.Add(new Separator());
         menu.Items.Add(_table.SelectAllMenuItem());
@@ -211,10 +211,10 @@ public sealed class ProcessesView : UserControl
     private void BuildBulkMenu(ContextMenu menu, List<ProcessDto> dtos)
     {
         var editable = dtos.Count(d => SkipReason(d) is null);
-        menu.Items.Add(MenuGrammar.Header($"{dtos.Count} processi selezionati" + (editable < dtos.Count ? $" ({Counted.Of(dtos.Count - editable, "protetto, verrà saltato", "protetti, verranno saltati")})" : "")));
-        menu.Items.Add(MenuGrammar.Plain(editable == 1 ? "Termina il processo non protetto" : $"Termina {Counted.The(editable)} {editable} processi", async () => await KillManyAsync(dtos, tree: false), editable > 0));
-        menu.Items.Add(MenuGrammar.Plain("Termina gli alberi (anche i processi figli)", async () => await KillManyAsync(dtos, tree: true), editable > 0));
-        var priority = new MenuItem { Header = "Priorità di tutti", IsEnabled = editable > 0 };
+        menu.Items.Add(MenuGrammar.Header(L.T("processes.processes-selected", dtos.Count, editable < dtos.Count ? $" ({L.N("processes.protected-will-be-skipped", dtos.Count - editable)})" : "")));
+        menu.Items.Add(MenuGrammar.Plain(editable == 1 ? L.T("processes.end-unprotected-process") : L.T("processes.end-processes", Counted.The(editable), editable), async () => await KillManyAsync(dtos, tree: false), editable > 0));
+        menu.Items.Add(MenuGrammar.Plain(L.T("processes.end-process-trees-child-processes-too"), async () => await KillManyAsync(dtos, tree: true), editable > 0));
+        var priority = new MenuItem { Header = L.T("processes.priority-for-all"), IsEnabled = editable > 0 };
         foreach (var p in ProcessPriorities.Selectable.Reverse())
         {
             var item = new MenuItem { Header = ProcessPriorities.Label(p), IsCheckable = true, IsChecked = dtos.All(d => d.Priority == p) };
@@ -223,14 +223,14 @@ public sealed class ProcessesView : UserControl
         }
         menu.Items.Add(priority);
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain("Copia nomi e PID", () => QuickActions.Copy(string.Join(Environment.NewLine, dtos.Select(d => $"{d.Name}\t{d.ProcessId}")))).In(MenuBand.Copy));
+        menu.Items.Add(MenuGrammar.Plain(L.T("processes.copy-names-and-pids"), () => QuickActions.Copy(string.Join(Environment.NewLine, dtos.Select(d => $"{d.Name}\t{d.ProcessId}")))).In(MenuBand.Copy));
         menu.Items.Add(_table.SelectAllMenuItem());
     }
 
     /// <summary>Perché un processo va saltato nelle azioni di gruppo, o null se si può toccare.</summary>
     private static string? SkipReason(ProcessDto dto) =>
-        dto.ProtectedReason is { } reason ? "protetto (" + reason + ")"
-        : dto.ProcessId == Environment.ProcessId ? "è questa app (per chiuderla usa Esci dall'icona)"
+        dto.ProtectedReason is { } reason ? L.T("processes.protected", reason)
+        : dto.ProcessId == Environment.ProcessId ? L.T("processes.its-this-app-to-close-it")
         : null;
 
     private static string NameOf(ProcessDto d) => $"{d.Name} (PID {d.ProcessId})";
@@ -250,13 +250,8 @@ public sealed class ProcessesView : UserControl
         }
         if (todo.Count == 0) return;
 
-        var message = $"Terminare {Counted.Of(todo.Count, "processo", "processi")}" +
-                      (tree ? $" e {Counted.Of(children.Count, "processo figlio", "processi figli")}" : "") + "?\n\n" +
-                      BulkText.List(todo.Select(NameOf)) +
-                      BulkText.SkippedNote(plan) +
-                      (tree && children.Any(c => c.ProtectedReason is not null) ? "\n\nI processi figli protetti non verranno chiusi." : "") +
-                      "\n\nI dati non salvati in questi programmi andranno persi.";
-        var answer = MessageBox.Show(Window.GetWindow(this)!, message, $"Termina {Counted.Of(todo.Count, "processo", "processi")}",
+        var message = L.T("processes.end-unsaved-data-in-these-programs", L.N("processes.process-2", todo.Count), tree ? $" e {L.N("processes.child-process", children.Count)}" : "", BulkText.List(todo.Select(NameOf)), BulkText.SkippedNote(plan), tree && children.Any(c => c.ProtectedReason is not null) ? L.T("processes.protected-child-processes-wont-be-ended") : "");
+        var answer = MessageBox.Show(Window.GetWindow(this)!, message, L.T("processes.end", L.N("processes.process-2", todo.Count)),
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
@@ -264,7 +259,7 @@ public sealed class ProcessesView : UserControl
         var done = 0;
         foreach (var dto in todo)
         {
-            _status.Text = $"Chiusura di {NameOf(dto)} ({done + failed.Count + 1} di {todo.Count})…";
+            _status.Text = L.T("processes.ending", NameOf(dto), done + failed.Count + 1, todo.Count);
             var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.KillProcess)
             {
                 ProcessId = dto.ProcessId, ProcessStart = dto.CreateTime, Tree = tree,
@@ -272,7 +267,7 @@ public sealed class ProcessesView : UserControl
             if (ErrorOf(response) is { } error) failed.Add((NameOf(dto), error));
             else done++;
         }
-        ShowSummary(BulkText.Summary(done, tree ? "alberi di processi terminati" : "processi terminati", plan.Skipped, failed));
+        ShowSummary(BulkText.Summary(done, tree ? L.T("processes.process-trees-ended") : L.T("processes.processes-ended"), plan.Skipped, failed));
         await LoadAsync(force: true);
     }
 
@@ -281,9 +276,8 @@ public sealed class ProcessesView : UserControl
         var plan = BulkPlan<ProcessDto>.Of(dtos, NameOf, SkipReason);
         var todo = plan.Todo.Where(d => d.Priority != priority).ToList();
         if (todo.Count == 0) return;
-        var message = $"Impostare la priorità {ProcessPriorities.Label(priority)} per {Counted.Of(todo.Count, "processo", "processi")}?\n\n" +
-                      BulkText.List(todo.Select(NameOf)) + BulkText.SkippedNote(plan);
-        var answer = MessageBox.Show(Window.GetWindow(this)!, message, "Priorità",
+        var message = L.T("processes.set-priority-for", ProcessPriorities.Label(priority), L.N("processes.process-2", todo.Count), BulkText.List(todo.Select(NameOf)), BulkText.SkippedNote(plan));
+        var answer = MessageBox.Show(Window.GetWindow(this)!, message, L.T("processes.priority"),
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
@@ -298,14 +292,14 @@ public sealed class ProcessesView : UserControl
             if (ErrorOf(response) is { } error) failed.Add((NameOf(dto), error));
             else done++;
         }
-        ShowSummary(BulkText.Summary(done, "priorità cambiate", plan.Skipped, failed));
+        ShowSummary(BulkText.Summary(done, L.T("processes.priorities-changed"), plan.Skipped, failed));
         await LoadAsync(force: true);
     }
 
     private static string? ErrorOf(IpcResponse? response) => response switch
     {
-        null => "il servizio non è in esecuzione",
-        { Ok: false } => response.Error ?? "operazione non riuscita",
+        null => L.T("processes.service-isnt-running"),
+        { Ok: false } => response.Error ?? L.T("processes.it-didnt-work"),
         _ => null,
     };
 
@@ -319,13 +313,11 @@ public sealed class ProcessesView : UserControl
     {
         var children = tree ? DescendantsOf(dto) : [];
         var message = tree
-            ? $"Terminare {dto.Name} (PID {dto.ProcessId})" +
-              (children.Count == 0 ? "? Non ha processi figli.\n\n" : children.Count == 1 ? " e il suo processo figlio?\n\n" : $" e i suoi {children.Count} processi figli?\n\n") +
-              (children.Count > 0 ? string.Join("\n", children.Take(12).Select(c => $"• {c.Name} (PID {c.ProcessId})")) +
-                                    (children.Count > 12 ? $"\n… e altri {children.Count - 12}" : "") + "\n\n" : "")
-            : $"Terminare {dto.Name} (PID {dto.ProcessId})?\n\n";
-        message += "I dati non salvati in questi programmi andranno persi.";
-        var answer = MessageBox.Show(Window.GetWindow(this)!, message, "Termina processo",
+            ? L.T("processes.end-pid", dto.Name, dto.ProcessId, children.Count == 0 ? L.T("processes.it-has-no-child-processes") : children.Count == 1 ? L.T("processes.and-its-child-process") : L.T("processes.and-its-child-processes", children.Count), children.Count > 0 ? string.Join("\n", children.Take(12).Select(c => $"• {c.Name} (PID {c.ProcessId})")) +
+                                    (children.Count > 12 ? L.T("processes.and-more", children.Count - 12) : "") + "\n\n" : "")
+            : L.T("processes.end-pid-2", dto.Name, dto.ProcessId);
+        message += L.T("processes.unsaved-data-in-these-programs-will");
+        var answer = MessageBox.Show(Window.GetWindow(this)!, message, L.T("processes.end-process"),
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
@@ -352,8 +344,8 @@ public sealed class ProcessesView : UserControl
     {
         var error = response switch
         {
-            null => "Il servizio non è in esecuzione: operazione non eseguita.",
-            { Ok: false } => response.Error ?? "Operazione non riuscita.",
+            null => L.T("processes.service-isnt-running-nothing-was-done"),
+            { Ok: false } => response.Error ?? L.T("processes.that-didnt-work"),
             _ => null,
         };
         if (error is not null)
@@ -381,7 +373,7 @@ public sealed class ProcessesView : UserControl
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            MessageBox.Show(Window.GetWindow(this)!, $"Impossibile aprire la cartella: {ex.Message}", "InteX Sentinel",
+            MessageBox.Show(Window.GetWindow(this)!, L.T("processes.couldnt-open-folder", ex.Message), "InteX Sentinel",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

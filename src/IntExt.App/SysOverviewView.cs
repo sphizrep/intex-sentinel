@@ -96,10 +96,10 @@ public sealed class SysOverviewView : UserControl
     {
         if (b.Charging)
         {
-            if (b.Percent >= 100) return "carica completa · alimentatore collegato";
-            return report?.RateMilliwatts is > 500 and var rate ? $"in carica · {(rate / 1000.0).ToString("0", It)} W" : "in carica · alimentatore collegato";
+            if (b.Percent >= 100) return L.T("sys-overview.fully-charged-plugged-in");
+            return report?.RateMilliwatts is > 500 and var rate ? L.T("sys-overview.charging-w", (rate / 1000.0).ToString("0", It)) : L.T("sys-overview.charging-plugged-in");
         }
-        return b.Left is { } left ? "a batteria · " + DeviceForm.LeftText(left) : "a batteria";
+        return b.Left is { } left ? L.T("sys-overview.on-battery", DeviceForm.LeftText(left)) : L.T("sys-overview.on-battery-2");
     }
 
     private static string BatteryHealth(BatteryInfo.Report? report) =>
@@ -110,7 +110,7 @@ public sealed class SysOverviewView : UserControl
 
     private void ShowBattery()
     {
-        if (PowerState.Battery() is not { } b) { _battery.Text = "—"; _batteryDetail.Text = "batteria non letta"; return; }
+        if (PowerState.Battery() is not { } b) { _battery.Text = "—"; _batteryDetail.Text = L.T("sys-overview.battery-not-read"); return; }
         var report = BatteryReport();
         _battery.Text = $"{b.Percent}%";
         _battery.Foreground = BatteryBrush(b);
@@ -126,9 +126,9 @@ public sealed class SysOverviewView : UserControl
     // Vista classica, riquadri senza niente da elencare: lo stesso stato vuoto delle tabelle, al centro del riquadro,
     // invece di una riga di testo in alto e il resto bianco (revisione della 1.3.0: «metà pagina vuota»). Quello delle
     // temperature è senza disegno e in alto: dietro di lui c'è già il logo in filigrana, e la costellazione gli finiva sopra.
-    private readonly EmptyNotice _listEmpty = new("Nessun avviso", "Tutti i sensori sono sotto le soglie da quando l'app è aperta.")
+    private readonly EmptyNotice _listEmpty = new(L.T("sys-overview.no-alerts"), L.T("sys-overview.all-sensors-have-been-within-their"))
         { VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-    private readonly EmptyNotice _componentsEmpty = new("Nessuna temperatura", "") { Plain = true, Visibility = Visibility.Collapsed };
+    private readonly EmptyNotice _componentsEmpty = new(L.T("sys-overview.no-temperatures"), "") { Plain = true, Visibility = Visibility.Collapsed };
     private readonly TextBlock _componentsCaption = UiParts.Caption("");
     private string _signature = "?";
 
@@ -146,7 +146,7 @@ public sealed class SysOverviewView : UserControl
     private FrameworkElement _classicView = null!;
     private FrameworkElement _dynamicView = null!;
     private DateTime _driveAt = DateTime.MinValue;
-    private string _driveText = "Disco";
+    private string _driveText = L.T("sys-overview.disk");
     private double _driveFull;
     private bool _askingProcesses;
 
@@ -161,37 +161,37 @@ public sealed class SysOverviewView : UserControl
         _tiles.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
         _tiles.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var usage = new List<FrameworkElement>();
-        const string toResources = "Clic per la scheda Risorse.";
+        var toResources = L.T("sys-overview.click-for-resources-tab");
         usage.Add(UiParts.Kpi("CPU", _cpu, _cpuDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Grid, motifMetric: Metric.Cpu));
-        usage.Add(UiParts.Kpi("Memoria", _memory, _memoryDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Hexagons, motifMetric: Metric.Memory));
-        usage.Add(UiParts.Kpi("Disco", _disk, _diskDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Rings, motifMetric: Metric.Disk));
+        usage.Add(UiParts.Kpi(L.T("sys-overview.memory"), _memory, _memoryDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Hexagons, motifMetric: Metric.Memory));
+        usage.Add(UiParts.Kpi(L.T("sys-overview.disk"), _disk, _diskDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Rings, motifMetric: Metric.Disk));
         usage.Add(UiParts.Kpi("GPU", _gpu, _gpuDetail, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Triangles, motifMetric: Metric.Gpu));
-        usage.Add(UiParts.Kpi("Rete", _net, _netDetail, last: true, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Waves, motifMetric: Metric.Download));
+        usage.Add(UiParts.Kpi(L.T("sys-overview.network"), _net, _netDetail, last: true, click: () => open(Target.Resources), toolTip: toResources, motif: MotifKind.Waves, motifMetric: Metric.Download));
 
         for (var i = 0; i < usage.Count; i++) _tiles.Children.Add(UiParts.At(usage[i], 0, i));
-        const string toSensors = "Clic per la scheda Sensori.";
-        var hottest = UiParts.Kpi("Temperatura più alta", _hottest, _hottestDetail, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Triangles, motifColor: UiParts.WarnColor);
+        var toSensors = L.T("sys-overview.click-for-sensors-tab");
+        var hottest = UiParts.Kpi(L.T("sys-overview.highest-temperature"), _hottest, _hottestDetail, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Triangles, motifColor: UiParts.WarnColor);
         Grid.SetColumnSpan(hottest, 2);
         _tiles.Children.Add(UiParts.At(hottest, HealthRow, 0));
         // Portatili (0.23.0, 1.1.1): al posto delle ventole, che sui portatili quasi mai si leggono, la batteria. Portatile o
         // fisso lo decide PowerState.Form (batteria + telaio; un fisso con gruppo di continuità resta fisso; scelta in Impostazioni).
-        _batteryKpi = UiParts.Kpi("Batteria", _battery, _batteryDetail, motif: MotifKind.Rings, motifColor: UiParts.GoodColor,
-            toolTip: "Carica della batteria, con stato e salute");
-        _fansKpi = UiParts.Kpi("Ventole", _fans, _fansDetail, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Rings, motifMetric: Metric.Cpu);
+        _batteryKpi = UiParts.Kpi(L.T("sys-overview.battery"), _battery, _batteryDetail, motif: MotifKind.Rings, motifColor: UiParts.GoodColor,
+            toolTip: L.T("sys-overview.battery-charge-with-status-and-health"));
+        _fansKpi = UiParts.Kpi(L.T("sys-overview.fans"), _fans, _fansDetail, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Rings, motifMetric: Metric.Cpu);
         _laptop = PowerState.Form(settings).IsLaptop;
         _board.BatteryMode = _laptop;
         _tiles.Children.Add(UiParts.At(_laptop ? _batteryKpi : _fansKpi, HealthRow, FansColumn));
-        _tiles.Children.Add(UiParts.At(UiParts.Kpi("Soglie attive", _rules, _rulesDetail, click: () => open(Target.Sensors), motif: MotifKind.Zigzag, motifColor: UiParts.GoodColor,
-            toolTip: "Soglie degli avvisi sui sensori"), HealthRow, 3));
-        _tiles.Children.Add(UiParts.At(UiParts.Kpi("Avvisi dei sensori", _alerts, _alertsDetail, last: true, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Hexagons, motifColor: UiParts.WarnColor), HealthRow, 4));
+        _tiles.Children.Add(UiParts.At(UiParts.Kpi(L.T("sys-overview.active-thresholds"), _rules, _rulesDetail, click: () => open(Target.Sensors), motif: MotifKind.Zigzag, motifColor: UiParts.GoodColor,
+            toolTip: L.T("sys-overview.sensor-alert-thresholds")), HealthRow, 3));
+        _tiles.Children.Add(UiParts.At(UiParts.Kpi(L.T("sys-overview.sensor-alerts"), _alerts, _alertsDetail, last: true, click: () => open(Target.Sensors), toolTip: toSensors, motif: MotifKind.Hexagons, motifColor: UiParts.WarnColor), HealthRow, 4));
 
         var listCard = UiParts.Card(UiParts.Stack(
             WithEmpty(new ScrollViewer { Content = _list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 10, 0, 0) }, _listEmpty),
-            UiParts.Header("Avvisi", UiParts.Caption("oltre soglia adesso, poi i più recenti")))).CardId("alerts");
+            UiParts.Header(L.T("sys-overview.alerts"), UiParts.Caption(L.T("sys-overview.past-their-threshold-now-then-most"))))).CardId("alerts");
 
         var componentsCard = UiParts.Card(UiParts.Stack(
             WithEmpty(new ScrollViewer { Content = _components, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) }, _componentsEmpty),
-            UiParts.Header("Temperature per componente", _componentsCaption, UiParts.Button("Apri i grafici", () => open(Target.Charts))))).CardId("components");
+            UiParts.Header(L.T("sys-overview.temperatures-by-component"), _componentsCaption, UiParts.Button(L.T("sys-overview.open-charts"), () => open(Target.Charts))))).CardId("components");
 
         var main = new Grid();
         main.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star), MinWidth = 320 });
@@ -263,7 +263,7 @@ public sealed class SysOverviewView : UserControl
         _heroCpu.FontSize = 44;
         var heroLeft = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false };
         heroLeft.Children.Add(_heroCpu);
-        heroLeft.Children.Add(UiParts.Caption("processore in uso"));
+        heroLeft.Children.Add(UiParts.Caption(L.T("sys-overview.processor-in-use")));
         heroLeft.Children.Add(_heroCaption);
         _heroCaption.Margin = new Thickness(0, 4, 0, 0);
         _heroRight.TextAlignment = TextAlignment.Right;
@@ -278,7 +278,7 @@ public sealed class SysOverviewView : UserControl
         left.Children.Add(heroRight);
 
         _status.Cursor = System.Windows.Input.Cursors.Hand;
-        _status.ToolTip = "Clic per la scheda Risorse.";
+        _status.ToolTip = L.T("sys-overview.click-for-resources-tab");
         _status.MouseLeftButtonUp += (_, _) => open(Target.Resources);
         var side = new DockPanel { Margin = new Thickness(24, 0, 0, 0) };
         void Top(UIElement element)
@@ -286,13 +286,13 @@ public sealed class SysOverviewView : UserControl
             DockPanel.SetDock(element, Dock.Top);
             side.Children.Add(element);
         }
-        Top(OverviewMode.Section("Stato del sistema"));
+        Top(OverviewMode.Section(L.T("sys-overview.system-status")));
         Top(_status);
-        var processTitle = OverviewMode.Section("Processo più pesante");
+        var processTitle = OverviewMode.Section(L.T("sys-overview.heaviest-process"));
         processTitle.Margin = new Thickness(0, 18, 0, 8);
         Top(processTitle);
         Top(_topProcess);
-        var alertsTitle = OverviewMode.Section("Avvisi");
+        var alertsTitle = OverviewMode.Section(L.T("sys-overview.alerts"));
         alertsTitle.Margin = new Thickness(0, 18, 0, 8);
         Top(alertsTitle);
         side.Children.Add(new ScrollViewer { Content = _recent, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
@@ -314,7 +314,7 @@ public sealed class SysOverviewView : UserControl
             var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetProcesses));
             if (response is not { Ok: true, Processes: { } data })
             {
-                _topProcess.Text = "Non disponibile: il servizio non è in esecuzione.";
+                _topProcess.Text = L.T("sys-overview.not-available-service-isnt-running");
                 return;
             }
             var top = data.Processes.Where(p => p.ProcessId != 0).MaxBy(p => p.CpuPercent);
@@ -323,7 +323,7 @@ public sealed class SysOverviewView : UserControl
         }
         catch (Exception ex)
         {
-            _topProcess.Text = $"Non disponibile: {ex.Message}";
+            _topProcess.Text = L.T("sys-overview.not-available", ex.Message);
         }
         finally
         {
@@ -340,11 +340,11 @@ public sealed class SysOverviewView : UserControl
         {
             var drive = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\");
             _driveFull = drive.TotalSize == 0 ? 0 : 100.0 * (drive.TotalSize - drive.TotalFreeSpace) / drive.TotalSize;
-            _driveText = $"Disco {drive.Name.TrimEnd('\\')} {_driveFull.ToString("0", It)}% pieno";
+            _driveText = L.T("sys-overview.disk-full", drive.Name.TrimEnd('\\'), _driveFull.ToString("0", It));
         }
         catch (Exception)
         {
-            _driveText = "Disco";
+            _driveText = L.T("sys-overview.disk");
         }
     }
 
@@ -366,7 +366,7 @@ public sealed class SysOverviewView : UserControl
         var net = s.NetReceivedBytesPerSec + s.NetSentBytesPerSec;
         var netPeak = Math.Max(64 * 1024, (_system.NetReceived.Stats(300)?.Max ?? 0) + (_system.NetSent.Stats(300)?.Max ?? 0));
         var disk = ByteFormat.Format((long)(s.DiskReadBytesPerSec + s.DiskWriteBytesPerSec)) + "/s";
-        var memoryText = $"{ByteFormat.Format((long)s.MemoryUsedBytes)} di {ByteFormat.Format((long)s.MemoryTotalBytes)}";
+        var memoryText = L.T("sys-overview.text", ByteFormat.Format((long)s.MemoryUsedBytes), ByteFormat.Format((long)s.MemoryTotalBytes));
         var netText = $"↓ {ByteFormat.Format((long)s.NetReceivedBytesPerSec)}/s · ↑ {ByteFormat.Format((long)s.NetSentBytesPerSec)}/s";
 
         _board.HasData = true;
@@ -376,25 +376,25 @@ public sealed class SysOverviewView : UserControl
         _board.CpuDetail = Degrees(cpuTemp);
         _board.MemoryDetail = memoryText;
         _board.DiskTitle = _driveText;
-        _board.DiskDetail = $"Attività {s.DiskActivePercent.ToString("0", It)}% · {disk}" + (diskTemp is null ? "" : " · " + Degrees(diskTemp));
+        _board.DiskDetail = L.T("sys-overview.activity", s.DiskActivePercent.ToString("0", It), disk, diskTemp is null ? "" : " · " + Degrees(diskTemp));
         _board.NetDetail = netText;
         var gpu = BusiestGpu();
         _board.Gpu = gpu?.Utilization;
         _board.GpuTitle = "GPU" + (gpu is null ? "" : $" {gpu.Utilization.ToString("0", It)}%") + (gpuTemp is null ? "" : $" · {Degrees(gpuTemp)}");
         _board.GpuDetail = gpu is not null ? $"{SystemView.ShortGpu(gpu.Name)} · {SystemView.Memory(gpu.DedicatedUsed > 0 ? gpu.DedicatedUsed : gpu.SharedUsed, gpu.DedicatedTotal > 0 ? gpu.DedicatedTotal : gpu.SharedTotal)}"
-            : gpuTemp is null ? "non letta da Windows" : "temperatura più alta della scheda video";
+            : gpuTemp is null ? L.T("sys-overview.not-read-by-windows") : L.T("sys-overview.graphics-cards-highest-temperature");
         _board.FanRpm = fans.Count == 0 ? null : fans.Max(f => f.Value);
-        _board.FanText = fans.Count == 0 ? "Ventola" : $"Ventola · {fans.Max(f => f.Value ?? 0).ToString("N0", It)} RPM";
+        _board.FanText = fans.Count == 0 ? L.T("sys-overview.fan") : L.T("sys-overview.fan-rpm", fans.Max(f => f.Value ?? 0).ToString("N0", It));
         // Alimentatore: il "Consumo stimato" di Risorse (processore e scheda video, o il totale se l'alimentatore lo misura).
         var watts = _sensors?.Latest?.PowerWatts;
         _board.PowerWatts = watts;
-        _board.PowerDetail = _sensors?.Power.Stats(300) is { } ps ? $"stimati · media 5 min {ps.Average.ToString("0", It)} W" : "consumo stimato";
+        _board.PowerDetail = _sensors?.Power.Stats(300) is { } ps ? L.T("sys-overview.estimated-5-min-average-w", ps.Average.ToString("0", It)) : L.T("sys-overview.estimated-power");
         // Batteria (1.1.1): sui portatili nel disegno al posto dell'alimentatore; su un fisso con gruppo di continuità solo in elenco.
         var battery = PowerState.Battery();
         var batteryReport = battery is null ? null : BatteryReport();
         _board.BatteryPercent = battery?.Percent;
         _board.BatteryCharging = battery?.Charging ?? false;
-        _board.BatteryDetail = battery is { } bt ? BatteryState(bt, batteryReport) : "non letta da Windows";
+        _board.BatteryDetail = battery is { } bt ? BatteryState(bt, batteryReport) : L.T("sys-overview.not-read-by-windows");
         // Allarme: finché un sensore resta oltre la sua soglia. Il rosso va al pezzo che ha il problema, e si spegne alla
         // lettura seguente quando il valore rientra o la soglia viene alzata; l'avviso resta negli elenchi. Prima durava
         // dieci minuti dall'ultimo avviso, qualunque cosa succedesse, e colorava il componente più impegnato (1.3.0).
@@ -403,15 +403,14 @@ public sealed class SysOverviewView : UserControl
         _board.Alarm = alarms.Count > 0;
         _heroAlarm.Text = alarms.Count == 0 ? "" : "▲ " + OverviewAlarm.Headline(alarms);
         _heroCpu.Text = s.CpuPercent.ToString("0", It) + "%";
-        _heroCaption.Text = $"RAM {memory.ToString("0", It)}%" + (gpuTemp is null ? "" : " · GPU " + Degrees(gpuTemp))
-            + $" · disco {s.DiskActivePercent.ToString("0", It)}%";
+        _heroCaption.Text = L.T("sys-overview.ram-disk", memory.ToString("0", It), gpuTemp is null ? "" : " · GPU " + Degrees(gpuTemp), s.DiskActivePercent.ToString("0", It));
         var hot = new[] { cpuTemp, gpuTemp, diskTemp }.Where(t => t is not null).Max();
         _heroRight.Text = string.Join("\n", new[]
         {
-            _board.FanRpm is null ? null : $"Ventola {_board.FanRpm.Value.ToString("N0", It)} RPM",
-            hot is null ? null : "Più caldo " + Degrees(hot),
-            _laptop && battery is { } hb ? $"Batteria {hb.Percent}%" : null,
-            watts is { } pw ? $"Consumo ~{pw.ToString("0", It)} W" : null,
+            _board.FanRpm is null ? null : L.T("sys-overview.fan-rpm-2", _board.FanRpm.Value.ToString("N0", It)),
+            hot is null ? null : L.T("sys-overview.hottest", Degrees(hot)),
+            _laptop && battery is { } hb ? L.T("sys-overview.battery-2", hb.Percent) : null,
+            watts is { } pw ? L.T("sys-overview.power-w", pw.ToString("0", It)) : null,
         }.Where(x => x is not null));
         if (_board.Paused) _board.Refresh();
 
@@ -427,13 +426,13 @@ public sealed class SysOverviewView : UserControl
             _status.Children.Add(OverviewMode.Row("GPU", gpu.Utilization.ToString("0", It) + "%",
                 SystemView.ShortGpu(gpu.Name) + (gpuTemp is null ? "" : " · " + Degrees(gpuTemp)), gpu.Utilization / 100, Tone(AlarmParts.Gpu, accent)));
         else if (gpuTemp is not null)
-            _status.Children.Add(OverviewMode.Row("GPU", Degrees(gpuTemp), "temperatura", gpuTemp.Value / 100, Tone(AlarmParts.Gpu, accent)));
-        _status.Children.Add(OverviewMode.Row(_driveText, s.DiskActivePercent.ToString("0", It) + "% attivo", disk, s.DiskActivePercent / 100, Tone(AlarmParts.Disk, Of(BoardPart.Disk))));
-        _status.Children.Add(OverviewMode.Row("Rete", ByteFormat.Format((long)net) + "/s", netText, net / netPeak, accent));
+            _status.Children.Add(OverviewMode.Row("GPU", Degrees(gpuTemp), L.T("sys-overview.temperature"), gpuTemp.Value / 100, Tone(AlarmParts.Gpu, accent)));
+        _status.Children.Add(OverviewMode.Row(_driveText, L.T("sys-overview.active", s.DiskActivePercent.ToString("0", It)), disk, s.DiskActivePercent / 100, Tone(AlarmParts.Disk, Of(BoardPart.Disk))));
+        _status.Children.Add(OverviewMode.Row(L.T("sys-overview.network"), ByteFormat.Format((long)net) + "/s", netText, net / netPeak, accent));
         if (battery is { } bat && (_laptop || DeviceForm.Normalize(_settings.DeviceForm) == DeviceForm.Auto))
         {
             // Portatile: la batteria al posto dell'alimentatore. Fisso: la batteria che Windows vede è il gruppo di continuità.
-            var name = _laptop ? "Batteria" : "Gruppo di continuità";
+            var name = _laptop ? L.T("sys-overview.battery") : L.T("sys-overview.ups");
             var color = ((SolidColorBrush)BatteryBrush(bat)).Color;
             // Stato su una riga e salute sulla seguente: tutto di fila non stava nell'elenco e finiva con «…».
             _status.Children.Add(OverviewMode.Row(name, bat.Percent + "%", BatteryState(bat, batteryReport) + (_laptop ? "\n" + BatteryHealth(batteryReport) : ""),
@@ -442,22 +441,22 @@ public sealed class SysOverviewView : UserControl
         if (watts is { } psu && !_laptop)
         {
             var peak = Math.Max(psu, _sensors?.Power.Stats(3600)?.Max ?? psu);
-            _status.Children.Add(OverviewMode.Row("Alimentatore", psu.ToString("0", It) + " W", "consumo stimato · picco 1 h " + peak.ToString("0", It) + " W",
+            _status.Children.Add(OverviewMode.Row(L.T("sys-overview.power-supply"), psu.ToString("0", It) + " W", L.T("sys-overview.estimated-power-1-h-peak-w", peak.ToString("0", It)),
                 peak > 0 ? psu / peak : 0, accent, SystemView.PowerNote));
         }
     }
 
-    private const string BatteryHealthNote =
-        "Salute: capacità a piena carica di oggi rispetto a quella di progetto.";
+    private static string BatteryHealthNote =>
+        L.T("sys-overview.health-todays-full-charge-capacity-compared");
 
-    private const string UpsNote =
-        "Windows vede una batteria ma il PC è un fisso: di solito è un gruppo di continuità USB.";
+    private static string UpsNote =>
+        L.T("sys-overview.windows-sees-battery-but-this-is");
 
     private void RenderUsage()
     {
         if (_system.Last is not { } s)
         {
-            _cpuDetail.Text = _system.Failure ?? "in lettura…";
+            _cpuDetail.Text = _system.Failure ?? L.T("sys-overview.reading");
             return;
         }
         var memory = s.MemoryTotalBytes == 0 ? 0 : 100.0 * s.MemoryUsedBytes / s.MemoryTotalBytes;
@@ -470,7 +469,7 @@ public sealed class SysOverviewView : UserControl
         Percent(_memory, memory, Metric.Memory);
         Percent(_disk, s.DiskActivePercent, Metric.Disk);
         _cpuDetail.Text = Average(_system.Cpu);
-        _memoryDetail.Text = $"{ByteFormat.Format((long)s.MemoryUsedBytes)} di {ByteFormat.Format((long)s.MemoryTotalBytes)}";
+        _memoryDetail.Text = L.T("sys-overview.text", ByteFormat.Format((long)s.MemoryUsedBytes), ByteFormat.Format((long)s.MemoryTotalBytes));
         _diskDetail.Text = Average(_system.Disk);
         if (BusiestGpu() is { } g)
         {
@@ -480,7 +479,7 @@ public sealed class SysOverviewView : UserControl
         else
         {
             _gpu.Text = "—";
-            _gpuDetail.Text = GpuPanel.Shared.Failure ?? "in lettura…";
+            _gpuDetail.Text = GpuPanel.Shared.Failure ?? L.T("sys-overview.reading");
         }
         _net.Text = "↓ " + ByteFormat.Format((long)s.NetReceivedBytesPerSec) + "/s";
         _net.Foreground = ChartShapes.Solid(ThemeManager.ColorOf(Metric.Download));
@@ -497,21 +496,21 @@ public sealed class SysOverviewView : UserControl
     }
 
     private static string Average(MetricHistory history) =>
-        history.Stats(300) is { } stats ? $"media {stats.Average.ToString("0", It)}% · picco {stats.Max.ToString("0", It)}% (5 min)" : "";
+        history.Stats(300) is { } stats ? L.T("sys-overview.average-peak-5-min", stats.Average.ToString("0", It), stats.Max.ToString("0", It)) : "";
 
     private void RenderSensors()
     {
         var enabled = _settings.SensorThresholds.Count(r => r.Enabled && r.Value > 0);
-        _rules.Text = $"{enabled} di {_settings.SensorThresholds.Count}";
+        _rules.Text = L.T("sys-overview.text", enabled, _settings.SensorThresholds.Count);
 
         var recent = _sensors?.Recent.ToList() ?? [];
         _alerts.Text = recent.Count.ToString("N0");
         _alerts.Foreground = recent.Count > 0 ? UiParts.WarnBrush : UiParts.GoodBrush;
-        _alertsDetail.Text = recent.Count == 0 ? "nessuno da quando l'app è aperta" : $"l'ultimo {DisplayUnits.WhenPhrase(recent[0].Time)}";
+        _alertsDetail.Text = recent.Count == 0 ? L.T("sys-overview.none-since-app-was-opened") : L.T("sys-overview.last", DisplayUnits.WhenPhrase(recent[0].Time));
 
         if (_sensors?.Latest is not { } s)
         {
-            _hottestDetail.Text = _sensors?.Error ?? "lettura dei sensori…";
+            _hottestDetail.Text = _sensors?.Error ?? L.T("sys-overview.reading-sensors");
             _rulesDetail.Text = "";
             RenderList([], recent);
             // Finché la prima lettura non è arrivata non si sa ancora se manca qualcosa: il riquadro resta in attesa.
@@ -524,16 +523,16 @@ public sealed class SysOverviewView : UserControl
         var hot = temps.MaxBy(x => x.Value);
         _hottest.Text = DisplayUnits.Temp(hot?.Value);
         _hottestDetail.Text = hot is null
-            ? (s.DriverInstalled ? "nessuna temperatura letta" : "driver PawnIO non installato: solo GPU e dischi")
+            ? (s.DriverInstalled ? L.T("sys-overview.no-temperatures-read") : L.T("sys-overview.pawnio-driver-not-installed-gpu-and"))
             : $"{SensorGroups.Label(SensorGroups.ComponentOf(hot))} · {hot.Hardware} · {hot.Name}";
         _hottestDetail.ToolTip = _hottestDetail.Text;
 
         var fans = s.Sensors.Where(x => x.Kind == SensorGroups.Fan).ToList();
         if (_laptop) ShowBattery();
-        _fans.Text = fans.Count == 0 ? "—" : $"{fans.Count(f => f.Value > 0)} di {fans.Count}";
+        _fans.Text = fans.Count == 0 ? "—" : L.T("sys-overview.text", fans.Count(f => f.Value > 0), fans.Count);
         _fansDetail.Text = fans.Count == 0
-            ? (s.DriverInstalled ? "nessuna ventola rilevata" : "serve il driver PawnIO")
-            : $"attive · la più veloce a {fans.Max(f => f.Value ?? 0).ToString("N0", It)} RPM";
+            ? (s.DriverInstalled ? L.T("sys-overview.no-fans-detected") : L.T("sys-overview.needs-pawnio-driver"))
+            : L.T("sys-overview.running-fastest-at-rpm", fans.Max(f => f.Value ?? 0).ToString("N0", It));
 
         var over = readings.Select(x => (Sensor: x, Rule: Exceeded(x))).Where(x => x.Rule is not null).ToList();
         _rules.Foreground = over.Count > 0 ? UiParts.AlertBrush : UiParts.GoodBrush;
@@ -541,12 +540,12 @@ public sealed class SysOverviewView : UserControl
         else _hottest.ClearValue(TextBlock.ForegroundProperty);
         _rulesDetail.Text = over.Count switch
         {
-            0 => "nessun sensore oltre soglia",
-            1 => "1 sensore oltre soglia adesso",
-            _ => $"{over.Count} sensori oltre soglia adesso",
+            0 => L.T("sys-overview.no-sensors-past-their-threshold"),
+            1 => L.T("sys-overview.1-sensor-past-its-threshold-now"),
+            _ => L.T("sys-overview.sensors-past-their-threshold-now", over.Count),
         };
 
-        RenderComponents(temps, s.DriverInstalled ? "Il PC non ne fa leggere nessuna." : "Serve il driver PawnIO: lo spiega la scheda Sensori.");
+        RenderComponents(temps, s.DriverInstalled ? L.T("sys-overview.this-pc-doesnt-make-any-available") : L.T("sys-overview.pawnio-driver-is-needed-sensors-tab"));
         RenderList(over!, recent);
     }
 
@@ -570,13 +569,13 @@ public sealed class SysOverviewView : UserControl
         var now = DateTimeOffset.Now;
         foreach (var (sensor, rule) in over.OrderByDescending(o => o.Sensor.Value))
             target.Children.Add(OverviewMode.EventRow(UiParts.AlertBrush, now,
-                $"{SensorGroups.Label(SensorGroups.ComponentOf(sensor))}: {sensor.Value?.ToString("0", It)} {rule.Unit} adesso",
-                $"{sensor.Name} ({sensor.Hardware}) · soglia {rule.Value.ToString("0", It)} {rule.Unit}", null, null));
+                L.T("sys-overview.now", SensorGroups.Label(SensorGroups.ComponentOf(sensor)), sensor.Value?.ToString("0", It), rule.Unit),
+                L.T("sys-overview.threshold", sensor.Name, sensor.Hardware, rule.Value.ToString("0", It), rule.Unit), null, null));
         foreach (var alert in recent.Take(_settings.OverviewDynamic ? 8 : 50))
             target.Children.Add(OverviewMode.EventRow(UiParts.WarnBrush, alert.Time, alert.Title, alert.Text, null, null));
         _listEmpty.Visibility = _list.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (target.Children.Count == 0 && _settings.OverviewDynamic)
-            target.Children.Add(UiParts.Caption("Nessun avviso.", wrap: true));
+            target.Children.Add(UiParts.Caption(L.T("sys-overview.no-alerts-2"), wrap: true));
     }
 
     /// <summary>Il riquadro delle temperature senza niente da mostrare: lo dice lo stato vuoto, con il motivo. Null lo toglie.</summary>
@@ -606,7 +605,7 @@ public sealed class SysOverviewView : UserControl
         _components.Children.Clear();
         var groups = temps.GroupBy(SensorGroups.ComponentOf)
             .OrderBy(g => SensorGroups.Order.ToList().IndexOf(g.Key)).ToList();
-        _componentsCaption.Text = groups.Count == 0 ? "" : "la più alta di ogni componente, rispetto alla soglia";
+        _componentsCaption.Text = groups.Count == 0 ? "" : L.T("sys-overview.each-components-highest-against-its-threshold");
         NoTemperatures(groups.Count == 0 ? whyNone : null);
         if (groups.Count == 0) return;
         foreach (var group in groups)
@@ -623,7 +622,7 @@ public sealed class SysOverviewView : UserControl
             var number = new TextBlock { Text = DisplayUnits.Temp(value), FontWeight = FontWeights.SemiBold };
             DockPanel.SetDock(number, Dock.Right);
             head.Children.Add(number);
-            var threshold = UiParts.Caption(rule is null ? "nessuna soglia attiva" : $"soglia {DisplayUnits.Temp(rule.Value)}");
+            var threshold = UiParts.Caption(rule is null ? L.T("sys-overview.no-active-thresholds") : L.T("sys-overview.threshold-2", DisplayUnits.Temp(rule.Value)));
             threshold.Margin = new Thickness(0, 0, 10, 0);
             DockPanel.SetDock(threshold, Dock.Right);
             head.Children.Add(threshold);
