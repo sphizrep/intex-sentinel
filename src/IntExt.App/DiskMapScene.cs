@@ -1347,6 +1347,8 @@ internal sealed class DiskMapScene : FrameworkElement
         double Wide(string s) => WidthOf(s, size, true);
         // Il titolo di una sfera aperta sta su una riga: un nome lunghissimo non attraversa le sfere vicine.
         if (whole) names = [Short(item.Name, size, true, Math.Clamp(r * 1.6, 220, Math.Max(220, ActualWidth * 0.45)), 4) is { Length: > 0 } title ? title : item.Name[..Math.Min(4, item.Name.Length)] + "…"];
+        // Sotto una sfera piccola il nome può sporgere, ma non attraversare le vicine.
+        else if (top is not null) names = [Short(item.Name, size, true, Math.Max(150, r * 3), 4) is { Length: > 0 } below ? below : item.Name];
         else if (top is null && Wide(item.Name) > r * 1.75)
         {
             names = [""];
