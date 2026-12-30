@@ -175,7 +175,8 @@ public sealed class ProgramWatchService : BackgroundService
         var destination = c.RemoteAddress.Contains(':') ? $"[{c.RemoteAddress}]:{c.RemotePort}" : $"{c.RemoteAddress}:{c.RemotePort}";
         var alert = Book.Observe(new ProgramSighting(path, c.ProcessName, now, destination, c.Host), signature, now);
         if (alert is not null)
-            _logger.LogInformation("Programmi nuovi in rete: {Kind} {Path} ({Signature}) verso {Destination}",
-                alert.Kind, path, signature.Text, destination);
+            // Nel registro lo stato della firma e chi ha firmato, non il testo a schermo: quello cambia con la lingua dell'app.
+            _logger.LogInformation("Programmi nuovi in rete: {Kind} {Path} (firma {State}, {Signer}) verso {Destination}",
+                alert.Kind, path, signature.State, signature.Signer ?? "-", destination);
     }
 }
