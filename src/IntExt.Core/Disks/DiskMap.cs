@@ -234,9 +234,50 @@ public static class DiskMap
     }
 }
 
+/// <summary>Il rettangolo che una scritta occupa sulla mappa.</summary>
+public readonly record struct MapBox(double X, double Y, double Width, double Height)
+{
+    public bool Touches(MapBox other, double gap = 0) =>
+        X < other.X + other.Width + gap && other.X < X + Width + gap && Y < other.Y + other.Height + gap && other.Y < Y + Height + gap;
+}
+
+/// <summary>Quali scritte della mappa mostrare quando non c'è posto per tutte.</summary>
+public static class DiskMapLabels
+{
+    /// <summary>
+    /// Passano prima le scritte obbligate (la sfera scelta, quella sotto il mouse), poi le altre dalla più importante: una
+    /// scritta che ne coprirebbe una già passata resta nascosta. Le obbligate si mostrano sempre.
+    /// </summary>
+    public static bool[] Fit(IReadOnlyList<(MapBox Box, double Weight, bool Must)> labels, double gap = 2)
+    {
+        var shown = new bool[labels.Count];
+        var placed = new List<MapBox>();
+        foreach (var i in Enumerable.Range(0, labels.Count).OrderByDescending(i => labels[i].Must).ThenByDescending(i => labels[i].Weight))
+        {
+            var (box, _, must) = labels[i];
+            if (!must && placed.Any(p => p.Touches(box, gap))) continue;
+            shown[i] = true;
+            placed.Add(box);
+        }
+        return shown;
+    }
+}
+
 /// <summary>Nomi e spiegazioni, in parole semplici, di ciò che la mappa dei dischi mostra.</summary>
 public static class DiskMapText
 {
+    /// <summary>Quando è finita l'analisi: "alle 17:51" se è di oggi, altrimenti anche il giorno ("ieri alle 17:51", "il 28/12 alle 17:51").</summary>
+    public static string ReadAt(DateTime finished, DateTime now)
+    {
+        var clock = finished.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        return (now.Date - finished.Date).Days switch
+        {
+            0 => $"alle {clock}",
+            1 => $"ieri alle {clock}",
+            _ => $"il {finished.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture)} alle {clock}",
+        };
+    }
+
     public static string NameOf(PhysicalDiskDto disk) => $"Disco {disk.Number}" + (disk.Bus == "USB" ? " (USB)" : "");
 
     public static string NameOf(PartitionDto p) => p switch
