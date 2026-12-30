@@ -301,6 +301,23 @@ public partial class App
                     Console.WriteLine($"Esempio, mappa dei dischi: {frames / watch.Elapsed.TotalSeconds:0} fotogrammi al secondo mentre entra nel volume (PC della build, senza scheda video)");
                     Photo("96-esempio-05-mappa-c-cartelle");
                     Console.WriteLine($"Esempio, mappa dei dischi, volume analizzato: {view.SelfTestFiles}");
+                    Console.WriteLine($"Esempio, mappa dei dischi, volume: {view.SelfTestChange}");
+                    if (scene.All().FirstOrDefault(i => i is { IsFolder: true, Name: "Windows" }) is { } system)
+                    {
+                        scene.Select(system);
+                        await Task.Delay(500);
+                        Console.WriteLine($"Esempio, mappa dei dischi, cartella Windows: {view.SelfTestChange}");
+                        Photo("96-esempio-05-mappa-j-cartella-protetta");
+                    }
+                    if (scene.All().FirstOrDefault(i => i is { IsFolder: true, Name: "Programmi" }) is { } plain)
+                    {
+                        scene.Select(plain);
+                        await Task.Delay(300);
+                        Console.WriteLine($"Esempio, mappa dei dischi, cartella Programmi: {view.SelfTestChange}");
+                        view.SelfTestNewFolder("Foto 2026");
+                        await Task.Delay(500);
+                        Photo("96-esempio-05-mappa-k-nuova-cartella");
+                    }
                     if (scene.All().FirstOrDefault(i => i.Name == "Utenti") is { } users)
                     {
                         scene.Select(users);
