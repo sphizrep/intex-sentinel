@@ -34,8 +34,7 @@ public static class ProgramGrouping
             IsChecked = IsOn(table),
             MinWidth = 0, // lo stile Fluent delle caselle riserva 120 px
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Acceso: i programmi con lo stesso nome (es. due Discord.exe da cartelle diverse) sono sommati in una riga; " +
-                      "passa sulla riga per vedere i percorsi. Spento: una riga per ogni copia.",
+            ToolTip = "I programmi con lo stesso nome sono sommati in una riga",
         };
         void Set(bool on)
         {

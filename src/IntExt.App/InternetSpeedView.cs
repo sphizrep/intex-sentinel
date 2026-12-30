@@ -63,11 +63,11 @@ internal sealed class InternetSpeedView : UserControl
         foreach (var s in InternetServers.All) _server.Items.Add(new ComboBoxItem { Content = s.Label, Tag = s.Id });
         _server.SelectedIndex = 0;
         _server.SelectionChanged += (_, _) => _who.Text = WhoText();
-        _server.ToolTip = "Solo gestori noti che pubblicano il server di prova sul proprio sito. «Automatico» li prova in quest'ordine e si ferma al primo libero.";
+        _server.ToolTip = "«Automatico» prova i gestori in quest'ordine e si ferma al primo libero.";
         foreach (var s in new[] { 5, 10 }) _seconds.Items.Add(new ComboBoxItem { Content = $"{s} secondi", Tag = s });
         _seconds.SelectedIndex = 1;
-        _seconds.ToolTip = "Quanto dura la misura del download, e poi quella dell'upload. Prima di ognuna ci sono altri 2 secondi, che non contano.";
-        _label.ToolTip = "Facoltativa: dove sei o come sei collegato (es. «studio, via cavo»). Resta su questo PC.";
+        _seconds.ToolTip = "Durata della misura del download, e poi dell'upload";
+        _label.ToolTip = "Facoltativa: dove sei o come sei collegato";
         AutomationProperties.SetName(_server, "Server");
         AutomationProperties.SetName(_seconds, "Durata per verso");
         AutomationProperties.SetName(_label, "Etichetta");
@@ -81,14 +81,14 @@ internal sealed class InternetSpeedView : UserControl
         foreach (var child in new UIElement[] { _serverText, _copyIp }) _where.Children.Add(child);
 
         // ---- Comandi ----
-        var note = Caption($"Scarica e invia dati veri verso un server pubblico, con {InternetSpeedTest.Streams} connessioni insieme. Parte solo quando premi «Avvia».", wrap: true);
+        var note = Caption($"Scarica e invia dati verso un server pubblico, con {InternetSpeedTest.Streams} connessioni insieme.", wrap: true);
         note.Margin = new Thickness(0, 4, 0, 10);
         var options = new WrapPanel();
         options.Children.Add(Labeled("Server", _server));
         options.Children.Add(Labeled("Durata per verso", _seconds));
         options.Children.Add(Labeled("Etichetta", _label));
         options.Children.Add(_run);
-        var servers = Caption("Solo gestori noti che pubblicano il server di prova sul proprio sito. L'elenco è fisso dentro l'app e cambia solo con una versione nuova.", wrap: true);
+        var servers = Caption("Gestori che pubblicano il server di prova sul proprio sito.", wrap: true);
         servers.Margin = new Thickness(0, 4, 0, 0);
         _status.Margin = new Thickness(0, 8, 0, 0);
         var command = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -98,7 +98,7 @@ internal sealed class InternetSpeedView : UserControl
         for (var i = 0; i < 3; i++) _kpis.ColumnDefinitions.Add(new ColumnDefinition());
         _kpis.Children.Add(At(Kpi("Ping a riposo", _ping, _pingDetail, motifMetric: Metric.Cpu, toolTip: "Quanto ci mette il server a rispondere prima della prova."), 0, 0));
         _kpis.Children.Add(At(Kpi("Ping a linea piena", _loaded, _loadedDetail, motifMetric: Metric.Cpu,
-            toolTip: "Quanto ci mette a rispondere con la linea piena. Se sale di molto, durante un download grande le chiamate e i giochi vanno a scatti."), 0, 1));
+            toolTip: "Tempo di risposta con la linea piena: se sale molto, chiamate e giochi vanno a scatti."), 0, 1));
         _kpis.Children.Add(At(Kpi("Dati consumati", _data, _dataDetail, last: true, motifMetric: Metric.Disk, toolTip: "Quanti dati sono passati durante la prova, nei due versi."), 0, 2));
 
         // ---- Chi riceve l'IP ----
@@ -113,7 +113,7 @@ internal sealed class InternetSpeedView : UserControl
 
         // ---- Contachilometri ----
         _dial.Margin = new Thickness(0, 8, 0, 0);
-        _dial.ToolTip = "La scala è sempre la stessa, da 0 a 10 Gbit/s, più larga in basso: la stessa velocità sta sempre nello stesso punto.";
+        _dial.ToolTip = "Scala fissa da 0 a 10 Gbit/s, più larga in basso";
         _dialCard = Card(Stack(_dial, Header("Velocità misurata"))).CardId("internet.dial");
         _dialCard.Margin = new Thickness(0, 0, 12, 12);
 

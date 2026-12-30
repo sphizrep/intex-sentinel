@@ -86,8 +86,7 @@ public sealed class TablePaceBar : StackPanel
         VerticalAlignment = VerticalAlignment.Center;
         foreach (var seconds in RefreshPacing.Choices)
             _interval.Items.Add(new ComboBoxItem { Content = RefreshPacing.Label(seconds), Tag = seconds });
-        _interval.ToolTip = "Ogni quanto le tabelle di connessioni, programmi e processi prendono i dati nuovi.\n" +
-                            "Avvisi, blocchi e grafici restano sempre in tempo reale.";
+        _interval.ToolTip = "Ogni quanto le tabelle prendono i dati nuovi";
         _now.ToolTip = "Mostra subito i dati più recenti, senza far ripartire l'aggiornamento automatico";
         _state.Foreground = UiParts.WarnBrush;
 

@@ -51,9 +51,7 @@ public sealed partial class NetOpsView : UserControl
     // ---- Ping ----
     private readonly ComboBox _pingCount = Choice(("4 ping", 4), ("10 ping", 10), ("30 ping", 30), ("100 ping", 100));
     private readonly CheckBox _pingRapid = new() { Content = "Rapido", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0),
-        ToolTip = "Come il ping rapido dei router: il pacchetto successivo parte appena torna la risposta, senza aspettare un secondo,\n" +
-                  "e un pacchetto che non torna entro il tempo massimo scelto conta come perso. 100 ping in pochi secondi.\n" +
-                  "Nota: alcuni router e server rispondono a pochi ping al secondo, quindi in modalità rapida qualche perdita può essere solo un loro limite." };
+        ToolTip = "Il pacchetto successivo parte appena torna la risposta: alcuni router rispondono a pochi ping al secondo, quindi qualche perdita è normale." };
     /// <summary>Ping ripetuto ogni 5, 15 o 60 minuti verso il bersaglio scritto (come in La mia pagina; gira in <see cref="PingRepeat"/>).</summary>
     private readonly ComboBox _pingRepeat = PingRepeat.Combo(PingRepeat.NetOpsMinutes);
     private readonly ComboBox _pingTimeout = Choice(("attesa 1 s", 1000), ("attesa 500 ms", 500), ("attesa 250 ms", 250), ("attesa 100 ms", 100));
@@ -70,19 +68,17 @@ public sealed partial class NetOpsView : UserControl
     private readonly RadioButton _modeTrace = new() { Content = "Una volta", GroupName = "traceMode", IsChecked = true, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center,
         ToolTip = "Il percorso passo per passo: 3 prove per passaggio, come tracert." };
     private readonly RadioButton _modeMtr = new() { Content = "Ripetuto (MTR)", GroupName = "traceMode", Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center,
-        ToolTip = "Ripete il percorso un giro al secondo e mostra le perdite di ogni passaggio: dice se un problema è in casa, dall'operatore o più avanti." };
+        ToolTip = "Ripete il percorso un giro al secondo e mostra le perdite di ogni passaggio." };
     private readonly ComboBox _mtrRounds = Choice(("10 giri", 10), ("30 giri", 30), ("100 giri", 100));
     private readonly CheckBox _traceNames = new() { Content = "Nomi dei passaggi", IsChecked = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
-        ToolTip = "Chiede al DNS di Windows il nome di ogni router del percorso (es. «ae1.milano.operatore.net»): aiuta a capire dove si è.\n" +
-                  "Spenta: solo indirizzi, nessuna domanda in più." };
+        ToolTip = "Chiede al DNS di Windows il nome di ogni router del percorso." };
     private readonly ObservableCollection<HopRow> _hopRows = new();
     private readonly DataGrid _hopGrid = new();
     private readonly TextBlock _traceVerdict = Caption("", wrap: true);
     private FrameworkElement _tracePanel = null!;
     /// <summary>«Ricerca ASN»: nome della rete di ogni passaggio dal database sul PC (stesso interruttore di Sentinella).</summary>
     private readonly CheckBox _asnToggle = new() { Content = "Ricerca ASN", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0),
-        ToolTip = "Accesa: colonne Rete (ASN) e Paese e la riga «Percorso per rete», lette dal database ASN sul PC (nessun indirizzo esce).\n" +
-                  "Spenta: niente colonne né riga, il database non viene letto. Il database si scarica a mano in Impostazioni › Liste e database." };
+        ToolTip = "Colonne Rete (ASN) e Paese e riga «Percorso per rete», dal database ASN sul PC." };
     private DataGridColumn _asnColumn = null!, _countryColumn = null!;
     private readonly WrapPanel _asnPath = new() { Margin = new Thickness(0, 8, 0, 0) };
 
@@ -91,7 +87,7 @@ public sealed partial class NetOpsView : UserControl
     // Prima della prima ricerca: lo stesso stato vuoto delle tabelle che si riempiono con un pulsante, non una riga di testo.
     private readonly EmptyNotice _rirNote = new("Premi «Cerca» per iniziare",
         "Scrivi in alto un indirizzo, un prefisso o un ASN. Esempi: 8.8.8.8 · 1.1.1.0/24 · AS3269.",
-        "Dal traceroute: tasto destro su un passaggio → «Cerca in RiR Query». Dopo la ricerca scegli fra «Chi è», «Show route» (percorsi AS) e «Propagazione» (albero delle reti).");
+        "Dopo la ricerca scegli fra «Chi è», «Show route» e «Propagazione».");
     private FrameworkElement _rirPanel = null!;
 
     // ---- Porte ----
@@ -228,13 +224,13 @@ public sealed partial class NetOpsView : UserControl
         var kpis = _kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
         for (var i = 0; i < 4; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
         kpis.Children.Add(At(Kpi("Ultimo ping", _kpiPing, _kpiPingDetail, motifMetric: Metric.Download, click: () => Open(NetTool.Ping),
-            toolTip: "Tempo medio dell'ultimo ping lanciato. Clic: lo strumento Ping."), 0, 0));
+            toolTip: "Tempo medio dell'ultimo ping"), 0, 0));
         kpis.Children.Add(At(Kpi("Pacchetti persi", _kpiLoss, _kpiLossDetail, motifColor: WarnColor, click: () => Open(NetTool.Ping),
             toolTip: "Percentuale di risposte mancate nell'ultimo ping."), 0, 1));
         kpis.Children.Add(At(Kpi("Ultimo percorso", _kpiRoute, _kpiRouteDetail, motifMetric: Metric.Upload, click: () => Open(NetTool.Trace),
-            toolTip: "Passaggi dell'ultimo traceroute e dove iniziano le perdite. Clic: Ping e percorso › Traceroute."), 0, 2));
+            toolTip: "Passaggi dell'ultimo traceroute e dove iniziano le perdite"), 0, 2));
         kpis.Children.Add(At(Kpi("Sentinella", _kpiSentinel, _kpiSentinelDetail, last: true, motifColor: GoodColor, click: () => OpenSentinel?.Invoke(),
-            toolTip: "Sorveglia router, DNS, DHCP e indirizzi contesi della rete di casa. Clic: Rete di casa › Sentinella e router."), 0, 3));
+            toolTip: "Sorveglia router, DNS, DHCP e indirizzi contesi della rete di casa"), 0, 3));
 
         var tools = new Grid();
         foreach (var panel in new FrameworkElement[] { _pingPanel, _tracePanel, _portsPanel, _logPanel, _rirPanel, _dns.Card, _throughputPanel }) tools.Children.Add(panel);
@@ -438,7 +434,7 @@ public sealed partial class NetOpsView : UserControl
         _kpis.Visibility = Vis(open && summary);
         _toolNote.Visibility = Vis(open);
         _guide.Content = summary ? "Riepilogo e istruzioni" : "Istruzioni";
-        _guide.ToolTip = (summary ? "Mostra o nasconde il riepilogo in alto e la spiegazione dello strumento." : "Mostra o nasconde la spiegazione dello strumento.")
+        _guide.ToolTip = (summary ? "Mostra o nasconde il riepilogo e la spiegazione dello strumento" : "Mostra o nasconde la spiegazione dello strumento.")
                          + "\nCon la finestra bassa si chiude da solo, per lasciare spazio ai risultati.";
     }
 
@@ -536,15 +532,14 @@ public sealed partial class NetOpsView : UserControl
             _run.IsEnabled = _running is not null || rir is not null;
             _scope.Text = rir is null
                 ? string.IsNullOrWhiteSpace(_target.Text) ? "Scrivi un indirizzo IP (8.8.8.8), un prefisso (2a00:1450::/32) o un ASN (AS3269)." : rirError
-                : $"Riconosciuto: {rir.KindText}. Premendo Cerca escono verso RIPE Stat e il server RDAP del registro solo «{rir.Text}» " +
-                  "e le risorse che ne derivano (es. l'ASN che lo annuncia), insieme all'indirizzo del tuo PC come per ogni sito.";
+                : $"Riconosciuto: {rir.KindText}. Verso RIPE Stat e il registro escono «{rir.Text}» e l'IP del PC.";
             return;
         }
         var target = NetTarget.Parse(_target.Text, out var error);
         _run.IsEnabled = _running is not null || target is not null;
         if (target is null)
         {
-            _scope.Text = string.IsNullOrWhiteSpace(_target.Text) ? (_tool == NetTool.Ports ? "Scrivi un indirizzo IP o un nome, oppure scegli dall'elenco (router, usati di recente, dispositivi di casa)." : "Scrivi un indirizzo IP o un nome, oppure scegli dall'elenco (router e destinazioni già usate con questo strumento).") : error;
+            _scope.Text = string.IsNullOrWhiteSpace(_target.Text) ? (_tool == NetTool.Ports ? "Scrivi un indirizzo IP o un nome, oppure scegli dall'elenco." : "Scrivi un indirizzo IP o un nome, oppure scegli dall'elenco.") : error;
             return;
         }
         if (target.Address is not { } ip)
@@ -565,13 +560,12 @@ public sealed partial class NetOpsView : UserControl
         }
         if (_tool == NetTool.Throughput)
         {
-            _scope.Text = $"{NetTarget.ScopeText(scope)}: i dati del test restano in casa (dal PC al router all'altro PC). " +
-                          "Un antivirus sull'altro PC può chiedere il permesso per la porta del server.";
+            _scope.Text = $"{NetTarget.ScopeText(scope)}: un antivirus sull'altro PC può chiedere il permesso per la porta del server.";
             return;
         }
         _scope.Text = scope switch
         {
-            TargetScope.Local or TargetScope.Loopback => $"{NetTarget.ScopeText(scope)}: nessun pacchetto esce di casa.",
+            TargetScope.Local or TargetScope.Loopback => $"{NetTarget.ScopeText(scope)}",
             TargetScope.Public => "Internet: dal PC esce soltanto questa prova verso l'indirizzo.",
             TargetScope.Carrier => "Rete dell'operatore: esce soltanto questa prova.",
             _ => "Indirizzo riservato: probabilmente non risponderà.",
@@ -581,8 +575,7 @@ public sealed partial class NetOpsView : UserControl
     private string PortsNote()
     {
         var depth = _portsFull.IsChecked == true ? PortScanDepth.Full : PortScanDepth.Quick;
-        return $"Durata: fino a {PortCatalog.EstimatedSeconds(depth, PortParallel, PortTimeoutMs / 1000.0)} s. " +
-               "Un antivirus o il dispositivo stesso possono segnalarla come scansione: è normale.";
+        return $"Durata: fino a {PortCatalog.EstimatedSeconds(depth, PortParallel, PortTimeoutMs / 1000.0)} s. Un antivirus può segnalarla come scansione.";
     }
 
     // ================= Avvio =================
@@ -679,8 +672,7 @@ public sealed partial class NetOpsView : UserControl
         Unloaded += (_, _) => PingRepeat.NetOpsChanged -= UpdateSchedule;
         _pingCount.SelectedIndex = 1;
         _pingTimeout.SelectedIndex = 1;
-        _pingTimeout.ToolTip = "Quanto aspettare ogni risposta in modalità Rapido prima di contare il pacchetto come perso.\n" +
-                               "Più è corto, più è veloce la prova; troppo corto per una destinazione lontana dà perdite che non ci sono.";
+        _pingTimeout.ToolTip = "Attesa di ogni risposta in modalità Rapido: troppo corta, per una destinazione lontana dà perdite che non ci sono.";
         _pingTimeout.IsEnabled = false;
         _pingRapid.Checked += (_, _) => _pingTimeout.IsEnabled = true;
         _pingRapid.Unchecked += (_, _) => _pingTimeout.IsEnabled = false;
@@ -973,7 +965,7 @@ public sealed partial class NetOpsView : UserControl
         }
         await Dispatcher.InvokeAsync(() => { }); // le ultime righe arrivate
         var risky = _portRows.Where(r => r.IsRisky).Select(r => $"{r.Port} {r.Service}").ToList();
-        _portVerdict.Text = (open.Count == 0 ? "Nessuna porta aperta tra quelle provate: il dispositivo non offre servizi, oppure li protegge con un suo firewall."
+        _portVerdict.Text = (open.Count == 0 ? "Nessuna porta aperta tra quelle provate."
                                              : $"{Counted.Of(open.Count, "porta aperta", "porte aperte")} su {checkedCount:N0} provate.") +
                             (risky.Count > 0 ? $" Da controllare: {string.Join(", ", risky)} (servizi che di solito andrebbero spenti)." : "");
         Record(NetTool.Ports, target.Text, open.Count == 0 ? "nessuna porta aperta" : $"{open.Count} {Counted.Word(open.Count, "aperta", "aperte")}: " + string.Join(", ", open.OrderBy(o => o.Port).Take(8).Select(o => o.Port)) + (open.Count > 8 ? "…" : ""),
@@ -1022,7 +1014,7 @@ public sealed partial class NetOpsView : UserControl
         if (!AsnStore.Enabled) return;
         if (!AsnStore.Available)
         {
-            var link = new TextBlock { Text = "Database ASN non scaricato: aprilo in Impostazioni › Liste e database per vedere le reti attraversate.", Cursor = Cursors.Hand,
+            var link = new TextBlock { Text = "Database ASN non scaricato: Impostazioni › Liste e database.", Cursor = Cursors.Hand,
                 TextDecorations = TextDecorations.Underline, FontSize = 12, ToolTip = "Si scarica solo quando premi «Aggiorna database ASN»." };
             link.SetResourceReference(TextBlock.ForegroundProperty, "AppAccentBrush");
             link.MouseLeftButtonUp += (_, _) => OpenAsnDatabase?.Invoke();
@@ -1044,7 +1036,7 @@ public sealed partial class NetOpsView : UserControl
                 Text = seg.Label, Margin = new Thickness(0, 2, 0, 2), VerticalAlignment = VerticalAlignment.Center,
                 Tone = seg.Private ? Color.FromRgb(0x8A, 0x98, 0xAD) : seg.Asn is null ? WarnColor : Palette(seg.Asn.Value),
                 ToolTip = (seg.FirstTtl == seg.LastTtl ? $"Passaggio {seg.FirstTtl}" : $"Passaggi {seg.FirstTtl}–{seg.LastTtl}") +
-                          (seg.Asn is { } n ? $"\nDoppio clic: cerca AS{n} in RiR Query (solo se poi premi «Cerca»)." : ""),
+                          (seg.Asn is { } n ? "" : ""),
             };
             if (seg.Asn is { } asn)
                 pill.MouseLeftButtonDown += (_, e) => { if (e.ClickCount == 2) Launch(NetTool.Rir, $"AS{asn}", false); };
@@ -1070,8 +1062,7 @@ public sealed partial class NetOpsView : UserControl
             Launch(NetTool.Rir, text, true);
         };
         _rirView.OpenTrace = text => Launch(NetTool.Trace, text, false);
-        var warn = Caption("Questa scheda contatta Internet: escono solo il testo cercato (e le risorse che ne derivano) e l'indirizzo del tuo PC. " +
-                           "Fonti: RIPE Stat (stat.ripe.net) e il server RDAP del registro competente.", wrap: true);
+        var warn = Caption("Contatta RIPE Stat e il registro: escono il testo cercato e l'IP del PC.", wrap: true);
         warn.Foreground = WarnBrush;
         warn.Margin = new Thickness(0, 0, 0, 8);
         // Il risultato è lungo quanto serve (tre viste, grafo della propagazione): la pagina deve saperlo, per scorrere.
@@ -1231,10 +1222,7 @@ public sealed partial class NetOpsView : UserControl
         latencyBody.Children.Add(_latencyStats);
         latencyBody.Children.Add(_hopDetail);
         var latencyCard = Card(latencyBody).CardId("log.latency");
-        Note(latencyCard, "Costruita dai ping e dai traceroute che hai già lanciato verso il bersaglio (nessuna prova in più): un punto per prova.\n" +
-                          "Linea: tempo medio; fascia chiara: dal minimo al massimo. Per un traceroute conta la destinazione finale.\n" +
-                          "Clic su una prova nell'elenco sotto: il suo bersaglio in questo grafico (e i passaggi di un traceroute).\n" +
-                          "Doppio clic: la mini finestra del bersaglio, con la latenza e le ultime prove.");
+        Note(latencyCard, "Un punto per prova già fatta. Linea: tempo medio; fascia chiara: dal minimo al massimo.");
         latencyCard.Margin = new Thickness(0, 0, 0, 12);
 
         // Il grafico non schiaccia più la tabella: almeno intestazione e 9 righe, poi la pagina scorre (1.1.1).

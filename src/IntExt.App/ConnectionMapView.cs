@@ -267,7 +267,7 @@ public sealed class ConnectionMapView : Grid
     }
 
     private static string PeriodTip(HistorySpan span) =>
-        $"Traffico dallo storico: {HistorySpans.RollingLabel(span)} con gli intervalli reali, altrimenti periodo di calendario (Impostazioni › Generale)";
+        $"Traffico dallo storico: {HistorySpans.RollingLabel(span)}";
 
     /// <summary>Periodo dello storico corrispondente alla scelta (null = «Adesso»).</summary>
     private HistorySpan? Span => _period switch
@@ -731,7 +731,7 @@ public sealed class ConnectionMapView : Grid
             size.SetResourceReference(StyleProperty, "MonoDim");
             SetColumn(size, 2);
             row.Children.Add(size);
-            row.ToolTip = $"{GeoCountries.Name(c.Country)}: {c.Connections} connessioni verso {c.Destinations} indirizzi · ↓ {ByteFormat.Format(c.Received)} ↑ {ByteFormat.Format(c.Sent)}\nClic = mini-scheda sulla mappa con città e connessioni (di nuovo clic = chiudi)";
+            row.ToolTip = $"{GeoCountries.Name(c.Country)}: {c.Connections} connessioni verso {c.Destinations} indirizzi · ↓ {ByteFormat.Format(c.Received)} ↑ {ByteFormat.Format(c.Sent)}";
             var cc = c.Country;
             row.MouseLeftButtonUp += (_, _) => SelectCountry(_selectedCountry == cc ? null : cc);
             _countryList.Children.Add(row);

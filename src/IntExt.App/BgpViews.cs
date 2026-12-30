@@ -68,7 +68,7 @@ internal static class BgpLook
 
     public static IReadOnlyList<AsChip> Chips(IEnumerable<int> path, BgpSnapshot s, int? operatorAsn, bool names = false) =>
         path.Select(a => new AsChip(names ? s.Label(a) : $"AS{a}", Tone(a, s, operatorAsn), a,
-            s.Label(a) + (a == operatorAsn ? " · il tuo operatore" : "") + "\nDoppio clic: cerca subito questo ASN su RIPE Stat (come premere Cerca).")).ToList();
+            s.Label(a) + (a == operatorAsn ? " · il tuo operatore" : "") + "")).ToList();
 
     public static string Ago(DateTimeOffset? time)
     {
@@ -166,7 +166,7 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
             b.Checked += (_, _) => ShowMode();
         }
         _byPath.ToolTip = "Una riga per ogni percorso diverso, con quanti router lo vedono.";
-        _byCollector.ToolTip = "Una riga per ogni collettore RIPE RIS (un punto di osservazione in una città), con il percorso che vi si vede di più.";
+        _byCollector.ToolTip = "Una riga per ogni collettore RIPE RIS, con il percorso che vi si vede di più";
         _search.Box.TextChanged += (_, _) => Filter();
         _search.ToolTip = "Filtra per ASN, nome della rete o collettore (es. 1299, Arelion, rrc10, Milano).";
         _detail.SetResourceReference(FontFamilyProperty, "MonoFont");
@@ -261,9 +261,8 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
             : "";
         _more.Visibility = _more.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         var (shortest, average, transits) = BgpRoutes.Stats(s);
-        _stats.Text = $"Percorso più corto: {IntExt.Core.Counted.Of(shortest, "salto", "salti")} · lunghezza media: {average:0.0} salti · reti accanto all'origine: {transits}. " +
-                      "Doppio clic su un ASN: lo scrive nella ricerca. Tasto destro: copia ed esportazione CSV." +
-                      (local.OperatorAsn is null ? " Il tuo operatore non è evidenziato: serve un traceroute o una lettura dell'IP pubblico con «Ricerca ASN» accesa." : "");
+        _stats.Text = $"Percorso più corto: {IntExt.Core.Counted.Of(shortest, "salto", "salti")} · lunghezza media: {average:0.0} salti · reti accanto all'origine: {transits}." +
+                      (local.OperatorAsn is null ? " Il tuo operatore non è evidenziato: serve un traceroute con «Ricerca ASN» accesa." : "");
         _search.Box.Text = "";
         Filter();
         _paths.SelectedItem = _allPaths.FirstOrDefault(p => local.OperatorAsn is { } op && p.Group.Path.Length > 0 && p.Group.Path[0] == op) ?? _allPaths.FirstOrDefault();
@@ -473,8 +472,8 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         _traceTime = local.Trace?.Time;
         _highlight.IsEnabled = local.OperatorAsn is not null;
         _highlight.ToolTip = local.OperatorAsn is { } op
-            ? $"Il tuo operatore è {(local.OperatorName is { } n ? $"AS{op} {n}" : $"AS{op}")}: preso dai tuoi traceroute o dall'ultima lettura dell'IP pubblico, senza nuovi contatti."
-            : "Il tuo operatore non è noto: fai un traceroute o leggi l'IP pubblico con «Ricerca ASN» accesa.";
+            ? $"Il tuo operatore è {(local.OperatorName is { } n ? $"AS{op} {n}" : $"AS{op}")}"
+            : "Il tuo operatore non è noto: fai un traceroute con «Ricerca ASN» accesa.";
         Rebuild();
         ShowComparison();
     }
@@ -491,10 +490,9 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         var kept = s.Paths.Sum(p => p.Peers);
         _caption.Text = $"{s.Prefix} · lo spessore dei rami è il numero di router che vedono passare di lì il percorso";
         var traced = _tree.Edges.Any(e => e.FromTrace);
-        _hint.Text = "Passa il mouse su una rete per vedere i suoi percorsi fino all'origine; un clic la scrive nella ricerca (parte solo se premi «Cerca»). " +
-                     "Tasto destro: Salva immagine." + (s.Peers > kept ? $" Calcolato {IntExt.Core.Counted.OnThe(s.Paths.Count)} {s.Paths.Count} percorsi più visti ({kept:N0} router su {s.Peers:N0})." : "") +
+        _hint.Text = "" + (s.Peers > kept ? $" Calcolato {IntExt.Core.Counted.OnThe(s.Paths.Count)} {s.Paths.Count} percorsi più visti ({kept:N0} router su {s.Peers:N0})." : "") +
                      (Operator is not null ? " In arancione il percorso che arriva al tuo operatore" + (traced
-                         ? ", che prosegue fino all'origine; tratteggiati i passaggi visti solo dal tuo traceroute (nessun punto di osservazione pubblico li ha in tabella: è normale, non un errore)."
+                         ? ", che prosegue fino all'origine; tratteggiati i passaggi visti solo dal tuo traceroute."
                          : ".") : "");
         Draw();
     }
@@ -604,8 +602,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
                 {
                     Data = shape.Data, Stroke = Brushes.Transparent, StrokeThickness = Math.Max(14, shape.StrokeThickness + 8),
                     ToolTip = edge.FromTrace
-                        ? $"{s.Label(ef)} → {s.Label(et)}\nPassaggio visto dal tuo traceroute. Nessun punto di osservazione pubblico (collettore RIPE) ha in tabella un " +
-                          "percorso che passa di qui verso questo prefisso, perciò è tratteggiato: è normale, i collettori vedono solo le reti che parlano con loro."
+                        ? $"{s.Label(ef)} → {s.Label(et)}\nVisto solo dal tuo traceroute, non dai collettori RIPE."
                         : $"{s.Label(ef)} → {s.Label(et)}\nFa parte della strada dal tuo operatore all'origine: {BgpLook.Routers(edge.Peers)} dei collettori vedono passare di qui il percorso.",
                 });
         }
@@ -690,8 +687,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         if (node.Asn is not { } asn)
             return $"{IntExt.Core.Counted.Of(node.Networks, "rete meno vista", "reti meno viste")} a {IntExt.Core.Counted.Of(node.Level, "salto", "salti")} dall'origine, insieme: {BgpLook.Routers(node.Peers)}.";
         if (node.FromTrace)
-            return $"{s.Label(asn)}\nVista dal tuo traceroute verso questo prefisso. Nessun punto di osservazione pubblico (collettore RIPE) ha in tabella " +
-                   "un percorso che passa da questa rete: è normale, i collettori vedono solo le reti che parlano con loro.\nClic: scrive l'ASN nella ricerca.";
+            return $"{s.Label(asn)}\nVista solo dal tuo traceroute, non dai collettori RIPE.";
         var through = s.Paths.Where(p => p.Path.Contains(asn)).OrderByDescending(p => p.Peers).ToList();
         var lines = through.Take(5).Select(p => $"  {string.Join(' ', p.Path)}   ({BgpLook.Routers(p.Peers)})");
         return $"{s.Label(asn)}\n{BgpLook.Routers(node.Peers)} vedono passare di qui il percorso" +
@@ -715,19 +711,17 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
             {
                 var target = FirstAddress(s.Prefix);
                 var button = Button("Apri Traceroute", () => open(target));
-                button.ToolTip = $"Apre Ping e percorso › Traceroute con {target} già scritto: la prova parte solo quando premi «Avvia».";
+                button.ToolTip = $"Apre Ping e percorso › Traceroute con {target} già scritto";
                 DockPanel.SetDock(button, Dock.Right);
                 row.Children.Add(button);
             }
-            row.Children.Add(BgpLook.Notice($"Nel Registro non c'è un traceroute verso un indirizzo di {s.Prefix}. Fanne uno con «Ricerca ASN» accesa e torna qui: " +
-                                            "il confronto si aggiorna da solo, senza ripetere la ricerca, con le reti attraversate dai tuoi pacchetti accanto al percorso annunciato in BGP."));
+            row.Children.Add(BgpLook.Notice($"Nel Registro non c'è un traceroute verso un indirizzo di {s.Prefix}: fanne uno con «Ricerca ASN» accesa."));
             _compare.Children.Add(row);
             return;
         }
         if (_local.TraceWithoutNetworks)
         {
-            _compare.Children.Add(BgpLook.Notice("Il traceroute salvato non ha le reti dei passaggi: accendi «Ricerca ASN» (Ping e percorso › Traceroute) con il database ASN scaricato, " +
-                                                 "rifai il traceroute e torna qui: il confronto si aggiorna da solo."));
+            _compare.Children.Add(BgpLook.Notice("Il traceroute salvato non ha le reti dei passaggi: rifallo con «Ricerca ASN» accesa."));
             return;
         }
         var reached = BgpCompare.Reached(trace);
@@ -767,10 +761,9 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         }
         _compare.Children.Add(grid);
         if (!reached)
-            _compare.Children.Add(BgpLook.Notice("La destinazione non ha risposto al traceroute: le reti sono quelle viste fino all'ultimo passaggio che ha risposto, " +
-                                                 "quindi l'ultimo tratto verso l'origine può mancare."));
+            _compare.Children.Add(BgpLook.Notice("La destinazione non ha risposto al traceroute: l'ultimo tratto verso l'origine può mancare."));
         _compare.Children.Add(BgpLook.Notice(
-            "Confronto indicativo: il traceroute mostra l'andata dei tuoi pacchetti, il BGP il percorso annunciato. Le reti dei passaggi vengono dal database ASN sul PC" +
+            "Confronto indicativo: il traceroute mostra l'andata dei pacchetti, il BGP il percorso annunciato" +
             (cmp.FromOperator ? "." : "; nessun router del tuo operatore parla con i collettori RIPE, quindi il confronto usa " +
                                       (cmp.Bgp is { } b && cmp.Trace.Length > 0 && b.Path.Contains(cmp.Trace[0]) ? "il percorso che passa dalla tua rete e segue di più il tuo traceroute."
                                           : cmp.From is { } f ? $"un percorso che passa da AS{f}, la prima rete del tuo traceroute che i collettori vedono." : "il percorso più visto in assoluto."))));

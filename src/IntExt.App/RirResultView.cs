@@ -84,9 +84,9 @@ public sealed class RirResultView : UserControl
             b.SetResourceReference(StyleProperty, "Segment");
             b.Checked += (_, _) => ShowPart();
         }
-        _who.ToolTip = "Chi possiede la risorsa: prefissi annunciati, vicini, storico degli annunci e registrazione.";
-        _routes.ToolTip = "I percorsi AS verso il prefisso visti dai router collegati ai collettori RIPE RIS, come uno «show route».";
-        _propagation.ToolTip = "L'albero delle reti che portano il prefisso fino all'origine, e il confronto con il tuo traceroute.";
+        _who.ToolTip = "Prefissi annunciati, vicini, storico degli annunci e registrazione";
+        _routes.ToolTip = "I percorsi AS verso il prefisso visti dai collettori RIPE RIS";
+        _propagation.ToolTip = "L'albero delle reti fino all'origine e il confronto con il tuo traceroute";
         _neighbours.Columns.Add(Col("ASN", nameof(NeighbourLine.Asn), 0.6, nameof(NeighbourLine.AsnOrder)));
         _neighbours.Columns.Add(Col("Nome (database locale)", nameof(NeighbourLine.Name), 1.6));
         _neighbours.Columns.Add(Col("Lato", nameof(NeighbourLine.Side), 0.9));
@@ -109,8 +109,7 @@ public sealed class RirResultView : UserControl
         kpis.Children.Add(At(Kpi("Prefisso", _prefix, _prefixDetail), 0, 2));
         kpis.Children.Add(At(Kpi("RPKI", _rpki, _rpkiDetail), 0, 3));
         kpis.Children.Add(At(Kpi("Visibilità", _visibility, _visibilityDetail, last: true,
-            toolTip: "Quanti router collegati ai collettori RIPE RIS (punti di osservazione in decine di città) vedono il prefisso.\n" +
-                     "Se lo vedono quasi tutti, è raggiungibile da tutta Internet."), 0, 4));
+            toolTip: "Quanti router dei collettori RIPE RIS vedono il prefisso"), 0, 4));
 
         var sections = new Grid();
         sections.ColumnDefinitions.Add(new ColumnDefinition());
@@ -120,14 +119,11 @@ public sealed class RirResultView : UserControl
         sections.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
         sections.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var prefixCard = Card(Stack(_prefixes, Header("Prefissi annunciati", _prefixesCaption, _prefixSearch))).CardId("rir.prefixes");
-        Note(prefixCard, "Prefissi che la rete annuncia adesso, secondo i collettori RIPE RIS. Doppio clic: scrive il prefisso nella ricerca.");
+        Note(prefixCard, "Prefissi che la rete annuncia adesso, secondo RIPE RIS.");
         var neighbourCard = Card(Stack(_neighbours, Header("Vicini", _neighboursCaption))).CardId("rir.neighbours");
-        Note(neighbourCard, "Reti collegate direttamente (RIPE RIS). Sinistra = fornitori o pari, verso Internet; destra = clienti.\n" +
-                            "«Visto da» = quanti collettori vedono il collegamento. I nomi vengono dal database ASN sul PC, se scaricato.\n" +
-                            "Doppio clic: scrive l'ASN nella ricerca.");
+        Note(neighbourCard, "Sinistra: fornitori o pari. Destra: clienti. «Visto da»: quanti collettori vedono il collegamento.");
         var historyCard = Card(Stack(_history, Header("Storico degli annunci", null), _historyCaption)).CardId("rir.history");
-        Note(historyCard, "Chi ha annunciato il prefisso nel tempo (RIPE RIS). Più reti d'origine nello stesso periodo possono indicare un dirottamento\n" +
-                          "o un servizio distribuito (anycast). Doppio clic: scrive l'ASN nella ricerca.");
+        Note(historyCard, "Più reti d'origine nello stesso periodo possono indicare un dirottamento o un servizio anycast.");
         var registrationCard = Card(Stack(_registration, Header("Registrazione (RDAP)", _registrationCaption))).CardId("rir.registration");
         sections.Children.Add(At(prefixCard, 0, 0));
         sections.Children.Add(At(neighbourCard, 0, 2));
@@ -172,7 +168,7 @@ public sealed class RirResultView : UserControl
         link.SetValue(TextBlock.TextDecorationsProperty, TextDecorations.Underline);
         link.SetValue(CursorProperty, System.Windows.Input.Cursors.Hand);
         link.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
-        link.SetValue(ToolTipProperty, "Cerca subito questo prefisso su RIPE Stat (come premere Cerca) e apre la vista «Show route».");
+        link.SetValue(ToolTipProperty, "Cerca questo prefisso su RIPE Stat e apre «Show route»");
         link.SetResourceReference(TextBlock.ForegroundProperty, "AppAccentBrush");
         link.AddHandler(MouseLeftButtonUpEvent, new System.Windows.Input.MouseButtonEventHandler((sender, e) =>
         {
@@ -229,11 +225,10 @@ public sealed class RirResultView : UserControl
             _visibility.Text = r.Kind == RirQueryKind.Asn ? "per prefisso" : r.Announced == false ? "nessuna" : "—";
             _visibilityDetail.Text = r.Kind == RirQueryKind.Asn ? "cerca uno dei suoi prefissi" : r.Announced == false ? "il prefisso non è annunciato" : "";
             _bgpNotice.Text = r.Kind == RirQueryKind.Asn
-                ? "Show route e propagazione valgono per un indirizzo o un prefisso. Per questa rete (ASN) scegli uno dei suoi prefissi: in «Chi è», " +
-                  "nella tabella «Prefissi annunciati», clic su «Show route»: parte la ricerca di quel prefisso."
-                : r.Announced == false ? "Il prefisso non è annunciato in BGP: nessun router lo vede, quindi non ci sono percorsi da mostrare."
-                : saved ? "Questa ricerca salvata non contiene i percorsi BGP (è di una versione precedente, o RIPE Stat non aveva risposto): premi «Cerca di nuovo» per averli."
-                : "RIPE Stat non ha restituito percorsi per questa risorsa (vedi in fondo le parti non riuscite). Riprova fra poco.";
+                ? "Per una rete (ASN) scegli uno dei suoi prefissi in «Chi è» › «Prefissi annunciati»."
+                : r.Announced == false ? "Il prefisso non è annunciato in BGP: nessun percorso da mostrare."
+                : saved ? "Questa ricerca salvata non contiene i percorsi BGP: premi «Cerca di nuovo»."
+                : "RIPE Stat non ha restituito percorsi: riprova fra poco.";
         }
         if (_pending is { } part && _hasBgp) Select(part);
         _pending = null;
@@ -260,7 +255,7 @@ public sealed class RirResultView : UserControl
 
         FillRegistration(r.Registration);
         var footer = $"Fonti: {string.Join(", ", r.Sources)}. " + (saved
-            ? $"Ricerca salvata del {r.Time.LocalDateTime:dd/MM/yyyy HH:mm}: dati di allora, nessun contatto con Internet adesso."
+            ? $"Ricerca salvata del {r.Time.LocalDateTime:dd/MM/yyyy HH:mm}"
             : $"Ricerca delle {r.Time.LocalDateTime:HH:mm}, durata {r.Seconds:0.0} s; salvata nel Registro.");
         if (r.Errors.Count > 0) footer += "\nNon riuscito (il resto vale): " + string.Join("; ", r.Errors.Take(6));
         _footer.Text = footer;

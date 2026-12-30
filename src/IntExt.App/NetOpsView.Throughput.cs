@@ -51,8 +51,7 @@ public sealed partial class NetOpsView
     // ---- Ricevi test ----
     private readonly Button _rxButton;
     private readonly CheckBox _rxPlain = new() { Content = "Accetta anche iperf3 normali (senza codice)", Margin = new Thickness(0, 8, 0, 0),
-        ToolTip = "Spenta: solo un InteX che scrive il codice di 6 cifre può fare la prova verso questo PC.\n" +
-                  "Accesa: anche un «iperf3 -c» qualunque della rete di casa (che il codice non lo conosce)." };
+        ToolTip = "Accesa: accetta anche un «iperf3 -c» della rete di casa, senza codice." };
     private readonly TextBlock _rxCode = new() { FontSize = 34, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0) };
     private readonly TextBlock _rxStatus = Caption("", wrap: true), _rxIdle = Caption("");
     private readonly System.Windows.Threading.DispatcherTimer _rxTimer = UiScope.Track(new() { Interval = TimeSpan.FromSeconds(1) });
@@ -73,21 +72,21 @@ public sealed partial class NetOpsView
         _tpRate.SelectedIndex = 2;
         _tpRate.IsEnabled = false;
         _tpProto.SelectionChanged += (_, _) => _tpRate.IsEnabled = _tpProto.SelectedIndex == 1;
-        _tpProto.ToolTip = "TCP: la velocità massima, come un download o una copia di file.\nUDP: manda alla velocità scelta e misura jitter e pacchetti persi (chiamate, giochi, streaming).";
-        _tpDir.ToolTip = "Invio: questo PC manda, l'altro riceve (iperf3 normale).\nRicezione: l'altro PC manda e questo riceve (iperf3 -R). Su Wi-Fi le due direzioni possono essere molto diverse.";
-        _tpStreams.ToolTip = "Più flussi insieme (iperf3 -P): aiutano a riempire una linea veloce, soprattutto su Wi-Fi.";
-        _tpRate.ToolTip = "Velocità a cui mandare in UDP (totale di tutti i flussi). Se è più di quanto la rete regge, aumentano i pacchetti persi.";
+        _tpProto.ToolTip = "TCP: velocità massima. UDP: velocità scelta, con jitter e pacchetti persi.";
+        _tpDir.ToolTip = "Invio: questo PC manda. Ricezione: manda l'altro PC (iperf3 -R).";
+        _tpStreams.ToolTip = "Più flussi insieme (iperf3 -P) riempiono meglio una linea veloce.";
+        _tpRate.ToolTip = "Velocità a cui mandare in UDP, totale di tutti i flussi";
         _tpChart.Format = v => IperfWire.FormatMbps(v);
         _tpChart.ChartStyle = HistoryChartStyle.Bars;
         _tpHistory.Format = v => IperfWire.FormatMbps(v);
-        _tpCode.ToolTip = "Le 6 cifre che mostra l'altro PC in «Ricevi test». Vuoto verso un iperf3 normale.";
-        _tpLabel.ToolTip = "Facoltativa: dove sei o come sei collegato (es. «camera, Wi-Fi 5 GHz»). Finisce nel Registro e nello storico.";
+        _tpCode.ToolTip = "Le 6 cifre che mostra l'altro PC in «Ricevi test»";
+        _tpLabel.ToolTip = "Facoltativa: dove sei o come sei collegato";
         _tpPort.ToolTip = "Porta del server: 5201 se non l'hai cambiata (iperf3 -p).";
 
         // ---- Con chi ----
         var find = Button("Cerca InteX in casa", () => _ = FindReceiversAsync());
         find.Margin = new Thickness(0, 0, 8, 0);
-        find.ToolTip = "Chiede alla rete di casa (broadcast, porta 5201 UDP) quali PC hanno InteX in «Ricevi test». Niente esce di casa.";
+        find.ToolTip = "Chiede alla rete di casa quali PC hanno InteX in «Ricevi test»";
         _tpFound.SelectionChanged += (_, _) =>
         {
             if (_tpFound.SelectedItem is not ComboBoxItem { Tag: DiscoveredReceiver r }) return;
@@ -105,8 +104,7 @@ public sealed partial class NetOpsView
         row2.Children.Add(Labeled("Porta", _tpPort));
         row2.Children.Add(Labeled("Etichetta", _tpLabel));
         _tpFoundNote.Margin = new Thickness(0, 6, 0, 0);
-        var help = Caption("Sull'altro PC: InteX › Strumenti › Throughput › Rete di casa › «Ricevi test» (lo trovi con «Cerca InteX in casa»), oppure «iperf3 -s» " +
-                           "da un terminale. Il test misura la rete tra i due PC: router, cavi e Wi-Fi di casa, non la linea Internet (per quella c'è la scheda «Internet»).", wrap: true);
+        var help = Caption("Sull'altro PC: «Ricevi test» di InteX, oppure «iperf3 -s».", wrap: true);
         help.Margin = new Thickness(0, 8, 0, 0);
         var peerCard = Card(Stack(new StackPanel { Children = { row1, row2, _tpFoundNote, help } }, Header("Con chi"))).CardId("speed.peer");
 
@@ -115,8 +113,7 @@ public sealed partial class NetOpsView
         rxButton.MinWidth = 120;
         _rxCode.SetResourceReference(TextBlock.ForegroundProperty, "AppAccentBrush");
         _rxStatus.Margin = new Thickness(0, 6, 0, 0);
-        var rxNote = Caption("Questo PC fa da server per un altro InteX o per «iperf3 -c»: ascolta sulla porta 5201 (TCP e UDP) solo finché resta acceso, " +
-                             "solo dalla rete di casa, una prova alla volta. Si spegne da solo dopo la prova o dopo 5 minuti.", wrap: true);
+        var rxNote = Caption("Ascolta sulla porta 5201 solo dalla rete di casa; si spegne dopo la prova o dopo 5 minuti.", wrap: true);
         rxNote.Margin = new Thickness(0, 4, 0, 0);
         var rxCard = Card(Stack(new StackPanel { Children = { rxNote, _rxCode, _rxStatus, _rxIdle, _rxPlain } }, Header("Ricevi test", null, rxButton))).CardId("speed.receive");
         _rxTimer.Tick += (_, _) => UpdateReceiver();
@@ -142,7 +139,7 @@ public sealed partial class NetOpsView
         _tpResult.Margin = new Thickness(0, 4, 0, 0);
         _tpClearCompare = Button("Svuota confronto", ClearCompare);
         _tpClearCompare.Visibility = Visibility.Collapsed;
-        _tpClearCompare.ToolTip = "Toglie tutti i test dal confronto: il grafico torna a mostrare solo la prova in corso o l'ultimo test aperto.";
+        _tpClearCompare.ToolTip = "Toglie tutti i test dal confronto";
         var chartCard = Card(Stack(_tpChart, Header("Velocità durante la prova", _tpChartCaption, _tpClearCompare), _tpResult)).CardId("speed.chart");
 
         // ---- Storico ----
@@ -159,7 +156,7 @@ public sealed partial class NetOpsView
         historyBody.Children.Add(_tpHistoryCaption);
         historyBody.Children.Add(_tpHistory);
         var historyCard = Card(historyBody).CardId("speed.history");
-        Note(historyCard, "Un punto per test verso l'indirizzo scritto in alto (linea: media; fascia: dal secondo più lento al più veloce).");
+        Note(historyCard, "Un punto per test. Linea: media; fascia: dal secondo più lento al più veloce.");
 
         _tpGrid.Columns.Add(CompareColumn());
         _tpGrid.Columns.Add(TableCells.Text("Quando", nameof(ThroughputRow.TimeText), nameof(ThroughputRow.Time), new DataGridLength(120)));
@@ -198,8 +195,8 @@ public sealed partial class NetOpsView
                 var compare = MenuGrammar.Check("Confronta", IsCompared(row.Entry), on => SetCompared([row.Entry], on));
                 compare.IsEnabled = HasSeconds(row.Entry) || IsCompared(row.Entry);
                 compare.ToolTip = compare.IsEnabled
-                    ? "Sovrappone i secondi di questo test agli altri spuntati, ognuno col suo colore. Puoi confrontarne quanti vuoi."
-                    : "Questo test non ha i secondi salvati (non riuscito, o fatto con una versione vecchia): non si può confrontare.";
+                    ? "Sovrappone i secondi di questo test agli altri spuntati"
+                    : "Questo test non ha i secondi salvati: non si può confrontare.";
                 ToolTipService.SetShowOnDisabled(compare, true);
                 items.Add(compare);
             }
@@ -221,7 +218,7 @@ public sealed partial class NetOpsView
             items.Add(_tpSetup.SelectAllMenuItem());
         };
         var tableCard = Card(Stack(_tpGrid, Header("Test verso questo indirizzo",
-            Caption("doppio clic: i secondi di quel test nel grafico · tasto destro › Confronta: più test insieme (Ctrl+clic per sceglierne tanti)")))).CardId("speed.tests");
+            Caption("")))).CardId("speed.tests");
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
@@ -591,8 +588,7 @@ public sealed partial class NetOpsView
         _tpFound.IsEnabled = _found.Count > 0;
         _tpFoundNote.Text = _found.Count switch
         {
-            0 => "Nessun InteX in «Ricevi test» trovato. Sull'altro PC accendilo e riprova; se ancora niente, il suo firewall può bloccare la porta 5201 " +
-                 "(scrivi a mano il suo indirizzo, lo trovi in Rete di casa › Dispositivi).",
+            0 => "Nessun InteX in «Ricevi test» trovato: il firewall dell'altro PC può bloccare la porta 5201.",
             1 => "Trovato 1 PC: sceglilo dall'elenco.",
             var n => $"Trovati {n} PC: sceglilo dall'elenco.",
         };
@@ -648,7 +644,7 @@ public sealed partial class NetOpsView
         _rxPlain.IsEnabled = !on;
         _rxCode.Visibility = on && ThroughputReceiver.Code is not null ? Visibility.Visible : Visibility.Collapsed;
         _rxCode.Text = ThroughputReceiver.Code is { } code ? IperfWire.ShowCode(code) : "";
-        _rxCode.ToolTip = "Codice di abbinamento: scrivilo sull'altro PC (InteX › Strumenti › Throughput › Rete di casa › Codice).";
+        _rxCode.ToolTip = "Codice di abbinamento: scrivilo sull'altro PC";
         _rxStatus.Text = on
             ? $"Acceso come «{Environment.MachineName}». " + (ThroughputReceiver.LastStatus is { Length: > 0 } st ? st : "")
             : ThroughputReceiver.LastStatus is { Length: > 0 } last ? last : "Spento.";

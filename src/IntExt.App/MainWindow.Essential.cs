@@ -58,7 +58,7 @@ public partial class MainWindow
         ConnEssentialHost.Visibility = essential ? Visibility.Visible : Visibility.Collapsed;
         ConnLevelButton.Content = essential ? "Mostra tutto" : "Mostra l’essenziale";
         ConnLevelButton.ToolTip = essential
-            ? "Passa alla pagina completa: ogni connessione con PID, protocollo, porte, stato, filtri e traffico per programma"
+            ? "Pagina completa: PID, protocollo, porte, stato e filtri"
             : "Torna alla vista semplice: una riga per programma, i siti in parole e la sicurezza";
         UpdateEssential(_model.Last);
     }

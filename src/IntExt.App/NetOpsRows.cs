@@ -59,7 +59,7 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
     /// <summary>Perdita sopra il 5% fino alla fine del percorso (la vera perdita, non il router che ignora le prove).</summary>
     public bool Flagged { get; set; }
     public string Hint => (Hop.Addresses.Count > 1 ? "Indirizzi visti a questo passaggio (percorso bilanciato): " + string.Join(", ", Hop.Addresses) + "\n" : "") +
-                          (Hop.Address is null ? "Nessuna risposta: molti router ignorano queste prove; conta solo se la perdita continua fino alla fine."
+                          (Hop.Address is null ? "Nessuna risposta: conta solo se la perdita continua fino alla fine."
                                                : Hop.IsDestination ? "La destinazione." : "Router intermedio.") +
                           (Asn is { } n ? $"\nRete: {n.Label}" + (n.Country is { } c ? $", {c}" : "") + (n.Rir is { } r ? $" · registro {r}" : "") +
                                           $"\nBlocco nel database ASN: {n.Range}" : "");
@@ -118,8 +118,8 @@ public sealed class NetOpsLogRow(NetOpsEntry e) : LiveRow, ISearchable
     public string LossText => (Entry.LossPercent ?? Entry.Throughput?.LossPercent) is { } v ? $"{v:0.#}%" : "";
     public int HopsOrder => Entry.Hops ?? -1;
     public string HopsText => Entry.Hops?.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? "";
-    public string Hint => Entry.InternetSpeed is not null ? "Doppio clic: i dettagli di questa prova, in Throughput › Internet." : Entry.HopDetails is { Count: > 0 }
-        ? "Doppio clic: la finestra del bersaglio (latenza e ultime prove). Clic: i passaggi del traceroute. Tasto destro: ripeti la prova."
-        : "Doppio clic: la finestra del bersaglio (latenza e ultime prove). Tasto destro: ripeti la prova.";
+    public string Hint => Entry.InternetSpeed is not null ? "" : Entry.HopDetails is { Count: > 0 }
+        ? ""
+        : "";
     public string SearchText => $"{TimeText} {Tool} {Target} {Label} {Options} {Summary} {AvgText} {LossText}";
 }
