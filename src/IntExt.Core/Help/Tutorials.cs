@@ -727,7 +727,7 @@ public static class Tutorials
         {
             new("page", L.T("tutorials.whos-behind-address"),
                 L.T("tutorials.single-search-asks-internets-official-registries"),
-                Term: "RDAP e RIR"),
+                Term: L.T("tutorials.rdap-and-rirs")),
             new("text:Cerca", L.T("tutorials.searching-2"),
                 L.T("tutorials.type-ip-address-prefix-or-asn"),
                 Term: L.T("tutorials.prefix-network")),

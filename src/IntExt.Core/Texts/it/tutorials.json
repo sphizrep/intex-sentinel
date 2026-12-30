@@ -520,5 +520,6 @@
   "tutorials.chart-lines-up-response-times-past": "Il grafico mette in fila i tempi di risposta delle prove passate verso la stessa destinazione: si vede se la linea è peggiorata.",
   "tutorials.clearing-log": "Svuotare il registro",
   "tutorials.clear-log-deletes-saved-tests-once": "«Svuota il registro» cancella le prove salvate dopo una conferma. Te lo indico soltanto: non serve farlo ora.",
-  "tutorials.mdns-and-ssdp": "mDNS e SSDP"
+  "tutorials.mdns-and-ssdp": "mDNS e SSDP",
+  "tutorials.rdap-and-rirs": "RDAP e RIR"
 }

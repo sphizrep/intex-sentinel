@@ -159,7 +159,7 @@ public sealed class UpdateWindow : Window
             _status.Text = L.T("update.starting-installer-windows-will-ask-for", IntExt.Core.Security.CodeSigning.IsConfigured() ? L.T("update.sha-256-hash-and-digital-signature") : L.T("update.sha-256-hash-verified"));
             // L'installer registra il servizio per l'utente che usa l'app, anche se la password chiesta è di un altro amministratore.
             var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Arguments = sid is null ? "" : $"/USERSID={sid}" });
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Arguments = $"/LANG={L.Current.Code}" + (sid is null ? "" : $" /USERSID={sid}") });
         }
         catch (OperationCanceledException) { }
         catch (System.ComponentModel.Win32Exception ex)

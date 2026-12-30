@@ -2,7 +2,7 @@
   "sensors.no-data-in-this-period": "No data in this period",
   "sensors.hottest-sensor": "Hottest sensor",
   "sensors.fans": "Fans",
-  "sensors.pawnio-driver-not-installed-you-only": "PawnIO driver not installed: you only see GPU and disks. For the CPU, motherboard and fans, run the InteX Sentinel installer again (the one for the current version will do) and tick “Installa il driver PawnIO”.",
+  "sensors.pawnio-driver-not-installed-you-only": "PawnIO driver not installed: you only see GPU and disks. For the CPU, motherboard and fans, run the InteX Sentinel installer again (the one for the current version will do) and tick “Install the PawnIO driver”.",
   "sensors.by-component": "By component",
   "sensors.by-type": "By type",
   "sensors.temperatures-and-fans": "Temperatures and fans",

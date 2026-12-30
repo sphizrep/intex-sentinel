@@ -520,5 +520,6 @@
   "tutorials.chart-lines-up-response-times-past": "The chart lines up the response times of past tests to the same destination, so you can see if the connection has got worse.",
   "tutorials.clearing-log": "Clearing the log",
   "tutorials.clear-log-deletes-saved-tests-once": "“Clear the log” deletes the saved tests once you confirm. This is just to show you: there's no need to do it now.",
-  "tutorials.mdns-and-ssdp": "mDNS and SSDP"
+  "tutorials.mdns-and-ssdp": "mDNS and SSDP",
+  "tutorials.rdap-and-rirs": "RDAP and RIRs"
 }
