@@ -599,7 +599,7 @@ public partial class App
                 if (window.SelfTestVisible<NetOpsView>().FirstOrDefault() is not { } tools) { Console.WriteLine("Esempio, traceroute: PAGINA NON TROVATA"); return; }
                 Console.WriteLine("Esempio, traceroute con perdite: " + tools.SelfTestShowRoute(ExampleData.LossyRoute()));
                 await Task.Delay(900);
-                Photo("96-esempio-11-traceroute-con-perdite");
+                Photo("96-esempio-12-traceroute-con-perdite");
                 tools.Show(IntExt.Core.NetOps.NetTool.Ping);
             });
 

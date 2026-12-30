@@ -68,7 +68,7 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
         _ => UiParts.LossQuietBrush,
     };
 
-    /// <summary>Sfondo della riga intera: gli stessi due colori della barretta, più tenui perché le scritte si leggano in ogni tema.</summary>
+    /// <summary>Sfondo di tutte le celle della riga: gli stessi due colori della barretta, più tenui perché le scritte si leggano in ogni tema.</summary>
     public Brush LossRowBrush => LossLevel switch
     {
         HopLossLevel.Low => UiParts.LossLowRowBrush,

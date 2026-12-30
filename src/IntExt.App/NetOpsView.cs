@@ -779,9 +779,10 @@ public sealed partial class NetOpsView : UserControl
         new TableSetup(_hopGrid, _hopRows, null, nameof(HopRow.Ttl), ListSortDirection.Ascending).Remember("netops-trace").StartWith(L.T("net-ops.start"));
         TableSetup.StyleRows(_hopGrid, nameof(HopRow.Hint));
         // Ogni riga con perdite è colorata per intero: gialla sotto la metà delle prove perse, arancione dalla metà in su.
-        var hopStyle = new Style(typeof(DataGridRow), _hopGrid.RowStyle);
-        hopStyle.Setters.Add(new Setter(Control.BackgroundProperty, new Binding(nameof(HopRow.LossRowBrush))));
-        _hopGrid.RowStyle = hopStyle;
+        // Il colore sta nelle celle, sopra lo sfondo della riga: resta anche con il mouse sopra o con la riga selezionata.
+        var hopCell = new Style(typeof(DataGridCell), _hopGrid.CellStyle);
+        hopCell.Setters.Add(new Setter(Control.BackgroundProperty, new Binding(nameof(HopRow.LossRowBrush))));
+        _hopGrid.CellStyle = hopCell;
         _hopGrid.Margin = new Thickness(0, 10, 0, 0);
         _hopGrid.ContextMenu = new ContextMenu();
         _hopGrid.ContextMenuOpening += (_, e) =>
@@ -1258,7 +1259,8 @@ public sealed partial class NetOpsView : UserControl
         _traceVerdict.Text = RouteVerdict.Explain(hops, a => NetTarget.ScopeOf(IPAddress.Parse(a)));
         _hopGrid.UpdateLayout();
         return string.Join(" | ", _hopRows.Select(r => $"{r.Ttl}: {r.LossText} {r.LossLevel}, riga " +
-            (_hopGrid.ItemContainerGenerator.ContainerFromItem(r) is DataGridRow { Background: SolidColorBrush b } ? b.Color.ToString() : "NON A SCHERMO")));
+            string.Join("+", _hopGrid.Columns.Where(c => c.Visibility == Visibility.Visible)
+                .Select(c => ((c.GetCellContent(r)?.Parent as DataGridCell)?.Background as SolidColorBrush)?.Color.ToString() ?? "NON A SCHERMO").Distinct())));
     }
 
     /// <summary>Prova con le foto: un risultato d'esempio nella pagina RiR, BGP e DNS; null la rimette vuota. Restituisce la vista.</summary>
