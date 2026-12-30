@@ -190,9 +190,10 @@ public sealed class RirResultView : UserControl
 
     public void Show(RirResult r, bool saved)
     {
-        _holder.Text = r.Holder ?? r.AsnHolder ?? "—";
+        var holder = r.HolderShown();
+        _holder.Text = holder ?? "—";
         var registry = r.Rir is null && r.Country is null ? null : $"{r.Rir ?? "registro ?"} · {r.Country ?? "?"}";
-        var blockName = r.Kind == RirQueryKind.Asn ? r.Registration?.Name : r.Registration?.Name is { } n && n != r.Holder ? n : null;
+        var blockName = r.Kind == RirQueryKind.Asn ? r.Registration?.Name : r.Registration?.Name is { } n && n != holder ? n : null;
         _holderDetail.Text = string.Join(" · ", new[] { registry, blockName }.Where(x => !string.IsNullOrEmpty(x)));
         _asn.Text = r.Asn is { } a ? $"AS{a}" : r.Announced == false ? "non annunciato" : "—";
         _asnDetail.Text = (r.AsnHolder ?? "") + (r.Origins.Count > 1 ? $" · anche {string.Join(", ", r.Origins.Skip(1).Select(o => "AS" + o))}" : "");
