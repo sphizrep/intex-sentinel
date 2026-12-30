@@ -34,7 +34,7 @@ public static class ConfirmationFiles
     /// </summary>
     public static void Approve(DataPaths paths, string nonce, byte[]? key)
     {
-        if (!ConfirmationGate.IsNonce(nonce)) throw new ArgumentException("Conferma non riconosciuta.");
+        if (!ConfirmationGate.IsNonce(nonce)) throw new ArgumentException(L.T("confirmation-service.confirmation-not-recognised"));
         Directory.CreateDirectory(ApprovalFolder(paths));
         File.WriteAllText(ApprovalPath(paths, nonce), key is null || ConfirmationGate.KeyProblem(key) is not null ? "" : Convert.ToBase64String(key));
     }
@@ -103,10 +103,13 @@ public static class ConfirmationFiles
 /// <summary>Collega la conferma (<see cref="ConfirmationGate"/>) ai dati del servizio.</summary>
 public sealed class ConfirmationService(DataPaths paths, ShieldStore shield, ActionRecorder actions, ILogger<ConfirmationService> logger)
 {
-    public const string Missing = "Serve la conferma con il PIN di Windows.";
+    public static string Missing => L.T("confirmation-service.confirmation-with-windows-pin-is-needed");
 
-    public const string KeyRegistered = "PIN di Windows registrato per le conferme";
-    public const string KeyChanged = "PIN di Windows per le conferme cambiato";
+    public static string KeyRegistered => L.T("confirmation-service.windows-pin-registered-for-confirmations");
+    public static string KeyChanged => L.T("confirmation-service.windows-pin-for-confirmations-changed");
+
+    /// <summary>Il nome del testo: nel registro può essere stato scritto in un'altra lingua.</summary>
+    private const string KeyChangedText = "confirmation-service.windows-pin-for-confirmations-changed";
 
     private ConfirmationGate? _gate;
     private ConfirmationGate Gate => LazyInitializer.EnsureInitialized(ref _gate, () => new ConfirmationGate(
@@ -121,7 +124,7 @@ public sealed class ConfirmationService(DataPaths paths, ShieldStore shield, Act
     public void Start()
     {
         ConfirmationFiles.ClearApprovals(paths);
-        KeyChangedAt = actions.LastConfirmation(KeyChanged);
+        KeyChangedAt = actions.LastConfirmation(KeyChangedText);
     }
 
     /// <summary>Consenso di amministratore per una richiesta in corso; con lui può arrivare la chiave del PIN di questo PC.</summary>
@@ -131,9 +134,9 @@ public sealed class ConfirmationService(DataPaths paths, ShieldStore shield, Act
         var before = ConfirmationFiles.ReadKey(paths);
         if (key is null || before is not null && before.AsSpan().SequenceEqual(key)) return true;
         // Se la chiave non si può scrivere l'approvazione vale lo stesso: alla prossima conferma si riprova.
-        var error = ConfirmationFiles.TryWriteKey(paths, key) ? null : "chiave non registrata";
+        var error = ConfirmationFiles.TryWriteKey(paths, key) ? null : L.T("confirmation-service.key-not-registered");
         actions.RecordConfirmation(before is null ? KeyRegistered : KeyChanged, error);
-        if (before is not null && error is null) KeyChangedAt = actions.LastConfirmation(KeyChanged);
+        if (before is not null && error is null) KeyChangedAt = actions.LastConfirmation(KeyChangedText);
         return true;
     }
 
@@ -143,7 +146,7 @@ public sealed class ConfirmationService(DataPaths paths, ShieldStore shield, Act
     {
         if (Gate.Confirm(request.Text, request.Signature, DateTimeOffset.Now) is not { } error) return IpcResponse.Success();
         logger.LogWarning("Conferma di un'azione delicata rifiutata.");
-        actions.RecordConfirmation("Conferma rifiutata", error);
+        actions.RecordConfirmation(L.T("confirmation-service.confirmation-refused"), error);
         return IpcResponse.Failure(error) with { SignatureRefused = request.Signature is not null && error == ConfirmationGate.Invalid ? true : null };
     }
 

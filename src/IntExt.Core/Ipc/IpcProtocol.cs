@@ -18,7 +18,7 @@ public static class IpcProtocol
     public static string Serialize<T>(T message) => JsonSerializer.Serialize(message, Json);
 
     public static T Deserialize<T>(string line) =>
-        JsonSerializer.Deserialize<T>(line, Json) ?? throw new JsonException("Messaggio vuoto.");
+        JsonSerializer.Deserialize<T>(line, Json) ?? throw new JsonException(L.T("ipc-protocol.empty-message"));
 
     public static async Task WriteAsync<T>(StreamWriter writer, T message, CancellationToken ct)
     {
@@ -57,7 +57,7 @@ public sealed class IpcLineReader(Stream stream, int maxChars = IpcProtocol.MaxM
             }
             var newline = _buffer.AsSpan(_start, _end - _start).IndexOf('\n');
             var take = newline < 0 ? _end - _start : newline;
-            if (line.Length + take > maxChars) throw new InvalidDataException("Messaggio troppo lungo.");
+            if (line.Length + take > maxChars) throw new InvalidDataException(L.T("ipc-protocol.message-too-long"));
             line.Append(_buffer, _start, take);
             _start += newline < 0 ? take : take + 1;
             if (newline < 0) continue;
@@ -79,5 +79,5 @@ public static class IpcErrors
     public static string ForClient(Exception ex) => ex is System.ComponentModel.Win32Exception or InvalidOperationException
         or System.Runtime.InteropServices.COMException
         ? ex.Message
-        : $"Operazione non riuscita nel servizio ({ex.GetType().Name}). Il dettaglio è nel registro eventi di Windows.";
+        : L.T("ipc-protocol.service-couldnt-do-that-details-are", ex.GetType().Name);
 }

@@ -32,13 +32,13 @@ public static class StartupLocations
 {
     public static string Label(StartupLocation l) => l switch
     {
-        StartupLocation.RunUser => "Registro (utente)",
-        StartupLocation.RunMachine => "Registro (tutti gli utenti)",
-        StartupLocation.RunMachine32 => "Registro (tutti, 32 bit)",
-        StartupLocation.FolderUser => "Cartella Esecuzione automatica",
-        StartupLocation.FolderCommon => "Cartella Esecuzione automatica (tutti)",
-        StartupLocation.Packaged => "App dello Store",
-        _ => "Attività pianificata",
+        StartupLocation.RunUser => L.T("startup-models.registry-user"),
+        StartupLocation.RunMachine => L.T("startup-models.registry-all-users"),
+        StartupLocation.RunMachine32 => L.T("startup-models.registry-all-users-32-bit"),
+        StartupLocation.FolderUser => L.T("startup-models.startup-folder"),
+        StartupLocation.FolderCommon => L.T("startup-models.startup-folder-all-users"),
+        StartupLocation.Packaged => L.T("startup-models.store-app"),
+        _ => L.T("startup-models.scheduled-task"),
     };
 
     /// <summary>Vero se cambiarla richiede i permessi di amministratore (la esegue comunque il servizio).</summary>

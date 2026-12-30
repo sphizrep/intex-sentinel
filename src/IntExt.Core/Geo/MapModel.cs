@@ -193,7 +193,7 @@ public static class MapLabels
     public static string? Program(string? name, string? path, string? ownPath)
     {
         if (path is { Length: > 0 } && ownPath is { Length: > 0 } && string.Equals(path, ownPath, StringComparison.OrdinalIgnoreCase))
-            return AppIdentity.DisplayName + " (questa app)";
+            return L.T("map-model.this-app", AppIdentity.DisplayName);
         return string.IsNullOrWhiteSpace(name) ? null : name;
     }
 }

@@ -1,0 +1,5 @@
+{
+  "net-control-host.history-database-cant-be-opened": "database dello storico non apribile: {0}",
+  "net-control-host.program-blocked-by-data-limit": "Programma bloccato da una quota",
+  "net-control-host.program-unblocked-new-data-limit-period": "Programma sbloccato: nuovo periodo della quota"
+}

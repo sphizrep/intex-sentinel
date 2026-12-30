@@ -1,0 +1,18 @@
+{
+  "command-handler.file-too-large-entries-at-most": "File troppo grande: al massimo {0:N0} voci.",
+  "command-handler.decision-not-valid-program-can-only": "Decisione non valida: si può solo segnare il programma come «Va bene».",
+  "command-handler.no-process-given": "Processo non indicato.",
+  "command-handler.no-priority-given": "Priorità non indicata.",
+  "command-handler.no-action-given": "Azione non indicata.",
+  "command-handler.no-space-analysis-started": "Nessuna analisi dello spazio avviata.",
+  "command-handler.address-missing-or-not-valid": "Indirizzo mancante o non valido.",
+  "command-handler.is-local-or-reserved-address-it": "{0} è un indirizzo locale o riservato: non viene bloccato.",
+  "command-handler.unknown-command": "Comando {0} sconosciuto.",
+  "command-handler.system-history-not-available": "Storico di sistema non disponibile.",
+  "command-handler.history-period-not-valid": "Intervallo dello storico non valido.",
+  "command-handler.system-history-cant-be-read": "Storico di sistema non leggibile: {0}",
+  "command-handler.setting-not-saved": "Impostazione non salvata: {0}",
+  "command-handler.report-period-not-valid": "Intervallo del report non valido.",
+  "command-handler.history-not-available": "Storico non disponibile.",
+  "command-handler.that-didnt-work": "Operazione non riuscita: {0}"
+}

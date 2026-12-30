@@ -27,7 +27,7 @@ public sealed partial class InstallerStager(string root, Func<string, string?> v
     /// <summary>Percorso della copia pronta da avviare, oppure il motivo per cui non si può usare.</summary>
     public (string? Path, string? Error) Stage(string? source, string? sha256)
     {
-        if (string.IsNullOrWhiteSpace(source) || !FileHash.IsSha256(sha256)) return (null, "installer o impronta non indicati");
+        if (string.IsNullOrWhiteSpace(source) || !FileHash.IsSha256(sha256)) return (null, L.T("installer-stager.no-installer-or-fingerprint-given"));
         // Il servizio non apre file su altri computer: Windows userebbe le credenziali del PC.
         if (LocalPath.Problem(source) is { } problem) return (null, problem);
         lock (_lock)
@@ -36,7 +36,7 @@ public sealed partial class InstallerStager(string root, Func<string, string?> v
             try
             {
                 UpdateClient.CleanOldDownloads(root);
-                if (File.GetAttributes(source).HasFlag(FileAttributes.ReparsePoint)) return (null, "il file è un collegamento");
+                if (File.GetAttributes(source).HasFlag(FileAttributes.ReparsePoint)) return (null, L.T("installer-stager.file-is-link"));
                 Directory.CreateDirectory(folder);
                 var name = LocalPath.FileName(source);
                 var target = Path.Combine(folder, SafeName().IsMatch(name) ? name : "InteXSentinel-Setup.exe");
@@ -44,7 +44,7 @@ public sealed partial class InstallerStager(string root, Func<string, string?> v
                 string hash;
                 using (var copy = File.OpenRead(target)) hash = UpdateSource.Sha256Of(copy);
                 var refused = !string.Equals(hash, sha256, StringComparison.OrdinalIgnoreCase)
-                    ? "il file è cambiato dopo la verifica"
+                    ? L.T("installer-stager.file-changed-after-it-was-checked")
                     : verifySignature(target);
                 if (refused is null) return (target, null);
                 Directory.Delete(folder, recursive: true);
@@ -54,7 +54,7 @@ public sealed partial class InstallerStager(string root, Func<string, string?> v
             {
                 try { if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true); }
                 catch (Exception inner) when (inner is IOException or UnauthorizedAccessException) { }
-                return (null, ex is InvalidDataException ? ex.Message : "copia dell'installer non riuscita: " + ex.Message);
+                return (null, ex is InvalidDataException ? ex.Message : L.T("installer-stager.couldnt-copy-installer", ex.Message));
             }
         }
     }
@@ -68,7 +68,7 @@ public sealed partial class InstallerStager(string root, Func<string, string?> v
         int read;
         while ((read = input.Read(buffer)) > 0)
         {
-            if ((done += read) > UpdateClient.MaxInstallerBytes) throw new InvalidDataException("il file è troppo grande per essere un installer");
+            if ((done += read) > UpdateClient.MaxInstallerBytes) throw new InvalidDataException(L.T("installer-stager.file-is-too-large-to-be"));
             output.Write(buffer, 0, read);
         }
     }

@@ -1,0 +1,3 @@
+{
+  "tcp-connection-reader.connection-table-is-changing-too-fast": "The connection table is changing too fast to be read."
+}

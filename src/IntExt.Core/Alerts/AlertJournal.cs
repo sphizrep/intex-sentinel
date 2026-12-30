@@ -19,7 +19,7 @@ public sealed record AlertEntry(
 /// <summary>Una riga del centro avvisi: uno o più avvisi uguali e vicini nel tempo (Count &gt; 1 = raggruppati).</summary>
 public sealed record AlertGroup(AlertEntry Latest, int Count, DateTimeOffset First)
 {
-    public string Title => Count > 1 ? $"{Count} volte: {Latest.Title}" : Latest.Title;
+    public string Title => Count > 1 ? L.T("alert-journal.times", Count, Latest.Title) : Latest.Title;
 }
 
 public sealed class AlertJournalData

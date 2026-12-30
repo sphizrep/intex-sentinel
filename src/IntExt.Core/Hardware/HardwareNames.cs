@@ -143,7 +143,7 @@ public static partial class HardwareNames
             static string Gb(long mb) => mb % 1024 == 0 ? $"{mb / 1024} GB" : $"{mb / 1024.0:0.#} GB".Replace('.', ',');
             parts.Add(sizes.Count > 1 && sizes.Distinct().Count() == 1 ? $"{sizes.Count} × {Gb(sizes[0])}"
                 : sizes.Count == 1 ? Gb(sizes[0])
-                : $"{Gb(sizes.Sum())} in {sizes.Count} banchi");
+                : L.T("hardware-names.in-modules", Gb(sizes.Sum()), sizes.Count));
         }
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }

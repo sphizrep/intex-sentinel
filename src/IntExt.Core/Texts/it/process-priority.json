@@ -1,0 +1,8 @@
+{
+  "process-priority.low": "Bassa",
+  "process-priority.below-normal": "Sotto il normale",
+  "process-priority.normal": "Normale",
+  "process-priority.above-normal": "Sopra il normale",
+  "process-priority.high": "Alta",
+  "process-priority.realtime": "Tempo reale"
+}

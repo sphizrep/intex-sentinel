@@ -36,12 +36,12 @@ public sealed class NetControlHost : IDisposable
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException or DllNotFoundException or TypeInitializationException)
         {
             logger.LogError(ex, "Storico del traffico non disponibile ({Path})", dbPath);
-            problem = $"database dello storico non apribile: {ex.Message}";
+            problem = L.T("net-control-host.history-database-cant-be-opened", ex.Message);
         }
         Engine = new NetControlEngine(new WindowsProgramFirewall(firewall), _history, store.Load(), store.Save,
             TimeZoneInfo.Local, Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.ProcessPath, File.Exists, problem);
         Engine.QuotaChangedProgram = (blocked, path) => actions.RecordAutomatic(ActionOrigin.Quota,
-            blocked ? "Programma bloccato da una quota" : "Programma sbloccato: nuovo periodo della quota", path);
+            blocked ? L.T("net-control-host.program-blocked-by-data-limit") : L.T("net-control-host.program-unblocked-new-data-limit-period"), path);
         tracker.Refreshed += Engine.Deltas.Observe;
     }
 

@@ -35,24 +35,24 @@ public sealed class SensorThresholdRule
     // Valori calcolati: non vanno nel file delle impostazioni.
     [JsonIgnore]
     public string Label => Kind == SensorGroups.Temperature
-        ? $"{SensorGroups.Label(Component)}: temperatura oltre"
-        : Below ? $"{SensorGroups.Label(Component)}: velocità sotto" : $"{SensorGroups.Label(Component)}: velocità oltre";
+        ? L.T("sensor-thresholds.temperature-above", SensorGroups.Label(Component))
+        : Below ? L.T("sensor-thresholds.speed-below", SensorGroups.Label(Component)) : L.T("sensor-thresholds.speed-above", SensorGroups.Label(Component));
 
     [JsonIgnore]
     public string Unit => SensorGroups.Unit(Kind);
 
     public string Describe() =>
-        $"{Label} {Value:0} {Unit} per oltre {Seconds} s";
+        L.T("sensor-thresholds.for-over-s", Label, Value, Unit, Seconds);
 }
 
 public sealed record SensorAlert(SensorThresholdRule Rule, SensorDto Sensor, double Value, DateTimeOffset Since)
 {
     public string Title => Rule.Kind == SensorGroups.Temperature
-        ? $"{SensorGroups.Label(Rule.Component)}: temperatura alta"
-        : Rule.Below ? "Ventola ferma o troppo lenta" : "Ventola molto veloce";
+        ? L.T("sensor-thresholds.high-temperature", SensorGroups.Label(Rule.Component))
+        : Rule.Below ? L.T("sensor-thresholds.fan-stopped-or-too-slow") : L.T("sensor-thresholds.fan-running-very-fast");
 
     public string Text =>
-        $"{Sensor.Name} ({Sensor.Hardware}): {Value:0} {Rule.Unit} da oltre {Rule.Seconds} s (soglia {Rule.Value:0} {Rule.Unit}).";
+        L.T("sensor-thresholds.for-over-s-threshold", Sensor.Name, Sensor.Hardware, Value, Rule.Unit, Rule.Seconds, Rule.Value);
 }
 
 /// <summary>

@@ -1,0 +1,10 @@
+{
+  "sensor-thresholds.temperature-above": "{0}: temperature above",
+  "sensor-thresholds.speed-below": "{0}: speed below",
+  "sensor-thresholds.speed-above": "{0}: speed above",
+  "sensor-thresholds.for-over-s": "{0} {1:0} {2} for over {3} s",
+  "sensor-thresholds.high-temperature": "{0}: high temperature",
+  "sensor-thresholds.fan-stopped-or-too-slow": "Fan stopped or too slow",
+  "sensor-thresholds.fan-running-very-fast": "Fan running very fast",
+  "sensor-thresholds.for-over-s-threshold": "{0} ({1}): {2:0} {3} for over {4} s (threshold {5:0} {3})."
+}

@@ -67,7 +67,7 @@ public sealed class ProcessMonitor(ConnectionTracker tracker, ILogger<ProcessMon
         foreach (var v in victims)
         {
             if (v != target && ReasonFor(v, own) is not null)
-                failures.Add($"{v.Name} (PID {v.ProcessId}): lasciato aperto perché protetto.");
+                failures.Add(L.T("process-monitor.pid-left-open-because-its-protected", v.Name, v.ProcessId));
             else if (ProcessControl.Kill(v.ProcessId) is { } failure && (v == target || failure != ProcessControl.Gone))
                 failures.Add($"{v.Name} (PID {v.ProcessId}): {failure}");
             else
@@ -77,12 +77,12 @@ public sealed class ProcessMonitor(ConnectionTracker tracker, ILogger<ProcessMon
             string.Join(", ", killed.Select(v => $"{v.Name} ({v.ProcessId})")),
             failures.Count > 0 ? " — non riusciti: " + string.Join("; ", failures) : "");
         return failures.Count == 0 ? null
-            : $"Chiusi {killed.Count} processi su {victims.Count}.\n\n" + string.Join("\n", failures);
+            : L.T("process-monitor.closed-processes", killed.Count, victims.Count, string.Join("\n", failures));
     }
 
     public string? SetPriority(int pid, long createTime, ProcessPriority priority)
     {
-        if (!ProcessPriorities.IsSelectable(priority)) return "Priorità non consentita: «Tempo reale» può bloccare il PC.";
+        if (!ProcessPriorities.IsSelectable(priority)) return L.T("process-monitor.priority-not-allowed-realtime-can-freeze");
         var (target, all, error) = Find(pid, createTime);
         if (target is null) return error;
         if (ReasonFor(target, OwnProcessIds(all)) is { } reason)
@@ -99,9 +99,9 @@ public sealed class ProcessMonitor(ConnectionTracker tracker, ILogger<ProcessMon
         IReadOnlyList<ProcessSample> all;
         lock (_lock) all = _sampler.Read();
         var target = all.FirstOrDefault(p => p.ProcessId == pid);
-        if (target is null) return (null, all, "Il processo non esiste più.");
+        if (target is null) return (null, all, L.T("process-monitor.process-no-longer-exists"));
         if (target.CreateTime != createTime)
-            return (null, all, "Il processo è già stato chiuso e il suo PID ora appartiene a un altro programma: aggiorna l'elenco e riprova.");
+            return (null, all, L.T("process-monitor.process-has-already-closed-and-its"));
         return (target, all, null);
     }
 

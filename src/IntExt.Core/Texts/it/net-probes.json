@@ -1,0 +1,15 @@
+{
+  "net-probes.no-name-registered-for-this-address": "Nessun nome registrato per questo indirizzo.",
+  "net-probes.name-exists-but-has-no-addresses": "Il nome esiste ma non ha indirizzi.",
+  "net-probes.name-or-address-not-found": "Nome o indirizzo non trovato.",
+  "net-probes.port-scans-are-only-allowed-on": "L'analisi delle porte è permessa solo verso i dispositivi della rete di casa.",
+  "net-probes.mac-not-valid": "MAC non valido.",
+  "net-probes.pc-isnt-connected-to-home-network": "Il PC non è collegato a una rete di casa.",
+  "net-probes.answer": "risposta",
+  "net-probes.no-answer": "nessuna risposta",
+  "net-probes.device-unreachable": "dispositivo irraggiungibile",
+  "net-probes.network-unreachable": "rete irraggiungibile",
+  "net-probes.too-many-hops": "troppi passaggi",
+  "net-probes.packet-too-large": "pacchetto troppo grande",
+  "net-probes.router-has-no-home-network-address": "Il router non ha un indirizzo della rete di casa."
+}

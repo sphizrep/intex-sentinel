@@ -193,7 +193,7 @@ public static class GeoSources
     public static string FileName(GeoPrecision kind) => kind == GeoPrecision.City ? "dbip-city-lite.mmdb" : "dbip-country-lite.mmdb";
 
     /// <summary>Download indicativo per la pagina ("circa 120 MB").</summary>
-    public static string DownloadSize(GeoPrecision kind) => kind == GeoPrecision.City ? "circa 120 MB" : "circa 8 MB";
+    public static string DownloadSize(GeoPrecision kind) => kind == GeoPrecision.City ? L.T("geo-location.about-120-mb") : L.T("geo-location.about-8-mb");
 
     /// <summary>
     /// Indirizzi da provare, dal mese corrente al precedente (il file del mese esce nei primi giorni):

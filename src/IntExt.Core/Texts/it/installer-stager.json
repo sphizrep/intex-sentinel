@@ -1,0 +1,7 @@
+{
+  "installer-stager.no-installer-or-fingerprint-given": "installer o impronta non indicati",
+  "installer-stager.file-is-link": "il file è un collegamento",
+  "installer-stager.file-changed-after-it-was-checked": "il file è cambiato dopo la verifica",
+  "installer-stager.couldnt-copy-installer": "copia dell'installer non riuscita: {0}",
+  "installer-stager.file-is-too-large-to-be": "il file è troppo grande per essere un installer"
+}

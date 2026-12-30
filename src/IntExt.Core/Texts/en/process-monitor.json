@@ -1,0 +1,7 @@
+{
+  "process-monitor.pid-left-open-because-its-protected": "{0} (PID {1}): left open because it's protected.",
+  "process-monitor.closed-processes": "Closed {0} of {1} processes.\n\n{2}",
+  "process-monitor.priority-not-allowed-realtime-can-freeze": "Priority not allowed: “Realtime” can freeze the PC.",
+  "process-monitor.process-no-longer-exists": "The process no longer exists.",
+  "process-monitor.process-has-already-closed-and-its": "The process has already closed and its PID now belongs to another program: refresh the list and try again."
+}

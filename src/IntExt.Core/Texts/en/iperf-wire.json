@@ -1,0 +1,8 @@
+{
+  "iperf-wire.receiving-pc-refused-pairing-code-check": "the receiving PC refused the pairing code. Check the 6 digits and that both PCs have InteX 1.2.8 or later",
+  "iperf-wire.duration-not-accepted-by-server": "duration not accepted by the server",
+  "iperf-wire.too-many-parallel-streams-for-server": "too many parallel streams for the server",
+  "iperf-wire.packet-size-not-accepted-by-server": "packet size not accepted by the server",
+  "iperf-wire.server-doesnt-support-this-mode": "the server doesn't support this mode",
+  "iperf-wire.server-answered-with-iperf3-error-no": "the server answered with iperf3 error no. {0}"
+}

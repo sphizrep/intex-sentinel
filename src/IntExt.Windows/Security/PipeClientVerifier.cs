@@ -105,16 +105,16 @@ public static partial class PipeClientVerifier
     /// </summary>
     public static string? InstallProblem(string? exePath)
     {
-        if (exePath is null) return "percorso dell'eseguibile non leggibile";
+        if (exePath is null) return L.T("pipe-client-verifier.programs-path-cant-be-read");
         try
         {
             var directory = Path.GetDirectoryName(exePath)!;
-            return Check(new DirectoryInfo(directory).GetAccessControl(), $"la cartella {directory}")
-                   ?? Check(new FileInfo(exePath).GetAccessControl(), $"il file {exePath}");
+            return Check(new DirectoryInfo(directory).GetAccessControl(), L.T("pipe-client-verifier.folder", directory))
+                   ?? Check(new FileInfo(exePath).GetAccessControl(), L.T("pipe-client-verifier.file", exePath));
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or InvalidOperationException)
         {
-            return $"permessi dell'installazione non leggibili ({ex.Message})";
+            return L.T("pipe-client-verifier.installations-permissions-cant-be-read", ex.Message);
         }
     }
 
@@ -122,7 +122,7 @@ public static partial class PipeClientVerifier
     {
         var owner = security.GetOwner(typeof(SecurityIdentifier))?.Value;
         if (owner is not null && !TrustedSids.Contains(owner))
-            return $"{what} appartiene a un utente normale ({Name(owner)})";
+            return L.T("pipe-client-verifier.belongs-to-standard-user", what, Name(owner));
         foreach (FileSystemAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
         {
             if (rule.AccessControlType != AccessControlType.Allow) continue;
@@ -130,7 +130,7 @@ public static partial class PipeClientVerifier
             if ((rule.FileSystemRights & WriteRights) == 0) continue;
             var sid = rule.IdentityReference.Value;
             if (TrustedSids.Contains(sid)) continue;
-            return $"{what} è modificabile da {Name(sid)}";
+            return L.T("pipe-client-verifier.can-be-changed-by", what, Name(sid));
         }
         return null;
     }

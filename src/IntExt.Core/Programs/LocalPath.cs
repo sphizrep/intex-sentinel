@@ -16,10 +16,10 @@ public static class LocalPath
     /// <summary>Null se è un percorso completo di un file su un disco di questo PC, altrimenti il motivo.</summary>
     public static string? Problem(string? path)
     {
-        if (IsNetwork(path)) return "è un percorso di rete: si possono usare solo file dei dischi di questo PC";
+        if (IsNetwork(path)) return L.T("local-path.its-network-path-only-files-on");
         var p = Clean(path);
-        if (p.Length < 4 || !char.IsAsciiLetter(p[0]) || p[1] != ':' || p[2] != '\\') return "serve il percorso completo del file";
-        return p.Split('\\').Contains("..") ? "percorso non valido" : null;
+        if (p.Length < 4 || !char.IsAsciiLetter(p[0]) || p[1] != ':' || p[2] != '\\') return L.T("local-path.full-path-file-is-needed");
+        return p.Split('\\').Contains("..") ? L.T("local-path.path-not-valid") : null;
     }
 
     public static string FileName(string path)

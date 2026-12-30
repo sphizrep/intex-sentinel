@@ -1,0 +1,20 @@
+{
+  "tray-panel-items.processor-use": "uso del processore",
+  "tray-panel-items.memory": "Memoria",
+  "tray-panel-items.ram-in-use": "RAM in uso",
+  "tray-panel-items.highest-temperature-read-by-sensors": "la temperatura più alta letta dai sensori",
+  "tray-panel-items.disk": "Disco",
+  "tray-panel-items.disk-active-time": "tempo di attività dei dischi",
+  "tray-panel-items.power": "Consumo",
+  "tray-panel-items.estimated-power-processor-and-graphics-card": "consumo stimato di processore e scheda video",
+  "tray-panel-items.network-now": "Rete adesso",
+  "tray-panel-items.data-being-received-and-sent-right": "dati ricevuti e inviati in questo momento",
+  "tray-panel-items.stopped-in-24-hours": "Fermati in 24 ore",
+  "tray-panel-items.attempts-to-reach-blocked-destinations-in": "tentativi verso destinazioni bloccate nelle ultime 24 ore",
+  "tray-panel-items.to-review": "Da vagliare",
+  "tray-panel-items.blacklisted-destinations-waiting-for-block-or": "destinazioni in blacklist che aspettano Blocca o Consenti",
+  "tray-panel-items.unread-alerts": "Avvisi da leggere",
+  "tray-panel-items.alerts-since-you-last-opened-alert": "avvisi arrivati dall'ultima volta che hai aperto il centro avvisi",
+  "tray-panel-items.active-connections": "Connessioni attive",
+  "tray-panel-items.connections-open-right-now": "connessioni aperte adesso"
+}

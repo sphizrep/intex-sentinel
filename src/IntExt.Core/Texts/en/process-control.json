@@ -1,0 +1,9 @@
+{
+  "process-control.process-no-longer-exists": "The process no longer exists.",
+  "process-control.open-process": "open the process",
+  "process-control.close-process": "close the process",
+  "process-control.change-priority": "change the priority",
+  "process-control.priority-not-allowed": "Priority not allowed.",
+  "process-control.access-denied-windows-doesnt-let-app": "Access denied: Windows doesn't let the app {0} (protected process).",
+  "process-control.couldnt": "Couldn't {0}: {1}"
+}

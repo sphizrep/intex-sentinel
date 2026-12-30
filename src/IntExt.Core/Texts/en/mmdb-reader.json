@@ -1,0 +1,17 @@
+{
+  "mmdb-reader.file-too-small-to-be-maxmind": "File too small to be a MaxMind database.",
+  "mmdb-reader.maxmind-metadata-not-found-file-isnt": "MaxMind metadata not found: the file isn't an .mmdb database.",
+  "mmdb-reader.maxmind-metadata-cant-be-read": "MaxMind metadata can't be read.",
+  "mmdb-reader.maxmind-metadata-not-valid": "MaxMind metadata not valid.",
+  "mmdb-reader.search-tree-larger-than-file": "Search tree larger than the file.",
+  "mmdb-reader.data-pointer-outside-file": "Data pointer outside the file.",
+  "mmdb-reader.node-outside-tree": "Node outside the tree.",
+  "mmdb-reader.data-nested-too-deeply": "Data nested too deeply.",
+  "mmdb-reader.pointer-outside-file": "Pointer outside the file.",
+  "mmdb-reader.double-wrong-length": "Double of the wrong length.",
+  "mmdb-reader.integer-too-long": "Integer too long.",
+  "mmdb-reader.float-wrong-length": "Float of the wrong length.",
+  "mmdb-reader.key-isnt-text": "Key isn't text.",
+  "mmdb-reader.unknown-maxmind-data-type": "Unknown MaxMind data type ({0}).",
+  "mmdb-reader.read-outside-file": "Read outside the file."
+}

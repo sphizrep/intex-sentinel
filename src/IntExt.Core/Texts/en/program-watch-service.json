@@ -1,0 +1,5 @@
+{
+  "program-watch-service.traffic-history-not-available-list-started": "traffic history not available: the list started with only the programs on the network at that moment",
+  "program-watch-service.history-cant-be-read-list-started": "history can't be read ({0}): the list started with only the programs on the network at that moment",
+  "program-watch-service.program-is-on-another-computer-signature": "the program is on another computer: signature not checked"
+}

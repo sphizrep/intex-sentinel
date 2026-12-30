@@ -49,12 +49,12 @@ public sealed class InternetSpeedResult
     public long Bytes => BytesReceived + BytesSent;
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public string Summary => $"↓ {IperfWire.FormatMbps(DownloadMbps)} · ↑ {(UploadMbps is { } up ? IperfWire.FormatMbps(up) : "non misurato")}" +
+    public string Summary => $"↓ {IperfWire.FormatMbps(DownloadMbps)} · ↑ {(UploadMbps is { } up ? IperfWire.FormatMbps(up) : L.T("internet-speed.not-measured"))}" +
                              (IdlePingMs is { } ping ? $" · ping {NetTarget.Ms(ping)}" : "");
 
     /// <summary>"cavo, 1 Gb/s", "Wi-Fi, 866 Mb/s + VPN".</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public string LinkText => (Link == LinkKind.Ethernet ? "cavo" : LinkClassifier.Label(Link)) +
+    public string LinkText => (Link == LinkKind.Ethernet ? L.T("internet-speed.cable") : LinkClassifier.Label(Link)) +
                               (LinkClassifier.Speed(LinkBps) is { Length: > 0 } speed ? ", " + speed : "") + (Vpn is null ? "" : " + VPN");
 }
 
@@ -68,17 +68,17 @@ public static class InternetSpeedVerdict
     {
         var best = Math.Max(r.DownloadMbps, r.UploadMbps ?? 0);
         var link = r.LinkBps / 1e6;
-        if (r.Vpn is not null) return "La prova è passata dalla VPN: dice quanto rende la VPN, non la linea. Per misurare la linea spegnila e ripeti.";
+        if (r.Vpn is not null) return L.T("internet-speed.test-went-through-vpn-it-shows");
         if (r.OtherMbps is { } other && other > 5 && other > best * 0.1)
-            return "Altri programmi stavano usando la linea: chiudili e ripeti per vedere tutta la velocità.";
-        if (link <= 0 || r.Link is not (LinkKind.Ethernet or LinkKind.WiFi)) return "Windows non dice a quanto va il collegamento del PC: non si può sapere se il limite è lì.";
+            return L.T("internet-speed.other-programs-were-using-connection-close");
+        if (link <= 0 || r.Link is not (LinkKind.Ethernet or LinkKind.WiFi)) return L.T("internet-speed.windows-doesnt-say-how-fast-pcs");
         if (r.Link == LinkKind.WiFi)
             return best >= link * 0.45
-                ? "Il Wi-Fi rende di solito circa metà della velocità che dichiara: qui il limite è probabilmente il Wi-Fi. Ripeti via cavo per misurare la linea."
-                : "La prova è passata dal Wi-Fi, che può averla rallentata. Ripeti via cavo per misurare la linea da sola.";
+                ? L.T("internet-speed.wi-fi-usually-delivers-about-half")
+                : L.T("internet-speed.test-went-over-wi-fi-which");
         return best >= link * 0.88
-            ? $"È vicino al massimo pratico di un cavo da {LinkClassifier.Speed(r.LinkBps)}, circa {IperfWire.FormatMbps(link * WiredReal)}: se la tua linea è più veloce, qui non si può vedere."
-            : "Il cavo del PC aveva ancora margine: il limite è più avanti, cioè il router, la linea, l'operatore o il server.";
+            ? L.T("internet-speed.this-is-close-to-practical-maximum", LinkClassifier.Speed(r.LinkBps), IperfWire.FormatMbps(link * WiredReal))
+            : L.T("internet-speed.pcs-cable-still-had-room-to");
     }
 
     /// <summary>Quanto si allunga l'attesa quando la linea è piena ("buono", "discreto", "alto").</summary>
@@ -86,9 +86,9 @@ public static class InternetSpeedVerdict
     {
         ({ } idle, { } loaded) => (loaded - idle) switch
         {
-            < 30 => "buono",
-            < 100 => "discreto",
-            _ => "alto, le chiamate ne risentono",
+            < 30 => L.T("internet-speed.good"),
+            < 100 => L.T("internet-speed.fair"),
+            _ => L.T("internet-speed.high-calls-will-suffer"),
         },
         _ => null,
     };
@@ -168,10 +168,9 @@ public sealed class InternetSpeedTest
         }
         throw busy > 0
             ? new ThroughputException(candidates.Count > 1
-                ? (busy == candidates.Count ? "I server sono tutti occupati da altre prove." : "Nessun server libero: alcuni sono occupati da altre prove, altri non rispondono.") + " Riprova tra un minuto."
-                : $"Il server di {candidates[0].City} è occupato da altre prove. Riprova tra un minuto, o scegli «Automatico».", last) { Failure = ThroughputFailure.Busy }
-            : new ThroughputException((candidates.Count > 1 ? "Nessuno dei server ha risposto." : $"Il server di {candidates[0].City} non ha risposto.") +
-                " Controlla che Internet funzioni; se il resto va, un firewall può bloccare a InteX le porte TCP da 5200 a 5210 in uscita.", last) { Failure = ThroughputFailure.Unreachable };
+                ? L.T("internet-speed.try-again-in-minute", busy == candidates.Count ? L.T("internet-speed.servers-are-all-busy-with-other") : L.T("internet-speed.no-server-available-some-are-busy"))
+                : L.T("internet-speed.server-is-busy-with-other-tests", candidates[0].City), last) { Failure = ThroughputFailure.Busy }
+            : new ThroughputException(L.T("internet-speed.check-that-internet-is-working-if", candidates.Count > 1 ? L.T("internet-speed.none-servers-answered") : L.T("internet-speed.server-didnt-answer", candidates[0].City)), last) { Failure = ThroughputFailure.Unreachable };
     }
 
     private sealed record Transferred(int Port, double Mbps, double[] PerSecond, long Bytes, double? PingMs);
@@ -205,7 +204,7 @@ public sealed class InternetSpeedTest
                 // «Ferma» risponde subito; il client intanto chiude da sé la prova col server.
                 var result = await transfer.WaitAsync(stop);
                 stop.ThrowIfCancellationRequested();
-                if (perSecond.Count <= WarmupSeconds) throw new ThroughputException("La prova è finita prima di poter misurare.");
+                if (perSecond.Count <= WarmupSeconds) throw new ThroughputException(L.T("internet-speed.test-ended-before-anything-could-be"));
                 await pinging.CancelAsync();
                 return new Transferred(port, Mean(perSecond, result), perSecond.ToArray(), result.Bytes, loaded is null ? null : await loaded);
             }
@@ -221,7 +220,7 @@ public sealed class InternetSpeedTest
                 await pinging.CancelAsync();
             }
         }
-        throw busy ?? other ?? new ThroughputException("Nessuna porta libera.");
+        throw busy ?? other ?? new ThroughputException(L.T("internet-speed.no-free-port"));
     }
 
     /// <summary>Media dei secondi dopo quelli iniziali, in cui le connessioni stanno ancora accelerando.</summary>

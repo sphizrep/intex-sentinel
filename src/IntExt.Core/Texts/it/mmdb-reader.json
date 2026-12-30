@@ -1,0 +1,17 @@
+{
+  "mmdb-reader.file-too-small-to-be-maxmind": "File troppo piccolo per essere un database MaxMind.",
+  "mmdb-reader.maxmind-metadata-not-found-file-isnt": "Metadati MaxMind non trovati: il file non è un database .mmdb.",
+  "mmdb-reader.maxmind-metadata-cant-be-read": "Metadati MaxMind non leggibili.",
+  "mmdb-reader.maxmind-metadata-not-valid": "Metadati MaxMind non validi.",
+  "mmdb-reader.search-tree-larger-than-file": "Albero di ricerca più grande del file.",
+  "mmdb-reader.data-pointer-outside-file": "Puntatore ai dati fuori dal file.",
+  "mmdb-reader.node-outside-tree": "Nodo fuori dall'albero.",
+  "mmdb-reader.data-nested-too-deeply": "Dati annidati troppo in profondità.",
+  "mmdb-reader.pointer-outside-file": "Puntatore fuori dal file.",
+  "mmdb-reader.double-wrong-length": "Double di lunghezza errata.",
+  "mmdb-reader.integer-too-long": "Intero troppo lungo.",
+  "mmdb-reader.float-wrong-length": "Float di lunghezza errata.",
+  "mmdb-reader.key-isnt-text": "Chiave non testuale.",
+  "mmdb-reader.unknown-maxmind-data-type": "Tipo di dato MaxMind sconosciuto ({0}).",
+  "mmdb-reader.read-outside-file": "Lettura fuori dal file."
+}

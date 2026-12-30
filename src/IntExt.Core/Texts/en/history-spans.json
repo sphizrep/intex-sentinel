@@ -1,0 +1,12 @@
+{
+  "history-spans.1-day": "1 day",
+  "history-spans.1-week": "1 week",
+  "history-spans.2-weeks": "2 weeks",
+  "history-spans.1-month": "1 month",
+  "history-spans.3-months": "3 months",
+  "history-spans.today": "today",
+  "history-spans.from": "from {0}",
+  "history-spans.last-24-hours": "last 24 hours",
+  "history-spans.last-days": "last {0} days",
+  "history-spans.from-2": "{0} · from {1}"
+}

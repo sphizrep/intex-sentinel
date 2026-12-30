@@ -1,0 +1,8 @@
+{
+  "throughput.receive": " · ricezione",
+  "throughput.send": " · invio",
+  "throughput.streams": " · {0} flussi",
+  "throughput.peak": " (picco {0})",
+  "throughput.lost": " · persi {0}%",
+  "throughput.received": " · ricevuta"
+}

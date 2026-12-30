@@ -19,7 +19,7 @@ public sealed record ServiceOptions(SecurityIdentifier AllowedUser)
                 return new ServiceOptions(new SecurityIdentifier(args[i + 1]));
         }
         using var me = WindowsIdentity.GetCurrent();
-        return new ServiceOptions(me.User ?? throw new InvalidOperationException("Utente corrente senza SID."));
+        return new ServiceOptions(me.User ?? throw new InvalidOperationException(L.T("service-options.current-user-has-no-sid")));
     }
 
     /// <summary>Argomenti non gestiti da noi, da passare all'host .NET (che non conosce --service).</summary>

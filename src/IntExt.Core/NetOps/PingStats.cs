@@ -32,17 +32,17 @@ public sealed record PingStats(int Sent, int Received, double? Min, double? Avg,
     /// <summary>Giudizio in parole, per chi non sa che cosa sia un buon ping.</summary>
     public string Verdict(TargetScope scope)
     {
-        if (Sent == 0) return "nessuna prova";
-        if (Received == 0) return "nessuna risposta: spento, irraggiungibile o non risponde al ping";
+        if (Sent == 0) return L.T("ping-stats.no-tests");
+        if (Received == 0) return L.T("ping-stats.no-answer-off-unreachable-or-doesnt");
         var lan = scope is TargetScope.Local or TargetScope.Loopback;
         var (good, fair) = lan ? (5.0, 30.0) : (40.0, 120.0);
-        var quality = Avg <= good ? "ottimo" : Avg <= fair ? "buono" : "lento";
+        var quality = Avg <= good ? L.T("ping-stats.excellent") : Avg <= fair ? L.T("ping-stats.good") : L.T("ping-stats.slow");
         var loss = LossPercent switch
         {
-            0 => "nessuna perdita",
-            < 2 => "perdite rare",
-            < 10 => "qualche perdita",
-            _ => "molte perdite",
+            0 => L.T("ping-stats.nothing-lost"),
+            < 2 => L.T("ping-stats.hardly-any-loss"),
+            < 10 => L.T("ping-stats.some-loss"),
+            _ => L.T("ping-stats.heavy-loss"),
         };
         return $"{quality}, {loss}";
     }
@@ -110,19 +110,19 @@ public static class RouteVerdict
     /// <summary>Frase per l'utente: rete di casa, operatore o destinazione.</summary>
     public static string Explain(IReadOnlyList<HopStats> hops, Func<string, TargetScope> scopeOf)
     {
-        if (hops.Count == 0) return "Nessun dato.";
+        if (hops.Count == 0) return L.T("ping-stats.no-data");
         var reached = hops.Any(h => h.IsDestination);
         var start = LossStart(hops);
         if (start is null)
-            return reached ? "Percorso sano: nessuna perdita che arriva fino alla destinazione." : "La destinazione non ha risposto: può ignorare le prove o essere irraggiungibile.";
+            return reached ? L.T("ping-stats.healthy-route-no-loss-that-carries") : L.T("ping-stats.destination-didnt-answer-it-may-be");
         var hop = hops.First(h => h.Ttl == start);
         var scope = hop.Address is { } a && System.Net.IPAddress.TryParse(a, out _) ? scopeOf(a) : TargetScope.Public;
         var where = scope switch
         {
-            TargetScope.Local or TargetScope.Loopback => "nella rete di casa (router o collegamento del PC)",
-            TargetScope.Carrier => "nella rete dell'operatore, subito dopo il router",
-            _ => start <= 3 ? "subito dopo il router, nella rete dell'operatore" : "più avanti su Internet, fuori dalla tua rete",
+            TargetScope.Local or TargetScope.Loopback => L.T("ping-stats.in-your-home-network-router-or"),
+            TargetScope.Carrier => L.T("ping-stats.in-providers-network-just-past-router"),
+            _ => start <= 3 ? L.T("ping-stats.just-past-router-in-providers-network") : L.T("ping-stats.further-along-on-internet-outside-your"),
         };
-        return $"Le perdite iniziano al passaggio {start} e arrivano fino alla fine: il problema è {where}.";
+        return L.T("ping-stats.losses-start-at-hop-and-carry", start, where);
     }
 }

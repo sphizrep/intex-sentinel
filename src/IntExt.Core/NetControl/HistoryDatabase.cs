@@ -124,7 +124,7 @@ public sealed class HistoryDatabase : IDisposable
             if (program is not null)
             {
                 // Un nome (gruppo di programmi omonimi) prende tutte le copie; "Traffico non attribuito" anche col vecchio nome.
-                cmd.Parameters.AddWithValue("$p", program);
+                cmd.Parameters.AddWithValue("$p", IntExt.Core.Connections.UnattributedTraffic.Is(program) ? IntExt.Core.Connections.UnattributedTraffic.Name : program);
                 cmd.Parameters.AddWithValue("$p2", IntExt.Core.Connections.UnattributedTraffic.Is(program) ? IntExt.Core.Connections.UnattributedTraffic.OldName : program);
             }
             using var r = cmd.ExecuteReader();

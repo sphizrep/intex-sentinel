@@ -89,7 +89,7 @@ public static class TcpTableParser
     private static ReadOnlySpan<byte> ReadRows(ReadOnlySpan<byte> table, int rowSize, out int count)
     {
         if (table.Length < 4)
-            throw new ArgumentException("Tabella TCP troppo corta.", nameof(table));
+            throw new ArgumentException(L.T("tcp-table-parser.tcp-table-too-short"), nameof(table));
         var declared = ReadDword(table, 0);
         // Le righe partono subito dopo dwNumEntries (tutti i campi sono DWORD o byte, nessun padding).
         var available = (table.Length - 4) / rowSize;

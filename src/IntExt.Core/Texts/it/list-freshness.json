@@ -1,0 +1,6 @@
+{
+  "list-freshness.never": "mai",
+  "list-freshness.today": "oggi",
+  "list-freshness.yesterday": "ieri",
+  "list-freshness.days-ago": "{0} giorni fa"
+}

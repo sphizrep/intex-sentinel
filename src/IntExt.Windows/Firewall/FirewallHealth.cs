@@ -14,9 +14,9 @@ public sealed partial class FirewallManager
 {
     private static readonly (int Bit, string Key, string Label)[] Profiles =
     [
-        (1, "DomainProfile", "di dominio"),
-        (2, "StandardProfile", "privata"),
-        (4, "PublicProfile", "pubblica"),
+        (1, "DomainProfile", L.T("firewall-health.domain")),
+        (2, "StandardProfile", L.T("firewall-health.private")),
+        (4, "PublicProfile", L.T("firewall-health.public")),
     ];
 
     /// <summary>
@@ -27,16 +27,16 @@ public sealed partial class FirewallManager
         var problems = new List<string>();
         var others = OtherFirewalls();
         if (others.Count > 0)
-            problems.Add($"il firewall di {string.Join(", ", others)} ha preso il posto del Firewall di Windows");
+            problems.Add(L.T("firewall-health.s-firewall-has-taken-over-from", string.Join(", ", others)));
 
         try
         {
             var policy = Policy();
             var current = (int)policy.CurrentProfileTypes;
             var off = Profiles.Where(p => (current & p.Bit) != 0 && !ProfileEnabled(p.Key)).Select(p => p.Label).ToList();
-            if (off.Count > 0) problems.Add($"il Firewall di Windows è spento sulla rete {string.Join(" e ", off)} in uso");
+            if (off.Count > 0) problems.Add(L.T("firewall-health.windows-firewall-is-off-on-network", string.Join(" e ", off)));
             if ((int)policy.LocalPolicyModifyState == 1)
-                problems.Add("un criterio di gruppo fa ignorare al Firewall di Windows le regole create sul PC");
+                problems.Add(L.T("firewall-health.group-policy-makes-windows-firewall-ignore"));
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidCastException
                                        or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)

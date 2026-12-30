@@ -1,0 +1,18 @@
+{
+  "command-handler.file-too-large-entries-at-most": "File too large: {0:N0} entries at most.",
+  "command-handler.decision-not-valid-program-can-only": "Decision not valid: a program can only be marked as fine.",
+  "command-handler.no-process-given": "No process given.",
+  "command-handler.no-priority-given": "No priority given.",
+  "command-handler.no-action-given": "No action given.",
+  "command-handler.no-space-analysis-started": "No space analysis started.",
+  "command-handler.address-missing-or-not-valid": "Address missing or not valid.",
+  "command-handler.is-local-or-reserved-address-it": "{0} is a local or reserved address: it isn't blocked.",
+  "command-handler.unknown-command": "Unknown command {0}.",
+  "command-handler.system-history-not-available": "System history not available.",
+  "command-handler.history-period-not-valid": "History period not valid.",
+  "command-handler.system-history-cant-be-read": "System history can't be read: {0}",
+  "command-handler.setting-not-saved": "Setting not saved: {0}",
+  "command-handler.report-period-not-valid": "Report period not valid.",
+  "command-handler.history-not-available": "History not available.",
+  "command-handler.that-didnt-work": "That didn't work: {0}"
+}

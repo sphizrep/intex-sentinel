@@ -15,14 +15,14 @@ public static class MainSections
     /// <summary>Le quattro sezioni nell'ordine della guida: da quella per tutti a quella per esperti.</summary>
     public static readonly IReadOnlyList<MainSection> All =
     [
-        new("SectionSys", "Sistema",
-            "Come sta il PC: uso di processore e memoria, temperature, dischi, programmi in esecuzione e all'avvio.", "Per tutti"),
-        new("SectionNet", "Rete",
-            "Con chi comunica il PC: mappa, connessioni attive, traffico per programma, destinazioni bloccate e storico.", "Per chi è curioso"),
-        new("SectionHome", "Rete di casa",
-            "I dispositivi collegati alla tua rete, il router, il Wi-Fi e la qualità del collegamento.", "Per chi è curioso"),
-        new("SectionOps", "Strumenti",
-            "Ping, traceroute, DNS, analisi delle porte, RiR Query e test di velocità tra due PC.", "Per chi se ne intende"),
+        new("SectionSys", L.T("main-sections.system"),
+            L.T("main-sections.how-pc-is-doing-processor-and"), L.T("main-sections.for-everyone")),
+        new("SectionNet", L.T("main-sections.network"),
+            L.T("main-sections.who-your-pc-talks-to-map"), L.T("main-sections.for-curious")),
+        new("SectionHome", L.T("main-sections.home-network"),
+            L.T("main-sections.devices-on-your-network-router-wi"), L.T("main-sections.for-curious")),
+        new("SectionOps", L.T("main-sections.tools"),
+            L.T("main-sections.ping-traceroute-dns-port-scan-rir"), L.T("main-sections.for-those-who-know-their-way")),
     ];
 
     /// <summary>Ordine dei pulsanti nella barra in alto (dopo La mia pagina).</summary>

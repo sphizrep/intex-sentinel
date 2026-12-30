@@ -13,16 +13,16 @@ public static class TrayPanelItems
 
     public static readonly IReadOnlyList<TrayPanelItem> All =
     [
-        new("sys.cpu", "CPU", "uso del processore"),
-        new("sys.memory", "Memoria", "RAM in uso"),
-        new("sys.temp", "Temp.", "la temperatura più alta letta dai sensori"),
-        new("sys.disk", "Disco", "tempo di attività dei dischi"),
-        new("sys.power", "Consumo", "consumo stimato di processore e scheda video"),
-        new("net.now", "Rete adesso", "dati ricevuti e inviati in questo momento"),
-        new("net.blocked", "Fermati in 24 ore", "tentativi verso destinazioni bloccate nelle ultime 24 ore"),
-        new("net.pending", "Da vagliare", "destinazioni in blacklist che aspettano Blocca o Consenti"),
-        new("alerts.unread", "Avvisi da leggere", "avvisi arrivati dall'ultima volta che hai aperto il centro avvisi"),
-        new("net.connections", "Connessioni attive", "connessioni aperte adesso"),
+        new("sys.cpu", "CPU", L.T("tray-panel-items.processor-use")),
+        new("sys.memory", L.T("tray-panel-items.memory"), L.T("tray-panel-items.ram-in-use")),
+        new("sys.temp", "Temp.", L.T("tray-panel-items.highest-temperature-read-by-sensors")),
+        new("sys.disk", L.T("tray-panel-items.disk"), L.T("tray-panel-items.disk-active-time")),
+        new("sys.power", L.T("tray-panel-items.power"), L.T("tray-panel-items.estimated-power-processor-and-graphics-card")),
+        new("net.now", L.T("tray-panel-items.network-now"), L.T("tray-panel-items.data-being-received-and-sent-right")),
+        new("net.blocked", L.T("tray-panel-items.stopped-in-24-hours"), L.T("tray-panel-items.attempts-to-reach-blocked-destinations-in")),
+        new("net.pending", L.T("tray-panel-items.to-review"), L.T("tray-panel-items.blacklisted-destinations-waiting-for-block-or")),
+        new("alerts.unread", L.T("tray-panel-items.unread-alerts"), L.T("tray-panel-items.alerts-since-you-last-opened-alert")),
+        new("net.connections", L.T("tray-panel-items.active-connections"), L.T("tray-panel-items.connections-open-right-now")),
     ];
 
     /// <summary>Voci all'inizio: come nel mockup approvato.</summary>

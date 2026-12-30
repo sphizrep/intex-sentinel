@@ -1,0 +1,8 @@
+{
+  "firewall-health.domain": "di dominio",
+  "firewall-health.private": "privata",
+  "firewall-health.public": "pubblica",
+  "firewall-health.s-firewall-has-taken-over-from": "il firewall di {0} ha preso il posto del Firewall di Windows",
+  "firewall-health.windows-firewall-is-off-on-network": "il Firewall di Windows è spento sulla rete {0} in uso",
+  "firewall-health.group-policy-makes-windows-firewall-ignore": "un criterio di gruppo fa ignorare al Firewall di Windows le regole create sul PC"
+}

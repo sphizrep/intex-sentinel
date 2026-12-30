@@ -18,7 +18,7 @@ public sealed record ThroughputRequest(IPAddress Address, int Port = IperfWire.D
 
     /// <summary>Opzioni in una riga, per il registro ("TCP · PC → server · 10 s · 4 flussi").</summary>
     public string OptionsText => (Udp ? $"UDP {IperfWire.Mbps(UdpBitsPerSecond).Replace(" Mbit/s", "", StringComparison.Ordinal)} Mbit/s" : "TCP") +
-                                 (Reverse ? " · ricezione" : " · invio") + $" · {Seconds} s" + (Streams > 1 ? $" · {Streams} flussi" : "");
+                                 (Reverse ? L.T("throughput.receive") : L.T("throughput.send")) + $" · {Seconds} s" + (Streams > 1 ? L.T("throughput.streams", Streams) : "");
 }
 
 /// <summary>Un secondo della prova: velocità misurata su questo PC (byte mandati o ricevuti in quel secondo).</summary>
@@ -69,16 +69,16 @@ public sealed class ThroughputResult
         {
             var it = L.Culture;
             // Picco solo se ci sono i secondi: le prove ricevute fino alla 1.1.0 non li salvavano (era «picco 0,0»).
-            var text = IperfWire.FormatMbps(Mbps) + (Udp || PerSecond.Length == 0 ? "" : $" (picco {IperfWire.FormatMbps(PeakMbps)})");
+            var text = IperfWire.FormatMbps(Mbps) + (Udp || PerSecond.Length == 0 ? "" : L.T("throughput.peak", IperfWire.FormatMbps(PeakMbps)));
             if (Udp && JitterMs is { } j) text += $" · jitter {j.ToString(j < 10 ? "0.00" : "0.0", it)} ms";
-            if (Udp && LossPercent is { } l) text += $" · persi {l.ToString("0.##", it)}%";
+            if (Udp && LossPercent is { } l) text += L.T("throughput.lost", l.ToString("0.##", it));
             return text;
         }
     }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string OptionsText => new ThroughputRequest(IPAddress.Loopback, Port, Udp, Reverse, Seconds, Streams, (long)(UdpMbps * 1e6)).OptionsText +
-                                 (Received ? " · ricevuta" : "");
+                                 (Received ? L.T("throughput.received") : "");
 }
 
 /// <summary>Perché una prova non è partita: chi ha più server o più porte sa se conviene provarne un'altra.</summary>

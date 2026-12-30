@@ -1,0 +1,7 @@
+{
+  "process-monitor.pid-left-open-because-its-protected": "{0} (PID {1}): lasciato aperto perché protetto.",
+  "process-monitor.closed-processes": "Chiusi {0} processi su {1}.\n\n{2}",
+  "process-monitor.priority-not-allowed-realtime-can-freeze": "Priorità non consentita: «Tempo reale» può bloccare il PC.",
+  "process-monitor.process-no-longer-exists": "Il processo non esiste più.",
+  "process-monitor.process-has-already-closed-and-its": "Il processo è già stato chiuso e il suo PID ora appartiene a un altro programma: aggiorna l'elenco e riprova."
+}

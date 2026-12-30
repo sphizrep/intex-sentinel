@@ -35,7 +35,7 @@ public sealed class MmdbReader : IDisposable
     public static MmdbReader Open(string path)
     {
         var length = new FileInfo(path).Length;
-        if (length < MetadataMarker.Length + 16) throw new InvalidDataException("File troppo piccolo per essere un database MaxMind.");
+        if (length < MetadataMarker.Length + 16) throw new InvalidDataException(L.T("mmdb-reader.file-too-small-to-be-maxmind"));
         var file = MemoryMappedFile.CreateFromFile(path, FileMode.Open, null, 0, MemoryMappedFileAccess.Read);
         try
         {
@@ -60,10 +60,10 @@ public sealed class MmdbReader : IDisposable
         _length = length;
         try
         {
-            var markerAt = FindMetadata() ?? throw new InvalidDataException("Metadati MaxMind non trovati: il file non è un database .mmdb.");
+            var markerAt = FindMetadata() ?? throw new InvalidDataException(L.T("mmdb-reader.maxmind-metadata-not-found-file-isnt"));
             var metaStart = markerAt + MetadataMarker.Length;
             if (Decode(metaStart, metaStart, 0, out _) is not Dictionary<string, object?> meta)
-                throw new InvalidDataException("Metadati MaxMind non leggibili.");
+                throw new InvalidDataException(L.T("mmdb-reader.maxmind-metadata-cant-be-read"));
             NodeCount = AsLong(meta.GetValueOrDefault("node_count"));
             RecordSize = (int)AsLong(meta.GetValueOrDefault("record_size"));
             IpVersion = (int)AsLong(meta.GetValueOrDefault("ip_version"));
@@ -71,10 +71,10 @@ public sealed class MmdbReader : IDisposable
             if (meta.GetValueOrDefault("build_epoch") is { } epoch && AsLong(epoch) is > 0 and var e)
                 BuildTime = DateTimeOffset.FromUnixTimeSeconds(e);
             if (RecordSize is not (24 or 28 or 32) || NodeCount <= 0 || IpVersion is not (4 or 6))
-                throw new InvalidDataException("Metadati MaxMind non validi.");
+                throw new InvalidDataException(L.T("mmdb-reader.maxmind-metadata-not-valid"));
             _treeSize = NodeCount * RecordSize * 2 / 8;
             _dataStart = _treeSize + 16;
-            if (_dataStart > markerAt) throw new InvalidDataException("Albero di ricerca più grande del file.");
+            if (_dataStart > markerAt) throw new InvalidDataException(L.T("mmdb-reader.search-tree-larger-than-file"));
             _ipv4Start = 0;
             if (IpVersion == 6)
             {
@@ -110,14 +110,14 @@ public sealed class MmdbReader : IDisposable
         if (node == NodeCount) return null; // nessun dato per questo indirizzo
         if (node < NodeCount) return null;
         var offset = node - NodeCount - 16;
-        if (offset < 0 || _dataStart + offset >= _length) throw new InvalidDataException("Puntatore ai dati fuori dal file.");
+        if (offset < 0 || _dataStart + offset >= _length) throw new InvalidDataException(L.T("mmdb-reader.data-pointer-outside-file"));
         return Decode(_dataStart + offset, _dataStart, 0, out _);
     }
 
     private long ReadRecord(long node, int right)
     {
         var at = node * RecordSize * 2 / 8;
-        if (at + RecordSize * 2 / 8 > _treeSize) throw new InvalidDataException("Nodo fuori dall'albero.");
+        if (at + RecordSize * 2 / 8 > _treeSize) throw new InvalidDataException(L.T("mmdb-reader.node-outside-tree"));
         switch (RecordSize)
         {
             case 24:
@@ -145,7 +145,7 @@ public sealed class MmdbReader : IDisposable
     /// <summary>Decodifica il valore che inizia in <paramref name="at"/>; <paramref name="next"/> = dove inizia il successivo.</summary>
     private object? Decode(long at, long pointerBase, int depth, out long next)
     {
-        if (depth > MaxDepth) throw new InvalidDataException("Dati annidati troppo in profondità.");
+        if (depth > MaxDepth) throw new InvalidDataException(L.T("mmdb-reader.data-nested-too-deeply"));
         var ctrl = Byte(at++);
         var type = ctrl >> 5;
         if (type == 1)
@@ -161,7 +161,7 @@ public sealed class MmdbReader : IDisposable
             };
             next = at + ss + 1;
             var target = pointerBase + pointer;
-            if (target >= _length) throw new InvalidDataException("Puntatore fuori dal file.");
+            if (target >= _length) throw new InvalidDataException(L.T("mmdb-reader.pointer-outside-file"));
             return Decode(target, pointerBase, depth + 1, out _);
         }
         if (type == 0) type = 7 + Byte(at++);
@@ -180,14 +180,14 @@ public sealed class MmdbReader : IDisposable
                 next = at + size;
                 return Encoding.UTF8.GetString(Bytes(at, size));
             case 3: // double
-                if (size != 8) throw new InvalidDataException("Double di lunghezza errata.");
+                if (size != 8) throw new InvalidDataException(L.T("mmdb-reader.double-wrong-length"));
                 next = at + 8;
                 return BitConverter.Int64BitsToDouble(U(at, 8));
             case 4: // byte grezzi
                 next = at + size;
                 return Bytes(at, size);
             case 5 or 6 or 8 or 9:
-                if (size > 8) throw new InvalidDataException("Intero troppo lungo.");
+                if (size > 8) throw new InvalidDataException(L.T("mmdb-reader.integer-too-long"));
                 next = at + size;
                 var value = size == 0 ? 0 : U(at, (int)size);
                 return type == 8 && size == 4 ? (long)(int)value : value;
@@ -195,7 +195,7 @@ public sealed class MmdbReader : IDisposable
                 next = at + size;
                 return null;
             case 15: // float
-                if (size != 4) throw new InvalidDataException("Float di lunghezza errata.");
+                if (size != 4) throw new InvalidDataException(L.T("mmdb-reader.float-wrong-length"));
                 next = at + 4;
                 return (double)BitConverter.Int32BitsToSingle((int)U(at, 4));
             case 7: // mappa
@@ -203,7 +203,7 @@ public sealed class MmdbReader : IDisposable
                 var map = new Dictionary<string, object?>((int)Math.Min(size, 64), StringComparer.Ordinal);
                 for (var i = 0; i < size; i++)
                 {
-                    var key = Decode(at, pointerBase, depth + 1, out at) as string ?? throw new InvalidDataException("Chiave non testuale.");
+                    var key = Decode(at, pointerBase, depth + 1, out at) as string ?? throw new InvalidDataException(L.T("mmdb-reader.key-isnt-text"));
                     map[key] = Decode(at, pointerBase, depth + 1, out at);
                 }
                 next = at;
@@ -217,20 +217,20 @@ public sealed class MmdbReader : IDisposable
                 return list;
             }
             default:
-                throw new InvalidDataException($"Tipo di dato MaxMind sconosciuto ({type}).");
+                throw new InvalidDataException(L.T("mmdb-reader.unknown-maxmind-data-type", type));
         }
     }
 
     private byte Byte(long at)
     {
-        if (at < 0 || at >= _length) throw new InvalidDataException("Lettura fuori dal file.");
+        if (at < 0 || at >= _length) throw new InvalidDataException(L.T("mmdb-reader.read-outside-file"));
         return _bytes is not null ? _bytes[at] : _view!.ReadByte(at);
     }
 
     /// <summary>Intero senza segno big-endian di <paramref name="n"/> byte.</summary>
     private long U(long at, int n)
     {
-        if (at < 0 || at + n > _length) throw new InvalidDataException("Lettura fuori dal file.");
+        if (at < 0 || at + n > _length) throw new InvalidDataException(L.T("mmdb-reader.read-outside-file"));
         long v = 0;
         for (var i = 0; i < n; i++) v = (v << 8) | (_bytes is not null ? _bytes[at + i] : _view!.ReadByte(at + i));
         return v;
@@ -238,7 +238,7 @@ public sealed class MmdbReader : IDisposable
 
     private byte[] Bytes(long at, long n)
     {
-        if (n < 0 || n > 1 << 20 || at < 0 || at + n > _length) throw new InvalidDataException("Lettura fuori dal file.");
+        if (n < 0 || n > 1 << 20 || at < 0 || at + n > _length) throw new InvalidDataException(L.T("mmdb-reader.read-outside-file"));
         var buffer = new byte[n];
         if (_bytes is not null) Array.Copy(_bytes, at, buffer, 0, n);
         else _view!.ReadArray(at, buffer, 0, (int)n);

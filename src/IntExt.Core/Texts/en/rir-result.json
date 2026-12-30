@@ -71,5 +71,10 @@
   "rir-result.last-changed": "Last changed",
   "rir-result.rir-query-from": "{0} · RiR Query from {1:dd/MM/yyyy HH:mm}",
   "rir-result.search-again": "Search again",
-  "rir-result.opens-rir-query-tab-with-same": "Opens the RiR Query tab with the same text"
+  "rir-result.opens-rir-query-tab-with-same": "Opens the RiR Query tab with the same text",
+  "rir-result.prefix-3": "{0:N0} prefix|{0:N0} prefixes",
+  "rir-result.no-data-found": "no data found",
+  "rir-result.valid": "valid",
+  "rir-result.not-valid": "not valid",
+  "rir-result.no-roa": "no ROA"
 }

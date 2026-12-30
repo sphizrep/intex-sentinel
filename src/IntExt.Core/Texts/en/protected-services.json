@@ -1,0 +1,12 @@
+{
+  "protected-services.this-is-intex-sentinel-service-itself": "This is the InteX Sentinel service itself: to stop it, use “Exit” in the icon's menu.",
+  "protected-services.its-part-your-antivirus-firewall-or": "It's part of your antivirus, the Firewall or Windows security: the app doesn't stop or change it, so no program can use the app to switch off the PC's defences.",
+  "protected-services.windows-update-needs-it-app-doesnt": "Windows Update needs it: the app doesn't stop or disable it, so the PC keeps getting security updates.",
+  "protected-services.this-is-critical-windows-service-stopping": "This is a critical Windows service: stopping or disabling it can freeze the PC, cut off the network or prevent sign-in.",
+  "protected-services.is-disabled-change-its-startup-type": "{0} is disabled: change its startup type first.",
+  "protected-services.is-already-running": "{0} is already running.",
+  "protected-services.is-disabled-once-stopped-it-couldnt": "{0} is disabled: once stopped, it couldn't be started again.",
+  "protected-services.is-already-stopped": "{0} is already stopped.",
+  "protected-services.stopping-would-also-stop-which-is": "Stopping {0} would also stop {1}, which is protected.",
+  "protected-services.startup-type-not-allowed": "Startup type not allowed."
+}

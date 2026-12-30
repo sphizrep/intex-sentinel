@@ -12,18 +12,18 @@ public static partial class ProcessControl
     private const uint ProcessTerminate = 0x0001;
 
     /// <summary>Messaggio quando il processo è già uscito (per l'albero non è un errore).</summary>
-    public const string Gone = "Il processo non esiste più.";
+    public static string Gone => L.T("process-control.process-no-longer-exists");
     private const uint ProcessSetInformation = 0x0200;
 
     /// <summary>Null se riuscito, altrimenti il motivo.</summary>
     public static string? Kill(int pid)
     {
         var handle = OpenProcess(ProcessTerminate, false, (uint)pid);
-        if (handle == IntPtr.Zero) return Describe(Marshal.GetLastPInvokeError(), "aprire il processo");
+        if (handle == IntPtr.Zero) return Describe(Marshal.GetLastPInvokeError(), L.T("process-control.open-process"));
         try
         {
             // Codice d'uscita 1, come "Termina attività" del Task Manager.
-            return TerminateProcess(handle, 1) ? null : Describe(Marshal.GetLastPInvokeError(), "chiudere il processo");
+            return TerminateProcess(handle, 1) ? null : Describe(Marshal.GetLastPInvokeError(), L.T("process-control.close-process"));
         }
         finally
         {
@@ -34,10 +34,10 @@ public static partial class ProcessControl
     public static string? SetPriority(int pid, ProcessPriority priority)
     {
         var handle = OpenProcess(ProcessSetInformation, false, (uint)pid);
-        if (handle == IntPtr.Zero) return Describe(Marshal.GetLastPInvokeError(), "aprire il processo");
+        if (handle == IntPtr.Zero) return Describe(Marshal.GetLastPInvokeError(), L.T("process-control.open-process"));
         try
         {
-            return SetPriorityClass(handle, ClassOf(priority)) ? null : Describe(Marshal.GetLastPInvokeError(), "cambiare la priorità");
+            return SetPriorityClass(handle, ClassOf(priority)) ? null : Describe(Marshal.GetLastPInvokeError(), L.T("process-control.change-priority"));
         }
         finally
         {
@@ -52,14 +52,14 @@ public static partial class ProcessControl
         ProcessPriority.Normal => 0x20,
         ProcessPriority.AboveNormal => 0x8000,
         ProcessPriority.High => 0x80,
-        _ => throw new ArgumentOutOfRangeException(nameof(p), "Priorità non consentita."),
+        _ => throw new ArgumentOutOfRangeException(nameof(p), L.T("process-control.priority-not-allowed")),
     };
 
     private static string Describe(int error, string action) => error switch
     {
-        5 => $"Accesso negato: Windows non permette di {action} (processo protetto).",
+        5 => L.T("process-control.access-denied-windows-doesnt-let-app", action),
         87 => Gone,
-        _ => $"Impossibile {action}: {new Win32Exception(error).Message}",
+        _ => L.T("process-control.couldnt", action, new Win32Exception(error).Message),
     };
 
     [LibraryImport("kernel32.dll", SetLastError = true)]

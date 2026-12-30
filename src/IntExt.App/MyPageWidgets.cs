@@ -239,7 +239,7 @@ public sealed class OverviewTile : MyTile
         {
             "net" => [L.T("my-page-widgets.traffic-now"), L.T("my-page-widgets.active-connections"), L.T("my-page-widgets.to-review"), L.T("my-page-widgets.heaviest-program")],
             "sys" => [L.T("my-page-widgets.highest-temperature"), L.T("my-page-widgets.estimated-power")],
-            "sentinel" => ["Router", L.T("my-page-widgets.link"), "DNS e DHCP", L.T("my-page-widgets.open-ports-upnp"), L.T("my-page-widgets.latest-event")],
+            "sentinel" => ["Router", L.T("my-page-widgets.link"), L.T("sentinel.dns-and-dhcp"), L.T("my-page-widgets.open-ports-upnp"), L.T("my-page-widgets.latest-event")],
             "wifi" => [L.T("my-page-widgets.network"), L.T("my-page-widgets.signal"), L.T("my-page-widgets.band-and-channel"), L.T("my-page-widgets.security"), L.T("my-page-widgets.latest-event")],
             _ => [L.T("my-page-widgets.devices-online"), L.T("my-page-widgets.new-today"), L.T("my-page-widgets.to-recognise")],
         };

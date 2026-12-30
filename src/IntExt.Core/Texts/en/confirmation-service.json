@@ -1,0 +1,8 @@
+{
+  "confirmation-service.confirmation-not-recognised": "Confirmation not recognised.",
+  "confirmation-service.confirmation-with-windows-pin-is-needed": "Confirmation with the Windows PIN is needed.",
+  "confirmation-service.windows-pin-registered-for-confirmations": "Windows PIN registered for confirmations",
+  "confirmation-service.windows-pin-for-confirmations-changed": "Windows PIN for confirmations changed",
+  "confirmation-service.key-not-registered": "key not registered",
+  "confirmation-service.confirmation-refused": "Confirmation refused"
+}

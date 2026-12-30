@@ -8,7 +8,7 @@ public enum QuotaPeriod { Day, Week, Month }
 /// </summary>
 public sealed record QuotaDto(string Id, string? ProgramPath, QuotaPeriod Period, long LimitBytes, bool BlockWhenExceeded, bool Enabled = true)
 {
-    public string Target => ProgramPath is null ? "Tutto il traffico" : ProgramRules.FileName(ProgramPath);
+    public string Target => ProgramPath is null ? L.T("quotas.all-traffic") : ProgramRules.FileName(ProgramPath);
 }
 
 /// <summary>Stato di una quota nel periodo in corso.</summary>
@@ -27,12 +27,11 @@ public sealed record QuotaOutcome(QuotaDto Quota, QuotaOutcomeKind Kind, long Us
     public bool ShouldBlock => Kind == QuotaOutcomeKind.Exceeded && Quota.BlockWhenExceeded && Quota.ProgramPath is not null;
 
     public string Title => Kind == QuotaOutcomeKind.Exceeded
-        ? $"Quota superata: {Quota.Target}"
-        : $"Quota quasi esaurita: {Quota.Target}";
+        ? L.T("quotas.data-limit-exceeded", Quota.Target)
+        : L.T("quotas.data-limit-almost-reached", Quota.Target);
 
     public string Text =>
-        $"{ByteFormat.Format(Used)} su {ByteFormat.Format(Quota.LimitBytes)} {QuotaPeriods.Describe(Quota.Period)}" +
-        (ShouldBlock ? $". Programma bloccato fino a {PeriodEnd.ToLocalTime():dd/MM HH:mm}." : ".");
+        L.T("quotas.text", ByteFormat.Format(Used), ByteFormat.Format(Quota.LimitBytes), QuotaPeriods.Describe(Quota.Period), ShouldBlock ? L.T("quotas.program-blocked-until", PeriodEnd.ToLocalTime()) : ".");
 }
 
 public static class QuotaPeriods
@@ -42,16 +41,16 @@ public static class QuotaPeriods
 
     public static string Describe(QuotaPeriod period) => period switch
     {
-        QuotaPeriod.Day => "oggi",
-        QuotaPeriod.Week => "questa settimana",
-        _ => "questo mese",
+        QuotaPeriod.Day => L.T("quotas.today"),
+        QuotaPeriod.Week => L.T("quotas.this-week"),
+        _ => L.T("quotas.this-month"),
     };
 
     public static string Label(QuotaPeriod period) => period switch
     {
-        QuotaPeriod.Day => "Al giorno",
-        QuotaPeriod.Week => "Alla settimana",
-        _ => "Al mese",
+        QuotaPeriod.Day => L.T("quotas.per-day"),
+        QuotaPeriod.Week => L.T("quotas.per-week"),
+        _ => L.T("quotas.per-month"),
     };
 
     /// <summary>Inizio del periodo che contiene <paramref name="now"/>, nell'ora locale: mezzanotte, lunedì, primo del mese.</summary>

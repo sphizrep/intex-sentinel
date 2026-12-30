@@ -39,7 +39,7 @@ public sealed class UpdateClient : IDisposable
     {
         var buffer = new byte[maxBytes + 1];
         var read = await source.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct);
-        if (read > maxBytes) throw new InvalidDataException("Il file con l'hash pubblicato nella release è troppo grande.");
+        if (read > maxBytes) throw new InvalidDataException(L.T("update-client.file-with-hash-published-in-release"));
         return System.Text.Encoding.UTF8.GetString(buffer, 0, read);
     }
 
@@ -60,7 +60,7 @@ public sealed class UpdateClient : IDisposable
         {
             using var hashResponse = await GetFollowingAsync(hashUrl, ct);
             published = UpdateSource.ParseHashFile(await ReadShortTextAsync(await hashResponse.Content.ReadAsStreamAsync(ct), ct))
-                ?? throw new InvalidDataException("Il file con l'hash pubblicato nella release non è leggibile.");
+                ?? throw new InvalidDataException(L.T("update-client.file-with-hash-published-in-release-2"));
         }
 
         Directory.CreateDirectory(folder);
@@ -70,7 +70,7 @@ public sealed class UpdateClient : IDisposable
         using (var response = await GetFollowingAsync(release.InstallerUrl, ct))
         {
             var total = response.Content.Headers.ContentLength ?? release.InstallerSize;
-            if (total > MaxInstallerBytes) throw new InvalidDataException("L'installer pubblicato è troppo grande: download rifiutato.");
+            if (total > MaxInstallerBytes) throw new InvalidDataException(L.T("update-client.published-installer-is-too-large-download"));
             await using var source = await response.Content.ReadAsStreamAsync(ct);
             // CreateNew: se il file esiste già non lo abbiamo creato noi, e non si scrive dentro file altrui.
             await using var file = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -84,7 +84,7 @@ public sealed class UpdateClient : IDisposable
                 {
                     file.Close();
                     File.Delete(partial);
-                    throw new InvalidDataException("Il download supera la dimensione massima di un installer: interrotto.");
+                    throw new InvalidDataException(L.T("update-client.download-is-larger-than-installer-can"));
                 }
                 await file.WriteAsync(buffer.AsMemory(0, read), ct);
                 if (total > 0) progress?.Report((double)done / total);
@@ -108,8 +108,8 @@ public sealed class UpdateClient : IDisposable
         {
             hash = UpdateSource.Sha256Of(locked);
             problem = !UpdateSource.HashMatches(hash, publishedHash, apiDigest)
-                ? "Il file scaricato non corrisponde all'hash pubblicato nella release: è stato eliminato."
-                : verifyFile?.Invoke(path) is { } refused ? $"Aggiornamento rifiutato: {refused}. Il file è stato eliminato." : null;
+                ? L.T("update-client.downloaded-file-doesnt-match-hash-published")
+                : verifyFile?.Invoke(path) is { } refused ? L.T("update-client.update-refused-file-has-been-deleted", refused) : null;
         }
         catch
         {
@@ -159,7 +159,7 @@ public sealed class UpdateClient : IDisposable
     private async Task<HttpResponseMessage> GetFollowingAsync(Uri url, CancellationToken ct)
     {
         if (!UpdateSource.IsOfficialAssetUrl(url))
-            throw new InvalidOperationException($"Indirizzo di download non ufficiale: {url}");
+            throw new InvalidOperationException(L.T("update-client.not-official-download-address", url));
         for (var i = 0; i <= MaxRedirects; i++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -169,14 +169,14 @@ public sealed class UpdateClient : IDisposable
                 response.Dispose();
                 var next = location.IsAbsoluteUri ? location : new Uri(url, location);
                 if (!UpdateSource.IsAllowedRedirect(next))
-                    throw new InvalidOperationException($"Reindirizzamento verso un sito non di GitHub rifiutato: {next.Host}");
+                    throw new InvalidOperationException(L.T("update-client.redirect-to-site-that-isnt-github", next.Host));
                 url = next;
                 continue;
             }
             response.EnsureSuccessStatusCode();
             return response;
         }
-        throw new InvalidOperationException("Troppi reindirizzamenti durante il download.");
+        throw new InvalidOperationException(L.T("update-client.too-many-redirects-during-download"));
     }
 
     public void Dispose() => _http.Dispose();
@@ -196,5 +196,5 @@ public sealed class VerifiedDownload(string path, FileStream locked, string sha2
 /// <summary>GitHub non dà l'elenco delle versioni: pagina non trovata, o troppe richieste dalla stessa rete.</summary>
 public sealed class UpdateAccessException(HttpStatusCode status)
     : Exception(status == HttpStatusCode.NotFound
-        ? "La pagina degli aggiornamenti non è raggiungibile: GitHub risponde 404."
-        : $"GitHub ha rifiutato la richiesta ({(int)status}), di solito per troppe ricerche dalla stessa rete: riprova tra un'ora.");
+        ? L.T("update-client.updates-page-cant-be-reached-github")
+        : L.T("update-client.github-refused-request-usually-because-too", (int)status));

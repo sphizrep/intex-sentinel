@@ -52,8 +52,8 @@ public sealed class BlacklistWorker(
         if (string.IsNullOrWhiteSpace(listId))
             return sources.Where(s => shield.Settings.For(s.Id).Mode != ListMode.Off).ToList();
         var source = sources.FirstOrDefault(s => s.Id == listId);
-        if (source is null) error = "Lista sconosciuta.";
-        else if (shield.Settings.For(source.Id).Mode == ListMode.Off) error = "La lista è spenta: accendila prima di aggiornarla.";
+        if (source is null) error = L.T("blacklist-worker.unknown-list");
+        else if (shield.Settings.For(source.Id).Mode == ListMode.Off) error = L.T("blacklist-worker.list-is-off-turn-it-on");
         return source is null || error is not null ? [] : [source];
     }
 
@@ -99,8 +99,8 @@ public sealed class BlacklistWorker(
         {
             logger.LogWarning("{List}: aggiornamento non riuscito ({Error}), resta la copia locale", source.DisplayName, ex.Message);
             _errors[source.Id] = ex is HttpRequestException or TaskCanceledException
-                ? "Download non riuscito (rete o sito non raggiungibile): resta la copia precedente."
-                : $"Download non riuscito: {ex.Message}";
+                ? L.T("blacklist-worker.download-failed-no-network-or-site")
+                : L.T("blacklist-worker.download-failed", ex.Message);
         }
     }
 

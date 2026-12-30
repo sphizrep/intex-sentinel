@@ -1,0 +1,14 @@
+{
+  "shield-service.unknown-list": "Lista sconosciuta.",
+  "shield-service.no-behaviour-given": "Comportamento non indicato.",
+  "shield-service.address-blocked-by-shield": "Indirizzo bloccato dallo Scudo",
+  "shield-service.more-addresses-domain-blocked-by-shield": "Altri indirizzi di un dominio bloccati dallo Scudo",
+  "shield-service.list": "{0}{1}, lista {2}",
+  "shield-service.blocks-arent-working-and-apps-direct": "I blocchi non hanno effetto: {0} e il blocco diretto dell'app non è attivo ({1}). Le destinazioni segnate Bloccata possono ancora essere raggiunte.",
+  "shield-service.reached-at-even-though-its-blocked": "{0} ha raggiunto {1} alle {2:HH:mm} anche se è bloccata: il blocco non l'ha fermata.",
+  "shield-service.windows-firewall-rules-are-still-listed": "{0}{1}: le regole del Firewall di Windows restano nell'elenco ma non sono in vigore. I blocchi li applica direttamente l'app con i suoi filtri (Windows Filtering Platform), finché il servizio è acceso.",
+  "shield-service.automatic-block-expired-address-unblocked": "Blocco automatico scaduto: indirizzo sbloccato",
+  "shield-service.dns-resolution": "Risoluzione DNS",
+  "shield-service.list-not-downloaded-yet-rules-arrive": "lista non ancora scaricata: le regole arrivano con il primo download",
+  "shield-service.rules-not-applied": "regole non applicate: {0}"
+}

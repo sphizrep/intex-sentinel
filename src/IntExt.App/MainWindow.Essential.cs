@@ -107,7 +107,7 @@ public partial class MainWindow
     {
         ShowConnectionsLevel(essential: false, remember: true);
         // I servizi di Windows sono più programmi insieme: niente filtro, si vedono tutti.
-        ConnectionsSearch.Box.Text = p.Name == EssentialConnections.SystemName ? "" : p.ProcessName;
+        ConnectionsSearch.Box.Text = p.Name == EssentialConnections.SystemName ? "" : ProgramGroups.Display(p.ProcessName);
     }
 
     private async Task BlockFlaggedAsync(EssentialProgram p)

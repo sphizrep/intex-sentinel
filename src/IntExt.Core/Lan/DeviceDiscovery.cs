@@ -334,27 +334,27 @@ public static class ServiceNames
 {
     private static readonly Dictionary<string, string> Mdns = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["_ipp._tcp"] = "Stampa (IPP)", ["_ipps._tcp"] = "Stampa protetta (IPPS)", ["_printer._tcp"] = "Stampa (LPD)",
-        ["_pdl-datastream._tcp"] = "Stampa diretta", ["_uscan._tcp"] = "Scanner", ["_scanner._tcp"] = "Scanner",
+        ["_ipp._tcp"] = L.T("device-discovery.printing-ipp"), ["_ipps._tcp"] = L.T("device-discovery.secure-printing-ipps"), ["_printer._tcp"] = L.T("device-discovery.printing-lpd"),
+        ["_pdl-datastream._tcp"] = L.T("device-discovery.direct-printing"), ["_uscan._tcp"] = "Scanner", ["_scanner._tcp"] = "Scanner",
         ["_googlecast._tcp"] = "Google Cast", ["_airplay._tcp"] = "AirPlay", ["_raop._tcp"] = "AirPlay audio",
-        ["_hap._tcp"] = "HomeKit", ["_hap._udp"] = "HomeKit", ["_matter._tcp"] = "Matter", ["_matterc._udp"] = "Matter (da configurare)",
-        ["_hue._tcp"] = "Philips Hue", ["_smb._tcp"] = "Cartelle condivise (SMB)", ["_afpovertcp._tcp"] = "Cartelle condivise Apple (AFP)",
-        ["_adisk._tcp"] = "Backup Time Machine", ["_companion-link._tcp"] = "Continuità Apple", ["_rdlink._tcp"] = "Continuità Apple",
-        ["_device-info._tcp"] = "Informazioni sul modello", ["_spotify-connect._tcp"] = "Spotify Connect", ["_sonos._tcp"] = "Sonos",
-        ["_workstation._tcp"] = "Computer", ["_ssh._tcp"] = "Accesso remoto SSH", ["_sftp-ssh._tcp"] = "Trasferimento file SFTP",
-        ["_rfb._tcp"] = "Desktop remoto (VNC)", ["_http._tcp"] = "Pagina web", ["_https._tcp"] = "Pagina web protetta",
-        ["_amzn-wplay._tcp"] = "Amazon Fire TV", ["_androidtvremote2._tcp"] = "Telecomando Android TV",
-        ["_androidtvremote._tcp"] = "Telecomando Android TV", ["_nvstream._tcp"] = "NVIDIA GameStream",
+        ["_hap._tcp"] = "HomeKit", ["_hap._udp"] = "HomeKit", ["_matter._tcp"] = "Matter", ["_matterc._udp"] = L.T("device-discovery.matter-to-be-set-up"),
+        ["_hue._tcp"] = "Philips Hue", ["_smb._tcp"] = L.T("device-discovery.shared-folders-smb"), ["_afpovertcp._tcp"] = L.T("device-discovery.apple-shared-folders-afp"),
+        ["_adisk._tcp"] = "Backup Time Machine", ["_companion-link._tcp"] = L.T("device-discovery.apple-continuity"), ["_rdlink._tcp"] = L.T("device-discovery.apple-continuity"),
+        ["_device-info._tcp"] = L.T("device-discovery.model-information"), ["_spotify-connect._tcp"] = "Spotify Connect", ["_sonos._tcp"] = "Sonos",
+        ["_workstation._tcp"] = "Computer", ["_ssh._tcp"] = L.T("device-discovery.ssh-remote-access"), ["_sftp-ssh._tcp"] = L.T("device-discovery.sftp-file-transfer"),
+        ["_rfb._tcp"] = L.T("device-discovery.remote-desktop-vnc"), ["_http._tcp"] = L.T("device-discovery.web-page"), ["_https._tcp"] = L.T("device-discovery.secure-web-page"),
+        ["_amzn-wplay._tcp"] = "Amazon Fire TV", ["_androidtvremote2._tcp"] = L.T("device-discovery.android-tv-remote"),
+        ["_androidtvremote._tcp"] = L.T("device-discovery.android-tv-remote"), ["_nvstream._tcp"] = "NVIDIA GameStream",
         ["_esphomelib._tcp"] = "ESPHome", ["_shelly._tcp"] = "Shelly", ["_home-assistant._tcp"] = "Home Assistant",
-        ["_sleep-proxy._udp"] = "Proxy del sonno Apple", ["_touch-able._tcp"] = "Telecomando Apple", ["_mediaremotetv._tcp"] = "Telecomando Apple TV",
+        ["_sleep-proxy._udp"] = L.T("device-discovery.apple-sleep-proxy"), ["_touch-able._tcp"] = L.T("device-discovery.apple-remote"), ["_mediaremotetv._tcp"] = L.T("device-discovery.apple-tv-remote"),
     };
 
     private static readonly Dictionary<string, string> Upnp = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["MediaRenderer"] = "Riproduce contenuti (DLNA)", ["MediaServer"] = "Condivide contenuti (DLNA)",
-        ["InternetGatewayDevice"] = "Router UPnP", ["WANDevice"] = "Collegamento a Internet", ["WANConnectionDevice"] = "Collegamento a Internet",
-        ["WLANAccessPointDevice"] = "Access point Wi-Fi", ["LANDevice"] = "Rete locale", ["Printer"] = "Stampante",
-        ["DigitalSecurityCamera"] = "Videocamera", ["Basic"] = "Dispositivo UPnP", ["DimmableLight"] = "Luce", ["BinaryLight"] = "Luce",
+        ["MediaRenderer"] = L.T("device-discovery.plays-media-dlna"), ["MediaServer"] = L.T("device-discovery.shares-media-dlna"),
+        ["InternetGatewayDevice"] = "Router UPnP", ["WANDevice"] = L.T("device-discovery.internet-connection"), ["WANConnectionDevice"] = L.T("device-discovery.internet-connection"),
+        ["WLANAccessPointDevice"] = "Access point Wi-Fi", ["LANDevice"] = L.T("device-discovery.local-network"), ["Printer"] = L.T("device-discovery.printer"),
+        ["DigitalSecurityCamera"] = L.T("device-discovery.camera"), ["Basic"] = L.T("device-discovery.upnp-device"), ["DimmableLight"] = L.T("device-discovery.light"), ["BinaryLight"] = L.T("device-discovery.light"),
     };
 
     /// <summary>"_ipp._tcp" → "Stampa (IPP)"; un servizio non noto resta col suo nome senza trattini bassi.</summary>

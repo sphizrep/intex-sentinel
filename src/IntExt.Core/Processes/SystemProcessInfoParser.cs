@@ -33,7 +33,7 @@ public static class SystemProcessInfoParser
     public const int WriteTransferOffset = 0xF0;
 
     /// <summary>Nome mostrato per il System Idle Process (PID 0): il tempo in cui la CPU non lavora.</summary>
-    public const string IdleProcessName = "CPU inutilizzata";
+    public static string IdleProcessName => L.T("system-process-info-parser.unused-cpu");
 
     public static IReadOnlyList<ProcessSample> Parse(ReadOnlySpan<byte> buffer, long bufferAddress)
     {

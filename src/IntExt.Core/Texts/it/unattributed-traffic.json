@@ -1,0 +1,3 @@
+{
+  "unattributed-traffic.bytes-that-windows-doesnt-link-to": "Byte che Windows non lega a nessun programma: connessioni appena chiuse (restano qualche minuto in attesa, TIME_WAIT, senza più un proprietario) e pacchetti gestiti direttamente dal sistema. InteX Sentinel prova ad attribuirli al programma che usava quella connessione o quella porta; qui resta solo quello che non è stato possibile attribuire. Non è un processo e non si può bloccare o chiudere."
+}

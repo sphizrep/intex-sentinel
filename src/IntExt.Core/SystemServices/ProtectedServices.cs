@@ -46,14 +46,13 @@ public static partial class ProtectedServices
     {
         var baseName = BaseName(name);
         if (string.Equals(baseName, AppIdentity.ServiceName, StringComparison.OrdinalIgnoreCase))
-            return "È il servizio di InteX Sentinel stesso: per fermarlo usa «Esci» dal menu dell'icona.";
+            return L.T("protected-services.this-is-intex-sentinel-service-itself");
         if (Security.Contains(baseName))
-            return "Fa parte dell'antivirus, del Firewall o della sicurezza di Windows: l'app non lo arresta e non lo modifica, " +
-                   "così nessun programma può usarla per spegnere le difese del PC.";
+            return L.T("protected-services.its-part-your-antivirus-firewall-or");
         if (Updates.Contains(baseName))
-            return "Serve a Windows Update: l'app non lo arresta e non lo disabilita, per non lasciare il PC senza aggiornamenti di sicurezza.";
+            return L.T("protected-services.windows-update-needs-it-app-doesnt");
         if (Critical.Contains(baseName))
-            return "È un servizio critico di Windows: arrestarlo o disabilitarlo può bloccare il PC, la rete o l'accesso.";
+            return L.T("protected-services.this-is-critical-windows-service-stopping");
         return null;
     }
 
@@ -66,25 +65,25 @@ public static partial class ProtectedServices
         if (action == ServiceAction.Start)
         {
             if (target.StartMode == ServiceStartMode.Disabled)
-                return $"{target.DisplayName} è disabilitato: prima cambia il tipo di avvio.";
+                return L.T("protected-services.is-disabled-change-its-startup-type", target.DisplayName);
             return target.Status is ServiceStatus.Running or ServiceStatus.StartPending
-                ? $"{target.DisplayName} è già in esecuzione." : null;
+                ? L.T("protected-services.is-already-running", target.DisplayName) : null;
         }
         if ((target.ProtectedReason ?? Reason(target.Name)) is { } reason) return reason;
         if (action == ServiceAction.Restart && target.StartMode == ServiceStartMode.Disabled)
-            return $"{target.DisplayName} è disabilitato: dopo l'arresto non si potrebbe riavviare.";
+            return L.T("protected-services.is-disabled-once-stopped-it-couldnt", target.DisplayName);
         if (target.Status is ServiceStatus.Stopped or ServiceStatus.StopPending)
-            return $"{target.DisplayName} è già arrestato.";
+            return L.T("protected-services.is-already-stopped", target.DisplayName);
         // Arrestare un servizio ferma anche quelli che dipendono da lui: nessuno di loro deve essere protetto.
         foreach (var dependent in RunningDependents(target, all))
             if ((dependent.ProtectedReason ?? Reason(dependent.Name)) is not null)
-                return $"Arrestare {target.DisplayName} fermerebbe anche {dependent.DisplayName}, che è protetto.";
+                return L.T("protected-services.stopping-would-also-stop-which-is", target.DisplayName, dependent.DisplayName);
         return null;
     }
 
     public static string? CheckStartMode(ServiceDto target, ServiceStartMode mode)
     {
-        if (!ServiceLabels.SelectableModes.Contains(mode)) return "Tipo di avvio non consentito.";
+        if (!ServiceLabels.SelectableModes.Contains(mode)) return L.T("protected-services.startup-type-not-allowed");
         return target.ProtectedReason ?? Reason(target.Name);
     }
 

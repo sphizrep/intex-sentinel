@@ -145,7 +145,7 @@ internal static class ExampleData
                 Mode = i == 0 ? ListMode.AutoBlock : ListMode.Alert,
             })
             .ToList();
-        lists.Add(new BlacklistStatusDto(ManualBlacklist.DisplayName, 3, null)
+        lists.Add(new BlacklistStatusDto(ManualBlacklist.Label, 3, null)
         {
             Id = ManualBlacklist.Id, Category = "Personale", Description = "Indirizzi, prefissi e domini aggiunti da te",
         });

@@ -68,9 +68,9 @@ public static class LinkClassifier
     {
         LinkKind.Ethernet => "Ethernet",
         LinkKind.WiFi => "Wi-Fi",
-        LinkKind.Mobile => "Rete mobile",
-        LinkKind.Other => "Altro collegamento",
-        _ => "Non collegato",
+        LinkKind.Mobile => L.T("network-sentinel.mobile-network"),
+        LinkKind.Other => L.T("network-sentinel.other-link"),
+        _ => L.T("network-sentinel.not-connected"),
     };
 
     public static string Speed(long bps) => bps switch
@@ -269,20 +269,18 @@ public sealed class NetworkSentinel(SentinelData data)
                 string title, text;
                 if (lastKind != kind)
                 {
-                    title = $"Collegamento cambiato: {LinkClassifier.Label(lastKind)} → {LinkClassifier.Label(kind)}";
-                    text = $"Il PC ora esce da {input.Link.Adapter ?? "un'altra scheda"}" +
-                           (input.Link.SpeedText is { Length: > 0 } s ? $" ({s})" : "") +
-                           (vpn is not null ? $", con la VPN {vpn}." : ".");
+                    title = L.T("network-sentinel.link-changed", LinkClassifier.Label(lastKind), LinkClassifier.Label(kind));
+                    text = L.T("network-sentinel.pc-now-goes-out-through", input.Link.Adapter ?? L.T("network-sentinel.another-adapter"), input.Link.SpeedText is { Length: > 0 } s ? $" ({s})" : "", vpn is not null ? L.T("network-sentinel.with-vpn", vpn) : ".");
                 }
                 else if (vpn is not null)
                 {
-                    title = "VPN attivata";
-                    text = $"Il traffico può passare dalla VPN {vpn} (collegamento {LinkClassifier.Label(kind)}).";
+                    title = L.T("network-sentinel.vpn-on");
+                    text = L.T("network-sentinel.traffic-can-now-go-through-vpn", vpn, LinkClassifier.Label(kind));
                 }
                 else
                 {
-                    title = "VPN disattivata";
-                    text = $"La VPN {Data.LastVpn} non è più attiva: il PC esce direttamente da {LinkClassifier.Label(kind)}.";
+                    title = L.T("network-sentinel.vpn-off");
+                    text = L.T("network-sentinel.vpn-is-no-longer-active-pc", Data.LastVpn, LinkClassifier.Label(kind));
                 }
                 Add(raised, new SentinelEvent { Kind = SentinelKind.LinkChanged, Status = SentinelStatus.Info, Title = title, Text = text,
                     Network = input.Subnet, NetworkId = input.GatewayMac }, now, Data.NotifyLink);
@@ -312,9 +310,8 @@ public sealed class NetworkSentinel(SentinelData data)
                     Add(raised, new SentinelEvent
                     {
                         Kind = SentinelKind.NewNetwork, Status = SentinelStatus.Info, NetworkId = id, Network = input.Subnet,
-                        Title = "Il PC è entrato in una rete mai vista",
-                        Text = $"Rete {input.Subnet}, router {input.GatewayIp} ({id}), collegamento {input.Link.KindText}. " +
-                               "Se è la tua rete di casa confermala con «Scansiona ora» nella pagina Rete di casa.",
+                        Title = L.T("network-sentinel.pc-has-joined-network-its-never"),
+                        Text = L.T("network-sentinel.network-router-link-if-its-your", input.Subnet, input.GatewayIp, id, input.Link.KindText),
                     }, now, Data.NotifyNewNetwork);
             }
             net.Subnet = input.Subnet;
@@ -346,16 +343,14 @@ public sealed class NetworkSentinel(SentinelData data)
     {
         var key = $"gateway|{input.Subnet}|{input.GatewayIp}|{id}";
         var other = input.Neighbors.FirstOrDefault(n => n.Mac == id && n.Ip != input.GatewayIp);
-        var text = $"Il router {input.GatewayIp} della rete {input.Subnet} ora risponde con il MAC {id}; finora era {previous.Id}. ";
+        var text = L.T("network-sentinel.router-on-network-now-answers-with", input.GatewayIp, input.Subnet, id, previous.Id);
         text += other is not null
-            ? $"Lo stesso MAC appartiene anche a {Describe(other, nameOf)}: è il segno tipico di un dispositivo che si finge il " +
-              "router per intercettare il traffico (ARP spoofing). Se non hai cambiato router, controlla quel dispositivo."
-            : "Succede se hai cambiato o resettato il router; altrimenti un dispositivo della rete potrebbe fingersi il router " +
-              "per intercettare il traffico (ARP spoofing). Finché non lo confermi la rete non è considerata di casa.";
+            ? L.T("network-sentinel.same-mac-also-belongs-to-thats", Describe(other, nameOf))
+            : L.T("network-sentinel.this-happens-if-youve-changed-or");
         Add(raised, new SentinelEvent
         {
             Kind = SentinelKind.GatewayChanged, Status = SentinelStatus.ToReview, NetworkId = id, Network = input.Subnet,
-            Title = other is not null ? "Possibile intercettazione: qualcuno si finge il router" : "Il router ha cambiato indirizzo fisico (MAC)",
+            Title = other is not null ? L.T("network-sentinel.possible-interception-something-is-posing-as") : L.T("network-sentinel.routers-physical-address-mac-has-changed"),
             Text = text, Key = key, Value = id,
         }, now, Data.NotifyInterception);
     }
@@ -368,9 +363,8 @@ public sealed class NetworkSentinel(SentinelData data)
             Add(raised, new SentinelEvent
             {
                 Kind = SentinelKind.GatewayShared, Status = SentinelStatus.ToReview, NetworkId = net.Id, Network = net.Subnet,
-                Title = "Un altro indirizzo usa il MAC del router",
-                Text = $"L'indirizzo {n.Ip} risponde con il MAC del router ({net.Id}). Alcuni router hanno due indirizzi e va bene così; " +
-                       "altrimenti un dispositivo potrebbe fingersi il router (ARP spoofing).",
+                Title = L.T("network-sentinel.another-address-is-using-routers-mac"),
+                Text = L.T("network-sentinel.address-answers-with-routers-mac-some", n.Ip, net.Id),
                 Key = $"shared|{net.Id}|{n.Ip}", Value = n.Ip,
             }, now, Data.NotifyInterception);
     }
@@ -393,13 +387,10 @@ public sealed class NetworkSentinel(SentinelData data)
             Add(raised, new SentinelEvent
             {
                 Kind = SentinelKind.IpConflict, Status = SentinelStatus.ToReview, NetworkId = net.Id, Network = net.Subnet,
-                Title = $"Due dispositivi si contendono l'indirizzo {n.Ip}",
-                Text = $"L'indirizzo {n.Ip} risponde a turno con {Describe(new NeighborPair(n.Ip, n.Mac), nameOf, withIp: false)} e " +
-                       $"{Describe(new NeighborPair(n.Ip, otherMac), nameOf, withIp: false)}. " +
-                       (n.Ip == input.GatewayIp
-                           ? "È l'indirizzo del router: un dispositivo potrebbe fingersi il router (ARP spoofing)."
-                           : "Di solito è un indirizzo fisso impostato a mano su un dispositivo e già dato dal DHCP a un altro; " +
-                             "a volte è un dispositivo che si finge un altro."),
+                Title = L.T("network-sentinel.two-devices-are-competing-for-address", n.Ip),
+                Text = L.T("network-sentinel.address-answers-in-turn-with-and", n.Ip, Describe(new NeighborPair(n.Ip, n.Mac), nameOf, withIp: false), Describe(new NeighborPair(n.Ip, otherMac), nameOf, withIp: false), n.Ip == input.GatewayIp
+                           ? L.T("network-sentinel.its-routers-address-device-could-be")
+                           : L.T("network-sentinel.its-usually-fixed-address-set-by")),
                 Key = $"conflict|{net.Id}|{n.Ip}|{macs[0]}|{macs[1]}", Value = n.Ip,
             }, now, Data.NotifyInterception);
         }
@@ -420,9 +411,8 @@ public sealed class NetworkSentinel(SentinelData data)
         Add(raised, new SentinelEvent
         {
             Kind = SentinelKind.DnsChanged, Status = SentinelStatus.ToReview, NetworkId = net.Id, Network = net.Subnet,
-            Title = "I server DNS della rete di casa sono cambiati",
-            Text = $"Prima: {(before ?? net.KnownDns[^1])}. Ora: {dns}. I server DNS traducono i nomi dei siti in indirizzi: " +
-                   "se non li hai cambiati tu (nel router o nella scheda di rete), qualcuno potrebbe dirottare la navigazione.",
+            Title = L.T("network-sentinel.your-home-networks-dns-servers-have"),
+            Text = L.T("network-sentinel.before-now-dns-servers-turn-site", before ?? net.KnownDns[^1], dns),
             Key = $"dns|{net.Id}|{dns}", Value = dns,
         }, now, Data.NotifyDnsDhcp);
     }
@@ -442,9 +432,8 @@ public sealed class NetworkSentinel(SentinelData data)
         Add(raised, new SentinelEvent
         {
             Kind = SentinelKind.DhcpChanged, Status = SentinelStatus.ToReview, NetworkId = net.Id, Network = net.Subnet,
-            Title = "Il server DHCP della rete di casa è cambiato",
-            Text = $"Prima l'indirizzo al PC lo dava {before ?? net.KnownDhcp[^1]}, ora {dhcp}. Il DHCP decide indirizzo, router e DNS di ogni " +
-                   "dispositivo: se non hai aggiunto o cambiato tu un router, un dispositivo potrebbe distribuire impostazioni false.",
+            Title = L.T("network-sentinel.your-home-networks-dhcp-server-has"),
+            Text = L.T("network-sentinel.pc-used-to-get-its-address", before ?? net.KnownDhcp[^1], dhcp),
             Key = $"dhcp|{net.Id}|{dhcp}", Value = dhcp,
         }, now, Data.NotifyDnsDhcp);
     }
@@ -521,7 +510,7 @@ public sealed class NetworkSentinel(SentinelData data)
     private static string Describe(NeighborPair n, Func<string, string?>? nameOf, bool withIp = true)
     {
         var name = nameOf?.Invoke(n.Mac);
-        return (withIp ? n.Ip + " " : "") + (name is not null ? $"«{name}» ({n.Mac})" : n.Mac);
+        return (withIp ? n.Ip + " " : "") + (name is not null ? L.T("network-sentinel.text", name, n.Mac) : n.Mac);
     }
 
     // ---------------- File ----------------

@@ -1,0 +1,13 @@
+{
+  "quotas.all-traffic": "Tutto il traffico",
+  "quotas.data-limit-exceeded": "Quota superata: {0}",
+  "quotas.data-limit-almost-reached": "Quota quasi esaurita: {0}",
+  "quotas.text": "{0} su {1} {2}{3}",
+  "quotas.program-blocked-until": ". Programma bloccato fino a {0:dd/MM HH:mm}.",
+  "quotas.today": "oggi",
+  "quotas.this-week": "questa settimana",
+  "quotas.this-month": "questo mese",
+  "quotas.per-day": "Al giorno",
+  "quotas.per-week": "Alla settimana",
+  "quotas.per-month": "Al mese"
+}

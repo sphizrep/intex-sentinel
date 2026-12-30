@@ -45,8 +45,8 @@ public sealed class ConfirmationGate(Func<IpcRequest, bool> isSensitive, Func<by
     /// <summary>Tempo per eseguire i comandi confermati: fermare molti servizi insieme può durare qualche minuto.</summary>
     public static readonly TimeSpan UseWithin = TimeSpan.FromMinutes(10);
 
-    public const string Expired = "Conferma scaduta: ripeti l'operazione.";
-    public const string Invalid = "Conferma non valida: l'operazione non è stata eseguita.";
+    public static string Expired => L.T("confirmation-gate.confirmation-expired-try-again");
+    public static string Invalid => L.T("confirmation-gate.confirmation-not-valid-nothing-was-done");
 
     public const int MaxPlanned = 1_000;
     private const int MaxPending = 20;
@@ -65,7 +65,7 @@ public sealed class ConfirmationGate(Func<IpcRequest, bool> isSensitive, Func<by
 
     public ConfirmationChallenge Prepare(IReadOnlyList<IpcRequest>? planned, DateTimeOffset now)
     {
-        if (planned is not { Count: > 0 and <= MaxPlanned }) throw new ArgumentException("Elenco dei comandi mancante o troppo lungo.");
+        if (planned is not { Count: > 0 and <= MaxPlanned }) throw new ArgumentException(L.T("confirmation-gate.command-list-missing-or-too-long"));
         var needed = planned.Where(isSensitive).Select(Digest).ToList();
         lock (_lock)
         {
@@ -117,14 +117,14 @@ public sealed class ConfirmationGate(Func<IpcRequest, bool> isSensitive, Func<by
     {
         try
         {
-            if (key is null) return "chiave mancante";
+            if (key is null) return L.T("confirmation-gate.key-missing");
             using var rsa = RSA.Create();
             rsa.ImportSubjectPublicKeyInfo(key, out var read);
-            return read != key.Length || rsa.KeySize < 2048 ? "chiave non adatta" : null;
+            return read != key.Length || rsa.KeySize < 2048 ? L.T("confirmation-gate.unsuitable-key") : null;
         }
         catch (CryptographicException)
         {
-            return "chiave non leggibile";
+            return L.T("confirmation-gate.key-cant-be-read");
         }
     }
 

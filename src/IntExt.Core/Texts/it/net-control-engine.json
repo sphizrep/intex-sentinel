@@ -1,0 +1,14 @@
+{
+  "net-control-engine.choose-at-least-one-direction-outgoing": "Scegli almeno una direzione (uscita o entrata).",
+  "net-control-engine.program-doesnt-exist": "Il programma {0} non esiste.",
+  "net-control-engine.no-data-limit-given": "Quota non indicata.",
+  "net-control-engine.limit-must-be-greater-than-zero": "Il limite deve essere maggiore di zero.",
+  "net-control-engine.limit-is-too-large": "Limite troppo grande.",
+  "net-control-engine.blocking-when-limit-is-exceeded-is": "Il blocco al superamento si può scegliere solo per la quota di un programma, non per tutto il traffico.",
+  "net-control-engine.too-many-data-limits": "Troppe quote.",
+  "net-control-engine.unblocked": "Sbloccato: {0}",
+  "net-control-engine.new-data-limit-period-has-started": "È iniziato un nuovo periodo della quota: il blocco è stato tolto.",
+  "net-control-engine.program-was-already-blocked": " Il programma era già bloccato.",
+  "net-control-engine.couldnt-block-it": " Blocco non riuscito: {0}",
+  "net-control-engine.text": "{0} su {1}.{2}"
+}

@@ -1,0 +1,18 @@
+{
+  "program-watch.signed-by": "Firmato da {0}",
+  "program-watch.not-signed": "Non firmato",
+  "program-watch.signature-not-valid-file-modified-after": "Firma NON valida (file modificato dopo la firma)",
+  "program-watch.signature-revoked": "Firma REVOCATA{0}",
+  "program-watch.signature-not-trusted": "Firma non attendibile{0}",
+  "program-watch.signature-cant-be-read": "Firma non leggibile",
+  "program-watch.new-program-on-network": "Programma nuovo in rete",
+  "program-watch.program-changed": "Programma modificato",
+  "program-watch.decision-must-be-fine-or-blocked": "La decisione deve essere Va bene o Bloccato.",
+  "program-watch.windows-no-longer-trusts-signature": "Windows non si fida più della firma di «{0}»",
+  "program-watch.its-now-signed-by-instead": "ora è firmato da «{0}» invece che da «{1}»",
+  "program-watch.signature-is-gone-file-is-no": "la firma di «{0}» è sparita: il file ora non è firmato",
+  "program-watch.signature-is-no-longer-valid-file": "la firma non è più valida: il file è stato modificato dopo la firma",
+  "program-watch.certificate-has-been-revoked": "il certificato di «{0}» è stato revocato",
+  "program-watch.signature-isnt-valid-file-was-modified": "la firma non è valida: il file è stato modificato dopo la firma",
+  "program-watch.unsigned-file-has-changed-its-contents": "il file non firmato è cambiato: il contenuto è diverso da quello visto la volta prima"
+}

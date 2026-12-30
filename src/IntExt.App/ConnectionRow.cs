@@ -19,7 +19,7 @@ public sealed class ConnectionRow : LiveRow, ISearchable
 
     public string Key => KeyOf(_dto);
     public ConnectionDto Dto => _dto;
-    public string Program => _dto.ProcessName;
+    public string Program => IntExt.Core.Connections.ProgramGroups.Display(_dto.ProcessName);
     public string? ProgramPath => _dto.ProcessPath;
 
     /// <summary>Suggerimento della riga: il percorso del programma o, per il traffico non attribuito, cosa vuol dire.</summary>

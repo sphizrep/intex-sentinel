@@ -50,7 +50,7 @@ public sealed class SensorReader : IDisposable
                 // LibreHardwareMonitor può fallire su hardware particolare: si riprova alla lettura successiva.
                 _computer?.Close();
                 _computer = null;
-                return new SensorsDto(DateTimeOffset.Now, driver, [], $"Lettura dei sensori non riuscita: {ex.Message}");
+                return new SensorsDto(DateTimeOffset.Now, driver, [], L.T("sensor-reader.couldnt-read-sensors", ex.Message));
             }
         }
     }
@@ -105,7 +105,7 @@ public sealed class SensorReader : IDisposable
         }
         catch (Exception ex)
         {
-            _openError = $"Alcuni sensori non sono disponibili: {ex.Message}";
+            _openError = L.T("sensor-reader.some-sensors-arent-available", ex.Message);
         }
         return computer;
     }

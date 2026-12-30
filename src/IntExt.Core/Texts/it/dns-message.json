@@ -1,0 +1,6 @@
+{
+  "dns-message.dns-name-not-valid": "Nome DNS non valido: {0}",
+  "dns-message.too-many-jumps-in-dns-name": "Troppi salti nel nome DNS",
+  "dns-message.dns-label-not-valid": "Etichetta DNS non valida",
+  "dns-message.dns-name-too-long": "Nome DNS troppo lungo"
+}

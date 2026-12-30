@@ -9,7 +9,7 @@ namespace IntExt.Core.NetOps.Iperf;
 /// <summary>Un altro InteX trovato in «Ricevi test» sulla rete di casa.</summary>
 public sealed record DiscoveredReceiver(IPAddress Address, string Name, int Port, bool NeedsCode, string? Version)
 {
-    public string Label => $"{Name} · {Address}" + (NeedsCode ? " · chiede il codice" : "");
+    public string Label => $"{Name} · {Address}" + (NeedsCode ? L.T("iperf-discovery.asks-for-code") : "");
 }
 
 /// <summary>

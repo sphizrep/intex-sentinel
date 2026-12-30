@@ -39,21 +39,21 @@ public sealed record NetTarget(string Text, IPAddress? Address, string? HostName
         // Si accettano anche "http://indirizzo/..." e "[::1]" copiati dal browser.
         if (Uri.TryCreate(t, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" && uri.Host.Length > 0) t = uri.Host;
         t = t.Trim('[', ']').TrimEnd('.');
-        if (t.Length == 0) { error = "Scrivi un indirizzo IP o un nome."; return null; }
-        if (t.Length > MaxLength) { error = "Il nome è troppo lungo."; return null; }
+        if (t.Length == 0) { error = L.T("net-target.type-ip-address-or-name"); return null; }
+        if (t.Length > MaxLength) { error = L.T("net-target.name-is-too-long"); return null; }
 
         if ((t.Contains(':') || IsDottedQuad(t)) && IPAddress.TryParse(t, out var ip))
         {
             if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
             if (ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any) || ip.Equals(IPAddress.Broadcast))
             {
-                error = "Questo indirizzo non indica un dispositivo.";
+                error = L.T("net-target.this-address-doesnt-identify-device");
                 return null;
             }
             return new NetTarget(ip.ToString(), ip, null);
         }
         if (IsHostName(t)) return new NetTarget(t.ToLowerInvariant(), null, t.ToLowerInvariant());
-        error = "Non è un indirizzo IP né un nome valido (esempi: 192.168.1.1, 8.8.8.8, example.com).";
+        error = L.T("net-target.not-valid-ip-address-or-name");
         return null;
     }
 
@@ -98,11 +98,11 @@ public sealed record NetTarget(string Text, IPAddress? Address, string? HostName
 
     public static string ScopeText(TargetScope scope) => scope switch
     {
-        TargetScope.Loopback => "questo PC",
-        TargetScope.Local => "rete di casa",
-        TargetScope.Carrier => "rete dell'operatore",
+        TargetScope.Loopback => L.T("net-target.this-pc"),
+        TargetScope.Local => L.T("net-target.home-network"),
+        TargetScope.Carrier => L.T("net-target.provider-network"),
         TargetScope.Public => "Internet",
-        _ => "indirizzo riservato",
+        _ => L.T("net-target.reserved"),
     };
 
     /// <summary>Ordine naturale degli indirizzi (IPv4 prima, poi per byte), per le tabelle.</summary>

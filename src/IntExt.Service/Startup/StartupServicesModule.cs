@@ -22,7 +22,7 @@ public sealed class StartupServicesModule(ServiceOptions options, ILogger<Startu
 
     public string? SetStartupEnabled(string? id, bool enabled)
     {
-        if (string.IsNullOrEmpty(id)) return "Voce di avvio non indicata.";
+        if (string.IsNullOrEmpty(id)) return L.T("startup-services-module.no-startup-item-given");
         lock (_lock)
         {
             var error = _startup.SetEnabled(id, enabled);
@@ -54,7 +54,7 @@ public sealed class StartupServicesModule(ServiceOptions options, ILogger<Startu
 
     public string? SetStartMode(string? name, ServiceStartMode? mode)
     {
-        if (mode is not { } m) return "Tipo di avvio non indicato.";
+        if (mode is not { } m) return L.T("startup-services-module.no-startup-type-given");
         var (target, _, error) = Find(name);
         if (target is null) return error;
         if (ProtectedServices.CheckStartMode(target, m) is { } refused) return refused;
@@ -66,9 +66,9 @@ public sealed class StartupServicesModule(ServiceOptions options, ILogger<Startu
 
     private static (ServiceDto? Target, IReadOnlyList<ServiceDto> All, string? Error) Find(string? name)
     {
-        if (string.IsNullOrEmpty(name)) return (null, [], "Servizio non indicato.");
+        if (string.IsNullOrEmpty(name)) return (null, [], L.T("startup-services-module.no-service-given"));
         var all = ServiceManager.Read().Services;
         var target = all.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
-        return (target, all, target is null ? "Il servizio non esiste più: aggiorna l'elenco." : null);
+        return (target, all, target is null ? L.T("startup-services-module.service-no-longer-exists-refresh-list") : null);
     }
 }

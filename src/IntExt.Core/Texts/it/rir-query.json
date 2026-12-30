@@ -1,0 +1,13 @@
+{
+  "rir-query.ipv6-address": "indirizzo IPv6",
+  "rir-query.ipv4-address": "indirizzo IPv4",
+  "rir-query.prefix": "prefisso",
+  "rir-query.network-number-asn": "numero di rete (ASN)",
+  "rir-query.type-ip-address-prefix-e-g": "Scrivi un indirizzo IP, un prefisso (es. 1.1.1.0/24) o un ASN (es. AS13335).",
+  "rir-query.text-too-long": "Testo troppo lungo.",
+  "rir-query.network-number-asn-not-valid": "Numero di rete (ASN) non valido.",
+  "rir-query.as-is-private-or-reserved-network": "AS{0} è un numero di rete privato o riservato: non è nei registri pubblici.",
+  "rir-query.not-valid-ip-address-prefix-or": "Non è un indirizzo IP, un prefisso o un ASN validi.",
+  "rir-query.is-address-registries-have-no-data": "{0} è un indirizzo {1}: non ha dati nei registri e non viene inviato a nessuno.",
+  "rir-query.prefix-length-not-valid-from-8": "Lunghezza del prefisso non valida (da /8 a /{0})."
+}

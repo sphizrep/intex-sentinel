@@ -10,15 +10,15 @@ namespace IntExt.Core.Connections;
 public static class ProgramGroups
 {
     /// <summary>Nome da mostrare: il vecchio "Inattivo di sistema" delle tabelle di rete diventa "Traffico non attribuito".</summary>
-    public static string Display(string name) => UnattributedTraffic.Is(name) ? UnattributedTraffic.Name : name;
+    public static string Display(string name) => UnattributedTraffic.Is(name) ? UnattributedTraffic.Label : name;
 
     /// <summary>Nota per il suggerimento di un gruppo: "2 copie dello stesso programma:" e i percorsi.</summary>
     public static string? Note(IReadOnlyCollection<string?> paths, int members)
     {
         if (members < 2) return null;
-        var distinct = paths.Select(p => string.IsNullOrEmpty(p) ? "(percorso non leggibile)" : p)
+        var distinct = paths.Select(p => string.IsNullOrEmpty(p) ? L.T("program-groups.path-not-available") : p)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        return $"{members} voci con lo stesso nome, sommate:\n" + string.Join("\n", distinct);
+        return L.T("program-groups.entries-with-same-name-added-together", members, string.Join("\n", distinct));
     }
 
     /// <summary>Programmi di Rete · Connessioni raggruppati per nome (le voci singole restano come sono, col nome da mostrare).</summary>

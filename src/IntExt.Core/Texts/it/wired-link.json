@@ -39,5 +39,11 @@
   "wired-link.received-sent": "ricevuti {0:N0} · inviati {1:N0}",
   "wired-link.adapter-traffic": "Traffico della scheda",
   "wired-link.packets-since-start-up": "↓ {0} · ↑ {1} ({2:N0} pacchetti, dall'accensione)",
-  "wired-link.dns-servers": "Server DNS"
+  "wired-link.dns-servers": "Server DNS",
+  "wired-link.packets": "{0:N0} {1} ({2}% dei pacchetti)",
+  "wired-link.less-than-0-01": "meno dello 0,01",
+  "wired-link.cable-errors": "errori sul cavo",
+  "wired-link.no-errors": "nessun errore",
+  "wired-link.many-packets-discarded": "molti pacchetti scartati",
+  "wired-link.few-errors": "qualche errore"
 }

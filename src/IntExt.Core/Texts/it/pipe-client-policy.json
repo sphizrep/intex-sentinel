@@ -1,0 +1,8 @@
+{
+  "pipe-client-policy.services-path-cant-be-read": "percorso del servizio non leggibile",
+  "pipe-client-policy.programs-path-cant-be-read": "percorso del programma non leggibile",
+  "pipe-client-policy.program-not-authorised": "programma non autorizzato: {0}",
+  "pipe-client-policy.command-refused-for-security-reinstall-intex": "Comando rifiutato per sicurezza: {0}. Reinstalla InteX Sentinel con il programma di installazione.",
+  "pipe-client-policy.services-process-cant-be-identified": "processo del servizio non identificabile",
+  "pipe-client-policy.pipe-doesnt-belong-to-windows-service": "la pipe non appartiene al servizio di Windows (sessione {0})"
+}

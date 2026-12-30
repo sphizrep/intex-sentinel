@@ -43,10 +43,10 @@ public static class CodeSigning
     public static string? Check(bool digestValid, string? signerThumbprint, string what, string pinned = PinnedSha256)
     {
         if (!IsConfigured(pinned)) return null;
-        if (signerThumbprint is null) return $"{what} non è firmato";
-        if (!digestValid) return $"{what} è stato modificato dopo la firma";
+        if (signerThumbprint is null) return L.T("code-signing.isnt-signed", what);
+        if (!digestValid) return L.T("code-signing.was-modified-after-it-was-signed", what);
         if (!string.Equals(Normalize(signerThumbprint), Normalize(pinned), StringComparison.OrdinalIgnoreCase))
-            return $"{what} è firmato da un altro certificato ({Normalize(signerThumbprint)})";
+            return L.T("code-signing.is-signed-with-different-certificate", what, Normalize(signerThumbprint));
         return null;
     }
 

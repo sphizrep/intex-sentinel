@@ -72,7 +72,7 @@ public static partial class ServiceManager
         if (!StartServiceW(service, 0, IntPtr.Zero))
         {
             var error = Marshal.GetLastPInvokeError();
-            if (error != 1056) return Describe(error, "avviare il servizio"); // 1056 = già in esecuzione
+            if (error != 1056) return Describe(error, L.T("service-manager.start-service")); // 1056 = già in esecuzione
         }
         WaitFor(service, ServiceStatus.Running, TimeSpan.FromSeconds(5));
         return null;
@@ -87,7 +87,7 @@ public static partial class ServiceManager
         using var scm = OpenManager(ScManagerConnect);
         foreach (var dependent in dependentsFirst)
             if (StopOne(scm, dependent, TimeSpan.FromSeconds(15)) is { } error)
-                return $"Impossibile arrestare il servizio dipendente {dependent}: {error}";
+                return L.T("service-manager.couldnt-stop-dependent-service", dependent, error);
         return StopOne(scm, name, wait);
     }
 
@@ -98,12 +98,12 @@ public static partial class ServiceManager
         using var service = OpenServiceHandle(scm, name, ServiceChangeConfig | ServiceQueryConfig);
         if (!ChangeServiceConfigW(service, ServiceNoChange, (uint)start, ServiceNoChange,
                 null, null, IntPtr.Zero, null, null, null, null))
-            return Describe(Marshal.GetLastPInvokeError(), "cambiare il tipo di avvio");
+            return Describe(Marshal.GetLastPInvokeError(), L.T("service-manager.change-startup-type"));
         if (start == 2)
         {
             var flag = delayed ? 1 : 0;
             if (!ChangeServiceConfig2W(service, ConfigDelayedAutoStart, ref flag))
-                return Describe(Marshal.GetLastPInvokeError(), "impostare l'avvio ritardato");
+                return Describe(Marshal.GetLastPInvokeError(), L.T("service-manager.set-delayed-start"));
         }
         return null;
     }
@@ -117,10 +117,10 @@ public static partial class ServiceManager
         if (!ControlService(service, ControlStop, ref status))
         {
             var error = Marshal.GetLastPInvokeError();
-            if (error != 1062) return Describe(error, "arrestare il servizio"); // 1062 = non avviato
+            if (error != 1062) return Describe(error, L.T("service-manager.stop-service")); // 1062 = non avviato
         }
         if (wait > TimeSpan.Zero && !WaitFor(service, ServiceStatus.Stopped, wait))
-            return "Il servizio non si è fermato in tempo: riprova tra poco.";
+            return L.T("service-manager.service-didnt-stop-in-time-try");
         return null;
     }
 
@@ -208,7 +208,7 @@ public static partial class ServiceManager
     private static SafeServiceHandle OpenManager(uint access)
     {
         var h = OpenSCManagerW(null, null, access);
-        if (h.IsInvalid) throw new Win32Exception(Marshal.GetLastPInvokeError(), "Gestione controllo servizi non disponibile");
+        if (h.IsInvalid) throw new Win32Exception(Marshal.GetLastPInvokeError(), L.T("service-manager.service-control-manager-not-available"));
         return h;
     }
 
@@ -219,19 +219,19 @@ public static partial class ServiceManager
         {
             var error = Marshal.GetLastPInvokeError();
             h.Dispose();
-            throw new InvalidOperationException(Describe(error, "aprire il servizio"));
+            throw new InvalidOperationException(Describe(error, L.T("service-manager.open-service")));
         }
         return h;
     }
 
     private static string Describe(int error, string action) => error switch
     {
-        5 => $"Accesso negato: Windows non permette di {action} (servizio protetto dal sistema).",
-        1058 => "Il servizio è disabilitato: prima cambia il tipo di avvio.",
-        1060 => "Il servizio non esiste più.",
-        1051 => "Altri servizi in esecuzione dipendono da questo.",
-        1053 => "Il servizio non ha risposto in tempo.",
-        _ => $"Impossibile {action}: {new Win32Exception(error).Message}",
+        5 => L.T("service-manager.access-denied-windows-doesnt-let-app", action),
+        1058 => L.T("service-manager.service-is-disabled-change-its-startup"),
+        1060 => L.T("service-manager.service-no-longer-exists"),
+        1051 => L.T("service-manager.other-running-services-depend-on-this"),
+        1053 => L.T("service-manager.service-didnt-answer-in-time"),
+        _ => L.T("service-manager.couldnt", action, new Win32Exception(error).Message),
     };
 
     [StructLayout(LayoutKind.Sequential)]

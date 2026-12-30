@@ -53,7 +53,7 @@ public sealed partial class ProcessSampler
                     Marshal.FreeHGlobal(buffer);
                 }
             }
-            throw new Win32Exception("Elenco dei processi non leggibile: buffer insufficiente.");
+            throw new Win32Exception(L.T("process-sampler.process-list-cant-be-read-buffer"));
         }
     }
 

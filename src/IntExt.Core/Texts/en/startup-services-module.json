@@ -1,0 +1,6 @@
+{
+  "startup-services-module.no-startup-item-given": "No startup item given.",
+  "startup-services-module.no-startup-type-given": "No startup type given.",
+  "startup-services-module.no-service-given": "No service given.",
+  "startup-services-module.service-no-longer-exists-refresh-list": "The service no longer exists: refresh the list."
+}

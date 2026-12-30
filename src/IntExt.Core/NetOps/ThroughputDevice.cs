@@ -41,7 +41,7 @@ public static class ThroughputDevice
     public static string Program(NetOpsEntry e)
     {
         if (e.Throughput is not { } r) return "";
-        if (r.Received) return "ricevuta";
+        if (r.Received) return L.T("throughput-device.received");
         if (r.Peer is not { } p) return "";
         return p.StartsWith(IntexPrefix, StringComparison.Ordinal) ? "InteX" : p;
     }

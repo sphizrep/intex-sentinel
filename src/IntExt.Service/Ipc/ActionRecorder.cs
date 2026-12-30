@@ -35,22 +35,22 @@ public sealed class ActionRecorder(DataPaths paths, IReadOnlyList<BlacklistSourc
 
     public void Record(IpcRequest request, IpcResponse response, string? processName)
     {
-        var error = response.Ok ? null : response.Error ?? "non riuscito";
+        var error = response.Ok ? null : response.Error ?? L.T("action-recorder.failed");
         if (ActionDescriber.Describe(request, error, DateTimeOffset.Now, processName, ListName) is { } entry) _log.Add(entry);
     }
 
     /// <summary>Un fatto che riguarda la conferma con il PIN di Windows, e non un comando: una chiave registrata, una conferma rifiutata.</summary>
     public void RecordConfirmation(string action, string? error) =>
-        _log.Add(new ActionEntry(DateTimeOffset.Now, ActionOrigin.User, action, "Conferma delle azioni delicate", error));
+        _log.Add(new ActionEntry(DateTimeOffset.Now, ActionOrigin.User, action, L.T("action-recorder.confirmation-sensitive-actions"), error));
 
     /// <summary>Quando un fatto della conferma è riuscito l'ultima volta; null se non è nel registro.</summary>
-    public DateTimeOffset? LastConfirmation(string action) =>
-        _log.Read(DateTimeOffset.Now, ActionLog.MaxEntries).FirstOrDefault(e => e.Action == action && e.Error is null)?.Time;
+    public DateTimeOffset? LastConfirmation(string actionText) =>
+        _log.Read(DateTimeOffset.Now, ActionLog.MaxEntries).FirstOrDefault(e => L.IsText(e.Action, actionText) && e.Error is null)?.Time;
 
     /// <summary>Una decisione presa dal servizio, senza un comando dell'utente.</summary>
     public void RecordAutomatic(ActionOrigin origin, string action, string target) =>
         _log.Add(new ActionEntry(DateTimeOffset.Now, origin, action, ActionDescriber.Clean(target)));
 
     private string ListName(string id) =>
-        id == ManualBlacklist.Id ? ManualBlacklist.DisplayName : sources.FirstOrDefault(s => s.Id == id)?.DisplayName ?? id;
+        id == ManualBlacklist.Id ? ManualBlacklist.Label : sources.FirstOrDefault(s => s.Id == id)?.DisplayName ?? id;
 }

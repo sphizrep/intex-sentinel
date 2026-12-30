@@ -1,0 +1,14 @@
+{
+  "device-form.chosen-by-hand": "chosen by hand",
+  "device-form.no-battery": "no battery",
+  "device-form.battery-is-ups": "the battery is a UPS",
+  "device-form.battery-and-laptop-chassis": "battery and laptop chassis",
+  "device-form.desktop-pc-chassis-battery-is-ups": "desktop PC chassis: the battery is a UPS",
+  "device-form.battery-and-windows-considers-this-pc": "battery, and Windows considers this PC a laptop",
+  "device-form.chassis-not-recognised-you-can-choose": "chassis not recognised: you can choose by hand",
+  "device-form.health-wh": "health {0}% · {1} of {2} Wh",
+  "device-form.1-cycle": "1 cycle",
+  "device-form.cycles": "{0} cycles",
+  "device-form.health-not-reported-by-windows": "health not reported by Windows",
+  "device-form.about-h-min": "about {0} h {1:00} min"
+}

@@ -1,0 +1,20 @@
+{
+  "startup-manager.users-registry-branch-isnt-loaded-personal": "Il ramo del registro dell'utente non è caricato: mancano le voci personali.",
+  "startup-manager.store-apps-that-run-at-startup": "App dello Store all'avvio non leggibili: {0}",
+  "startup-manager.scheduled-tasks-cant-be-read": "Attività pianificate non leggibili: {0}",
+  "startup-manager.startup-item-not-valid": "Voce di avvio non valida.",
+  "startup-manager.startup-item-no-longer-exists-refresh": "La voce di avvio non esiste più: aggiorna l'elenco.",
+  "startup-manager.windows-didnt-save-change-try-again": "Windows non ha registrato la modifica: riprova.",
+  "startup-manager.users-registry-branch-isnt-loaded": "Il ramo del registro dell'utente non è caricato.",
+  "startup-manager.task-scheduler": "Utilità di pianificazione: {0}",
+  "startup-manager.hkcu-software-classes-value-state": "HKCU\\Software\\Classes\\{0}\\{1} (valore State)",
+  "startup-manager.value": "{0}\\{1}\\{2} (valore {3})",
+  "startup-manager.store-app-task": "App dello Store {0}, attività {1}",
+  "startup-manager.at-sign-in-store-app": "all'accesso (app dello Store)",
+  "startup-manager.windows-or-organisation-policy-decides-whether": "Lo stato di questa app all'avvio è imposto da un criterio di Windows o dell'organizzazione.",
+  "startup-manager.when-any-user-signs-in": "all'accesso di qualsiasi utente",
+  "startup-manager.when-signs-in": "all'accesso di {0}",
+  "startup-manager.when-pc-starts": "all'avvio del PC",
+  "startup-manager.action-cant-be-run-directly-e": "(azione non eseguibile, es. COM)",
+  "startup-manager.task-scheduler-not-available": "Utilità di pianificazione non disponibile."
+}

@@ -33,7 +33,7 @@ public static partial class FileSignatureReader
         try
         {
             file = new FileInfo(path);
-            if (!file.Exists) return new SignatureInfo(SignatureState.Unknown, null, now) { Note = "file non trovato" };
+            if (!file.Exists) return new SignatureInfo(SignatureState.Unknown, null, now) { Note = L.T("file-signature-reader.file-not-found") };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {

@@ -30,9 +30,9 @@ public static class InternetServers
 {
     public static readonly IReadOnlyList<InternetServer> All =
     [
-        new("init7", "speedtest.init7.net", 5201, 5204, "Winterthur (Zurigo)", "Init7"),
-        new("scaleway", "ping.online.net", 5200, 5209, "Parigi", "Scaleway") { SendWindow = 4_000_000 },
-        new("leaseweb", "speedtest.fra1.de.leaseweb.net", 5201, 5210, "Francoforte", "Leaseweb"),
+        new("init7", "speedtest.init7.net", 5201, 5204, L.T("internet-servers.winterthur-zurich"), "Init7"),
+        new("scaleway", "ping.online.net", 5200, 5209, L.T("internet-servers.paris"), "Scaleway") { SendWindow = 4_000_000 },
+        new("leaseweb", "speedtest.fra1.de.leaseweb.net", 5201, 5210, L.T("internet-servers.frankfurt"), "Leaseweb"),
     ];
 
     public static InternetServer? Find(string? id) => All.FirstOrDefault(s => s.Id == id);

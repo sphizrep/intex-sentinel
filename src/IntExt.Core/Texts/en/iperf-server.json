@@ -1,0 +1,22 @@
+{
+  "iperf-server.port-is-already-used-by-another": "Port {0} is already used by another program (perhaps a running iperf3): close it and try again.",
+  "iperf-server.couldnt-open-port": "Couldn't open port {0}: {1}",
+  "iperf-server.waiting-for-test-on-port": "Waiting for a test on port {0}…",
+  "iperf-server.closed": "closed",
+  "iperf-server.code-missing-or-other-pc-has": "code missing, or the other PC has an InteX older than 1.2.8",
+  "iperf-server.test-interrupted": "Test interrupted: {0}",
+  "iperf-server.wrong-pairing-code": "wrong pairing code",
+  "iperf-server.refused-test-from": "Refused a test from {0}: {1}.",
+  "iperf-server.turned-off-after-wrong-codes": "turned off after {0} wrong codes",
+  "iperf-server.test-arriving-from": "Test arriving from {0}…",
+  "iperf-server.test-from-refused": "Test from {0} refused: {1}.",
+  "iperf-server.streams-didnt-arrive-firewall": "the streams didn't arrive (firewall?)",
+  "iperf-server.test-from-running-s": "Test from {0} running: {1}, {2}, {3} s{4}.",
+  "iperf-server.this-pc-sends": "this PC sends",
+  "iperf-server.this-pc-receives": "this PC receives",
+  "iperf-server.streams": ", {0} streams",
+  "iperf-server.test-from-was-interrupted-by-other": "The test from {0} was interrupted by the other PC.",
+  "iperf-server.test-from-finished": "Test from {0} finished: {1}.",
+  "iperf-server.test-finished": "test finished",
+  "iperf-server.no-tests-for-minutes": "no tests for {0:0} minutes"
+}

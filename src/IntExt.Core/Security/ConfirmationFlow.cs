@@ -46,7 +46,7 @@ public interface IConfirmationSteps
 /// </summary>
 public static class ConfirmationFlow
 {
-    public const string Cancelled = "Operazione annullata: manca la conferma con il PIN di Windows.";
+    public static string Cancelled => L.T("confirmation-flow.cancelled-it-wasnt-confirmed-with-windows");
 
     /// <summary>
     /// Null se i comandi si possono mandare (confermati, o senza bisogno di conferma, o il servizio non risponde e lo dirà il

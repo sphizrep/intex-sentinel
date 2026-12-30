@@ -62,7 +62,7 @@ public class CommandHandler(
             {
                 var lines = request.Lines ?? [];
                 if (lines.Count > ManualBlacklist.MaxEntries * 2)
-                    return Task.FromResult(IpcResponse.Failure($"File troppo grande: al massimo {ManualBlacklist.MaxEntries:N0} voci."));
+                    return Task.FromResult(IpcResponse.Failure(L.T("command-handler.file-too-large-entries-at-most", ManualBlacklist.MaxEntries)));
                 var result = manual.List.Import(lines, DateTimeOffset.Now);
                 logger.LogInformation("Blacklist manuale importata: {Added} aggiunte, {Duplicates} già presenti, {Rejected} scartate",
                     result.Added, result.Duplicates, result.Rejected);
@@ -87,7 +87,7 @@ public class CommandHandler(
             {
                 // Solo «Va bene»: il blocco passa da BlockProgram (regole del firewall spiegate e confermate nell'app).
                 if (request.Decision != IntExt.Core.Programs.ProgramDecision.Known || string.IsNullOrWhiteSpace(request.Text))
-                    return Task.FromResult(IpcResponse.Failure("Decisione non valida: si può solo segnare il programma come «Va bene»."));
+                    return Task.FromResult(IpcResponse.Failure(L.T("command-handler.decision-not-valid-program-can-only")));
                 programWatch.Book.Decide(request.Text, IntExt.Core.Programs.ProgramDecision.Known, DateTimeOffset.Now);
                 logger.LogInformation("Programmi nuovi in rete: «Va bene» per {Path}", request.Text);
                 return Task.FromResult(IpcResponse.Success() with { ProgramWatch = programWatch.Book.Read(programWatch.Problem) });
@@ -118,12 +118,12 @@ public class CommandHandler(
             case IpcRequestKind.SetProcessPriority:
             {
                 if (request.ProcessId is not { } pid || request.ProcessStart is not { } start)
-                    return Task.FromResult(IpcResponse.Failure("Processo non indicato."));
+                    return Task.FromResult(IpcResponse.Failure(L.T("command-handler.no-process-given")));
                 var error = request.Kind == IpcRequestKind.KillProcess
                     ? processes.Kill(pid, start, request.Tree)
                     : request.Priority is { } priority
                         ? processes.SetPriority(pid, start, priority)
-                        : "Priorità non indicata.";
+                        : L.T("command-handler.no-priority-given");
                 return Task.FromResult(error is null ? IpcResponse.Success() : IpcResponse.Failure(error));
             }
 
@@ -139,7 +139,7 @@ public class CommandHandler(
             case IpcRequestKind.ControlService:
                 return request.ServiceAction is { } action
                     ? Task.Run(() => Result(startup.Control(request.Text, action)), ct)
-                    : Task.FromResult(IpcResponse.Failure("Azione non indicata."));
+                    : Task.FromResult(IpcResponse.Failure(L.T("command-handler.no-action-given")));
 
             case IpcRequestKind.SetServiceStartMode:
                 return Task.Run(() => Result(startup.SetStartMode(request.Text, request.StartMode)), ct);
@@ -175,7 +175,7 @@ public class CommandHandler(
             case IpcRequestKind.GetDiskScan:
                 return Task.FromResult(disks.ScanSnapshot(request.Text) is { } scan
                     ? IpcResponse.Success() with { DiskScan = scan }
-                    : IpcResponse.Failure("Nessuna analisi dello spazio avviata."));
+                    : IpcResponse.Failure(L.T("command-handler.no-space-analysis-started")));
 
             case IpcRequestKind.CancelDiskScan:
                 disks.CancelScan();
@@ -202,10 +202,10 @@ public class CommandHandler(
 
 
         if (request.Address is null || !IPAddress.TryParse(request.Address, out var ip))
-            return Task.FromResult(IpcResponse.Failure("Indirizzo mancante o non valido."));
+            return Task.FromResult(IpcResponse.Failure(L.T("command-handler.address-missing-or-not-valid")));
         // Le reti locali non si bloccano da qui: si rischierebbe di tagliare fuori router, stampanti o il PC stesso.
         if (!IpClassifier.IsPublic(ip))
-            return Task.FromResult(IpcResponse.Failure($"{ip} è un indirizzo locale o riservato: non viene bloccato."));
+            return Task.FromResult(IpcResponse.Failure(L.T("command-handler.is-local-or-reserved-address-it", ip)));
 
         var address = AlertBook.NormalizeAddress(request.Address);
         switch (request.Kind)
@@ -230,7 +230,7 @@ public class CommandHandler(
                 return Task.FromResult(IpcResponse.Success());
 
             default:
-                return Task.FromResult(IpcResponse.Failure($"Comando {request.Kind} sconosciuto."));
+                return Task.FromResult(IpcResponse.Failure(L.T("command-handler.unknown-command", request.Kind)));
         }
     }
 
@@ -239,7 +239,7 @@ public class CommandHandler(
     private IpcResponse HandleResources(IpcRequest request)
     {
         if (resources.Database is not { } db)
-            return IpcResponse.Failure(resources.Problem ?? "Storico di sistema non disponibile.");
+            return IpcResponse.Failure(resources.Problem ?? L.T("command-handler.system-history-not-available"));
         var now = DateTimeOffset.Now;
         try
         {
@@ -258,7 +258,7 @@ public class CommandHandler(
             var to = request.To ?? now;
             var from = request.From ?? to.AddDays(-1);
             if (to <= from || to - from > TimeSpan.FromDays(100))
-                return IpcResponse.Failure("Intervallo dello storico non valido.");
+                return IpcResponse.Failure(L.T("command-handler.history-period-not-valid"));
             var bucket = Math.Clamp(request.BucketSeconds ?? 300, 60, 86_400);
             // Al massimo 2000 punti per grafico.
             bucket = Math.Max(bucket, (int)Math.Ceiling((to - from).TotalSeconds / 2000));
@@ -267,7 +267,7 @@ public class CommandHandler(
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or InvalidOperationException)
         {
             logger.LogError(ex, "Storico di sistema: richiesta {Kind} non riuscita", request.Kind);
-            return IpcResponse.Failure($"Storico di sistema non leggibile: {ex.Message}");
+            return IpcResponse.Failure(L.T("command-handler.system-history-cant-be-read", ex.Message));
         }
     }
 
@@ -280,14 +280,14 @@ public class CommandHandler(
         if (request.Kind == IpcRequestKind.SetWriteSplit)
         {
             if (resources.Database is not { } db)
-                return IpcResponse.Failure(resources.Problem ?? "Storico di sistema non disponibile.");
+                return IpcResponse.Failure(resources.Problem ?? L.T("command-handler.system-history-not-available"));
             try
             {
                 db.WriteSplitEnabled = request.Enabled;
             }
             catch (Microsoft.Data.Sqlite.SqliteException ex)
             {
-                return IpcResponse.Failure($"Impostazione non salvata: {ex.Message}");
+                return IpcResponse.Failure(L.T("command-handler.setting-not-saved", ex.Message));
             }
             diskActivity.SetContinuous(request.Enabled);
         }
@@ -340,10 +340,10 @@ public class CommandHandler(
                 case IpcRequestKind.GetHistoryReport:
                 {
                     if (request.From is not { } from || request.To is not { } to || to <= from || to - from > TimeSpan.FromDays(100))
-                        return IpcResponse.Failure("Intervallo del report non valido.");
+                        return IpcResponse.Failure(L.T("command-handler.report-period-not-valid"));
                     var report = engine.Report(from, to, request.ReportKind ?? IntExt.Core.NetControl.ReportKind.Day, request.Text, request.Pairs);
                     return report is null
-                        ? IpcResponse.Failure(engine.HistoryProblem ?? "Storico non disponibile.")
+                        ? IpcResponse.Failure(engine.HistoryProblem ?? L.T("command-handler.history-not-available"))
                         : IpcResponse.Success() with { HistoryReport = report };
                 }
 
@@ -361,8 +361,8 @@ public class CommandHandler(
                                        or Microsoft.Data.Sqlite.SqliteException or IOException or InvalidOperationException)
         {
             logger.LogError(ex, "Rete avanzata: comando {Kind} non riuscito", request.Kind);
-            return IpcResponse.Failure($"Operazione non riuscita: {ex.Message}");
+            return IpcResponse.Failure(L.T("command-handler.that-didnt-work", ex.Message));
         }
-        return IpcResponse.Failure($"Comando {request.Kind} sconosciuto.");
+        return IpcResponse.Failure(L.T("command-handler.unknown-command", request.Kind));
     }
 }

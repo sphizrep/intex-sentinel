@@ -1,0 +1,6 @@
+{
+  "wfp-drop-monitor.not-started": "non avviato",
+  "wfp-drop-monitor.couldnt-open-firewall-engine-error-0x": "impossibile aprire il motore del firewall (errore 0x{0:X8})",
+  "wfp-drop-monitor.windows-isnt-collecting-firewall-events-system": "Windows non sta raccogliendo gli eventi del firewall (opzione di sistema disattivata)",
+  "wfp-drop-monitor.couldnt-subscribe-to-firewall-events-error": "sottoscrizione agli eventi del firewall non riuscita (errore 0x{0:X8})"
+}

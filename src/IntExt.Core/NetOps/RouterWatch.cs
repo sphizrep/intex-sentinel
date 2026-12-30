@@ -260,8 +260,8 @@ public sealed class RouterWatch(RouterData data)
             if (net.Initialized && !net.UpnpLost && net.Failures >= LostAfter)
             {
                 net.UpnpLost = true;
-                Add(net, now, RouterEventKind.UpnpLost, RouterEventStatus.Info, "Il router non risponde più alle domande UPnP",
-                    "Può essere spento o in riavvio, oppure UPnP è stato disattivato nel suo pannello. Lo storico riprende quando torna a rispondere.",
+                Add(net, now, RouterEventKind.UpnpLost, RouterEventStatus.Info, L.T("router-watch.router-no-longer-answers-upnp-requests"),
+                    L.T("router-watch.it-may-be-off-or-restarting"),
                     null, notify: false, raised);
             }
             Trim();
@@ -276,9 +276,8 @@ public sealed class RouterWatch(RouterData data)
         if (wasSilent)
         {
             // Era muto (UPnP spento o router irraggiungibile) e ora risponde: da sapere, i programmi possono aprire porte da soli.
-            Add(net, now, RouterEventKind.UpnpBack, RouterEventStatus.Info, "UPnP ora risponde",
-                "Il router risponde di nuovo alle domande UPnP: la sorveglianza normale riprende (una lettura al minuto, porte ogni 5 minuti). " +
-                "Con UPnP attivo i programmi del PC e gli altri dispositivi possono aprire porte verso Internet senza chiedere: se non l'hai riattivato tu, controlla il pannello del router.",
+            Add(net, now, RouterEventKind.UpnpBack, RouterEventStatus.Info, L.T("router-watch.upnp-is-answering-now"),
+                L.T("router-watch.router-is-answering-upnp-requests-again"),
                 null, notify: true, raised);
         }
 
@@ -286,11 +285,11 @@ public sealed class RouterWatch(RouterData data)
         if (first)
         {
             var parts = new List<string>();
-            if (r.ExternalIp is { } ip) parts.Add("IP pubblico " + ip + (ScopeNote(ip) is { } n ? " (" + n + ")" : ""));
-            if (r.LineStatus is { } s) parts.Add("linea " + StatusText(s) + (r.LineUptime is { } up ? " da " + Duration(up) : ""));
-            if (r.MappingsReadable) parts.Add(r.Mappings.Count == 0 ? "nessuna porta aperta verso Internet" : Counted.Of(r.Mappings.Count, "porta aperta", "porte aperte") + " verso Internet");
-            Add(net, now, RouterEventKind.FirstReading, RouterEventStatus.Info, "Prima lettura del router" + ((net.Model ?? net.Name) is { } m ? " " + m : ""),
-                parts.Count > 0 ? string.Join(" · ", parts) : "Il router risponde a UPnP ma non dichiara IP pubblico, stato della linea né porte.",
+            if (r.ExternalIp is { } ip) parts.Add(L.T("router-watch.public-ip", ip, ScopeNote(ip) is { } n ? " (" + n + ")" : ""));
+            if (r.LineStatus is { } s) parts.Add(L.T("router-watch.connection", StatusText(s), r.LineUptime is { } up ? L.T("router-watch.for", Duration(up)) : ""));
+            if (r.MappingsReadable) parts.Add(r.Mappings.Count == 0 ? L.T("router-watch.no-ports-open-to-internet") : L.T("router-watch.to-internet", L.N("router-watch.open-port", r.Mappings.Count)));
+            Add(net, now, RouterEventKind.FirstReading, RouterEventStatus.Info, L.T("router-watch.first-reading-router", (net.Model ?? net.Name) is { } m ? " " + m : ""),
+                parts.Count > 0 ? string.Join(" · ", parts) : L.T("router-watch.router-answers-upnp-but-doesnt-report"),
                 null, false, raised);
         }
 
@@ -314,24 +313,23 @@ public sealed class RouterWatch(RouterData data)
             if (net.Connected == true && !c)
             {
                 net.DownSince = now;
-                Add(net, now, RouterEventKind.LineDown, RouterEventStatus.Info, "La linea Internet è caduta",
-                    $"Il router dichiara la linea {StatusText(r.LineStatus ?? r.PhysicalLink ?? "scollegata")}.", null, Data.NotifyLine, raised);
+                Add(net, now, RouterEventKind.LineDown, RouterEventStatus.Info, L.T("router-watch.internet-connection-has-dropped"),
+                    L.T("router-watch.router-reports-connection-as", StatusText(r.LineStatus ?? r.PhysicalLink ?? L.T("router-watch.disconnected"))), null, Data.NotifyLine, raised);
             }
             else if (net.Connected == false && c)
             {
                 var down = net.DownSince is { } since ? now - since : (TimeSpan?)null;
                 net.DownSince = null;
-                Add(net, now, RouterEventKind.LineUp, RouterEventStatus.Info, "La linea Internet è tornata",
-                    down is { } d ? $"Era caduta da circa {Duration(d)}." : "Di nuovo collegata.", null, Data.NotifyLine, raised);
+                Add(net, now, RouterEventKind.LineUp, RouterEventStatus.Info, L.T("router-watch.internet-connection-is-back"),
+                    down is { } d ? L.T("router-watch.it-had-been-down-for-about", Duration(d)) : L.T("router-watch.connected-again"), null, Data.NotifyLine, raised);
             }
             else if (net.Connected == true && c && uptime is { } up && net.UptimeSeconds is { } before && up + 30 < before)
             {
                 // Il tempo di collegamento è ripartito tra due letture: la linea è caduta e tornata (o il router si è riavviato).
                 var restarted = r.BytesReceived is { } rx && net.BytesReceived is { } prx && rx < prx / 2;
                 Add(net, now, RouterEventKind.LineRestarted, RouterEventStatus.Info,
-                    restarted ? "Il router si è riavviato" : "La linea si è ricollegata",
-                    $"Collegata di nuovo da {Duration(TimeSpan.FromSeconds(up))}" +
-                    (restarted ? "; i contatori del traffico sono ripartiti da zero." : "; la caduta è durata meno di un minuto o due."),
+                    restarted ? L.T("router-watch.router-has-restarted") : L.T("router-watch.connection-has-been-re-established"),
+                    L.T("router-watch.connected-again-for", Duration(TimeSpan.FromSeconds(up)), restarted ? L.T("router-watch.traffic-counters-have-started-again-from") : L.T("router-watch.it-was-down-for-less-than")),
                     null, Data.NotifyLine, raised);
             }
         }
@@ -350,11 +348,11 @@ public sealed class RouterWatch(RouterData data)
             var kindChanged = net.ExternalScope is { } was && was != scope;
             // Con un ricollegamento nello stesso giro l'avviso resta uno solo: quello della linea, con il nuovo IP.
             var lineEvent = raised.FirstOrDefault(e => e.Kind is RouterEventKind.LineUp or RouterEventKind.LineRestarted);
-            if (lineEvent is not null && !kindChanged) lineEvent.Text += $" Nuovo IP pubblico: {ip}.";
+            if (lineEvent is not null && !kindChanged) lineEvent.Text += L.T("router-watch.new-public-ip", ip);
             Add(net, now, kindChanged ? RouterEventKind.AddressKindChanged : RouterEventKind.PublicIpChanged, RouterEventStatus.Info,
-                kindChanged ? "L'IP pubblico ha cambiato tipo" : "L'IP pubblico è cambiato",
+                kindChanged ? L.T("router-watch.type-public-ip-has-changed") : L.T("router-watch.public-ip-has-changed"),
                 $"{old} → {ip}" + (ScopeNote(ip) is { } note ? " · " + note : "") +
-                (kindChanged ? ". Prima era " + ScopeName(net.ExternalScope!.Value) + "." : ". Di solito lo decide l'operatore a ogni ricollegamento."),
+                (kindChanged ? L.T("router-watch.before-it-was", ScopeName(net.ExternalScope!.Value)) : L.T("router-watch.its-usually-providers-choice-each-time")),
                 null, Data.NotifyIp && (lineEvent is null || kindChanged), raised);
         }
         net.ExternalIp = ip;
@@ -387,15 +385,14 @@ public sealed class RouterWatch(RouterData data)
                 net.Ports.Add(port);
                 if (!baseline)
                     Add(net, now, RouterEventKind.PortOpened, RouterEventStatus.ToReview,
-                        $"Porta aperta verso Internet: {m.Protocol} {m.ExternalPort}",
-                        Describe(m) + ". Chi da Internet si collega a questa porta arriva a quel dispositivo. L'app la segnala soltanto: " +
-                        "se non la riconosci, chiudila dal pannello del router o spegni UPnP sul dispositivo.",
+                        L.T("router-watch.port-open-to-internet", m.Protocol, m.ExternalPort),
+                        L.T("router-watch.anyone-who-connects-to-this-port", Describe(m)),
                         key, Data.NotifyPorts, raised);
             }
             else if (!port.Present)
             {
                 Add(net, now, RouterEventKind.PortOpened, RouterEventStatus.Info,
-                    $"Porta di nuovo aperta: {m.Protocol} {m.ExternalPort}", Describe(m) + (port.Status == RouterEventStatus.Normal ? " (già segnata come normale)." : "."),
+                    L.T("router-watch.port-open-again", m.Protocol, m.ExternalPort), Describe(m) + (port.Status == RouterEventStatus.Normal ? L.T("router-watch.already-marked-as-normal") : "."),
                     key, Data.NotifyPorts && port.Status == RouterEventStatus.ToReview, raised);
             }
             port.Description = m.Description;
@@ -406,8 +403,8 @@ public sealed class RouterWatch(RouterData data)
         foreach (var port in net.Ports.Where(p => p.Present && !seen.Contains(p.Key)))
         {
             port.Present = false;
-            Add(net, now, RouterEventKind.PortClosed, RouterEventStatus.Info, $"Porta chiusa: {port.Protocol} {port.ExternalPort}",
-                $"Non porta più a {port.InternalClient}:{port.InternalPort}" + (port.Description.Length > 0 ? $" («{port.Description}»)" : "") + ".",
+            Add(net, now, RouterEventKind.PortClosed, RouterEventStatus.Info, L.T("router-watch.port-closed", port.Protocol, port.ExternalPort),
+                L.T("router-watch.it-no-longer-leads-to", port.InternalClient, port.InternalPort, port.Description.Length > 0 ? L.T("router-watch.text", port.Description) : ""),
                 port.Key, false, raised);
         }
     }
@@ -515,39 +512,39 @@ public sealed class RouterWatch(RouterData data)
     public static string? ScopeNote(string ip) => IPAddress.TryParse(ip, out var a)
         ? NetTarget.ScopeOf(a) switch
         {
-            TargetScope.Carrier => "indirizzo condiviso dell'operatore (CGNAT): dall'esterno non si raggiunge la tua casa",
-            TargetScope.Local => "indirizzo privato: c'è un altro router prima di questo (router in cascata)",
-            TargetScope.Public => "indirizzo pubblico tuo",
+            TargetScope.Carrier => L.T("router-watch.address-shared-by-provider-cgnat-your"),
+            TargetScope.Local => L.T("router-watch.private-address-theres-another-router-before"),
+            TargetScope.Public => L.T("router-watch.your-own-public-address"),
             _ => null,
         }
         : null;
 
     public static string ScopeName(TargetScope scope) => scope switch
     {
-        TargetScope.Carrier => "condiviso dell'operatore (CGNAT)",
-        TargetScope.Local => "privato (router in cascata)",
-        TargetScope.Public => "pubblico tuo",
-        _ => "non valido",
+        TargetScope.Carrier => L.T("router-watch.shared-by-provider-cgnat"),
+        TargetScope.Local => L.T("router-watch.private-cascaded-routers"),
+        TargetScope.Public => L.T("router-watch.public-all-yours"),
+        _ => L.T("router-watch.not-valid"),
     };
 
     public static string StatusText(string status) => status.ToLowerInvariant() switch
     {
-        "connected" => "collegata",
-        "disconnected" => "scollegata",
-        "connecting" => "in collegamento",
-        "disconnecting" => "in scollegamento",
-        "pendingdisconnect" => "in scollegamento",
-        "unconfigured" => "non configurata",
-        "up" => "attiva",
-        "down" => "spenta",
-        "initializing" => "in avvio",
-        "unavailable" => "non disponibile",
+        "connected" => L.T("router-watch.connected"),
+        "disconnected" => L.T("router-watch.disconnected"),
+        "connecting" => L.T("router-watch.connecting"),
+        "disconnecting" => L.T("router-watch.disconnecting"),
+        "pendingdisconnect" => L.T("router-watch.disconnecting"),
+        "unconfigured" => L.T("router-watch.not-configured"),
+        "up" => L.T("router-watch.up"),
+        "down" => L.T("router-watch.down"),
+        "initializing" => L.T("router-watch.starting"),
+        "unavailable" => L.T("router-watch.not-available"),
         _ => status,
     };
 
     private static string Describe(PortMapping m) =>
-        $"{m.Protocol} {m.ExternalPort} → {m.InternalClient}:{m.InternalPort}" + (m.Description.Length > 0 ? $" («{m.Description}»)" : "") +
-        (m.Enabled ? "" : ", disattivata");
+        $"{m.Protocol} {m.ExternalPort} → {m.InternalClient}:{m.InternalPort}" + (m.Description.Length > 0 ? L.T("router-watch.text", m.Description) : "") +
+        (m.Enabled ? "" : L.T("router-watch.turned-off"));
 
     private void Add(RouterNetwork net, DateTimeOffset now, RouterEventKind kind, RouterEventStatus status, string title, string text,
         string? key, bool notify, List<RouterEvent> raised)

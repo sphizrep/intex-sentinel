@@ -209,7 +209,7 @@ public sealed class AlertBook
     /// </summary>
     public VettedDto Decide(string address, VettedStatus status, DateTimeOffset now)
     {
-        if (status == VettedStatus.Pending) throw new ArgumentException("La decisione deve essere Bloccata o Consentita.", nameof(status));
+        if (status == VettedStatus.Pending) throw new ArgumentException(L.T("alert-book.decision-must-be-blocked-or-allowed"), nameof(status));
         address = NormalizeAddress(address);
         VettedDto entry;
         lock (_lock)
@@ -246,7 +246,7 @@ public sealed class AlertBook
     /// <summary>Forma canonica dell'IP, così "::ffff:1.2.3.4" e "1.2.3.4" sono la stessa destinazione.</summary>
     public static string NormalizeAddress(string address)
     {
-        if (!IPAddress.TryParse(address, out var ip)) throw new FormatException($"Indirizzo non valido: '{address}'");
+        if (!IPAddress.TryParse(address, out var ip)) throw new FormatException(L.T("alert-book.address-not-valid", address));
         if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
         return ip.ToString();
     }

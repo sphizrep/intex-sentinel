@@ -1,0 +1,5 @@
+{
+  "net-control-host.history-database-cant-be-opened": "the history database can't be opened: {0}",
+  "net-control-host.program-blocked-by-data-limit": "Program blocked by a data limit",
+  "net-control-host.program-unblocked-new-data-limit-period": "Program unblocked: new data limit period"
+}

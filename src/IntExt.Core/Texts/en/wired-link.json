@@ -39,5 +39,11 @@
   "wired-link.received-sent": "received {0:N0} · sent {1:N0}",
   "wired-link.adapter-traffic": "Adapter traffic",
   "wired-link.packets-since-start-up": "↓ {0} · ↑ {1} ({2:N0} packets, since start-up)",
-  "wired-link.dns-servers": "DNS servers"
+  "wired-link.dns-servers": "DNS servers",
+  "wired-link.packets": "{0:N0} {1} ({2}% of packets)",
+  "wired-link.less-than-0-01": "less than 0.01",
+  "wired-link.cable-errors": "cable errors",
+  "wired-link.no-errors": "no errors",
+  "wired-link.many-packets-discarded": "many packets discarded",
+  "wired-link.few-errors": "a few errors"
 }

@@ -14,7 +14,7 @@ public sealed record PinHash(string Salt, string Hash, int Iterations)
 
     public static PinHash Create(string pin, int iterations = DefaultIterations)
     {
-        if (!IsValidPin(pin)) throw new ArgumentException($"Il PIN deve avere da {MinLength} a {MaxLength} cifre.", nameof(pin));
+        if (!IsValidPin(pin)) throw new ArgumentException(L.T("pin-hasher.pin-must-have-to-digits", MinLength, MaxLength), nameof(pin));
         var salt = RandomNumberGenerator.GetBytes(16);
         return new PinHash(Convert.ToBase64String(salt), Convert.ToBase64String(Derive(pin, salt, iterations)), iterations);
     }

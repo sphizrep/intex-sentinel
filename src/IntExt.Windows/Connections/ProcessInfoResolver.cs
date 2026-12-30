@@ -54,11 +54,11 @@ public sealed partial class ProcessInfoResolver
         }
         catch (ArgumentException)
         {
-            return new ProcessIdentity($"(terminato) {pid}", null);
+            return new ProcessIdentity(L.T("process-info-resolver.ended", pid), null);
         }
         catch (InvalidOperationException)
         {
-            return new ProcessIdentity($"(sconosciuto) {pid}", null);
+            return new ProcessIdentity(L.T("process-info-resolver.unknown", pid), null);
         }
     }
 

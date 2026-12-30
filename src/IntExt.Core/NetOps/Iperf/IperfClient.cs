@@ -26,7 +26,7 @@ public static class IperfClient
         Action<string>? status = null, CancellationToken stop = default)
     {
         if (!IperfWire.IsAllowedPeer(r.Address))
-            throw new ThroughputException($"{r.Address} non è un dispositivo della rete di casa: il test di throughput è permesso solo nella rete locale.");
+            throw new ThroughputException(L.T("iperf-client.isnt-device-on-your-home-network", r.Address));
         return ExecuteAsync(r, sample, status, stop);
     }
 
@@ -34,53 +34,53 @@ public static class IperfClient
     public static Task<ThroughputResult> RunInternetAsync(InternetServer server, ThroughputRequest r, Action<ThroughputSample>? sample = null, CancellationToken stop = default)
     {
         if (!InternetServers.IsAllowed(server, r.Address, r.Port) || r.Udp || r.PairingCode is not null)
-            throw new ThroughputException($"{r.Address} non è uno dei server della prova di Internet.");
+            throw new ThroughputException(L.T("iperf-client.isnt-one-internet-test-servers", r.Address));
         return ExecuteAsync(r, sample, null, stop);
     }
 
     private static async Task<ThroughputResult> ExecuteAsync(ThroughputRequest r, Action<ThroughputSample>? sample, Action<string>? status, CancellationToken stop)
     {
-        if (r.Seconds is < 1 or > ThroughputRequest.MaxSeconds) throw new ThroughputException($"Durata da 1 a {ThroughputRequest.MaxSeconds} secondi.");
-        if (r.Streams is < 1 or > ThroughputRequest.MaxStreams) throw new ThroughputException($"Flussi da 1 a {ThroughputRequest.MaxStreams}.");
-        if (r.Port is < 1 or > 65535) throw new ThroughputException("Porta non valida.");
+        if (r.Seconds is < 1 or > ThroughputRequest.MaxSeconds) throw new ThroughputException(L.T("iperf-client.duration-must-be-1-to-seconds", ThroughputRequest.MaxSeconds));
+        if (r.Streams is < 1 or > ThroughputRequest.MaxStreams) throw new ThroughputException(L.T("iperf-client.streams-must-be-1-to", ThroughputRequest.MaxStreams));
+        if (r.Port is < 1 or > 65535) throw new ThroughputException(L.T("iperf-client.port-not-valid"));
         var endpoint = new IPEndPoint(r.Address, r.Port);
         var cookie = IperfWire.MakeCookie(pairing: r.PairingCode is not null);
         var streams = new List<Socket>();
         using var ctrl = new Socket(r.Address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
-            status?.Invoke($"Collegamento a {endpoint}…");
+            status?.Invoke(L.T("iperf-client.connecting-to", endpoint));
             await ConnectAsync(ctrl, endpoint);
             await ctrl.SendAsync(cookie);
             var state = await ReadStateAsync(ctrl, StepTimeout, CancellationToken.None);
             if (state == IperfPairing.PairState && r.PairingCode is { } code)
             {
-                status?.Invoke("Controllo del codice…");
+                status?.Invoke(L.T("iperf-client.checking-code"));
                 await IperfPairing.ProveAsync(ctrl, cookie, code, stop);
                 state = await ReadStateAsync(ctrl, StepTimeout, CancellationToken.None);
             }
-            if (state != IperfWire.ParamExchange) await FailAsync(ctrl, state, "lo scambio dei parametri");
+            if (state != IperfWire.ParamExchange) await FailAsync(ctrl, state, L.T("iperf-client.parameter-exchange"));
             await WriteJsonAsync(ctrl, IperfWire.ParamsJson(r));
             state = await ReadStateAsync(ctrl, StepTimeout, CancellationToken.None);
-            if (state != IperfWire.CreateStreams) await FailAsync(ctrl, state, "la creazione dei flussi");
+            if (state != IperfWire.CreateStreams) await FailAsync(ctrl, state, L.T("iperf-client.creation-streams"));
 
-            status?.Invoke(r.Streams > 1 ? $"Apertura di {r.Streams} flussi…" : "Apertura del flusso…");
+            status?.Invoke(r.Streams > 1 ? L.T("iperf-client.opening-streams", r.Streams) : L.T("iperf-client.opening-stream"));
             for (var i = 0; i < r.Streams; i++)
                 streams.Add(r.Udp ? await OpenUdpAsync(endpoint, r.Reverse) : await OpenTcpAsync(endpoint, cookie));
 
             do state = await ReadStateAsync(ctrl, StepTimeout, CancellationToken.None);
             while (state == IperfWire.TestStart);
-            if (state != IperfWire.TestRunning) await FailAsync(ctrl, state, "l'avvio della prova");
+            if (state != IperfWire.TestRunning) await FailAsync(ctrl, state, L.T("iperf-client.start-test"));
 
             return await RunTestAsync(r, ctrl, streams, sample, status, stop);
         }
         catch (PairingRefusedException ex)
         {
-            throw new ThroughputException($"{endpoint}: il codice di abbinamento non corrisponde a quello mostrato dall'altro PC (controlla le 6 cifre).", ex);
+            throw new ThroughputException(L.T("iperf-client.pairing-code-doesnt-match-one-shown", endpoint), ex);
         }
         catch (System.Security.Cryptography.CryptographicException ex)
         {
-            throw new ThroughputException($"{endpoint} ha risposto in modo non valido al controllo del codice.", ex);
+            throw new ThroughputException(L.T("iperf-client.gave-invalid-answer-to-code-check", endpoint), ex);
         }
         catch (SocketException ex)
         {
@@ -93,11 +93,11 @@ public static class IperfClient
         }
         catch (TimeoutException ex)
         {
-            throw new ThroughputException($"{endpoint} ha smesso di rispondere durante la prova ({ex.Message}).", ex);
+            throw new ThroughputException(L.T("iperf-client.stopped-answering-during-test", endpoint, ex.Message), ex);
         }
         catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or ObjectDisposedException)
         {
-            throw new ThroughputException($"La prova verso {endpoint} si è interrotta: {ex.Message}", ex);
+            throw new ThroughputException(L.T("iperf-client.test-to-was-interrupted", endpoint, ex.Message), ex);
         }
         finally
         {
@@ -143,7 +143,7 @@ public static class IperfClient
 
         var perSecond = new List<double>();
         var serverStopped = false;
-        status?.Invoke(r.Reverse ? "Ricezione in corso…" : "Invio in corso…");
+        status?.Invoke(r.Reverse ? L.T("iperf-client.receiving") : L.T("iperf-client.sending"));
         for (var second = 1; second <= r.Seconds && !stop.IsCancellationRequested; second++)
         {
             var wait = TimeSpan.FromSeconds(second) - started.Elapsed;
@@ -164,15 +164,15 @@ public static class IperfClient
         if (!r.Reverse) await Task.WhenAny(Task.WhenAll(workers), Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None));
         c.Counting = false;
 
-        status?.Invoke("Raccolta dei risultati…");
+        status?.Invoke(L.T("iperf-client.collecting-results"));
         sbyte state;
         if (serverStopped || watcher.IsCompleted) state = await watcher; // il server ha chiuso la prova da sé (o per un errore)
         else
         {
             await ctrl.SendAsync(new[] { unchecked((byte)IperfWire.TestEnd) });
-            state = await WithTimeout(watcher, StepTimeout, "fine della prova");
+            state = await WithTimeout(watcher, StepTimeout, L.T("iperf-client.end-test"));
         }
-        if (state != IperfWire.ExchangeResults) await FailAsync(ctrl, state, "lo scambio dei risultati");
+        if (state != IperfWire.ExchangeResults) await FailAsync(ctrl, state, L.T("iperf-client.result-exchange"));
 
         var mine = Enumerable.Range(0, streams.Count).Select(i => new IperfWire.StreamTotals(IperfWire.StreamId(i),
             Interlocked.Read(ref c.Bytes[i]), r.Reverse && r.Udp ? c.Udp[i].JitterSeconds : 0, r.Reverse && r.Udp ? c.Udp[i].Lost : 0,
@@ -246,11 +246,11 @@ public static class IperfClient
                 try { n = await s.ReceiveAsync(buffer, SocketFlags.None, timeout.Token); }
                 catch (OperationCanceledException)
                 {
-                    throw new ThroughputException($"{endpoint} non risponde in UDP: il firewall dell'altro PC può bloccare la porta {endpoint.Port} UDP.");
+                    throw new ThroughputException(L.T("iperf-client.doesnt-answer-over-udp-other-pcs", endpoint, endpoint.Port));
                 }
                 if (n == 4 && BinaryPrimitives.ReadInt32LittleEndian(buffer) is IperfWire.UdpConnectReply or IperfWire.LegacyUdpConnectReply) return s;
             }
-            throw new ThroughputException($"{endpoint} ha risposto in UDP in modo inatteso.");
+            throw new ThroughputException(L.T("iperf-client.gave-unexpected-answer-over-udp", endpoint));
         }
         catch
         {
@@ -397,13 +397,13 @@ public static class IperfClient
             while (read < buffer.Length)
             {
                 var n = await s.ReceiveAsync(buffer[read..], SocketFlags.None, cts.Token);
-                if (n == 0) throw new IOException("l'altro PC ha chiuso la connessione");
+                if (n == 0) throw new IOException(L.T("iperf-client.other-pc-closed-connection"));
                 read += n;
             }
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            throw new TimeoutException("nessuna risposta in tempo");
+            throw new TimeoutException(L.T("iperf-client.no-answer-in-time"));
         }
     }
 
@@ -421,7 +421,7 @@ public static class IperfClient
         var head = new byte[4];
         await ReadExactlyAsync(s, head, timeout);
         var length = BinaryPrimitives.ReadUInt32BigEndian(head);
-        if (length > IperfWire.MaxJsonBytes) throw new IOException("risposta troppo lunga");
+        if (length > IperfWire.MaxJsonBytes) throw new IOException(L.T("iperf-client.answer-too-long"));
         var body = new byte[length];
         await ReadExactlyAsync(s, body, timeout);
         return Encoding.UTF8.GetString(body);
@@ -439,27 +439,27 @@ public static class IperfClient
         switch (state)
         {
             case IperfWire.AccessDenied:
-                throw new ThroughputException("Il server è occupato con un'altra prova (o ha rifiutato la richiesta). Riprova tra poco.") { Failure = ThroughputFailure.Busy };
+                throw new ThroughputException(L.T("iperf-client.server-is-busy-with-another-test")) { Failure = ThroughputFailure.Busy };
             case IperfWire.ServerError:
                 var codes = new byte[8];
                 try { await ReadExactlyAsync(ctrl, codes, TimeSpan.FromSeconds(2)); }
                 catch (Exception ex) when (ex is IOException or TimeoutException or SocketException) { }
-                throw new ThroughputException("Errore del server: " + IperfWire.ServerErrorText(BinaryPrimitives.ReadInt32BigEndian(codes)) + ".");
+                throw new ThroughputException(L.T("iperf-client.server-error", IperfWire.ServerErrorText(BinaryPrimitives.ReadInt32BigEndian(codes))));
             case IperfWire.ServerTerminate:
-                throw new ThroughputException("Il server è stato chiuso durante la prova.");
+                throw new ThroughputException(L.T("iperf-client.server-was-closed-during-test"));
             default:
-                throw new ThroughputException($"Risposta inattesa del server durante {step} (stato {state}).");
+                throw new ThroughputException(L.T("iperf-client.unexpected-answer-from-server-during-state", step, state));
         }
     }
 
     private static string SocketText(SocketException ex, IPEndPoint endpoint) => ex.SocketErrorCode switch
     {
         SocketError.ConnectionRefused =>
-            $"Nessun server in ascolto su {endpoint}. Sull'altro PC avvia «iperf3 -s» oppure «Ricevi test» negli Strumenti di InteX.",
+            L.T("iperf-client.no-server-listening-on-on-other", endpoint),
         SocketError.TimedOut =>
-            $"{endpoint} non risponde. L'altro PC è acceso? Il suo firewall può bloccare la porta {endpoint.Port}: alla prima apertura del server Windows chiede il permesso.",
-        SocketError.HostUnreachable or SocketError.NetworkUnreachable => $"{endpoint.Address} non è raggiungibile dalla rete di questo PC.",
-        SocketError.ConnectionReset or SocketError.ConnectionAborted => $"{endpoint} ha chiuso la connessione durante la prova.",
-        _ => $"Errore di rete verso {endpoint}: {ex.Message}",
+            L.T("iperf-client.doesnt-answer-is-other-pc-on", endpoint, endpoint.Port),
+        SocketError.HostUnreachable or SocketError.NetworkUnreachable => L.T("iperf-client.cant-be-reached-from-this-pcs", endpoint.Address),
+        SocketError.ConnectionReset or SocketError.ConnectionAborted => L.T("iperf-client.closed-connection-during-test", endpoint),
+        _ => L.T("iperf-client.network-error-towards", endpoint, ex.Message),
     };
 }

@@ -68,7 +68,7 @@ public sealed partial class FirewallManager : IDisposable
             RemoveByName(policy, name); // idempotente: niente duplicati
             dynamic rule = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FWRule", throwOnError: true)!)!;
             rule.Name = name;
-            rule.Description = $"Creata da {AppIdentity.DisplayName}. Si rimuove sbloccando l'indirizzo dalla lista Vagliate.";
+            rule.Description = L.T("firewall-manager.created-by-to-remove-it-unblock", AppIdentity.DisplayName);
             rule.Grouping = AppIdentity.FirewallRulePrefix;
             rule.Protocol = ProtocolAny;
             rule.RemoteAddresses = address;
@@ -95,8 +95,7 @@ public sealed partial class FirewallManager : IDisposable
             if (!direction.HasFlag(outbound ? BlockDirection.Outbound : BlockDirection.Inbound)) continue;
             dynamic rule = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FWRule", throwOnError: true)!)!;
             rule.Name = name;
-            rule.Description = $"Creata da {AppIdentity.DisplayName}: blocca {(outbound ? "le connessioni in uscita" : "le connessioni in entrata")} di {path}. " +
-                               "Si rimuove con Sblocca nella scheda Rete · Regole e quote.";
+            rule.Description = L.T("firewall-manager.created-by-blocks-to-remove-it", AppIdentity.DisplayName, outbound ? L.T("firewall-manager.outgoing-connections") : L.T("firewall-manager.incoming-connections"), path);
             rule.Grouping = AppIdentity.FirewallRulePrefix;
             rule.ApplicationName = path;
             rule.Protocol = ProtocolAny;
@@ -161,8 +160,7 @@ public sealed partial class FirewallManager : IDisposable
                 dynamic rule = Activator.CreateInstance(Type.GetTypeFromProgID("HNetCfg.FWRule", throwOnError: true)!)!;
                 var name = $"{PreventivePrefix(listName)}{i + 1}/{chunks.Count} ({(outbound ? "uscita" : "entrata")})";
                 rule.Name = name;
-                rule.Description = $"Creata da {AppIdentity.DisplayName}: blocco preventivo della lista {listName}. " +
-                                   "Si rimuove spegnendo \"Blocco preventivo\" nella pagina Blacklist.";
+                rule.Description = L.T("firewall-manager.created-by-preventive-blocking-for-list", AppIdentity.DisplayName, listName);
                 rule.Grouping = AppIdentity.FirewallRulePrefix;
                 rule.Protocol = ProtocolAny;
                 rule.RemoteAddresses = string.Join(",", chunks[i]);
@@ -287,7 +285,7 @@ public sealed partial class FirewallManager : IDisposable
     private void CheckRemoved(bool removed, string target)
     {
         if (!removed)
-            throw new InvalidOperationException($"Windows non ha tolto il blocco di {target} ({_wfp.LastError}). Riprova tra qualche secondo; se continua, riavvia il PC.");
+            throw new InvalidOperationException(L.T("firewall-manager.windows-didnt-remove-block-on-try", target, _wfp.LastError));
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -1,0 +1,19 @@
+{
+  "ping-stats.no-tests": "no tests",
+  "ping-stats.no-answer-off-unreachable-or-doesnt": "no answer: off, unreachable or doesn't answer pings",
+  "ping-stats.excellent": "excellent",
+  "ping-stats.good": "good",
+  "ping-stats.slow": "slow",
+  "ping-stats.nothing-lost": "nothing lost",
+  "ping-stats.hardly-any-loss": "hardly any loss",
+  "ping-stats.some-loss": "some loss",
+  "ping-stats.heavy-loss": "heavy loss",
+  "ping-stats.no-data": "No data.",
+  "ping-stats.healthy-route-no-loss-that-carries": "Healthy route: no loss that carries on to the destination.",
+  "ping-stats.destination-didnt-answer-it-may-be": "The destination didn't answer: it may be ignoring the tests or be unreachable.",
+  "ping-stats.in-your-home-network-router-or": "in your home network (the router or the PC's link)",
+  "ping-stats.in-providers-network-just-past-router": "in the provider's network, just past the router",
+  "ping-stats.just-past-router-in-providers-network": "just past the router, in the provider's network",
+  "ping-stats.further-along-on-internet-outside-your": "further along on the Internet, outside your network",
+  "ping-stats.losses-start-at-hop-and-carry": "Losses start at hop {0} and carry on to the end: the problem is {1}."
+}

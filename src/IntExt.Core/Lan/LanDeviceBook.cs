@@ -264,7 +264,7 @@ public sealed class LanDeviceBook(LanBookData data)
 
     /// <summary>Tipo del dispositivo: quello scelto dall'utente o quello riconosciuto dall'app, con il motivo.</summary>
     public static DeviceGuess Guess(LanDevice device, string? vendor) => device.UserCategory is { } chosen
-        ? new DeviceGuess(chosen, "scelto da te")
+        ? new DeviceGuess(chosen, L.T("lan-device-book.chosen-by-you"))
         : DeviceClassifier.Classify(device, vendor);
 
     /// <summary>Scheda del dispositivo: salva nome, tipo, proprietario, note e "conosciuto".</summary>
@@ -327,20 +327,20 @@ public sealed class LanDeviceBook(LanBookData data)
             var certain = false;
             if (d.HostName is not null && device.HostName is not null)
             {
-                reasons.Add($"stesso nome dichiarato dal dispositivo ({device.HostName})");
+                reasons.Add(L.T("lan-device-book.same-name-reported-by-device", device.HostName));
                 score += 4;
                 certain = true;
             }
             var tail = MacAddresses.SameTailBytes(d.Mac, device.Mac);
             if (tail >= 2)
             {
-                reasons.Add($"stessi ultimi {tail} byte del MAC ({device.Mac[^(tail * 3 - 1)..]})");
+                reasons.Add(L.T("lan-device-book.same-last-bytes-mac", tail, device.Mac[^(tail * 3 - 1)..]));
                 score += tail >= 3 ? 3 : 2;
                 certain |= tail >= 3;
             }
             if (d.Ip == device.Ip)
             {
-                reasons.Add($"stesso IP ({device.Ip})");
+                reasons.Add(L.T("lan-device-book.same-ip", device.Ip));
                 score += 1;
                 certain |= tail >= 2;
             }
@@ -450,8 +450,8 @@ public sealed class LanDeviceBook(LanBookData data)
 
     /// <summary>Nome da mostrare: quello scelto, poi quello del dispositivo (NetBIOS/mDNS, poi come si presenta), il modello, il produttore.</summary>
     public static string DisplayName(LanDevice d, string? vendor) =>
-        d.Name ?? (d.IsSelf ? "Questo PC" : null) ?? d.HostName ?? d.Profile?.FriendlyName ?? (d.IsGateway ? "Router" : null)
-        ?? d.Profile?.ModelText ?? vendor ?? (d.RandomMac ? "Dispositivo con MAC casuale" : "Dispositivo sconosciuto");
+        d.Name ?? (d.IsSelf ? L.T("lan-device-book.this-pc") : null) ?? d.HostName ?? d.Profile?.FriendlyName ?? (d.IsGateway ? "Router" : null)
+        ?? d.Profile?.ModelText ?? vendor ?? (d.RandomMac ? L.T("lan-device-book.device-with-random-mac") : L.T("lan-device-book.unknown-device"));
 
     // ---------------- File ----------------
 

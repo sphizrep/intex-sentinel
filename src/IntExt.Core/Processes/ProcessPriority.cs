@@ -24,11 +24,11 @@ public static class ProcessPriorities
 
     public static string Label(ProcessPriority p) => p switch
     {
-        ProcessPriority.Idle => "Bassa",
-        ProcessPriority.BelowNormal => "Sotto il normale",
-        ProcessPriority.Normal => "Normale",
-        ProcessPriority.AboveNormal => "Sopra il normale",
-        ProcessPriority.High => "Alta",
-        _ => "Tempo reale",
+        ProcessPriority.Idle => L.T("process-priority.low"),
+        ProcessPriority.BelowNormal => L.T("process-priority.below-normal"),
+        ProcessPriority.Normal => L.T("process-priority.normal"),
+        ProcessPriority.AboveNormal => L.T("process-priority.above-normal"),
+        ProcessPriority.High => L.T("process-priority.high"),
+        _ => L.T("process-priority.realtime"),
     };
 }

@@ -1,0 +1,20 @@
+{
+  "service-models.stopped": "Stopped",
+  "service-models.starting": "Starting",
+  "service-models.stopping": "Stopping",
+  "service-models.running": "Running",
+  "service-models.resuming": "Resuming",
+  "service-models.pausing": "Pausing",
+  "service-models.paused": "Paused",
+  "service-models.unknown": "Unknown",
+  "service-models.automatic": "Automatic",
+  "service-models.automatic-delayed": "Automatic (delayed)",
+  "service-models.manual": "Manual",
+  "service-models.disabled": "Disabled",
+  "service-models.boot-driver": "Boot (driver)",
+  "service-models.system-driver": "System (driver)",
+  "service-models.start": "start",
+  "service-models.stop": "stop",
+  "service-models.restart": "restart",
+  "service-models.startup-type-not-allowed": "Startup type not allowed."
+}

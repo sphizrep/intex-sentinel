@@ -1,0 +1,8 @@
+{
+  "pipe-client-policy.services-path-cant-be-read": "the service's path can't be read",
+  "pipe-client-policy.programs-path-cant-be-read": "the program's path can't be read",
+  "pipe-client-policy.program-not-authorised": "program not authorised: {0}",
+  "pipe-client-policy.command-refused-for-security-reinstall-intex": "Command refused for security: {0}. Reinstall InteX Sentinel with its installer.",
+  "pipe-client-policy.services-process-cant-be-identified": "the service's process can't be identified",
+  "pipe-client-policy.pipe-doesnt-belong-to-windows-service": "the pipe doesn't belong to the Windows service (session {0})"
+}

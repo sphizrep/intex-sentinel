@@ -47,8 +47,8 @@ public static class OverviewAlarm
         if (alerts.All(a => a.Rule.Kind == SensorGroups.Temperature))
         {
             var parts = alerts.Select(a => SensorGroups.Label(a.Rule.Component)).Distinct().ToList();
-            return $"{string.Join(", ", parts.Take(parts.Count - 1))} e {parts[^1]}: temperatura alta";
+            return L.T("alarm-parts.and-high-temperature", string.Join(", ", parts.Take(parts.Count - 1)), parts[^1]);
         }
-        return Counted.Of(titles.Count, "allarme dei sensori", "allarmi dei sensori");
+        return L.N("alarm-parts.sensor-alarm", titles.Count);
     }
 }
