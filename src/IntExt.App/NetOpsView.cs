@@ -49,7 +49,7 @@ public sealed partial class NetOpsView : UserControl
     private readonly TextBlock _kpiPingDetail = Caption(""), _kpiLossDetail = Caption(""), _kpiRouteDetail = Caption(""), _kpiSentinelDetail = Caption("");
 
     // ---- Ping ----
-    private readonly ComboBox _pingCount = Choice(("4 ping", 4), ("10 ping", 10), ("30 ping", 30), ("100 ping", 100));
+    private readonly ComboBox _pingCount = Choice((L.T("net-ops.pings", 4), 4), (L.T("net-ops.pings", 10), 10), (L.T("net-ops.pings", 30), 30), (L.T("net-ops.pings", 100), 100));
     private readonly CheckBox _pingRapid = new() { Content = L.T("net-ops.rapid"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0),
         ToolTip = L.T("net-ops.next-packet-leaves-as-soon-as") };
     /// <summary>Ping ripetuto ogni 5, 15 o 60 minuti verso il bersaglio scritto (come in La mia pagina; gira in <see cref="PingRepeat"/>).</summary>
@@ -671,7 +671,7 @@ public sealed partial class NetOpsView : UserControl
         _pingTimeout.IsEnabled = false;
         _pingRapid.Checked += (_, _) => _pingTimeout.IsEnabled = true;
         _pingRapid.Unchecked += (_, _) => _pingTimeout.IsEnabled = false;
-        _pingGrid.Columns.Add(TableCells.Text("N.", nameof(PingRow.Sequence), nameof(PingRow.Sequence), new DataGridLength(60)));
+        _pingGrid.Columns.Add(TableCells.Text(L.T("net-ops.number"), nameof(PingRow.Sequence), nameof(PingRow.Sequence), new DataGridLength(60)));
         _pingGrid.Columns.Add(TableCells.Text(L.T("net-ops.time"), nameof(PingRow.TimeText), nameof(PingRow.Time), new DataGridLength(90)));
         _pingGrid.Columns.Add(TableCells.Text(L.T("net-ops.took"), nameof(PingRow.MsText), nameof(PingRow.MsOrder), new DataGridLength(90)));
         _pingGrid.Columns.Add(TableCells.Text(L.T("net-ops.reply-from"), nameof(PingRow.From), nameof(PingRow.From), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -744,7 +744,7 @@ public sealed partial class NetOpsView : UserControl
         if (stats.Sent == 0) return;
         var summary = stats.Received == 0 ? L.T("net-ops.no-reply") : L.T("net-ops.average-lost", NetTarget.Ms(stats.Avg), stats.LossPercent);
         Record(NetTool.Ping, target.Text, summary, stats.Received > 0 && stats.LossPercent < 10,
-            rapid ? L.T("net-ops.ping-rapid-ms", stats.Sent, timeoutMs) : $"{stats.Sent} ping", stats);
+            rapid ? L.T("net-ops.ping-rapid-ms", stats.Sent, timeoutMs) : L.T("net-ops.pings", stats.Sent), stats);
         _status.Text = (stopped ? L.T("net-ops.stopped") : L.T("net-ops.done")) + $"{target.Text}: {stats.Verdict(scope)}.";
         UpdatePingChart(target.Text);
     }
@@ -1325,8 +1325,8 @@ public sealed partial class NetOpsView : UserControl
             foreach (ComboBoxItem item in _pingCount.Items) if ((int)item.Tag == n) _pingCount.SelectedItem = item;
             // "100 ping rapido 250 ms": stessa modalità e stessa attesa.
             var parts = o.Split(' ');
-            _pingRapid.IsChecked = parts.Length >= 3 && parts[2] is "rapido" or "rapid";
-            if (parts.Length >= 4 && int.TryParse(parts[3], out var ms))
+            _pingRapid.IsChecked = parts.Contains("rapido") || parts.Contains("rapid");
+            if (_pingRapid.IsChecked == true && parts.Skip(1).Select(p => int.TryParse(p, out var v) ? v : 0).FirstOrDefault(v => v > 0) is > 0 and var ms)
                 foreach (ComboBoxItem item in _pingTimeout.Items) if ((int)item.Tag == ms) _pingTimeout.SelectedItem = item;
         }
         if (entry.Tool == NetTool.Trace) (entry.Options?.StartsWith("MTR") == true ? _modeMtr : _modeTrace).IsChecked = true;

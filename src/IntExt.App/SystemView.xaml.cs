@@ -171,7 +171,7 @@ public partial class SystemView : UserControl
         CpuCard.RingValue = s.CpuPercent;
         CpuCard.SetPrimary(s.CpuPercent.ToString("0", It), "%");
         var cpu = _system.Cpu.Stats(_range);
-        CpuCard.SetStats((L.T("system.lowest"), Percent(cpu?.Min)), ("Media", Percent(cpu?.Average)), (L.T("system.peak"), Percent(cpu?.Max)));
+        CpuCard.SetStats((L.T("system.lowest"), Percent(cpu?.Min)), (L.T("common.average"), Percent(cpu?.Average)), (L.T("system.peak"), Percent(cpu?.Max)));
 
         // Memoria
         const double gb = 1024.0 * 1024 * 1024;
@@ -213,7 +213,7 @@ public partial class SystemView : UserControl
         NetCard.SetStats(
             (L.T("system.download-peak"), Rate(received?.Max)),
             (L.T("system.upload-peak"), Rate(_system.NetSent.Stats(_range)?.Max)),
-            ("Media download", Rate(received?.Average)));
+            (L.T("system.average-download"), Rate(received?.Average)));
 
         RefreshSensors();
     }
@@ -229,7 +229,7 @@ public partial class SystemView : UserControl
     private void RefreshSensors()
     {
         if (_settings is null) return;
-        var span = $"{MetricChart.Span(_range)} fa";
+        var span = L.T("common.ago", MetricChart.Span(_range));
         _temps.TimeSpanLabel = _fans.TimeSpanLabel = _power.TimeSpanLabel = span;
         _temps.RangeSeconds = _fans.RangeSeconds = _power.RangeSeconds = _range;
         _temps.StepSeconds = _fans.StepSeconds = _power.StepSeconds = SampleSteps.For(_range);
@@ -241,8 +241,8 @@ public partial class SystemView : UserControl
             TempsCard.Detail = FansCard.Detail = waiting;
             TempsCard.SetPrimary("—", DisplayUnits.TempUnit);
             FansCard.SetPrimary("—", "RPM");
-            TempsCard.SetStats(("Media", "—"), (L.T("system.peak"), "—"), (L.T("system.threshold"), "—"));
-            FansCard.SetStats((L.T("system.spinning"), "—"), ("Media", "—"), (L.T("system.peak"), "—"));
+            TempsCard.SetStats((L.T("common.average"), "—"), (L.T("system.peak"), "—"), (L.T("system.threshold"), "—"));
+            FansCard.SetStats((L.T("system.spinning"), "—"), (L.T("common.average"), "—"), (L.T("system.peak"), "—"));
             TempsCard.RingValue = -1;
             return;
         }
@@ -286,7 +286,7 @@ public partial class SystemView : UserControl
             var limit = Rule(component, SensorGroups.Temperature)?.Value;
             TempsCard.RingValue = Math.Clamp(100.0 * hotValue / (limit is > 0 ? limit.Value : 100), 0, 100);
             TempsCard.SetStats(
-                ("Media", Degrees(tempStats?.Average)),
+                (L.T("common.average"), Degrees(tempStats?.Average)),
                 (L.T("system.peak"), Degrees(tempStats?.Max)),
                 (L.T("system.threshold-3", name), Degrees(limit)));
         }
@@ -295,7 +295,7 @@ public partial class SystemView : UserControl
             TempsCard.Detail = latest.DriverInstalled ? L.T("system.no-temperatures-read") : L.T("system.pawnio-driver-not-installed-gpu-and");
             TempsCard.SetPrimary("—", DisplayUnits.TempUnit);
             TempsCard.RingValue = -1;
-            TempsCard.SetStats(("Media", "—"), (L.T("system.peak"), "—"), (L.T("system.threshold"), "—"));
+            TempsCard.SetStats((L.T("common.average"), "—"), (L.T("system.peak"), "—"), (L.T("system.threshold"), "—"));
         }
 
         // ---- Ventole: una linea per ventola (al massimo sei, le più veloci) ----
@@ -328,7 +328,7 @@ public partial class SystemView : UserControl
             ? Math.Clamp(100.0 * (fanSensors[0].Sensor.Value ?? 0) / fanStats.Value.Max, 0, 100) : -1;
         FansCard.SetStats(
             (L.T("system.spinning"), all == 0 ? "—" : L.T("system.text", moving, all)),
-            ("Media", Rpm(fanStats?.Average)),
+            (L.T("common.average"), Rpm(fanStats?.Average)),
             (L.T("system.peak"), Rpm(fanStats?.Max)));
     }
 
@@ -374,7 +374,7 @@ public partial class SystemView : UserControl
         {
             PowerCard.Detail = _sensors?.Latest is null ? L.T("system.reading-sensors") : L.T("system.no-readable-power-sensors-on-this");
             PowerCard.SetPrimary("—", "W");
-            PowerCard.SetStats(("Media", "—"), (L.T("system.peak"), "—"), (L.T("system.energy"), "—"));
+            PowerCard.SetStats((L.T("common.average"), "—"), (L.T("system.peak"), "—"), (L.T("system.energy"), "—"));
             _power.Series = [];
             _power.InvalidateVisual();
             return;
@@ -393,7 +393,7 @@ public partial class SystemView : UserControl
         // Energia del periodo: media × durata (solo per il tempo effettivamente raccolto).
         var hours = Math.Min(_range, _sensors.SecondsCollected) / 3600.0;
         PowerCard.SetStats(
-            ("Media", stats is { } a ? a.Average.ToString("0", It) + " W" : "—"),
+            (L.T("common.average"), stats is { } a ? a.Average.ToString("0", It) + " W" : "—"),
             (L.T("system.peak"), stats is { } m ? m.Max.ToString("0", It) + " W" : "—"),
             (L.T("system.energy"), stats is { } e ? Energy(e.Average * hours) : "—"));
     }

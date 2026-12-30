@@ -48,5 +48,6 @@
   "network.download-speed-not-entered-total-download": "Download speed not entered: the “Total download” alert is off.",
   "network.upload-speed-not-entered-total-upload": "Upload speed not entered: the “Total upload” alert is off.",
   "network.program": "program {0}",
-  "network.yes": "Yes"
+  "network.yes": "Yes",
+  "network.no": "No"
 }

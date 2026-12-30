@@ -101,5 +101,6 @@
   "my-page.custom-columns-12": "Libera ({0} colonne su 12)",
   "my-page.automatic-height": "Altezza automatica",
   "my-page.drag-to-make-card-wider-or": "Trascina per allargare o stringere il riquadro, a colonne",
-  "my-page.drag-to-change-cards-height-double": "Trascina per cambiare l'altezza del riquadro (doppio clic: automatica)"
+  "my-page.drag-to-change-cards-height-double": "Trascina per cambiare l'altezza del riquadro (doppio clic: automatica)",
+  "my-page.mini-overviews": "Mini-panoramiche"
 }

@@ -268,7 +268,7 @@
   "main.never-downloaded-press-update": "never downloaded: press “Update”",
   "main.last-downloaded-more-than-7-days": "Last downloaded more than 7 days ago, or never",
   "main.only-updates-when-you-press-update": "Only updates when you press “Update”",
-  "main.preventive-blocking-at-dns-lookup": "Preventive blocking (at DNS lookup)",
+  "main.preventive-blocking-at-dns-lookup": "Preventive blocking (DNS)",
   "main.preventive-blocking-2": "Preventive blocking",
   "main.blocks-addresses-listed-domain-as-soon": "Blocks the addresses of a listed domain as soon as Windows looks it up, before the connection",
   "main.blocks-every-public-address-on-list": "Blocks every public address on the list in advance with Windows Firewall rules",
@@ -451,5 +451,7 @@
   "main.entry-2": "Entry",
   "main.note": "Note",
   "main.added-on": "Added on",
-  "main.remove-3": "Remove"
+  "main.remove-3": "Remove",
+  "main.alert-unit": "alert",
+  "main.alerts-unit": "alerts"
 }

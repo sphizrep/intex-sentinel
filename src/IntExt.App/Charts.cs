@@ -281,7 +281,7 @@ public sealed class LineChart : FrameworkElement
     /// <summary>Numero di punti dell'asse orizzontale (es. 150 campioni da 2 s = 5 minuti).</summary>
     public int Capacity { get; set; } = 150;
 
-    public string TimeSpanLabel { get; set; } = "5 min fa";
+    public string TimeSpanLabel { get; set; } = L.T("common.ago", "5 min");
 
     /// <summary>
     /// Serie allineate a sinistra invece che sull'istante attuale: ogni serie parte dal suo primo campione (secondo 1),

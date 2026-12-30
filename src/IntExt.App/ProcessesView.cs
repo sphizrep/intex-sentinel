@@ -250,7 +250,7 @@ public sealed class ProcessesView : UserControl
         }
         if (todo.Count == 0) return;
 
-        var message = L.T("processes.end-unsaved-data-in-these-programs", L.N("processes.process-2", todo.Count), tree ? $" e {L.N("processes.child-process", children.Count)}" : "", BulkText.List(todo.Select(NameOf)), BulkText.SkippedNote(plan), tree && children.Any(c => c.ProtectedReason is not null) ? L.T("processes.protected-child-processes-wont-be-ended") : "");
+        var message = L.T("processes.end-unsaved-data-in-these-programs", L.N("processes.process-2", todo.Count), tree ? L.T("processes.and-children", L.N("processes.child-process", children.Count)) : "", BulkText.List(todo.Select(NameOf)), BulkText.SkippedNote(plan), tree && children.Any(c => c.ProtectedReason is not null) ? L.T("processes.protected-child-processes-wont-be-ended") : "");
         var answer = MessageBox.Show(Window.GetWindow(this)!, message, L.T("processes.end", L.N("processes.process-2", todo.Count)),
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;

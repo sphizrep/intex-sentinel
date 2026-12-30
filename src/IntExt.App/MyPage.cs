@@ -65,6 +65,10 @@ public sealed class MyPageSet
     public string Name { get; set; } = L.T("my-page.my-page");
     public List<MyWidget> Widgets { get; set; } = new();
 
+    /// <summary>Il nome a schermo: quello iniziale segue la lingua dell'app, uno scelto resta com'è.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Title => L.IsText(Name, "my-page.my-page") ? L.T("my-page.my-page") : Name;
+
     /// <summary>Scelta con «Rendi pagina iniziale»: si apre lei quando l'app parte da La mia pagina (al massimo una).</summary>
     public bool OpenAtStart { get; set; }
 }
@@ -313,7 +317,7 @@ public static class MyPage
         if (Active?.Widgets.FirstOrDefault(w => w.Kind == "value" && w.Ref == id) is { } w) Remove(w);
     }
 
-    private static string PageName => Active?.Name ?? L.T("my-page.my-page");
+    private static string PageName => Active?.Title ?? L.T("my-page.my-page");
 
     /// <summary>Voce "Aggiungi a La mia pagina" (o "Togli da…") per un menu del tasto destro.</summary>
     public static MenuItem MenuItemFor(string id, string name) => IsPinned(id)
@@ -521,7 +525,7 @@ public static class MyPage
             return item;
         }
 
-        var overviews = new MenuItem { Header = "Mini-panoramiche" };
+        var overviews = new MenuItem { Header = L.T("my-page.mini-overviews") };
         foreach (var (key, name, tip) in new[]
                  {
                      ("net", L.T("my-page.network"), L.T("my-page.and-connections-to-review-heaviest-program")),

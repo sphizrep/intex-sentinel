@@ -49,7 +49,7 @@
   "my-page.cpu-memory-disk-highest-temperature-power": "CPU, memory, disk, highest temperature, power",
   "my-page.home-network-sentinel": "Home network · Sentinel",
   "my-page.router-dns-dhcp-link-upnp-ports": "router, DNS, DHCP, link, UPnP ports, latest event",
-  "my-page.devices-online-new-today-to-recognise": "devices online, new today, to recognise",
+  "my-page.devices-online-new-today-to-recognise": "devices online, new today, unrecognised",
   "my-page.network-signal-over-last-hour-band": "network, signal over the last hour, band and channel, security, latest event",
   "my-page.charts": "Charts",
   "my-page.total-traffic-and": "Total traffic (↓ and ↑)",
@@ -101,5 +101,6 @@
   "my-page.custom-columns-12": "Custom ({0} columns of 12)",
   "my-page.automatic-height": "Automatic height",
   "my-page.drag-to-make-card-wider-or": "Drag to make the card wider or narrower, by columns",
-  "my-page.drag-to-change-cards-height-double": "Drag to change the card's height (double-click: automatic)"
+  "my-page.drag-to-change-cards-height-double": "Drag to change the card's height (double-click: automatic)",
+  "my-page.mini-overviews": "Mini overviews"
 }

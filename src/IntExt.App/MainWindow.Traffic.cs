@@ -36,7 +36,7 @@ public partial class MainWindow
         var sent = rates.TotalSentLong.Range(_trafficRange);
         var received = rates.TotalReceivedLong.Range(_trafficRange);
         TotalChart.Capacity = ProgramsChart.Capacity = sent.Capacity;
-        TotalChart.TimeSpanLabel = ProgramsChart.TimeSpanLabel = $"{span} fa";
+        TotalChart.TimeSpanLabel = ProgramsChart.TimeSpanLabel = L.T("common.ago", span);
         TotalChart.RangeSeconds = ProgramsChart.RangeSeconds = _trafficRange;
         TotalChart.StepSeconds = ProgramsChart.StepSeconds = sent.StepSeconds;
         TotalChart.Series =

@@ -148,9 +148,9 @@ public sealed class NetworkView : UserControl
                 TableEmptyState.SetEmptyText(_rules, L.T("network.no-rules"), L.T("network.you-havent-blocked-any-destinations-or"));
                 _rulesInfo.Text = list.Count == 0
                     ? ""
-                    : $"{L.N("network.rule-2", list.Count)}: " +
-                      L.N("network.address-blocked", list.Where(r => r.Program is null).Select(r => FirewallRuleRow.CleanAddress(r.RemoteAddresses)).Distinct().Count()) + " e " +
-                      L.N("network.program-blocked", list.Where(r => r.Program is not null).Select(r => r.Program!.ToUpperInvariant()).Distinct().Count()) + ".";
+                    : $"{L.N("network.rule-2", list.Count)}: " + L.T("common.and",
+                      L.N("network.address-blocked", list.Where(r => r.Program is null).Select(r => FirewallRuleRow.CleanAddress(r.RemoteAddresses)).Distinct().Count()),
+                      L.N("network.program-blocked", list.Where(r => r.Program is not null).Select(r => r.Program!.ToUpperInvariant()).Distinct().Count())) + ".";
             }
             else
             {
@@ -321,7 +321,7 @@ public sealed class FirewallRuleRow(FirewallRuleDto dto)
     public string Address => dto.Program is { } p ? L.T("network.program", IntExt.Core.NetControl.ProgramRules.FileName(p)) : CleanAddress(dto.RemoteAddresses);
     public string? Program => dto.Program;
     public string Action => dto.Blocks ? L.T("rule.block") : L.T("rule.allow");
-    public string EnabledText => dto.Enabled ? L.T("network.yes") : "No";
+    public string EnabledText => dto.Enabled ? L.T("network.yes") : L.T("network.no");
 
     /// <summary>Il firewall restituisce "1.2.3.4/255.255.255.255": si mostra solo l'IP.</summary>
     public static string CleanAddress(string remote)

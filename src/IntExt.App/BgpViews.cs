@@ -619,7 +619,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
             {
                 label.Inlines.Add(new System.Windows.Documents.Run($"AS{a}") { FontWeight = FontWeights.SemiBold });
                 var name = s.Names.GetValueOrDefault(a);
-                if (a == op) label.Inlines.Add(new System.Windows.Documents.Run(name is { Length: > 0 } ? $" {name} · tu" : " · tu"));
+                if (a == op) label.Inlines.Add(new System.Windows.Documents.Run(L.T("bgp-views.you", name is { Length: > 0 } ? " " + name : "")));
                 else if (name is { Length: > 0 }) label.Inlines.Add(new System.Windows.Documents.Run(" " + name));
             }
             else label.Text = node.Networks == 1 ? L.T("bgp-views.another-network") : L.T("bgp-views.more-networks", node.Networks);
@@ -689,7 +689,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
             return L.T("bgp-views.seen-only-by-your-traceroute-not-2", s.Label(asn));
         var through = s.Paths.Where(p => p.Path.Contains(asn)).OrderByDescending(p => p.Peers).ToList();
         var lines = through.Take(5).Select(p => $"  {string.Join(' ', p.Path)}   ({BgpLook.Routers(p.Peers)})");
-        return L.T("bgp-views.see-path-go-through-here-click", s.Label(asn), BgpLook.Routers(node.Peers), node.Level == 0 ? L.T("bgp-views.prefixs-origin") : ".", string.Join('\n', lines), through.Count > 5 ? $"\n  … e {IntExt.Core.Counted.Word(through.Count - 5, L.T("bgp-views.another-path"), L.T("bgp-views.more-paths", through.Count - 5))}" : "");
+        return L.T("bgp-views.see-path-go-through-here-click", s.Label(asn), BgpLook.Routers(node.Peers), node.Level == 0 ? L.T("bgp-views.prefixs-origin") : ".", string.Join('\n', lines), through.Count > 5 ? $"\n  … {IntExt.Core.Counted.Word(through.Count - 5, L.T("bgp-views.another-path"), L.T("bgp-views.more-paths", through.Count - 5))}" : "");
     }
 
     // ---- Confronto con il traceroute ----

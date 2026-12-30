@@ -109,7 +109,7 @@ public sealed class ProgramDetailsWindow : Window
         var span = MetricChart.Span(_range);
         _subtitle.Text = L.T("program-details.last", span);
         var r = _model.Rates.ProgramRange(_program, _range);
-        _chart.TimeSpanLabel = $"{span} fa";
+        _chart.TimeSpanLabel = L.T("common.ago", span);
         _chart.RangeSeconds = _range;
         if (r is { } v)
         {

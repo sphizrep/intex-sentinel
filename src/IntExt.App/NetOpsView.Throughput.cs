@@ -36,7 +36,7 @@ public sealed partial class NetOpsView
     private readonly List<double> _tpSamples = new();
     private string _tpSampleTitle = L.T("net-ops.speed");
     private int _tpCapacity = 10;
-    private string _tpTimeLabel = "10 s fa";
+    private string _tpTimeLabel = L.T("common.ago", "10 s");
 
     // ---- Confronto di più test sul grafico (1.1.x) ----
     private static string CompareCaption => L.T("net-ops.one-bar-per-second-measured-on");
@@ -308,7 +308,7 @@ public sealed partial class NetOpsView
         _tpSampleTitle = L.T("net-ops.speed");
         _tpShownEntry = null;
         _tpCapacity = request.Seconds;
-        _tpTimeLabel = $"{request.Seconds} s fa";
+        _tpTimeLabel = L.T("common.ago", request.Seconds + " s");
         UpdateThroughputChart();
         _tpResult.Text = "";
         _progress.IsIndeterminate = false;

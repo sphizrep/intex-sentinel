@@ -253,7 +253,7 @@ public static class EssentialConnections
         {
             0 => "",
             1 => owners[0],
-            2 => $"{owners[0]} e {owners[1]}",
+            2 => L.T("common.and", owners[0], owners[1]),
             3 => L.T("essential-connections.and-one-other-site", owners[0], owners[1]),
             _ => L.T("essential-connections.and-other-sites", owners[0], owners[1], owners.Count - 2),
         };
@@ -263,7 +263,7 @@ public static class EssentialConnections
         {
             0 => "",
             1 => countries[0],
-            2 => $"{countries[0]} e {countries[1]}",
+            2 => L.T("common.and", countries[0], countries[1]),
             _ => L.T("essential-connections.and-other-countries", countries[0], countries.Count - 1),
         };
         return where.Length == 0 ? sites : $"{sites} · {where}";

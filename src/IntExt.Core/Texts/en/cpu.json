@@ -15,7 +15,7 @@
   "cpu.current-frequency": "Current frequency",
   "cpu.memory": "Memory",
   "cpu.processes": "Processes",
-  "cpu.up-time": "Up time",
+  "cpu.up-time": "Uptime",
   "cpu.processor-details": "Processor details",
   "cpu.last": "Last {0}{1}",
   "cpu.peak": "Peak",

@@ -42,7 +42,7 @@
   "sentinel.as-usual": "As usual",
   "sentinel.not-watched-2": "Not watched",
   "sentinel.no-dns-servers": "no DNS servers",
-  "sentinel.fixed": "Fixed",
+  "sentinel.fixed": "Static",
   "sentinel.changed-2": "Changed",
   "sentinel.address-set-by-hand-no-dhcp": "address set by hand (no DHCP)",
   "sentinel.no-suspicious-situations": "no suspicious situations",

@@ -17,6 +17,9 @@ public sealed class InternetSpeedResult
     /// <summary>Città e gestore com'erano al momento della prova: restano leggibili anche se il server esce dall'elenco.</summary>
     public string City { get; set; } = "";
     public string Operator { get; set; } = "";
+    /// <summary>La città nella lingua di adesso; quella salvata se il server non è più nell'elenco.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Place => InternetServers.Find(ServerId)?.City ?? City;
     /// <summary>L'indirizzo IP a cui si è collegata la prova; null nelle prove della 1.5.0, che non lo salvava.</summary>
     public string? Address { get; set; }
     /// <summary>Secondi misurati per ogni verso, senza quelli iniziali scartati.</summary>

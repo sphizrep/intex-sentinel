@@ -57,5 +57,6 @@
   "processes.end-process": "End process",
   "processes.service-isnt-running-nothing-was-done": "The service isn't running: nothing was done.",
   "processes.that-didnt-work": "That didn't work.",
-  "processes.couldnt-open-folder": "Couldn't open the folder: {0}"
+  "processes.couldnt-open-folder": "Couldn't open the folder: {0}",
+  "processes.and-children": " and {0}"
 }

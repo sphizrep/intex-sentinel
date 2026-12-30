@@ -208,6 +208,15 @@ public sealed class LanguageSwitchTests : IDisposable
     }
 
     [Fact]
+    public void Countries_have_a_name_in_every_language()
+    {
+        Assert.Equal("United States", IntExt.Core.Geo.GeoCountries.Name("us"));
+        Assert.Equal("Bosnia and Herzegovina", IntExt.Core.Geo.GeoCountries.Name("BA"));
+        L.Use(Languages.Italian);
+        Assert.Equal("Stati Uniti", IntExt.Core.Geo.GeoCountries.Name("us"));
+    }
+
+    [Fact]
     public void Tutorials_and_glossary_agree_in_english_too()
     {
         var terms = IntExt.Core.Help.Glossary.Build().Select(e => e.Term).ToList();

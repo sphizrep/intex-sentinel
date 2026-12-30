@@ -451,5 +451,7 @@
   "main.entry-2": "Voce",
   "main.note": "Nota",
   "main.added-on": "Aggiunto il",
-  "main.remove-3": "Rimuovi"
+  "main.remove-3": "Rimuovi",
+  "main.alert-unit": "alert",
+  "main.alerts-unit": "alert"
 }

@@ -26,7 +26,7 @@ internal sealed class MyPageTemplatesWindow : Window
         ShowInTaskbar = false;
         SetResourceReference(BackgroundProperty, "AppPageBrush");
 
-        _replace = new RadioButton { Content = L.T("my-page-templates.in-place-cards-on", MyPage.Active?.Name ?? L.T("my-page-templates.my-page")) };
+        _replace = new RadioButton { Content = L.T("my-page-templates.in-place-cards-on", MyPage.Active?.Title ?? L.T("my-page-templates.my-page")) };
         var root = new StackPanel { Margin = new Thickness(26, 20, 26, 22) };
         root.Children.Add(new TextBlock { Text = L.T("my-page-templates.my-page-start-from-template"), FontSize = 22, FontWeight = FontWeights.SemiBold });
         var sub = Caption(L.T("my-page-templates.choose-starting-point"), wrap: true);
@@ -113,7 +113,7 @@ internal sealed class MyPageTemplatesWindow : Window
     {
         var replace = _replace.IsChecked == true && MyPage.Active is not null;
         if (replace && MyPage.Active!.Widgets.Count > 0 &&
-            MessageBox.Show(this, L.T("my-page-templates.cards-on-will-be-replaced-with", MyPage.Active.Name, template.Name),
+            MessageBox.Show(this, L.T("my-page-templates.cards-on-will-be-replaced-with", MyPage.Active.Title, template.Name),
                 L.T("my-page-templates.use-template"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
             return;
         MyPage.ApplyTemplate(template, newPage: !replace, newPageName: UniqueName(template.Name));

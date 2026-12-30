@@ -70,5 +70,6 @@
   "system.busiest-card-busiest-engine": "Busiest card, busiest engine",
   "system.busiest-engine": "Busiest engine: {0}",
   "system.gb": "{0} of {1} GB",
-  "system.one-point-every-average-light-band": " · one point every {0} (average, light band = lowest and peak)"
+  "system.one-point-every-average-light-band": " · one point every {0} (average, light band = lowest and peak)",
+  "system.average-download": "Average download"
 }

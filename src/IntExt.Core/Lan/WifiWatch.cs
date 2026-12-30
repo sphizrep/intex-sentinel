@@ -542,7 +542,7 @@ public sealed class WifiWatch
     /// <summary>Banda dalla frequenza (o dal canale se manca): "2,4 GHz", "5 GHz", "6 GHz".</summary>
     public static string BandName(int? frequencyMhz, int? channel) => Band(frequencyMhz, channel) switch
     {
-        24 => "2,4 GHz",
+        24 => L.T("wifi-watch.2-4-ghz"),
         5 => "5 GHz",
         6 => "6 GHz",
         _ => L.T("wifi-watch.unknown-band"),

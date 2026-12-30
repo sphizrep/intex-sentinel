@@ -110,7 +110,7 @@ public sealed class ResourceHistoryView : UserControl
         _grid.Columns.Add(Column(L.T("resource-history.network"), nameof(ResourceAppRow.NetText), nameof(ResourceAppRow.Net), 80));
         _grid.Columns.Add(Column(L.T("resource-history.among-busiest"), nameof(ResourceAppRow.PresenceText), nameof(ResourceAppRow.Minutes), 110));
         _table = new TableSetup(_grid, _apps, _search, nameof(ResourceAppRow.Cpu), ListSortDirection.Descending).Remember("sys-history-apps");
-        _table.CountChanged += () => _appCount.Text = _table.CountText + " app";
+        _table.CountChanged += () => _appCount.Text = _table.Counted(L.T("common.app"), L.T("common.apps"));
         // Doppio clic: una mini finestra separata dell'app, come per le connessioni; la pagina resta com'è.
         _grid.MouseDoubleClick += (_, e) =>
         {
@@ -290,7 +290,7 @@ public sealed class ResourceHistoryView : UserControl
         _apps.Clear();
         foreach (var a in r.Apps) _apps.Add(new ResourceAppRow(a, r.RecordedMinutes));
         _table.Refresh();
-        _appCount.Text = _table.CountText + " app";
+        _appCount.Text = _table.Counted(L.T("common.app"), L.T("common.apps"));
 
         var starts = c.Points.Select(p => p.Start).ToArray();
         var has = c.Points.Select(p => p.Minutes > 0).ToArray();
@@ -338,9 +338,9 @@ public sealed class ResourceHistoryView : UserControl
         {
             var pts = c.Points;
             _cpu.Maximum = 100; _cpu.Format = Pct; _cpu.Bytes = false; _cpu.Extra = null;
-            _cpu.Show(starts, has, b, [new("Media", cpuColor, pts.Select(p => p.CpuAvg).ToArray()), new(L.T("resource-history.peak-2"), cpuColor, pts.Select(p => p.CpuMax).ToArray(), Dashed: true)], span);
+            _cpu.Show(starts, has, b, [new(L.T("common.average"), cpuColor, pts.Select(p => p.CpuAvg).ToArray()), new(L.T("resource-history.peak-2"), cpuColor, pts.Select(p => p.CpuMax).ToArray(), Dashed: true)], span);
             _memory.Maximum = 100; _memory.Format = Pct; _memory.Bytes = false; _memory.Extra = null;
-            _memory.Show(starts, has, b, [new("Media", memColor, pts.Select(p => p.MemoryAvg).ToArray()), new(L.T("resource-history.peak-2"), memColor, pts.Select(p => p.MemoryMax).ToArray(), Dashed: true)], span);
+            _memory.Show(starts, has, b, [new(L.T("common.average"), memColor, pts.Select(p => p.MemoryAvg).ToArray()), new(L.T("resource-history.peak-2"), memColor, pts.Select(p => p.MemoryMax).ToArray(), Dashed: true)], span);
             _disk.Maximum = 100; _disk.Format = Pct; _disk.Bytes = false;
             _disk.Extra = i => [L.T("resource-history.read-3", Rate(pts[i].ReadPerSecond)), L.T("resource-history.write-2", Rate(pts[i].WritePerSecond))];
             _disk.Show(starts, has, b, [new(L.T("resource-history.average-activity"), diskColor, pts.Select(p => p.DiskAvg).ToArray()), new(L.T("resource-history.peak-2"), diskColor, pts.Select(p => p.DiskMax).ToArray(), Dashed: true)], span);
@@ -382,7 +382,7 @@ public sealed class ResourceHistoryView : UserControl
         _power.Maximum = null; _power.Format = v => v.ToString("0", It) + " W"; _power.Bytes = false; _power.Extra = null;
         _power.NoDataText = L.T("resource-history.pc-off-service-stopped-or-no");
         _power.Show(starts, hasPower, b,
-            [new("Media", powerColor, c.Points.Select(p => p.PowerAvg ?? 0).ToArray()), new(L.T("resource-history.peak-2"), powerColor, c.Points.Select(p => p.PowerMax ?? 0).ToArray(), Dashed: true)], span);
+            [new(L.T("common.average"), powerColor, c.Points.Select(p => p.PowerAvg ?? 0).ToArray()), new(L.T("resource-history.peak-2"), powerColor, c.Points.Select(p => p.PowerMax ?? 0).ToArray(), Dashed: true)], span);
         var powerPeak = r.Points.Where(p => p.PowerMax is not null).MaxBy(p => p.PowerMax);
         _powerCaption.Text = r.EnergyWh is { } wh
             ? L.T("resource-history.estimated-energy-for-period-low-estimate", SystemView.Energy(wh), powerPeak is null ? "" : L.T("resource-history.peak-w", powerPeak.PowerMax!.Value.ToString("0", It)), r.AppPoints is null ? "" : L.T("resource-history.for-whole-pc"))
@@ -394,7 +394,7 @@ public sealed class ResourceHistoryView : UserControl
         _gpu.Maximum = 100; _gpu.Format = Pct; _gpu.Bytes = false; _gpu.Extra = null;
         _gpu.NoDataText = L.T("resource-history.pc-off-service-stopped-or-gpu");
         _gpu.Show(starts, hasGpu, b,
-            [new("Media", gpuColor, c.Points.Select(p => p.GpuAvg ?? 0).ToArray()), new(L.T("resource-history.peak-2"), gpuColor, c.Points.Select(p => p.GpuMax ?? 0).ToArray(), Dashed: true)], span);
+            [new(L.T("common.average"), gpuColor, c.Points.Select(p => p.GpuAvg ?? 0).ToArray()), new(L.T("resource-history.peak-2"), gpuColor, c.Points.Select(p => p.GpuMax ?? 0).ToArray(), Dashed: true)], span);
         var gpuOn = r.Points.Where(p => p.GpuAvg is not null && p.Minutes > 0).ToList();
         var gpuPeak = gpuOn.MaxBy(p => p.GpuMax);
         _gpuCaption.Text = gpuOn.Count == 0

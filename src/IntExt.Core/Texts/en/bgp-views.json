@@ -63,8 +63,8 @@
   "bgp-views.seen-only-by-your-traceroute-not-2": "{0}\nSeen only by your traceroute, not by the RIPE collectors.",
   "bgp-views.see-path-go-through-here-click": "{0}\n{1} see the path go through here{2}\n{3}{4}\nClick: puts the ASN in the search box.",
   "bgp-views.prefixs-origin": " (the prefix's origin).",
-  "bgp-views.another-path": "another path",
-  "bgp-views.more-paths": "{0} more paths",
+  "bgp-views.another-path": "and another path",
+  "bgp-views.more-paths": "and {0} more paths",
   "bgp-views.last-to-taken-from-log-no": "last to {0}: {1}, {2} (taken from the Log, no new test)",
   "bgp-views.hop-2": "{0:N0} hop|{0:N0} hops",
   "bgp-views.comparison-with-your-traceroute": "Comparison with your traceroute",
@@ -89,5 +89,6 @@
   "bgp-views.path-that-goes-through-as-first": "a path that goes through AS{0}, the first network in your traceroute that the collectors see.",
   "bgp-views.most-seen-path-overall": "the most seen path overall.",
   "bgp-views.propagation-png": "propagation-{0}-{1:yyyyMMdd-HHmm}.png",
-  "bgp-views.png-image-png": "PNG image (*.png)|*.png"
+  "bgp-views.png-image-png": "PNG image (*.png)|*.png",
+  "bgp-views.you": "{0} · you"
 }

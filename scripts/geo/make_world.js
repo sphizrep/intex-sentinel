@@ -73,5 +73,9 @@ const small = { SG: [1.35, 103.82], HK: [22.32, 114.17], MO: [22.2, 113.55], MT:
 for (const [cc, [la, lo]] of Object.entries(small)) if (!best.has(cc)) cl.push(`${cc};${nameOf(cc)};${la};${lo}`);
 // Nomi italiani anche dei codici senza centro (la tabella mostra il nome).
 for (const cc of Object.keys(iso.getAlpha2Codes())) if (!best.has(cc) && !small[cc]) cl.push(`${cc};${nameOf(cc)};;`);
+// Quinta colonna: nome inglese (britannico).
+const EN = { HK: 'Hong Kong', MO: 'Macau', MM: 'Myanmar', PS: 'Palestine', CD: 'DR Congo', CG: 'Republic of the Congo', TR: 'Turkey', CI: 'Ivory Coast' };
+const english = new Intl.DisplayNames('en-GB', { type: 'region' });
+for (let i = 0; i < cl.length; i++) { const cc = cl[i].slice(0, 2); cl[i] += ';' + (EN[cc] || english.of(cc)).replace(' & ', ' and '); }
 fs.writeFileSync(path.join(out, 'countries.txt'), cl.sort(byText).join('\n') + '\n');
 console.log('punti', dots, 'righe', lines.length, 'paesi', cl.length);

@@ -19,5 +19,10 @@
   "sensors.kinds.fan": "Ventole",
   "sensors.kinds.fan-control": "Controllo ventole",
   "settings.language": "Lingua",
-  "settings.language.note": "Cambiandola, la finestra si chiude e si riapre."
+  "settings.language.note": "Cambiandola, la finestra si chiude e si riapre.",
+  "common.average": "Media",
+  "common.ago": "{0} fa",
+  "common.and": "{0} e {1}",
+  "common.app": "app",
+  "common.apps": "app"
 }

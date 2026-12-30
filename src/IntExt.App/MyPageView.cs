@@ -120,7 +120,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
             var index = i;
             var pill = new RadioButton
             {
-                Content = pages[i].Name, GroupName = "mypages", IsChecked = i == MyPage.ActiveIndex, Margin = new Thickness(0, 0, 4, 0),
+                Content = pages[i].Title, GroupName = "mypages", IsChecked = i == MyPage.ActiveIndex, Margin = new Thickness(0, 0, 4, 0),
                 ToolTip = L.T("my-page.right-click-to-rename-duplicate-move"),
             };
             pill.SetResourceReference(StyleProperty, "Segment");
@@ -134,7 +134,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
                 menu.Items.Add(MyTile.AllRangesMenu(MyPage.Pages[index]));
                 if (MyPage.StartItem(index) is { } start) menu.Items.Add(start);
                 menu.Items.Add(MenuGrammar.Item(L.T("my-page.rename"), () => Rename(index), MenuBand.Page));
-                menu.Items.Add(MenuGrammar.Item(L.T("my-page.duplicate"), () => MyPage.DuplicatePage(index, UniqueName(L.T("my-page.copy", MyPage.Pages[index].Name))), MenuBand.Page));
+                menu.Items.Add(MenuGrammar.Item(L.T("my-page.duplicate"), () => MyPage.DuplicatePage(index, UniqueName(L.T("my-page.copy", MyPage.Pages[index].Title))), MenuBand.Page));
                 var left = MenuGrammar.Item(L.T("my-page.move-left"), () => MyPage.MovePage(index, -1), MenuBand.Page);
                 left.IsEnabled = index > 0;
                 menu.Items.Add(left);
@@ -181,7 +181,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
     {
         var owner = Window.GetWindow(this);
         if (owner is null || index >= MyPage.Pages.Count) return;
-        var name = TextPrompt.Ask(owner, L.T("my-page.rename-page"), L.T("my-page.new-name"), MyPage.Pages[index].Name, out _);
+        var name = TextPrompt.Ask(owner, L.T("my-page.rename-page"), L.T("my-page.new-name"), MyPage.Pages[index].Title, out _);
         if (name is not null) MyPage.RenamePage(index, name);
     }
 
@@ -190,7 +190,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         var owner = Window.GetWindow(this);
         if (owner is null || index >= MyPage.Pages.Count) return;
         var page = MyPage.Pages[index];
-        if (NetControlDialogs.Confirm(owner, L.T("my-page.delete-page-other-pages-stay-as", page.Name, L.N("my-page.card", page.Widgets.Count)),
+        if (NetControlDialogs.Confirm(owner, L.T("my-page.delete-page-other-pages-stay-as", page.Title, L.N("my-page.card", page.Widgets.Count)),
                 L.T("my-page.delete-page-2")))
             MyPage.DeletePage(index);
     }
@@ -361,10 +361,10 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         {
             var copy = MenuGrammar.Sub(L.T("my-page.copy-to-another-page"), MenuBand.Page);
             foreach (var (p, _) in others)
-                copy.Items.Add(MenuGrammar.Item(p.Name, () => { p.Widgets.Add(w.Clone()); MyPage.Save(); }));
+                copy.Items.Add(MenuGrammar.Item(p.Title, () => { p.Widgets.Add(w.Clone()); MyPage.Save(); }));
             menu.Items.Add(copy);
         }
-        menu.Items.Add(MenuGrammar.Item(L.T("my-page.remove-from", tile.Name, MyPage.Active?.Name ?? L.T("my-page.my-page")), () => MyPage.Remove(w), MenuBand.Page));
+        menu.Items.Add(MenuGrammar.Item(L.T("my-page.remove-from", tile.Name, MyPage.Active?.Title ?? L.T("my-page.my-page")), () => MyPage.Remove(w), MenuBand.Page));
         if (_customize?.Invoke() is { } customize) menu.Items.Add(customize);
     }
 

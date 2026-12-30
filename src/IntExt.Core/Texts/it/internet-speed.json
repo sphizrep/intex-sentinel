@@ -98,5 +98,6 @@
   "internet-speed.none-servers-answered": "Nessuno dei server ha risposto.",
   "internet-speed.server-didnt-answer": "Il server di {0} non ha risposto.",
   "internet-speed.test-ended-before-anything-could-be": "La prova è finita prima di poter misurare.",
-  "internet-speed.no-free-port": "Nessuna porta libera."
+  "internet-speed.no-free-port": "Nessuna porta libera.",
+  "internet-speed.operator-in-city": "{0} a {1}"
 }

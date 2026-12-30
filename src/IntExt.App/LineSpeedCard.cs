@@ -41,7 +41,7 @@ internal sealed class LineSpeedCard
             _when.Text = L.T("line-speed-card.from-pc-to-internet-no-tests");
             return;
         }
-        _when.Text = L.T("line-speed-card.from-pc-to-internet-last-test", last.Time.ToLocalTime(), r.City, r.Link == IntExt.Core.Lan.LinkKind.None ? "." : $", {r.LinkText}.");
+        _when.Text = L.T("line-speed-card.from-pc-to-internet-last-test", last.Time.ToLocalTime(), r.Place, r.Link == IntExt.Core.Lan.LinkKind.None ? "." : $", {r.LinkText}.");
         _down.Text = IperfWire.FormatMbps(r.DownloadMbps);
         _up.Text = r.UploadMbps is { } up ? IperfWire.FormatMbps(up) : "—";
         _upDetail.Text = r.UploadMbps is null ? L.T("line-speed-card.not-measured") : L.T("line-speed-card.test-average");

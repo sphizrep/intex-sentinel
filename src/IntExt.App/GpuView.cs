@@ -181,7 +181,7 @@ public sealed class GpuView : UserControl
         if (panel.HistoryOf(gpu.Luid) is not { } h) return;
         _usage.Chart.Show(h.Utilization.Range(_range), _range);
         var stats = h.Utilization.Stats(_range);
-        _usage.SetStats(("Media", Percent(stats?.Average)), (L.T("gpu.peak"), Percent(stats?.Max)),
+        _usage.SetStats((L.T("common.average"), Percent(stats?.Average)), (L.T("gpu.peak"), Percent(stats?.Max)),
             (L.T("gpu.dedicated"), SystemView.Memory(gpu.DedicatedUsed, gpu.DedicatedTotal)), (L.T("gpu.shared"), SystemView.Memory(gpu.SharedUsed, gpu.SharedTotal)));
 
         // Motori: uno per tipo, ultimo minuto al secondo (o l'intervallo scelto, a passi).
@@ -200,7 +200,7 @@ public sealed class GpuView : UserControl
         _memory.Capacity = dedicated.Capacity;
         _memory.RangeSeconds = _range;
         _memory.StepSeconds = dedicated.StepSeconds;
-        _memory.TimeSpanLabel = $"{MetricChart.Span(_range)} fa";
+        _memory.TimeSpanLabel = L.T("common.ago", MetricChart.Span(_range));
         _memory.Maximum = gpu.DedicatedTotal > 0 && !gpu.Integrated ? gpu.DedicatedTotal : 0;
         _memory.Series =
         [
@@ -244,7 +244,7 @@ public sealed class GpuView : UserControl
     private void RefreshSensors()
     {
         _sensorChart.RangeSeconds = _range;
-        _sensorChart.TimeSpanLabel = $"{MetricChart.Span(_range)} fa";
+        _sensorChart.TimeSpanLabel = L.T("common.ago", MetricChart.Span(_range));
         _sensorChart.StepSeconds = SampleSteps.For(_range);
         if (_sensors?.Latest is not { } latest)
         {

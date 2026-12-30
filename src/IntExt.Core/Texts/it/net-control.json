@@ -70,5 +70,7 @@
   "net-control.block-it-had-created-on-will": "\n\nIl blocco che aveva creato su {0} viene tolto dal Firewall di Windows.",
   "net-control.delete-data-limit-2": "Elimina quota",
   "net-control.couldnt-open-folder": "Impossibile aprire la cartella: {0}",
-  "net-control.data-limit": "Quota"
+  "net-control.data-limit": "Quota",
+  "net-control.quota": "quota",
+  "net-control.quotas": "quote"
 }

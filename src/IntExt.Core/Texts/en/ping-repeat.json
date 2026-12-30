@@ -1,5 +1,5 @@
 {
-  "ping-repeat.only-with-button": "Only with the button",
+  "ping-repeat.only-with-button": "Button only",
   "ping-repeat.every-5-minutes": "Every 5 minutes",
   "ping-repeat.every-15-minutes": "Every 15 minutes",
   "ping-repeat.every-60-minutes": "Every 60 minutes",
@@ -11,5 +11,5 @@
   "ping-repeat.next-at": "next at {0:HH:mm}",
   "ping-repeat.name-doesnt-resolve-to-address": "the name {0} doesn't resolve to an address",
   "ping-repeat.repeated-ping-every-min": "repeated ping (every {0} min)",
-  "ping-repeat.ping-every-min": "{0} ping (every {1} min)"
+  "ping-repeat.ping-every-min": "{0} pings (every {1} min)"
 }

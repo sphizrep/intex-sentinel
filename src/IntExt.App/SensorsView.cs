@@ -425,7 +425,7 @@ public sealed class SensorsView : UserControl
         }
         _chart.Format = v => SensorGroups.WithUnit(v.ToString("0", It), unit);
         _chart.Capacity = capacity;
-        _chart.TimeSpanLabel = $"{span} fa";
+        _chart.TimeSpanLabel = L.T("common.ago", span);
         _chart.RangeSeconds = _range;
         _chart.StepSeconds = SampleSteps.For(_range);
         _chart.Series = series;

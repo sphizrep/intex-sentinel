@@ -113,10 +113,10 @@ public sealed class MetricChart : FrameworkElement
     public static string Ago(double seconds)
     {
         if (seconds < 1) return L.T("metric-chart.now");
-        if (seconds < 90) return $"{seconds:0} s fa";
-        if (seconds < 5400) return $"{seconds / 60:0} min fa";
+        if (seconds < 90) return L.T("common.ago", $"{seconds:0} s");
+        if (seconds < 5400) return L.T("common.ago", $"{seconds / 60:0} min");
         var minutes = (int)Math.Round(seconds / 60);
-        return minutes % 60 == 0 ? $"{minutes / 60} h fa" : $"{minutes / 60} h {minutes % 60} min fa";
+        return L.T("common.ago", minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min");
     }
 
     /// <summary>Etichetta di una durata: "60 s", "5 min", "4 h".</summary>

@@ -48,5 +48,6 @@
   "network.download-speed-not-entered-total-download": "Velocità in download non indicata: l'avviso «Download totale» è spento.",
   "network.upload-speed-not-entered-total-upload": "Velocità in upload non indicata: l'avviso «Upload totale» è spento.",
   "network.program": "programma {0}",
-  "network.yes": "Sì"
+  "network.yes": "Sì",
+  "network.no": "No"
 }

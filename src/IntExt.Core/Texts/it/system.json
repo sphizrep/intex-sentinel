@@ -70,5 +70,6 @@
   "system.busiest-card-busiest-engine": "Scheda più usata, motore più occupato",
   "system.busiest-engine": "Motore più occupato: {0}",
   "system.gb": "{0} di {1} GB",
-  "system.one-point-every-average-light-band": " · un punto ogni {0} (media, fascia chiara = minimo e picco)"
+  "system.one-point-every-average-light-band": " · un punto ogni {0} (media, fascia chiara = minimo e picco)",
+  "system.average-download": "Media download"
 }

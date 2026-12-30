@@ -201,7 +201,7 @@ internal sealed class InternetSpeedView : UserControl
     {
         if (InternetServers.Find(ServerId) is { } one) return L.T("internet-speed.operator-server", one.Operator, one.City);
         var all = InternetServers.All;
-        return L.T("internet-speed.usually-operator-server-if-its-busy", all[0].Operator, all[0].City, string.Join(L.T("internet-speed.then"), all.Skip(1).Select(s => $"{s.Operator} a {s.City}")));
+        return L.T("internet-speed.usually-operator-server-if-its-busy", all[0].Operator, all[0].City, string.Join(L.T("internet-speed.then"), all.Skip(1).Select(s => L.T("internet-speed.operator-in-city", s.Operator, s.City))));
     }
 
     private async Task RunOrStopAsync()
@@ -350,7 +350,7 @@ internal sealed class InternetSpeedView : UserControl
     {
         if (entry.InternetSpeed is not { } r || (_running is not null && !justDone)) return;
         _status.ClearValue(TextBlock.ForegroundProperty);
-        _status.Text = L.T("internet-speed.server-in-connections-seconds-each-way", justDone ? L.T("internet-speed.done") : L.T("internet-speed.test", entry.Time.ToLocalTime()), r.City, r.Operator, r.Streams, r.Seconds, r.Label is { } l ? L.T("internet-speed.text", l) : "", r.UploadMbps is null ? L.T("internet-speed.upload-wasnt-measured-server-was-no") : "");
+        _status.Text = L.T("internet-speed.server-in-connections-seconds-each-way", justDone ? L.T("internet-speed.done") : L.T("internet-speed.test", entry.Time.ToLocalTime()), r.Place, r.Operator, r.Streams, r.Seconds, r.Label is { } l ? L.T("internet-speed.text", l) : "", r.UploadMbps is null ? L.T("internet-speed.upload-wasnt-measured-server-was-no") : "");
         ShowServer(HostOf(entry), r.Address);
         _ping.Text = NetTarget.Ms(r.IdlePingMs);
         _pingDetail.Text = r.IdlePingMs is null ? L.T("internet-speed.server-doesnt-answer-pings") : L.T("internet-speed.before-test");
@@ -501,7 +501,7 @@ public sealed class InternetSpeedRow(NetOpsEntry e) : LiveRow, ISearchable
     public string PingText => NetTarget.MsColumn(R.IdlePingMs);
     public double Loaded => R.LoadedPingMs ?? -1;
     public string LoadedText => NetTarget.MsColumn(R.LoadedPingMs);
-    public string Server => $"{R.City} · {R.Operator}";
+    public string Server => $"{R.Place} · {R.Operator}";
     public string Link => R.Link == LinkKind.None ? "—" : R.LinkText;
     public long Data => R.Bytes;
     public string DataText => ByteFormat.Format(R.Bytes);

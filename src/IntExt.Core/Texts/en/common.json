@@ -1,6 +1,6 @@
 {
   "sensors.group.motherboard": "Motherboard",
-  "sensors.group.storage": "Drives",
+  "sensors.group.storage": "Disks",
   "sensors.group.fans": "Fans",
   "sensors.group.memory": "Memory",
   "sensors.group.psu": "Power supply",
@@ -19,5 +19,10 @@
   "sensors.kinds.fan": "Fans",
   "sensors.kinds.fan-control": "Fan controls",
   "settings.language": "Language",
-  "settings.language.note": "The window closes and reopens when you change it."
+  "settings.language.note": "The window closes and reopens when you change it.",
+  "common.average": "Average",
+  "common.ago": "{0} ago",
+  "common.and": "{0} and {1}",
+  "common.app": "app",
+  "common.apps": "apps"
 }

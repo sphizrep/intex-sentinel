@@ -90,7 +90,7 @@
   "net-ops.ping-to": "Ping {0} of {1} to {2}{3}…",
   "net-ops.no-reply": "no reply",
   "net-ops.average-lost": "{0} average, {1:0.#}% lost",
-  "net-ops.ping-rapid-ms": "{0} ping rapid {1} ms",
+  "net-ops.ping-rapid-ms": "{0} rapid pings · {1} ms",
   "net-ops.stopped": "Stopped. ",
   "net-ops.done": "Done. ",
   "net-ops.sent-received-lost-lowest-average-highest": "Sent {0} · received {1} · lost {2} ({3:0.#}%) · lowest {4} · average {5} · highest {6} · variation (jitter) {7}",
@@ -286,5 +286,7 @@
   "net-ops.failed-2": "Failed: {0}",
   "net-ops.rir-and-bgp": "RiR and BGP",
   "net-ops.rir-bgp-and-dns": "RiR, BGP and DNS",
-  "net-ops.ping-address": "Ping {0}"
+  "net-ops.ping-address": "Ping {0}",
+  "net-ops.pings": "{0} pings",
+  "net-ops.number": "No."
 }

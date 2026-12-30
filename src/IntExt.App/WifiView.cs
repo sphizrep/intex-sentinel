@@ -399,7 +399,7 @@ public sealed class WifiView : UserControl
         _chart.Capacity = all.Length;
         _chart.RangeSeconds = _range;
         _chart.StepSeconds = step;
-        _chart.TimeSpanLabel = Ranges.First(x => x.Seconds == _range).Label + " fa";
+        _chart.TimeSpanLabel = L.T("common.ago", Ranges.First(x => x.Seconds == _range).Label);
         _chart.Series = avg.Any(v => !double.IsNaN(v))
             ? [new ChartSeries(L.T("wifi.signal"), percent, ThemeManager.ColorOf(Metric.Download))
                    { Note = i => i >= 0 && i < avg.Length && !double.IsNaN(avg[i]) ? $"({WifiSignal.DbmText(avg[i])})" : null },
@@ -411,7 +411,7 @@ public sealed class WifiView : UserControl
         var (mean, min, minAt, weak, drops) = _wifi.Watch.Stats(_range, now);
         _stats.Text = mean is null ? "" : string.Join("   ", new[]
         {
-            $"Media {WifiSignal.Text(mean.Value)}",
+            L.T("wifi.average", WifiSignal.Text(mean.Value)),
             min is { } m ? L.T("wifi.lowest", WifiSignal.Text(m), minAt is { } t ? L.T("wifi.at", t.LocalDateTime, t.LocalDateTime.Date != DateTime.Today ? L.T("wifi.on", t.LocalDateTime) : "") : "") : null,
             L.T("wifi.below-threshold", weak < 60 ? weak + " min" : $"{weak / 60} h {weak % 60} min"),
             L.T("wifi.disconnections", drops),
@@ -445,7 +445,7 @@ public sealed class WifiView : UserControl
         foreach (var c in ApColumns) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = c });
         string[] cells = ap is null
             ? ["BSSID", L.T("wifi.manufacturer"), L.T("wifi.band-2"), L.T("wifi.channel-2"), L.T("wifi.security-2"), L.T("wifi.last-seen")]
-            : [ap.Bssid, OuiDatabase.Shared.Lookup(ap.Bssid) ?? (MacAddresses.IsRandomized(ap.Bssid) ? "locale" : "—"),
+            : [ap.Bssid, OuiDatabase.Shared.Lookup(ap.Bssid) ?? (MacAddresses.IsRandomized(ap.Bssid) ? L.T("wifi.random-mac") : "—"),
                WifiWatch.BandName(ap.FrequencyMhz, ap.Channel).Replace(L.T("wifi.unknown-band"), "—"),
                ap.Channel?.ToString(CultureInfo.InvariantCulture) ?? "—", WifiWatch.SecurityShort(ap.Security),
                (current ? L.T("wifi.now-2") : When(ap.LastSeen)) + (ap.Name is { } n ? " · " + n : "") + (ap.Known ? "" : L.T("wifi.to-confirm"))];

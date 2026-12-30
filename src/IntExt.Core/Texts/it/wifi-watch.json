@@ -37,5 +37,6 @@
   "wifi-watch.weak-signal": "Segnale debole",
   "wifi-watch.signal-at-limit": "Segnale al limite",
   "wifi-watch.second": "{0:N0} secondo|{0:N0} secondi",
-  "wifi-watch.minute": "{0:N0} minuto|{0:N0} minuti"
+  "wifi-watch.minute": "{0:N0} minuto|{0:N0} minuti",
+  "wifi-watch.2-4-ghz": "2,4 GHz"
 }

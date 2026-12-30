@@ -27,7 +27,7 @@ public partial class MainWindow
 
         var active = history.ActiveConnections.Range(_trafficRange);
         ConnCountChart.Capacity = active.Capacity;
-        ConnCountChart.TimeSpanLabel = $"{span} fa";
+        ConnCountChart.TimeSpanLabel = L.T("common.ago", span);
         ConnCountChart.RangeSeconds = _trafficRange;
         ConnCountChart.StepSeconds = active.StepSeconds;
         ConnCountChart.Format = v => v.ToString("0");
@@ -40,7 +40,7 @@ public partial class MainWindow
         var blocked = history.BlockedInRange(_trafficRange);
         var count = blocked.Values.Length == 0 ? 0 : blocked.Values[^1];
         BlockedChart.Capacity = blocked.Capacity;
-        BlockedChart.TimeSpanLabel = $"{span} fa";
+        BlockedChart.TimeSpanLabel = L.T("common.ago", span);
         BlockedChart.RangeSeconds = _trafficRange;
         BlockedChart.StepSeconds = blocked.StepSeconds;
         BlockedChart.Format = v => v.ToString("0");

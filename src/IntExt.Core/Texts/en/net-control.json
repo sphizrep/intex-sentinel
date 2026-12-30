@@ -70,5 +70,7 @@
   "net-control.block-it-had-created-on-will": "\n\nThe block it had created on {0} will be removed from Windows Firewall.",
   "net-control.delete-data-limit-2": "Delete data limit",
   "net-control.couldnt-open-folder": "Couldn't open the folder: {0}",
-  "net-control.data-limit": "Data limit"
+  "net-control.data-limit": "Data limit",
+  "net-control.quota": "data limit",
+  "net-control.quotas": "data limits"
 }

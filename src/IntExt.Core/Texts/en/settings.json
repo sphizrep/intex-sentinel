@@ -88,7 +88,7 @@
   "settings.new-version": "New version",
   "settings.check-for-updates": "Check for updates…",
   "settings.you-chose-to-skip-youll-be": "You chose to skip {0}: you'll be told again when the next version is out. You can still install it with this button.",
-  "settings.notice-at-start-up": "Notice at start-up",
+  "settings.notice-at-start-up": "Notice at startup",
   "settings.tell-me-when-new-version-is": "Tell me when a new version is out",
   "settings.each-time-service-starts-app-asks": "Each time the service starts, the app asks GitHub for the available versions: GitHub sees the PC's IP address and the installed version.",
   "settings.waiting-for-service": "Waiting for the service…",

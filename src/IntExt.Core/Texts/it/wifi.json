@@ -132,5 +132,7 @@
   "wifi.band-2": "BANDA",
   "wifi.channel-2": "CANALE",
   "wifi.security-2": "PROTEZIONE",
-  "wifi.last-seen": "ULTIMA VOLTA"
+  "wifi.last-seen": "ULTIMA VOLTA",
+  "wifi.average": "Media {0}",
+  "wifi.random-mac": "locale"
 }

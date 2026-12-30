@@ -102,7 +102,7 @@ internal sealed class SpeedDial : FrameworkElement
         Value(dc, 133, 7, up, _shownUp);
         foreach (var (mbps, label) in SpeedScale.Stops)
         {
-            var text = ChartText.Make(this, label, 13, muted);
+            var text = ChartText.Make(this, label.Replace(",", L.Culture.NumberFormat.NumberDecimalSeparator), 13, muted);
             var at = At(174, SpeedScale.Fraction(mbps));
             dc.DrawText(text, new Point(at.X - text.Width / 2, at.Y - text.Height / 2));
         }

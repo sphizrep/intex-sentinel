@@ -184,7 +184,7 @@ public sealed class CpuView : UserControl
         var stats = system.Cpu.Stats(_range);
         _usage.Detail = L.T("cpu.last", MetricChart.Span(_range), Step);
         var detail = CpuDetailPanel.Shared.Last;
-        _usage.SetStats(("Media", Percent(stats?.Average)), (L.T("cpu.peak"), Percent(stats?.Max)),
+        _usage.SetStats((L.T("common.average"), Percent(stats?.Average)), (L.T("cpu.peak"), Percent(stats?.Max)),
             (L.T("cpu.frequency"), detail is { FrequencyMhz: > 0 } d ? Ghz(d.FrequencyMhz) : "—"),
             (L.T("cpu.processes"), detail is null ? "—" : detail.Processes.ToString("N0", It)));
         RefreshFrequency();
@@ -225,7 +225,7 @@ public sealed class CpuView : UserControl
         _frequency.Capacity = range.Capacity;
         _frequency.RangeSeconds = _range;
         _frequency.StepSeconds = range.StepSeconds;
-        _frequency.TimeSpanLabel = $"{MetricChart.Span(_range)} fa";
+        _frequency.TimeSpanLabel = L.T("common.ago", MetricChart.Span(_range));
         _frequency.Series = [ChartSeries.From(L.T("cpu.frequency"), range, ThemeManager.ColorOf(Metric.Cpu))];
         _frequency.InvalidateVisual();
         var stats = history.Stats(_range);
@@ -251,7 +251,7 @@ public sealed class CpuView : UserControl
             _npu.Detail = panel.Failure is { } f ? L.T("cpu.not-available-2", f) : L.T("cpu.npu-can-no-longer-be-read");
             _npu.SetPrimary("—", "%");
             _npu.RingValue = -1;
-            _npu.SetStats(("Media", "—"), (L.T("cpu.peak"), "—"), (L.T("cpu.memory"), "—"));
+            _npu.SetStats((L.T("common.average"), "—"), (L.T("cpu.peak"), "—"), (L.T("cpu.memory"), "—"));
             return;
         }
         _npu.Model = npu.Name;
@@ -261,7 +261,7 @@ public sealed class CpuView : UserControl
         if (panel.HistoryOf(npu.Luid) is not { } h) return;
         _npu.Chart.Show(h.Utilization.Range(_range), _range);
         var stats = h.Utilization.Stats(_range);
-        _npu.SetStats(("Media", Percent(stats?.Average)), (L.T("cpu.peak"), Percent(stats?.Max)),
+        _npu.SetStats((L.T("common.average"), Percent(stats?.Average)), (L.T("cpu.peak"), Percent(stats?.Max)),
             (L.T("cpu.memory"), SystemView.Memory(npu.DedicatedUsed + npu.SharedUsed, 0)));
     }
 
@@ -269,7 +269,7 @@ public sealed class CpuView : UserControl
     private void RefreshTemps()
     {
         _temps.RangeSeconds = _range;
-        _temps.TimeSpanLabel = $"{MetricChart.Span(_range)} fa";
+        _temps.TimeSpanLabel = L.T("common.ago", MetricChart.Span(_range));
         _temps.StepSeconds = SampleSteps.For(_range);
         if (_sensors?.Latest is not { } latest)
         {

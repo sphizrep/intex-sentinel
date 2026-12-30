@@ -82,7 +82,7 @@ public sealed class AppUsageView : UserControl
         _grid.Columns.Add(Text(L.T("app-usage.disk"), nameof(AppRow.DiskText), nameof(AppRow.Disk), 90));
         _grid.Columns.Add(Text(L.T("app-usage.network"), nameof(AppRow.NetworkText), nameof(AppRow.Network), 90));
         _table = new TableSetup(_grid, _rows.Rows, _search, nameof(AppRow.Cpu), ListSortDirection.Descending).Remember("apps");
-        _table.CountChanged += () => _table.ShowCount(_appsNow, _table.CountText + " app");
+        _table.CountChanged += () => _table.ShowCount(_appsNow, _table.Counted(L.T("common.app"), L.T("common.apps")));
         TableSetup.StyleRows(_grid, nameof(AppRow.ToolTipText), highlightPath: nameof(AppRow.Followed));
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += OnContextMenuOpening;
@@ -200,7 +200,7 @@ public sealed class AppUsageView : UserControl
             series.Add(ChartSeries.From(Label(history.NameOf(key)), range, colors[series.Count % colors.Length]));
         }
         chart.Capacity = capacity;
-        chart.TimeSpanLabel = $"{MetricChart.Span(_range)} fa";
+        chart.TimeSpanLabel = L.T("common.ago", MetricChart.Span(_range));
         chart.RangeSeconds = _range;
         chart.StepSeconds = SampleSteps.For(_range);
         chart.Series = series;

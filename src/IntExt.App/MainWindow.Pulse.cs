@@ -47,7 +47,7 @@ public partial class MainWindow
         var detail = pending.Count > 0
             ? $"{pending[0].ProcessName} → {pending[0].Host ?? pending[0].RemoteAddress}"
             : L.T("main.no-destinations-waiting");
-        _pulsePending.Set(pending.Count.ToString("N0"), "alert",
+        _pulsePending.Set(pending.Count.ToString("N0"), IntExt.Core.Counted.Word(pending.Count, L.T("main.alert-unit"), L.T("main.alerts-unit")),
             pending.Count > 0 ? UiParts.AlertColor : PulseCalm, detail, _pendingTrend.ToArray());
     }
 

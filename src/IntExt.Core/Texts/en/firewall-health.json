@@ -4,5 +4,6 @@
   "firewall-health.public": "public",
   "firewall-health.s-firewall-has-taken-over-from": "{0}'s firewall has taken over from Windows Firewall",
   "firewall-health.windows-firewall-is-off-on-network": "Windows Firewall is off on the {0} network in use",
-  "firewall-health.group-policy-makes-windows-firewall-ignore": "a group policy makes Windows Firewall ignore rules created on this PC"
+  "firewall-health.group-policy-makes-windows-firewall-ignore": "a group policy makes Windows Firewall ignore rules created on this PC",
+  "firewall-health.and": " and "
 }

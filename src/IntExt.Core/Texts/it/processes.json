@@ -57,5 +57,6 @@
   "processes.end-process": "Termina processo",
   "processes.service-isnt-running-nothing-was-done": "Il servizio non è in esecuzione: operazione non eseguita.",
   "processes.that-didnt-work": "Operazione non riuscita.",
-  "processes.couldnt-open-folder": "Impossibile aprire la cartella: {0}"
+  "processes.couldnt-open-folder": "Impossibile aprire la cartella: {0}",
+  "processes.and-children": " e {0}"
 }
