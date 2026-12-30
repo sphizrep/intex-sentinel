@@ -71,26 +71,29 @@ public static partial class Program
         {
             AttachConsole(AttachParentProcess);
             CrashLog.Install();
+            UiSettings.SelfTestLanguage = "it"; // cerca gli elementi dal loro testo italiano
             var test = new App { StartInTray = true, SelfTestReopen = true };
             test.InitializeComponent();
             return test.Run();
         }
 
         // Usato dalla build di prova (CI, non su main): foto delle pagine in «Personalizza», prima e dopo aver spostato i riquadri.
-        if (args.Length == 2 && args[0] == SelfTestLayoutSwitch)
+        if (args.Length is 2 or 3 && args[0] == SelfTestLayoutSwitch)
         {
             AttachConsole(AttachParentProcess);
             CrashLog.Install();
+            UiSettings.SelfTestLanguage = args.ElementAtOrDefault(2) ?? "it";
             var test = new App { StartInTray = true, SelfTestLayoutDir = args[1] };
             test.InitializeComponent();
             return test.Run();
         }
 
         // Usato dalla build (CI): percorre ogni passo dei tutorial guidati e controlla che il suo elemento sia a schermo.
-        if (args.Length == 2 && args[0] == SelfTestTutorialsSwitch)
+        if (args.Length is 2 or 3 && args[0] == SelfTestTutorialsSwitch)
         {
             AttachConsole(AttachParentProcess);
             CrashLog.Install();
+            UiSettings.SelfTestLanguage = args.ElementAtOrDefault(2) ?? "it";
             var test = new App { StartInTray = true, SelfTestTutorialsDir = args[1] };
             test.InitializeComponent();
             return test.Run();
@@ -210,10 +213,10 @@ public static partial class Program
     /// <summary>Argomento nascosto per la build: --self-test-reopen (apertura e chiusura ripetute della dashboard).</summary>
     public const string SelfTestReopenSwitch = "--self-test-reopen";
 
-    /// <summary>Argomento nascosto per la build di prova: --self-test-layout cartella (foto delle pagine in «Personalizza»).</summary>
+    /// <summary>Argomento nascosto per la build di prova: --self-test-layout cartella [lingua] (foto delle pagine in «Personalizza»; in una lingua che non è l'italiano solo le foto).</summary>
     public const string SelfTestLayoutSwitch = "--self-test-layout";
 
-    /// <summary>Argomento nascosto per la build: --self-test-tutorials cartella (ogni passo dei tutorial ha il suo elemento).</summary>
+    /// <summary>Argomento nascosto per la build: --self-test-tutorials cartella [lingua] (ogni passo dei tutorial ha il suo elemento).</summary>
     public const string SelfTestTutorialsSwitch = "--self-test-tutorials";
 
     /// <summary>Argomento nascosto del riavvio (dopo «Carica da file» in Impostazioni).</summary>

@@ -282,6 +282,9 @@ public sealed class UiSettings
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
+    /// <summary>Solo le prove della build: la lingua in cui girano, qualunque sia quella di Windows e delle impostazioni.</summary>
+    internal static string? SelfTestLanguage { get; set; }
+
     /// <summary>Le preferenze caricate all'avvio, per i componenti riusabili che non le ricevono dal costruttore.</summary>
     public static UiSettings? Current { get; private set; }
 
@@ -289,7 +292,8 @@ public sealed class UiSettings
     {
         Current = Read();
         // «Installazione nuova» è solo un file che non c'era: chi aggiorna, o ha un file rovinato, resta in italiano.
-        L.Use(Languages.AtStart(Current.Language, newInstall: !Current.FirstRunDone && Current.Language is null, App.WindowsUiCulture));
+        if (Languages.Find(SelfTestLanguage) is { } forced) L.Use(forced);
+        else L.Use(Languages.AtStart(Current.Language, newInstall: !Current.FirstRunDone && Current.Language is null, App.WindowsUiCulture));
         Current.Language = L.Current.Code;
         IntExt.Core.HistorySpans.Rolling = Current.HistoryRealPeriods;
         return Current;
