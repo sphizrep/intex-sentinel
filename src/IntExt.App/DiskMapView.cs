@@ -656,6 +656,13 @@ internal sealed class DiskMapView : UserControl, IPageStyles
 
     internal DiskMapScene SelfTestScene => _scene;
 
+    /// <summary>Entra in una sfera come con il doppio clic e aspetta che le cartelle dentro siano lette.</summary>
+    internal Task SelfTestEnter(DiskMapItem item)
+    {
+        _scene.Enter(item);
+        return FillAsync(item);
+    }
+
     internal string SelfTestFiles => $"{(_place.Visibility == Visibility.Visible ? "pulsanti della cartella visibili" : "PULSANTI DELLA CARTELLA NASCOSTI")}, {_files.Children.Count} file più grandi";
 
     internal void SelfTestLabel(string text)

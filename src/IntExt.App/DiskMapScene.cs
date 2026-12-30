@@ -22,6 +22,7 @@ namespace IntExt.App;
 /// </remarks>
 internal sealed class DiskMapScene : FrameworkElement
 {
+    private const double CalmZoom = 8;   // oltre, le sfere dei dischi e la loro onda non sono più a schermo
     private const double FreeZoom = 2.2; // oltre, si è dentro un volume: si sposta solo la vista
     private const double MinZoom = 0.15, MaxZoom = 200_000;
 
@@ -322,6 +323,36 @@ internal sealed class DiskMapScene : FrameworkElement
         Wake();
     }
 
+    // ---------------- Per la prova con le foto ----------------
+
+    internal double SelfTestZoom => _zoom;
+
+    /// <summary>Quante volte la mappa è stata ridisegnata.</summary>
+    internal int SelfTestRenders { get; private set; }
+
+    /// <summary>
+    /// Porta subito la vista sul bordo destro di una sfera (o mattonella), ingrandita <paramref name="times"/> volte rispetto a
+    /// quando la si apre: è il caso più pesante, perché i bordi di tutte quelle che la contengono attraversano la vista.
+    /// </summary>
+    internal void SelfTestLook(DiskMapItem item, double times)
+    {
+        _homeWanted = false;
+        double room = Math.Min(2 * Middle.X, ActualHeight), x, y, r;
+        if (Tiles)
+        {
+            if (TileBox(item) is not { Width: > 0, Height: > 0 } box) return;
+            (x, y, r) = (box.X + box.Width, box.Y + box.Height / 2, Math.Min(box.Width, box.Height) / 2);
+        }
+        else
+        {
+            (x, y, r) = Rest(item);
+            x += r;
+        }
+        Aim(x, y, room * 0.42 / r * times);
+        (_x, _y, _zoom) = (_toX, _toY, _toZoom);
+        InvalidateVisual();
+    }
+
     /// <summary>Dove starà una sfera quando il movimento è finito, nelle unità della mappa.</summary>
     private (double X, double Y, double R) Rest(DiskMapItem i)
     {
@@ -377,13 +408,14 @@ internal sealed class DiskMapScene : FrameworkElement
         _last = now;
         var busy = false;
         // Passi corti: le molle restano stabili anche quando i fotogrammi sono radi.
-        var steps = Math.Max(1, (int)Math.Ceiling(passed / 0.012));
+        var steps = Math.Clamp((int)Math.Ceiling(passed / 0.012), 1, 6);
         for (var i = 0; i < steps; i++) busy = Step(passed / steps);
         _disks.RemoveAll(d => d.Leaving && d.AtRadius < 1);
         InvalidateVisual();
         if (busy) { Fast(true); return; }
         Fast(false);
-        if (Drifts && !Tiles && IsVisible) { if (!_slow.IsEnabled) _slow.Start(); }
+        // Da dentro un volume niente galleggia più: la mappa ferma non si ridisegna.
+        if (Drifts && !Tiles && IsVisible && _zoom < CalmZoom) { if (!_slow.IsEnabled) _slow.Start(); }
         else _slow.Stop();
     }
 
@@ -681,6 +713,7 @@ internal sealed class DiskMapScene : FrameworkElement
     {
         double w = ActualWidth, h = ActualHeight;
         if (w < 40 || h < 40) return;
+        SelfTestRenders++;
         _hits.Clear();
         _tileHits.Clear();
         _labels.Clear();
@@ -768,8 +801,14 @@ internal sealed class DiskMapScene : FrameworkElement
         var hb = rb * (small ? 0.3 : 0.5);
         var p1 = a + u * (Math.Sqrt(ra * ra - ha * ha) - 1);
         var p2 = b - u * (Math.Sqrt(rb * rb - hb * hb) - 1);
+        // Da dentro un volume i collegamenti sono lontani e lunghi milioni di pixel: fuori dalla vista non si disegnano, e una
+        // linea tratteggiata si accorcia al pezzo che si vede (ogni trattino costa, anche quelli fuori).
+        var wide = Math.Max(ha, hb) + 4;
+        var view = new Rect(-wide, -wide, ActualWidth + 2 * wide, ActualHeight + 2 * wide);
+        if (!view.IntersectsWith(new Rect(p1, p2))) return;
         if (part.IsFree)
         {
+            if (!Shorten(ref p1, ref p2, view)) return;
             dc.DrawLine(ChartShapes.Pen(ChartShapes.Solid(Alpha(part.Color, opacity)), 2, dashed: true), p1, p2);
             return;
         }
@@ -801,12 +840,30 @@ internal sealed class DiskMapScene : FrameworkElement
         dc.DrawLine(ChartShapes.Pen(brush, small ? 1.4 : 2.2), p1, p2);
     }
 
+    /// <summary>Accorcia un segmento al pezzo dentro il rettangolo; false se non lo tocca.</summary>
+    private static bool Shorten(ref Point a, ref Point b, Rect box)
+    {
+        double from = 0, to = 1, dx = b.X - a.X, dy = b.Y - a.Y;
+        foreach (var (p, q) in new[] { (-dx, a.X - box.Left), (dx, box.Right - a.X), (-dy, a.Y - box.Top), (dy, box.Bottom - a.Y) })
+        {
+            if (p == 0) { if (q < 0) return false; continue; }
+            var t = q / p;
+            if (p < 0) from = Math.Max(from, t);
+            else to = Math.Min(to, t);
+        }
+        if (from > to) return false;
+        (a, b) = (new Point(a.X + dx * from, a.Y + dy * from), new Point(a.X + dx * to, a.Y + dy * to));
+        return true;
+    }
+
     private readonly List<(DiskMapItem Item, Point At, double Radius, double Opacity, double Opened)> _labels = new();
 
     private void DrawBall(DrawingContext dc, DiskMapItem item, Point at, double r, double opacity, ref DiskMapItem? open)
     {
         double w = ActualWidth, h = ActualHeight;
         if (opacity < 0.02 || r < 0.5 || at.X + r < -60 || at.X - r > w + 60 || at.Y + r < -60 || at.Y - r > h + 60) return;
+        // Una sfera enorme che passa solo vicino all'angolo della vista: il suo riquadro la tocca, lei no.
+        if (r > Huge && (at - new Point(Math.Clamp(at.X, 0, w), Math.Clamp(at.Y, 0, h))).Length > r + 60) return;
         var theme = ThemeManager.Current;
         var color = item.Color;
         // Quanto è «aperta»: ingrandendo un volume letto, il suo riempimento lascia il posto alle cartelle.
@@ -814,8 +871,11 @@ internal sealed class DiskMapScene : FrameworkElement
         if (opacity > 0.5) _hits.Add((item, at, r));
         // Da molto dentro la sfera copre tutta la vista: basta tingere lo sfondo, senza un cerchio di milioni di pixel.
         var reach = Math.Sqrt(Math.Pow(Math.Max(at.X, w - at.X), 2) + Math.Pow(Math.Max(at.Y, h - at.Y), 2));
-        dc.PushOpacity(opacity);
-        if (r > 4000 && reach < r) dc.DrawRectangle(ChartShapes.Solid(Alpha(color, 0.06)), null, new Rect(0, 0, w, h));
+        // Un livello di trasparenza è una superficie in più da comporre: serve solo mentre la sfera compare.
+        var faded = opacity < 0.995;
+        if (faded) dc.PushOpacity(opacity);
+        if (r > Huge && reach < r) dc.DrawRectangle(ChartShapes.Solid(Alpha(color, 0.06)), null, new Rect(0, 0, w, h));
+        else if (r > Huge && !Crystals) DrawEdge(dc, item, at, r);
         else
         {
             var glow = item.IsDisk ? 0.45 + 0.25 * item.Glow : 0.5 * item.Glow;
@@ -852,7 +912,7 @@ internal sealed class DiskMapScene : FrameworkElement
                 dc.DrawEllipse(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.6 + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree), at, Math.Max(1, r - 0.5), Math.Max(1, r - 0.5));
             }
         }
-        dc.Pop();
+        if (faded) dc.Pop();
         // Si è «dentro» la sfera che riempie la vista, non in una più piccola che capita al centro.
         if (opened > 0.5 && (at - Middle).Length < r && r > 0.36 * Math.Min(2 * Middle.X, h)) open = item;
         // Le scritte arrivano per ultime: a metà dissolvenza si leggerebbero sopra quella di chi le contiene.
@@ -860,6 +920,48 @@ internal sealed class DiskMapScene : FrameworkElement
         if (opened > 0)
             foreach (var c in item.Children)
                 DrawBall(dc, c, new Point(at.X + c.AtX * r * Inner, at.Y + c.AtY * r * Inner), c.AtRadius * r * Inner, opacity * opened, ref open);
+    }
+
+    /// <summary>Oltre questo raggio, in pixel, una sfera non si disegna più intera: ne resta a schermo solo un pezzo di bordo.</summary>
+    private const double Huge = 4000;
+
+    /// <summary>
+    /// Il pezzo visibile di una sfera enorme: scendendo di molti livelli quelle che contengono la vista hanno raggi di milioni
+    /// di pixel, e disegnarle intere costa a ogni fotogramma. Qui restano un arco corto e la tinta dalla sua parte.
+    /// </summary>
+    private void DrawEdge(DrawingContext dc, DiskMapItem item, Point at, double r)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        var middle = new Point(w / 2, h / 2);
+        var reach = Math.Sqrt(w * w + h * h) / 2 + 40;
+        var to = middle - at;
+        if (to.Length < 1) return;
+        to.Normalize();
+        double turn = Math.Atan2(to.Y, to.X), half = Math.Asin(Math.Min(1, 2 * reach / r));
+        Point a = new(at.X + r * Math.Cos(turn - half), at.Y + r * Math.Sin(turn - half)), b = new(at.X + r * Math.Cos(turn + half), at.Y + r * Math.Sin(turn + half));
+        var inward = to * -4 * reach;
+        StreamGeometry fill = new(), line = new();
+        using (var g = fill.Open())
+        {
+            g.BeginFigure(a, true, true);
+            g.ArcTo(b, new Size(r, r), 0, false, SweepDirection.Clockwise, false, false);
+            g.LineTo(b + inward, false, false);
+            g.LineTo(a + inward, false, false);
+        }
+        using (var g = line.Open())
+        {
+            g.BeginFigure(a, false, false);
+            g.ArcTo(b, new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
+        }
+        fill.Freeze();
+        line.Freeze();
+        var color = item.Color;
+        dc.DrawGeometry(ChartShapes.Solid(Alpha(color, 0.06)), null, fill);
+        var pen = !Rings ? ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.6 + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree)
+            : item.IsDisk ? ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.92)), 3)
+            : item.IsFolder ? ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.7 + 0.3 * item.Glow)), 1.4)
+            : ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.42 + 0.4 * item.Glow)), 1.2, dashed: item.IsFree);
+        dc.DrawGeometry(null, pen, line);
     }
 
     // ---------------- Stile «Anelli» ----------------
@@ -1008,9 +1110,15 @@ internal sealed class DiskMapScene : FrameworkElement
         var color = item.Color;
         var gap = Math.Min(1.5, Math.Min(s.Width, s.Height) * 0.08);
         var body = new Rect(s.X + gap, s.Y + gap, s.Width - 2 * gap, s.Height - 2 * gap);
+        // Una mattonella molto più grande della vista si disegna solo fin poco oltre i bordi: un contorno tratteggiato lungo
+        // milioni di pixel costerebbe a ogni fotogramma.
+        var around = body.Width > 3 * w || body.Height > 3 * h;
+        if (around) body.Intersect(new Rect(-60, -60, w + 120, h + 120));
+        if (body.IsEmpty) return;
         var round = Math.Min(7, Math.Min(body.Width, body.Height) * 0.2);
         var kids = item.Children.Count > 0 && Math.Min(s.Width, s.Height) >= 76;
-        var fill = (item.IsDisk ? 0.12 : item.IsFolder ? 0.2 : 0.06) + 0.1 * item.Glow;
+        // Le mattonelle che contengono tutta la vista tingono appena: molti livelli dentro, una sopra l'altra, coprirebbero tutto di colore.
+        var fill = around ? 0.03 : (item.IsDisk ? 0.12 : item.IsFolder ? 0.2 : 0.06) + 0.1 * item.Glow;
         // Sotto il disco un fondo scuro (chiaro nei temi chiari): la mattonella si stacca dalla pagina anche se ha un colore vicino.
         if (item.IsDisk) dc.DrawRoundedRectangle(ChartShapes.Solid(dark ? Color.FromArgb(0x8C, 0x0B, 0x10, 0x18) : Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)), null, body, round, round);
         dc.DrawRoundedRectangle(ChartShapes.Solid(Alpha(color, fill)), null, body, round, round);
