@@ -1112,11 +1112,13 @@ internal sealed class DiskMapScene : FrameworkElement
         var body = new Rect(s.X + gap, s.Y + gap, s.Width - 2 * gap, s.Height - 2 * gap);
         // Una mattonella molto più grande della vista si disegna solo fin poco oltre i bordi: un contorno tratteggiato lungo
         // milioni di pixel costerebbe a ogni fotogramma.
-        if (body.Width > 3 * w || body.Height > 3 * h) body.Intersect(new Rect(-60, -60, w + 120, h + 120));
+        var around = body.Width > 3 * w || body.Height > 3 * h;
+        if (around) body.Intersect(new Rect(-60, -60, w + 120, h + 120));
         if (body.IsEmpty) return;
         var round = Math.Min(7, Math.Min(body.Width, body.Height) * 0.2);
         var kids = item.Children.Count > 0 && Math.Min(s.Width, s.Height) >= 76;
-        var fill = (item.IsDisk ? 0.12 : item.IsFolder ? 0.2 : 0.06) + 0.1 * item.Glow;
+        // Le mattonelle che contengono tutta la vista tingono appena: molti livelli dentro, una sopra l'altra, coprirebbero tutto di colore.
+        var fill = around ? 0.03 : (item.IsDisk ? 0.12 : item.IsFolder ? 0.2 : 0.06) + 0.1 * item.Glow;
         // Sotto il disco un fondo scuro (chiaro nei temi chiari): la mattonella si stacca dalla pagina anche se ha un colore vicino.
         if (item.IsDisk) dc.DrawRoundedRectangle(ChartShapes.Solid(dark ? Color.FromArgb(0x8C, 0x0B, 0x10, 0x18) : Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)), null, body, round, round);
         dc.DrawRoundedRectangle(ChartShapes.Solid(Alpha(color, fill)), null, body, round, round);
