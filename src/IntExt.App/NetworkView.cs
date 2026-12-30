@@ -47,7 +47,7 @@ public sealed class NetworkView : UserControl
         TableSetup.ApplyLook(_rules);
         _rules.Columns.Add(Text("Regola", nameof(FirewallRuleRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _rules.Columns.Add(Text("Direzione", nameof(FirewallRuleRow.Direction), 85));
-        _rules.Columns.Add(Text("Indirizzo", nameof(FirewallRuleRow.Address), 130));
+        _rules.Columns.Add(Text("Indirizzo", nameof(FirewallRuleRow.Address), 130, nameof(FirewallRuleRow.AddressOrder)));
         _rules.Columns.Add(Text("Azione", nameof(FirewallRuleRow.Action), 75));
         _rules.Columns.Add(Text("Attiva", nameof(FirewallRuleRow.EnabledText), 60));
         var rulesTable = new TableSetup(_rules, _ruleRows, null, nameof(FirewallRuleRow.Name), System.ComponentModel.ListSortDirection.Ascending);
@@ -74,7 +74,7 @@ public sealed class NetworkView : UserControl
         left.Children.Add(rulesCard);
 
         TableSetup.ApplyLook(_manual);
-        _manual.Columns.Add(Text("Prefisso / indirizzo", nameof(MainWindow.ManualRow.Range), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _manual.Columns.Add(Text("Prefisso / indirizzo", nameof(MainWindow.ManualRow.Range), new DataGridLength(1, DataGridLengthUnitType.Star), nameof(MainWindow.ManualRow.RangeOrder)));
         _manual.Columns.Add(Text("Nota", nameof(MainWindow.ManualRow.Note), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _manual.Columns.Add(Text("Aggiunto il", nameof(MainWindow.ManualRow.AddedText), 110));
         TableEmptyState.Attach(_manual);
@@ -310,8 +310,8 @@ public sealed class NetworkView : UserControl
         return card;
     }
 
-    private static DataGridTextColumn Text(string header, string path, DataGridLength width) =>
-        new() { Header = header, Binding = new Binding(path), Width = width, IsReadOnly = true };
+    private static DataGridTextColumn Text(string header, string path, DataGridLength width, string? sortBy = null) =>
+        new() { Header = header, Binding = new Binding(path), SortMemberPath = sortBy ?? path, Width = width, IsReadOnly = true };
 }
 
 public sealed class FirewallRuleRow(FirewallRuleDto dto)
@@ -319,6 +319,7 @@ public sealed class FirewallRuleRow(FirewallRuleDto dto)
     public string Name => dto.Name;
     public string Direction => dto.Direction;
     public string Address => dto.Program is { } p ? "programma " + IntExt.Core.NetControl.ProgramRules.FileName(p) : CleanAddress(dto.RemoteAddresses);
+    public string AddressOrder => IntExt.Core.NetOps.NetTarget.PrefixKey(Address);
     public string? Program => dto.Program;
     public string Action => dto.Action;
     public string EnabledText => dto.Enabled ? "Sì" : "No";

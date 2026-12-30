@@ -192,7 +192,7 @@ public static class RirParsers
             return new RirPrefix(Str(p, "prefix") ?? "", timelines.Select(t => Time(t, "starttime")).Min(), timelines.Select(t => Time(t, "endtime")).Max());
         }).Where(p => p.Prefix.Length > 0).ToList();
         var v6 = all.Count(p => p.Prefix.Contains(':'));
-        return (all.Count - v6, v6, all.OrderBy(p => p.Prefix.Contains(':')).ThenBy(p => p.Prefix, StringComparer.Ordinal).Take(RirResult.MaxPrefixes).ToList());
+        return (all.Count - v6, v6, all.OrderBy(p => NetTarget.PrefixKey(p.Prefix), StringComparer.Ordinal).Take(RirResult.MaxPrefixes).ToList());
     }
 
     /// <summary>asn-neighbours: quanti a sinistra/destra e i vicini più visti.</summary>
