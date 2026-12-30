@@ -881,7 +881,8 @@ internal sealed class DiskMapScene : FrameworkElement
         // Un livello di trasparenza è una superficie in più da comporre: serve solo mentre la sfera compare.
         var faded = opacity < 0.995;
         if (faded) dc.PushOpacity(opacity);
-        if (r > Huge && reach < r) { } // da così dentro la sfera non lascia più colore: una tinta per ogni livello coprirebbe la mappa
+        // La sfera contiene tutta la vista: non lascia colore né bordo, e non si disegna un cerchio più grande dello schermo.
+        if (!item.IsDisk && opened >= 1 && reach < r * 0.86 && r > Math.Min(w, h)) { }
         else if (r > Huge && !Crystals) DrawEdge(dc, item, at, r);
         else
         {
@@ -914,7 +915,7 @@ internal sealed class DiskMapScene : FrameworkElement
             {
                 if (!item.IsFolder) dc.DrawEllipse(ChartShapes.Solid(theme.Dark ? Color.FromRgb(0x0B, 0x10, 0x18) : theme.Page), null, at, r, r);
                 // Entrando in una sfera il suo colore si ritira: dentro si vede lo sfondo della pagina, non una tinta su tutta la mappa.
-                var inside = item.IsDisk ? 0 : (int)Math.Round(8 * opened * Ease(r, 0.4 * Math.Min(w, h), 1.1 * Math.Min(w, h)));
+                var inside = item.IsDisk ? 0 : (int)Math.Round(8 * opened * Ease(r, 0.4 * Math.Min(w, h), Math.Min(w, h)));
                 dc.DrawEllipse(Body(color, item.IsDisk, inside), null, at, r, r);
                 if (item.Glow > 0.02 && !item.IsDisk && inside < 4) dc.DrawEllipse(ChartShapes.Solid(Alpha(color, 0.1 * item.Glow)), null, at, r, r);
                 if (opened < 1 && item.IsPart && item.Used is { } used) DrawLevel(dc, at, r, used, color, 1 - opened);
@@ -932,7 +933,7 @@ internal sealed class DiskMapScene : FrameworkElement
     }
 
     /// <summary>Oltre questo raggio, in pixel, una sfera non si disegna più intera: ne resta a schermo solo un pezzo di bordo.</summary>
-    private const double Huge = 4000;
+    private const double Huge = 1500;
 
     /// <summary>
     /// Il pezzo visibile di una sfera enorme: scendendo di molti livelli quelle che contengono la vista hanno raggi di milioni
@@ -1242,7 +1243,7 @@ internal sealed class DiskMapScene : FrameworkElement
         var dark = ThemeManager.Current.Dark;
         if (Bodies.TryGetValue((c, disk, dark, light), out var known)) return known;
         if (Bodies.Count > 600) Bodies.Clear();
-        var keep = 1 - 0.85 * light / 8.0;
+        var keep = 1 - 0.9 * light / 8.0;
         var brush = new RadialGradientBrush
         {
             GradientOrigin = new Point(0.34, 0.3), Center = new Point(0.5, 0.5), RadiusX = 0.5, RadiusY = 0.5,
