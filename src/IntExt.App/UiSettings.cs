@@ -245,13 +245,16 @@ public sealed class UiSettings
     public bool FirstRunDone { get; set; } = true;
 
     /// <summary>
-    /// Avviso degli aggiornamenti all'avvio, acceso per tutti: a ogni avvio del servizio l'app chiede a GitHub se c'è una
-    /// versione nuova (vedi <see cref="StartupUpdateCheck"/>). Si spegne in Impostazioni › Aggiornamenti.
+    /// Avviso degli aggiornamenti, acceso per tutti: a ogni avvio del servizio, e poi una volta al giorno, l'app chiede a
+    /// GitHub se c'è una versione nuova (vedi <see cref="StartupUpdateCheck"/>). Si spegne in Impostazioni › Aggiornamenti.
     /// </summary>
     public bool CheckUpdatesAtStart { get; set; } = true;
 
     /// <summary>Avvio del servizio a cui si riferisce l'ultimo controllo riuscito: per lo stesso avvio non si ripete.</summary>
     public DateTimeOffset? LastUpdateCheckServiceStart { get; set; }
+
+    /// <summary>Ora dell'ultimo controllo riuscito, anche di «Cerca aggiornamenti…»: quello giornaliero parte un giorno dopo.</summary>
+    public DateTimeOffset? LastUpdateCheckAt { get; set; }
 
     /// <summary>Versione più nuova di quella installata trovata dall'ultimo controllo: la propone il riquadro della dashboard.</summary>
     public string? AvailableVersion { get; set; }
