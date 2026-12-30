@@ -90,7 +90,7 @@
   "settings.you-chose-to-skip-youll-be": "Hai scelto di saltare la {0}: l'avviso torna con la versione successiva. Con il pulsante puoi installarla lo stesso.",
   "settings.notice-at-start-up": "Avviso all'avvio",
   "settings.tell-me-when-new-version-is": "Avvisami quando esce una versione nuova",
-  "settings.each-time-service-starts-app-asks": "A ogni avvio del servizio l'app chiede a GitHub le versioni: GitHub vede l'IP del PC e la versione installata.",
+  "settings.each-time-service-starts-app-asks": "A ogni avvio del servizio, e poi una volta al giorno, l'app chiede a GitHub le versioni: GitHub vede l'IP del PC e la versione installata.",
   "settings.waiting-for-service": "In attesa del servizio…",
   "settings.no-lists-downloaded-app-cant-recognise": "Nessuna lista scaricata: l'app non può riconoscere le destinazioni pericolose finché non premi «Aggiorna».",
   "settings.on-this-pc-last-updated": "{0} sul PC · {1} · ultimo aggiornamento {2}{3}",

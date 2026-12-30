@@ -300,10 +300,13 @@ public partial class App
                     System.Windows.Media.CompositionTarget.Rendering -= Count;
                     Console.WriteLine($"Esempio, mappa dei dischi: {frames / watch.Elapsed.TotalSeconds:0} fotogrammi al secondo mentre entra nel volume (PC della build, senza scheda video)");
                     Photo("96-esempio-05-mappa-c-cartelle");
+                    Console.WriteLine($"Esempio, mappa dei dischi, volume analizzato: {view.SelfTestFiles}");
                     if (scene.All().FirstOrDefault(i => i.Name == "Utenti") is { } users)
                     {
+                        scene.Select(users);
                         scene.Enter(users);
                         await Task.Delay(1500);
+                        Console.WriteLine($"Esempio, mappa dei dischi, cartella Utenti: {view.SelfTestFiles}");
                         Photo("96-esempio-05-mappa-d-dentro-una-cartella");
                     }
                     else Console.WriteLine("Esempio, mappa dei dischi: cartella «Utenti» NON TROVATA");

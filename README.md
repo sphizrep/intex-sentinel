@@ -188,6 +188,11 @@ La mappa sta sullo sfondo della pagina, senza un riquadro, e si può vedere in q
 (esagoni) e **Mattonelle**. I primi tre sono lo stesso disegno, con gli stessi posti. In Mattonelle ogni disco è un rettangolo
 diviso fra partizioni e cartelle in proporzione allo spazio: i posti sono fissi e non si trascina niente.
 
+Per un volume con la lettera o una cartella, il pannello dei dettagli ha **Esplora file**, che apre la cartella in Windows, e
+**Copia percorso**. Dopo l'analisi elenca anche i file più grandi che contiene, fino a cinque, presi fra i cento più grandi
+del volume: da ognuno si apre Esplora file con il file già scelto o se ne copia il percorso. Sono azioni fatte come l'utente
+che usa il PC, senza permessi di amministratore; InteX non apre, sposta o elimina file.
+
 La mappa è solo da guardare: InteX non crea, formatta o ridimensiona partizioni. Per farlo, un pulsante apre *Gestione disco*
 di Windows.
 
@@ -238,18 +243,19 @@ Da solo parte soltanto il controllo della versione nuova, finché non lo spegni,
 | Cerchi in *RiR, BGP e DNS* | RIPE Stat e i server RDAP dei registri, che ricevono ciò che hai cercato; il DNS del PC per i nomi |
 | Premi *Avvia* in *Throughput › Internet* | un server di prova pubblico, il cui gestore riceve l'indirizzo IP del PC: Init7 (`speedtest.init7.net`), Scaleway (`ping.online.net`) o Leaseweb (`speedtest.fra1.de.leaseweb.net`), quello scelto o il primo libero |
 | Premi *Leggi IP pubblico* | Cloudflare (`1.1.1.1`) |
-| Si avvia il servizio, oppure premi *Cerca aggiornamenti…* | GitHub, elenco delle versioni di questo repository, che riceve l'indirizzo IP del PC e la versione installata |
+| Si avvia il servizio, poi una volta al giorno, oppure premi *Cerca aggiornamenti…* | GitHub, elenco delle versioni di questo repository, che riceve l'indirizzo IP del PC e la versione installata |
 | Premi *Scarica e installa* | GitHub, installer della versione nuova |
 | Premi *Verifica su VirusTotal* | il browser apre la pagina dell'impronta SHA-256; il file non viene caricato |
 | Lanci ping o traceroute | la destinazione che scegli |
 
 ### Aggiornamenti
 
-A ogni avvio del servizio l'app guarda se in questo repository c'è una versione nuova. Se c'è, arriva una notifica, e nella
+A ogni avvio del servizio, e poi una volta al giorno finché l'app resta accesa, l'app guarda se in questo repository c'è una
+versione nuova. Se c'è, arriva una notifica, e nella
 dashboard compare un riquadro in basso a destra, che resta finché non la installi. Tutti e due hanno **Aggiorna…**,
 **Più tardi** (l'avviso torna al controllo successivo) e **Salta questa versione** (torna solo con una successiva). Aprire la
-dashboard non fa partire controlli. Con l'Avvio rapido di Windows, spegnere e riaccendere il PC non riavvia il servizio: lo fa
-*Riavvia*. Non scarica nulla da sola e senza rete non dice niente. Il controllo comincia dopo la guida al primo avvio e si
+dashboard non fa partire controlli. Con l'Avvio rapido di Windows, spegnere e riaccendere il PC non riavvia il servizio: lì
+ci pensa il controllo giornaliero. Non scarica nulla da sola e senza rete non dice niente. Il controllo comincia dopo la guida al primo avvio e si
 spegne in *Impostazioni › Aggiornamenti › Avviso all'avvio*.
 
 **Aggiorna…** e *Impostazioni › Aggiornamenti › Cerca aggiornamenti…* aprono la stessa finestra, che accetta solo

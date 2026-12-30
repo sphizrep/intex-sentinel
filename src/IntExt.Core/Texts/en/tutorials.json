@@ -117,7 +117,7 @@
   "tutorials.blacklists-asn-databases-and-location-database": "Blacklists, ASN databases and the location database: they only update when you press the button, and show the date of the last update.",
   "tutorials.optional-code-for-opening-dashboard-notifications": "An optional code for opening the dashboard. Notifications with Block and Allow work without it.",
   "tutorials.updates": "Updates",
-  "tutorials.each-time-service-starts-app-checks": "Each time the service starts, the app checks for a new version and tells you with a notification and a card at the bottom right. It downloads nothing by itself. You can turn the notice off here, or check now with “Check for updates…”.",
+  "tutorials.each-time-service-starts-app-checks": "Each time the service starts, and once a day after that, the app checks for a new version and tells you with a notification and a card at the bottom right. It downloads nothing by itself. You can turn the notice off here, or check now with “Check for updates…”.",
   "tutorials.shortcuts": "Shortcuts",
   "tutorials.keyboard-shortcuts-such-as-ctrl-e": "Keyboard shortcuts, such as Ctrl+E to customise the page. To change one, click its keys and press the new combination.",
   "tutorials.accessibility": "Accessibility",

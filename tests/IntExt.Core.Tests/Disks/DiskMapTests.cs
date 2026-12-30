@@ -235,4 +235,35 @@ public class DiskMapTests
         Assert.Equal(DiskMapStyles.Tiles, DiskMapStyles.Normalize("tiles"));
         Assert.Equal(4, DiskMapStyles.All.Length);
     }
+
+    [Fact]
+    public void A_folder_of_the_scan_becomes_a_Windows_path()
+    {
+        Assert.Equal(@"C:\", DiskFiles.FullPath(@"C:\", ""));
+        Assert.Equal(@"C:\Utenti\Esempio", DiskFiles.FullPath(@"C:\", @"Utenti\Esempio"));
+        Assert.Equal(@"D:\Archivio\2025", DiskFiles.FullPath("D:", "Archivio/2025/"));
+    }
+
+    [Fact]
+    public void The_largest_files_of_a_folder_are_only_those_inside_it()
+    {
+        var when = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        LargeFileDto[] all =
+        [
+            new(@"C:\pagefile.sys", 16, when), new(@"C:\Utenti\Esempio\Video\a.mp4", 9, when), new(@"C:\Utenti\b.iso", 6, when),
+            new(@"C:\UtentiVecchi\c.zip", 30, when), new(@"C:\utenti\Esempio\d.zip", 12, when),
+        ];
+        Assert.Equal([@"C:\utenti\Esempio\d.zip", @"C:\Utenti\Esempio\Video\a.mp4", @"C:\Utenti\b.iso"], DiskFiles.Under(all, @"C:\Utenti").Select(f => f.Path));
+        Assert.Equal([@"C:\Utenti\b.iso"], DiskFiles.Under(all, @"C:\Utenti", looseOnly: true).Select(f => f.Path));
+        Assert.Equal([@"C:\pagefile.sys"], DiskFiles.Under(all, @"C:\", looseOnly: true).Select(f => f.Path));
+        Assert.Equal(2, DiskFiles.Under(all, @"C:\", max: 2).Count);
+        Assert.Empty(DiskFiles.Under(all, @"C:\Programmi"));
+    }
+
+    [Fact]
+    public void File_Explorer_gets_the_path_in_quotes()
+    {
+        Assert.Equal("\"C:\\Dati, vari\"", DiskFiles.ExplorerArguments(@"C:\Dati, vari", select: false));
+        Assert.Equal("/select,\"C:\\Dati, vari\\a b.zip\"", DiskFiles.ExplorerArguments(@"C:\Dati, vari\a b.zip", select: true));
+    }
 }
