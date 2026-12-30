@@ -308,6 +308,23 @@ public partial class App
                     }
                     else Console.WriteLine("Esempio, mappa dei dischi: cartella «Utenti» NON TROVATA");
                     await Click("Tutti i dischi");
+                    // Gli altri stili, scelti come da «Personalizza»: lo stesso grafo, poi le mattonelle.
+                    var styles = (IPageStyles)view;
+                    foreach (var (id, photo) in new[] { (DiskMapStyles.Rings, "f-anelli"), (DiskMapStyles.Crystals, "g-cristalli"), (DiskMapStyles.Tiles, "h-mattonelle") })
+                    {
+                        styles.ShowStyle(id);
+                        await Task.Delay(1500);
+                        Photo("96-esempio-05-mappa-" + photo);
+                        if (scene.All().FirstOrDefault(i => i.IsPart && i.Children.Count > 0) is not { } volume) continue;
+                        scene.Enter(volume);
+                        await Task.Delay(1500);
+                        Photo($"96-esempio-05-mappa-{photo}-dentro-il-volume");
+                        Console.WriteLine($"Esempio, mappa dei dischi, stile {id}: dentro {scene.Open?.Name ?? "NESSUNA SFERA APERTA"}");
+                        scene.Home();
+                        await Task.Delay(900);
+                    }
+                    styles.ShowStyle(null);
+                    await Task.Delay(900);
                     var theme = ThemeManager.Current;
                     ThemeManager.Select(ThemeManager.Themes.First(t => !t.Dark));
                     await Task.Delay(1200);

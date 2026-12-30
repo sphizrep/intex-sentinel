@@ -179,6 +179,11 @@ restano sul PC e non entrano nel file delle impostazioni esportate, perché sono
 chiavetta che torna riprende i suoi se ha un numero di serie; se non ce l'ha, l'app la riconosce dal codice del volume, che
 cambia quando la si formatta.
 
+La mappa sta sullo sfondo della pagina, senza un riquadro, e si può vedere in quattro stili, scelti in **Personalizza** con
+*Stile della mappa*: **Sfere**, **Anelli** (cerchi sottili, con un arco che dice quanto è occupato il volume), **Cristalli**
+(esagoni) e **Mattonelle**. I primi tre sono lo stesso disegno, con gli stessi posti. In Mattonelle ogni disco è un rettangolo
+diviso fra partizioni e cartelle in proporzione allo spazio: i posti sono fissi e non si trascina niente.
+
 La mappa è solo da guardare: InteX non crea, formatta o ridimensiona partizioni. Per farlo, un pulsante apre *Gestione disco*
 di Windows.
 
