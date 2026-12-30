@@ -49,7 +49,6 @@
   "wifi.bars-out-5": "{0} bars out of 5",
   "wifi.connected-for": "Connected for {0}",
   "wifi.adapter": "Adapter {0}",
-  "wifi.same-router-as-home-network-confirmed": "same router as a home network confirmed in Home network",
   "wifi.unknown-band": "unknown band",
   "wifi.needs-location-permission": "needs the Location permission",
   "wifi.mhz-wide": "{0} MHz wide",

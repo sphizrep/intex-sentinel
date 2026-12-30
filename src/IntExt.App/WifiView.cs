@@ -345,12 +345,7 @@ public sealed class WifiView : UserControl
         if (word is not null) AddPill(word, dbm is < -75 ? WarnColor : Color.FromRgb(0x7F, 0xB0, 0xFF));
         if (_wifi.ConnectedSince is { } since) AddPill(L.T("wifi.connected-for", Since(DateTimeOffset.Now - since)), Color.FromRgb(0xAE, 0xB8, 0xD8));
         var apVendor = r.Bssid is { } bssid ? OuiDatabase.Shared.Lookup(bssid) : null;
-        _adapter.Text = string.Join(" · ", new[]
-        {
-            r.Adapter is { } a ? L.T("wifi.adapter", a) : null,
-            apVendor is not null ? "access point " + apVendor : null,
-            net?.Home == true ? L.T("wifi.same-router-as-home-network-confirmed") : null,
-        }.Where(x => x is not null));
+        _adapter.Text = r.Adapter is { } a ? L.T("wifi.adapter", a) : "";
 
         _band.Text = detailed || r.FrequencyMhz is not null || r.Channel is not null ? WifiWatch.BandName(r.FrequencyMhz, r.Channel).Replace(L.T("wifi.unknown-band"), "—") : "—";
         _bandDetail.Text = r.FrequencyMhz is { } f ? $"{f:N0} MHz" : detailed ? "" : L.T("wifi.needs-location-permission");

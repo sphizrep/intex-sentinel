@@ -22,7 +22,6 @@ public sealed class HistoryViewState
     private readonly RadioButton _fit, _full;
     private readonly Button _reset;
     private readonly TextBlock _zoomText = Caption("");
-    private readonly TextBlock _hint = Caption(L.T("history-view-state.drag-on-chart-to-zoom-in"));
     private DateTimeOffset _periodFrom, _periodTo;
 
     /// <summary>Scatta quando cambia la vista (scelta dell'utente o zoom): la pagina ricarica i grafici.</summary>
@@ -44,9 +43,6 @@ public sealed class HistoryViewState
         _zoomText.VerticalAlignment = VerticalAlignment.Center;
         _zoomText.Margin = new Thickness(8, 0, 0, 0);
         _zoomText.Visibility = Visibility.Collapsed;
-        _hint.VerticalAlignment = VerticalAlignment.Center;
-        _hint.Margin = new Thickness(10, 0, 0, 0);
-        _hint.Opacity = 0.75;
     }
 
     /// <summary>Tratto ingrandito (null = vista normale).</summary>
@@ -77,7 +73,6 @@ public sealed class HistoryViewState
         row.Children.Add(inset);
         row.Children.Add(_zoomText);
         row.Children.Add(_reset);
-        row.Children.Add(_hint);
         return row;
     }
 
@@ -106,7 +101,6 @@ public sealed class HistoryViewState
     {
         _reset.Visibility = Zoom is null ? Visibility.Collapsed : Visibility.Visible;
         _zoomText.Visibility = _reset.Visibility;
-        _hint.Visibility = Zoom is null ? Visibility.Visible : Visibility.Collapsed;
         if (Zoom is { } z)
         {
             var a = z.From.ToLocalTime();

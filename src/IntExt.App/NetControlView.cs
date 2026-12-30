@@ -91,7 +91,7 @@ public sealed class NetControlView : UserControl
         quotaRight.Children.Add(_quotaSearch);
         quotaRight.Children.Add(Button(L.T("net-control.new-data-limit"), async () => await EditQuotaAsync(null), accent: true));
         var quotaCard = Card(Stack(_quotaGrid, Header(L.T("net-control.data-limits"), _quotaCount, quotaRight),
-            Caption(L.T("net-control.traffic-limits-for-one-program-or"), wrap: true))).CardId("quotas");
+            Caption(L.T("net-control.alert-at-80-and-when-passed"), wrap: true))).CardId("quotas");
 
         // ---- Programmi in rete (Programmi nuovi in rete, 1.1.0) ----
         _knownGrid.Columns.Add(TableCells.Named(L.T("net-control.program"), nameof(KnownProgramRow.Program), new DataGridLength(1, DataGridLengthUnitType.Star)));
@@ -120,7 +120,7 @@ public sealed class NetControlView : UserControl
         _eventGrid.Columns.Add(new DataGridTextColumn { Header = L.T("net-control.details"), Binding = new Binding(nameof(QuotaEventRow.Text)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
         _eventGrid.IsReadOnly = true;
         TableEmptyState.Attach(_eventGrid);
-        var eventCard = Card(Stack(_eventGrid, Header(L.T("net-control.data-limit-alerts"), Caption(L.T("net-control.recorded-by-service-even-with-window"))))).CardId("alerts");
+        var eventCard = Card(Stack(_eventGrid, Header(L.T("net-control.data-limit-alerts")))).CardId("alerts");
 
         // ---- Riepilogo ----
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };

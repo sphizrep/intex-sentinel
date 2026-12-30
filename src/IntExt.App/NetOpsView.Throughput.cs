@@ -32,14 +32,13 @@ public sealed partial class NetOpsView
     private readonly ComboBox _tpFound = new() { MinWidth = 240, VerticalAlignment = VerticalAlignment.Center, IsEnabled = false };
     private readonly TextBlock _tpFoundNote = Caption("", wrap: true);
     private readonly LineChart _tpChart = new() { LookKey = "netops.throughput", ByteScale = false, EmptyText = L.T("net-ops.press-start-to-measure"), MinHeight = 190, ShowLegend = false };
-    private readonly TextBlock _tpResult = Caption("", wrap: true), _tpChartCaption = Caption(CompareCaption);
+    private readonly TextBlock _tpResult = Caption("", wrap: true), _tpChartCaption = Caption("");
     private readonly List<double> _tpSamples = new();
     private string _tpSampleTitle = L.T("net-ops.speed");
     private int _tpCapacity = 10;
     private string _tpTimeLabel = L.T("common.ago", "10 s");
 
     // ---- Confronto di più test sul grafico (1.1.x) ----
-    private static string CompareCaption => L.T("net-ops.one-bar-per-second-measured-on");
     private readonly List<CompareItem> _compare = new();
     private NetOpsEntry? _tpShownEntry;
     private Button _tpClearCompare = null!;
@@ -255,7 +254,6 @@ public sealed partial class NetOpsView
     private void ShowThroughputTool()
     {
         _toolTitle.Text = L.T("net-ops.throughput-test");
-        _toolNote.Text = L.T("net-ops.how-much-data-really-gets-through");
         _options.Children.Add(_tpProto);
         _options.Children.Add(_tpDir);
         _options.Children.Add(_tpSeconds);
@@ -387,7 +385,7 @@ public sealed partial class NetOpsView
             _tpChart.Capacity = _tpCapacity;
             _tpChart.TimeSpanLabel = _tpTimeLabel;
             _tpChart.EndLabel = L.T("net-ops.now");
-            _tpChartCaption.Text = CompareCaption;
+            _tpChartCaption.Text = "";
             _tpChart.Series = current is null ? [] : [current];
             return;
         }

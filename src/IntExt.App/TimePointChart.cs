@@ -529,7 +529,7 @@ public sealed class TimePointChart : FrameworkElement
         if (Zoomed || _yZoom is not null || Fitted)
         {
             var note = ChartText.Make(this, Zoomed || _yZoom is not null ? L.T("time-point-chart.zoomed-double-click-to-go-back")
-                : L.T("time-point-chart.only-part-with-tests-right-click"), 10.5, fg);
+                : L.T("time-point-chart.only-part-with-tests"), 10.5, fg);
             dc.PushOpacity(0.7);
             dc.DrawText(note, new Point(Math.Max(Left, Left + PlotW - note.Width - 4), Math.Max(0, Top - note.Height - 3)));
             dc.Pop();

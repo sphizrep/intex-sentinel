@@ -21,7 +21,6 @@
   "sys-overview.sensor-alert-thresholds": "Soglie degli avvisi sui sensori",
   "sys-overview.sensor-alerts": "Avvisi dei sensori",
   "sys-overview.alerts": "Avvisi",
-  "sys-overview.past-their-threshold-now-then-most": "oltre soglia adesso, poi i più recenti",
   "sys-overview.temperatures-by-component": "Temperature per componente",
   "sys-overview.open-charts": "Apri i grafici",
   "sys-overview.processor-in-use": "processore in uso",
@@ -68,7 +67,6 @@
   "sys-overview.now": "{0}: {1} {2} adesso",
   "sys-overview.threshold": "{0} ({1}) · soglia {2} {3}",
   "sys-overview.no-alerts-2": "Nessun avviso.",
-  "sys-overview.each-components-highest-against-its-threshold": "la più alta di ogni componente, rispetto alla soglia",
   "sys-overview.no-active-thresholds": "nessuna soglia attiva",
   "sys-overview.threshold-2": "soglia {0}"
 }

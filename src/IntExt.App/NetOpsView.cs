@@ -34,7 +34,6 @@ public sealed partial class NetOpsView : UserControl
     private readonly TextBlock _scope = Caption("", wrap: true);
     private readonly Button _run;
     private readonly TextBlock _toolTitle = Title("");
-    private readonly TextBlock _toolNote = Caption("", wrap: true);
 
     /// <summary>Ping automatici in programma da La mia pagina, con l'orario del prossimo (pagina Ping e Registro).</summary>
     private readonly TextBlock _scheduleNote = Caption("", wrap: true);
@@ -86,8 +85,7 @@ public sealed partial class NetOpsView : UserControl
     private readonly RirResultView _rirView = new();
     // Prima della prima ricerca: lo stesso stato vuoto delle tabelle che si riempiono con un pulsante, non una riga di testo.
     private readonly EmptyNotice _rirNote = new(L.T("net-ops.press-search-to-begin"),
-        L.T("net-ops.type-address-prefix-or-asn-above"),
-        L.T("net-ops.after-search-choose-who-is-it"));
+        L.T("net-ops.type-address-prefix-or-asn-above"));
     private FrameworkElement _rirPanel = null!;
 
     // ---- Porte ----
@@ -123,7 +121,7 @@ public sealed partial class NetOpsView : UserControl
     // Una casella, non un pulsante: da acceso il pulsante era verde pieno, l'unico della pagina, e sembrava un invito a premere.
     private readonly ToggleButton _guide = new CheckBox
     {
-        Content = L.T("net-ops.summary-and-instructions"), MinWidth = 0, VerticalAlignment = VerticalAlignment.Center, IsChecked = true,
+        Content = L.T("net-ops.summary"), MinWidth = 0, VerticalAlignment = VerticalAlignment.Center, IsChecked = true,
     };
     private bool _guideTouched;
     private readonly ContentControl _commandSlot = new() { Focusable = false };
@@ -172,7 +170,7 @@ public sealed partial class NetOpsView : UserControl
         BuildRir();
         BuildThroughput();
 
-        // Barra del bersaglio: titolo e spiegazione dello strumento, bersaglio, opzioni, Avvia.
+        // Barra del bersaglio: titolo dello strumento, bersaglio, opzioni, Avvia.
         var bar = _bar = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = true };
         DockPanel.SetDock(_run, Dock.Right);
         bar.Children.Add(_run);
@@ -182,7 +180,6 @@ public sealed partial class NetOpsView : UserControl
         bar.Children.Add(_target);
         _scope.Margin = new Thickness(0, 6, 0, 0);
         _status.Margin = new Thickness(0, 4, 0, 0);
-        _toolNote.Margin = new Thickness(0, 4, 0, 0);
         var head = new DockPanel();
         var beacon = Beacon();
         DockPanel.SetDock(beacon, Dock.Left);
@@ -206,7 +203,6 @@ public sealed partial class NetOpsView : UserControl
         head.Children.Add(titleRow);
         var command = _command = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         command.Children.Add(head);
-        command.Children.Add(_toolNote);
         _scheduleNote.Margin = new Thickness(0, 2, 0, 0);
         _scheduleNote.SetResourceReference(TextBlock.ForegroundProperty, "AppAccentBrush");
         command.Children.Add(_scheduleNote);
@@ -235,7 +231,7 @@ public sealed partial class NetOpsView : UserControl
         var tools = new Grid();
         foreach (var panel in new FrameworkElement[] { _pingPanel, _tracePanel, _portsPanel, _logPanel, _rirPanel, _dns.Card, _throughputPanel }) tools.Children.Add(panel);
         _commandSlot.Content = command;
-        // Riepilogo e istruzioni richiudibili (portatile): con la finestra bassa si chiudono da soli, finché l'utente non sceglie.
+        // Riepilogo richiudibile (portatile): con la finestra bassa si chiude da solo, finché l'utente non sceglie.
         _guide.Click += (_, _) => { _guideTouched = true; ApplyGuide(); };
         SizeChanged += (_, e) =>
         {
@@ -344,7 +340,6 @@ public sealed partial class NetOpsView : UserControl
         {
             case NetTool.Ping:
                 _toolTitle.Text = L.T("net-ops.ping-and-route");
-                _toolNote.Text = L.T("net-ops.one-packet-second-to-address-in");
                 _options.Children.Add(_pingCount);
                 _options.Children.Add(_pingRapid);
                 _options.Children.Add(_pingTimeout);
@@ -352,7 +347,6 @@ public sealed partial class NetOpsView : UserControl
                 break;
             case NetTool.Trace:
                 _toolTitle.Text = L.T("net-ops.ping-and-route");
-                _toolNote.Text = L.T("net-ops.routers-crossed-on-way-to-address");
                 _options.Children.Add(_modeTrace);
                 _options.Children.Add(_modeMtr);
                 _options.Children.Add(_mtrRounds);
@@ -361,11 +355,9 @@ public sealed partial class NetOpsView : UserControl
                 break;
             case NetTool.Rir:
                 _toolTitle.Text = L.T("net-ops.rir-bgp-and-dns");
-                _toolNote.Text = L.T("net-ops.one-search-for-address-prefix-or");
                 break;
             case NetTool.Dns:
                 _toolTitle.Text = L.T("net-ops.rir-bgp-and-dns");
-                _toolNote.Text = L.T("net-ops.which-address-name-has-or-which");
                 if (_lan is not null)
                 {
                     var link = _lan.Sentinel.Link;
@@ -378,13 +370,11 @@ public sealed partial class NetOpsView : UserControl
                 break;
             case NetTool.Ports:
                 _toolTitle.Text = L.T("net-ops.port-scan");
-                _toolNote.Text = L.T("net-ops.which-services-device-at-home-is");
                 _options.Children.Add(_portsQuick);
                 _options.Children.Add(_portsFull);
                 break;
             default:
                 _toolTitle.Text = L.T("net-ops.test-log");
-                _toolNote.Text = L.T("net-ops.tests-from-last-90-days-saved");
                 ReloadLog();
                 break;
         }
@@ -420,17 +410,15 @@ public sealed partial class NetOpsView : UserControl
         _scheduleNote.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    /// <summary>Riepilogo in alto e spiegazione dello strumento: aperti o chiusi.</summary>
+    /// <summary>Riepilogo in alto: aperto o chiuso, e solo nelle schede che lo hanno.</summary>
     private void ApplyGuide()
     {
         var open = _guide.IsChecked == true;
         // Il riepilogo parla di ping, percorso e sentinella: resta solo in «Ping e percorso» e in «Porte».
-        // Nelle altre schede la casella governa soltanto la spiegazione dello strumento.
+        // Nelle altre schede non c'è niente da aprire o chiudere, quindi la casella sparisce.
         var summary = _tool is NetTool.Ping or NetTool.Trace or NetTool.Ports;
         _kpis.Visibility = Vis(open && summary);
-        _toolNote.Visibility = Vis(open);
-        _guide.Content = summary ? L.T("net-ops.summary-and-instructions") : L.T("net-ops.instructions");
-        _guide.ToolTip = L.T("net-ops.when-window-is-short-it-closes", summary ? L.T("net-ops.shows-or-hides-summary-and-explanation") : L.T("net-ops.shows-or-hides-explanation-tool"));
+        _guide.Visibility = Vis(summary);
     }
 
     /// <summary>Ricerca DNS (da Rete di casa, dal registro, dal tasto destro): Strumenti › RiR, BGP e DNS › Ricerca DNS con il testo scritto.</summary>
@@ -683,7 +671,8 @@ public sealed partial class NetOpsView : UserControl
         _pingHistory.Format = v => NetTarget.Ms(v);
         _pingStats.Margin = new Thickness(0, 4, 0, 0);
 
-        var chartCard = Card(Stack(_pingChart, Header(L.T("net-ops.response-time"), Caption(L.T("net-ops.one-point-per-ping-at-zero"))), _pingStats)).CardId("ping.chart");
+        var chartCard = Card(Stack(_pingChart, Header(L.T("net-ops.response-time")), _pingStats)).CardId("ping.chart");
+        Note(chartCard, L.T("net-ops.at-zero-packet-lost"));
         // A sinistra, fra titolo e grafico, c'è la riga dei numeri del ping: a destra lo stesso spazio resta vuoto, così i
         // due grafici affiancati cominciano e finiscono alla stessa altezza anche quando quella riga va a capo.
         var historyGap = new Border { Margin = _pingStats.Margin };
@@ -819,7 +808,7 @@ public sealed partial class NetOpsView : UserControl
         Unloaded += (_, _) => AsnStore.Changed -= OnAsnChanged;
         Loaded += (_, _) => { AsnStore.Changed -= OnAsnChanged; AsnStore.Changed += OnAsnChanged; ApplyAsnVisibility(); };
         ApplyAsnVisibility();
-        _tracePanel = Card(Stack(_hopGrid, Header(L.T("net-ops.route"), Caption(L.T("net-ops.one-row-per-router-crossed"))), _asnPath, _traceVerdict)).CardId("trace");
+        _tracePanel = Card(Stack(_hopGrid, Header(L.T("net-ops.route")), _asnPath, _traceVerdict)).CardId("trace");
     }
 
     private async Task TraceAsync(NetTarget target, CancellationToken cancel)
@@ -930,7 +919,8 @@ public sealed partial class NetOpsView : UserControl
             menu.Items.Add(MenuGrammar.Plain(L.T("net-ops.copy-address-and-port"), () => QuickActions.Copy($"{ip}:{row.Port}")).In(MenuBand.Copy));
         };
         _portVerdict.Margin = new Thickness(0, 6, 0, 0);
-        _portsPanel = Card(Stack(_portGrid, Header(L.T("net-ops.open-ports"), Caption(L.T("net-ops.closed-or-filtered-ones-arent-listed"))), _portVerdict)).CardId("ports");
+        _portsPanel = Card(Stack(_portGrid, Header(L.T("net-ops.open-ports")), _portVerdict)).CardId("ports");
+        Note(_portsPanel, L.T("net-ops.closed-or-filtered-ports-arent-listed"));
     }
 
     private IPAddress? _lastPortTarget;
@@ -1296,7 +1286,7 @@ public sealed partial class NetOpsView : UserControl
         var points = _log.LatencyHistory(choice.Target, since);
         _latencyStats.Text = LatencyHistoryView.Fill(_latencyChart, _lossChart, points, since, now);
         var pings = points.Count(e => e.Tool == NetTool.Ping);
-        _latencyCaption.Text = L.T("net-ops.pings-traceroutes-each-point-at-time", choice.Target, HistorySpans.SinceLabel(_latencySpan.Value, now), pings, points.Count - pings);
+        _latencyCaption.Text = L.T("net-ops.pings-traceroutes", choice.Target, HistorySpans.SinceLabel(_latencySpan.Value, now), pings, points.Count - pings);
     }
 
     /// <summary>Doppio clic su una riga del Registro: le letture dell'IP pubblico, oppure la finestra del bersaglio.</summary>
