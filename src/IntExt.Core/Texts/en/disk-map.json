@@ -115,5 +115,13 @@
   "disk-map.files-button": "Files ({0:N0})",
   "disk-map.no-files-here": "No files directly in here.",
   "disk-map.largest-of": "The largest {0:N0} of {1:N0}.",
-  "disk-map.folder-not-readable": "Windows won't let this folder be read."
+  "disk-map.folder-not-readable": "Windows won't let this folder be read.",
+  "disk-map.delete": "Delete",
+  "disk-map.move-to-recycle-bin": "Move “{0}” to the Recycle Bin?",
+  "disk-map.delete-for-ever": "Delete “{0}” permanently? This drive has no Recycle Bin, so it can't be recovered.",
+  "disk-map.folder-holds": "It takes up {0} and holds {1}.",
+  "disk-map.to-recycle-bin": "Move to Recycle Bin",
+  "disk-map.wasnt-deleted": "Not deleted: {0}",
+  "disk-map.in-recycle-bin": "In the Recycle Bin: {0}",
+  "disk-map.deleted": "Deleted: {0}"
 }

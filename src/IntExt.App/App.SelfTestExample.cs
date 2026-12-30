@@ -326,6 +326,16 @@ public partial class App
                         Console.WriteLine($"Esempio, mappa dei dischi, elenco dei file: {view.SelfTestFiles}");
                         Photo("96-esempio-05-mappa-m-elenco-dei-file");
                         await view.SelfTestList();
+                        // La domanda di «Elimina», con il Cestino e senza: non si elimina niente.
+                        DiskMapView.HasBin = _ => true;
+                        Console.WriteLine($"Esempio, mappa dei dischi, elimina con il Cestino: {view.SelfTestAskDelete()}");
+                        await Task.Delay(400);
+                        Photo("96-esempio-05-mappa-n-elimina-nel-cestino");
+                        DiskMapView.HasBin = _ => false;
+                        Console.WriteLine($"Esempio, mappa dei dischi, elimina senza Cestino: {view.SelfTestAskDelete()}");
+                        await Task.Delay(400);
+                        Photo("96-esempio-05-mappa-o-elimina-per-sempre");
+                        view.SelfTestCancelDelete();
                     }
                     if (scene.All().FirstOrDefault(i => i.Name == "Utenti") is { } users)
                     {

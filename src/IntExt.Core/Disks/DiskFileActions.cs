@@ -98,6 +98,9 @@ public static class DiskFileRules
         return places.Profile.Length == 0 || !Same(folder, Up(places.Profile));
     }
 
+    /// <summary>Si può eliminare questa cartella o questo file: valgono le stesse regole del cambio di nome.</summary>
+    public static bool CanDelete(string path, ProtectedPlaces places) => CanRename(path, places);
+
     /// <summary>Si può rinominare questa cartella o questo file.</summary>
     public static bool CanRename(string path, ProtectedPlaces places)
     {
@@ -165,6 +168,30 @@ public static class DiskFileActions
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException)
         {
             return new(FileActionProblem.Failed, parent, Error: ex.Message);
+        }
+    }
+
+    /// <summary>Solo i dischi fissi hanno il Cestino: su chiavette, schede e cartelle di rete ciò che si elimina non si recupera.</summary>
+    public static bool HasRecycleBin(DriveType drive) => drive == DriveType.Fixed;
+
+    /// <summary>
+    /// Elimina per sempre un file o una cartella con tutto ciò che contiene: per le unità senza Cestino. Di un collegamento
+    /// a un'altra cartella toglie solo il collegamento, mai ciò a cui porta.
+    /// </summary>
+    public static FileActionResult DeleteForever(string path)
+    {
+        var tidy = path.TrimEnd('\\', '/');
+        try
+        {
+            var folder = Directory.Exists(tidy);
+            if (!folder && !File.Exists(tidy)) return new(FileActionProblem.Missing, tidy);
+            if (!folder) File.Delete(tidy);
+            else Directory.Delete(tidy, recursive: !File.GetAttributes(tidy).HasFlag(FileAttributes.ReparsePoint));
+            return new(FileActionProblem.None, tidy);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException)
+        {
+            return new(FileActionProblem.Failed, tidy, Error: ex.Message);
         }
     }
 

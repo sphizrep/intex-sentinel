@@ -115,5 +115,13 @@
   "disk-map.files-button": "File ({0:N0})",
   "disk-map.no-files-here": "Nessun file direttamente qui.",
   "disk-map.largest-of": "I {0:N0} più grandi di {1:N0}.",
-  "disk-map.folder-not-readable": "Windows non lascia leggere questa cartella."
+  "disk-map.folder-not-readable": "Windows non lascia leggere questa cartella.",
+  "disk-map.delete": "Elimina",
+  "disk-map.move-to-recycle-bin": "Spostare «{0}» nel Cestino?",
+  "disk-map.delete-for-ever": "Eliminare «{0}» per sempre? Questa unità non ha il Cestino: non si potrà recuperare.",
+  "disk-map.folder-holds": "Occupa {0} e contiene {1}.",
+  "disk-map.to-recycle-bin": "Sposta nel Cestino",
+  "disk-map.wasnt-deleted": "Non eliminato: {0}",
+  "disk-map.in-recycle-bin": "Nel Cestino: {0}",
+  "disk-map.deleted": "Eliminato: {0}"
 }
