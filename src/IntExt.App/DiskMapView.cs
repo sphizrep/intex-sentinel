@@ -540,7 +540,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         var direct = place is { LooseOnly: false } ? FilesIn(item) : null;
         if (_listFor != item.Key) (_listFor, _listed) = (null, null);
         _list.Visibility = Show(direct > 0);
-        _list.Content = L.T("disk-map.files-button", direct ?? 0) + (_listFor is null ? "  ▾" : "  ▴");
+        _list.Content = L.T("disk-map.files-button", direct ?? 0);
         if (_listFor is null) _listNote.Text = "";
         _listNote.Visibility = Show(_listNote.Text.Length > 0);
         _filesTitle.Text = L.T("disk-map.largest-files");
