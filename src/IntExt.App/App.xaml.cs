@@ -374,14 +374,15 @@ public partial class App : Application
         if (_exiting) return;
         var gone = new WeakReference(window);
         _closedDashboards.Add(gone);
-        _ = CheckReleasedAsync(gone);
+        _ = CheckReleasedAsync(gone, _lastNav);
     }
 
     /// <summary>
     /// Rete di sicurezza: se dopo un minuto la finestra chiusa è ancora in memoria (qualcosa la tiene agganciata), lo scrive in
     /// crash.log e per il resto della sessione torna al comportamento di prima (la X nasconde la finestra senza chiuderla).
     /// </summary>
-    private async Task CheckReleasedAsync(WeakReference gone)
+    /// <param name="lastNav">La pagina su cui era la finestra alla chiusura: finisce in crash.log se la finestra resta in memoria.</param>
+    private async Task CheckReleasedAsync(WeakReference gone, string? lastNav)
     {
         foreach (var wait in new[] { 20, 40 })
         {
@@ -393,11 +394,42 @@ public partial class App : Application
                 return;
             }
         }
+        // Prima di arrendersi: si staccano i gestori che una pagina della finestra chiusa ha agganciato fuori dal suo periodo
+        // (lavoro finito tardi, dashboard riaperta nel frattempo). I loro nomi dicono quale pagina era.
+        var details = StillHeldDetails(gone, lastNav, out var dropped);
+        if (dropped)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5));
+            Collect();
+            if (!gone.IsAlive)
+            {
+                _closedDashboards.Remove(gone);
+                CrashLog.Write("Dashboard chiusa uscita dalla memoria solo dopo aver staccato i gestori rimasti",
+                    new InvalidOperationException(details));
+                return;
+            }
+        }
         if (_releaseFailed) return;
         _releaseFailed = true;
         if (_dashboard is not null) _dashboard.ReleaseOnClose = false;
         CrashLog.Write("Dashboard chiusa ancora in memoria dopo un minuto",
-            new InvalidOperationException("Una pagina tiene ancora agganciata la finestra chiusa: per questa sessione la X torna a nascondere la dashboard."));
+            new InvalidOperationException("Una pagina tiene ancora agganciata la finestra chiusa: per questa sessione la X torna a nascondere la dashboard. " + details));
+    }
+
+    /// <summary>
+    /// Per crash.log: che cosa si sa di una dashboard chiusa rimasta in memoria. Stacca anche i gestori che le appartengono
+    /// ancora (<see cref="UiScope.DropHandlersOf"/>). In un metodo a parte, non asincrono: la finestra non deve restare
+    /// in una variabile dell'attesa successiva, che la terrebbe in memoria lei.
+    /// </summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private string StillHeldDetails(WeakReference gone, string? lastNav, out bool dropped)
+    {
+        var handlers = gone.Target is Window window ? UiScope.DropHandlersOf(window) : [];
+        dropped = handlers.Count > 0;
+        var missed = UiScope.MissedCleanups();
+        return $"Ultima pagina: {lastNav ?? "nessuna"}. Un'altra dashboard aperta: {(_dashboard is null ? "no" : "sì")}. "
+               + $"Gestori ancora agganciati alla finestra chiusa, ora staccati: {(dropped ? string.Join("; ", handlers) : "nessuno")}. "
+               + $"Pulizie chieste dopo la chiusura e mai eseguite: {(missed.Count > 0 ? string.Join("; ", missed) : "nessuna")}.";
     }
 
     /// <summary>Raccolta completa e compattata: restituisce al sistema la memoria delle pagine liberate.</summary>
