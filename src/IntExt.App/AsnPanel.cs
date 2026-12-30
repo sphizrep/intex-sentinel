@@ -14,8 +14,8 @@ public sealed class AsnPanel
 {
     private readonly CheckBox _enabled = new()
     {
-        Content = "Ricerca ASN", VerticalAlignment = VerticalAlignment.Center,
-        ToolTip = "Il traceroute mostra rete (ASN), titolare e Paese di ogni passaggio.",
+        Content = L.T("asn.asn-lookup"), VerticalAlignment = VerticalAlignment.Center,
+        ToolTip = L.T("asn.traceroute-shows-network-asn-owner-and"),
     };
     private readonly TextBlock _when = Big();
     private readonly TextBlock _age = Caption("", wrap: true);
@@ -31,11 +31,11 @@ public sealed class AsnPanel
         _enabled.IsChecked = AsnStore.Enabled;
         _enabled.Click += (_, _) => AsnStore.Enabled = _enabled.IsChecked == true;
         // Sulla pagina il pulsante in evidenza è uno solo, «Aggiorna tutto»: quelli dei riquadri sono normali.
-        _update = Button("Aggiorna database ASN", () => _ = AsnStore.UpdateAsync());
-        _update.ToolTip = "Scarica i file di iptoasn.com, RIPE e dei 5 registri: circa 20 MB.";
-        _delete = Button("Elimina database", () =>
+        _update = Button(L.T("asn.update-asn-database"), () => _ = AsnStore.UpdateAsync());
+        _update.ToolTip = L.T("asn.downloads-files-from-iptoasn-com-ripe");
+        _delete = Button(L.T("asn.delete-database"), () =>
         {
-            if (MessageBox.Show(Window.GetWindow(Card)!, "Eliminare il database ASN dal PC? Si può riscaricare con «Aggiorna database ASN».",
+            if (MessageBox.Show(Window.GetWindow(Card)!, L.T("asn.delete-asn-database-from-this-pc"),
                     "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK)
                 AsnStore.Delete();
         });
@@ -43,15 +43,15 @@ public sealed class AsnPanel
         _warning.Foreground = WarnBrush;
         _warning.Margin = new Thickness(0, 6, 0, 0);
         _numbers.Margin = new Thickness(0, 4, 0, 0);
-        var sources = Caption("Fonti: iptoasn.com (pubblico dominio), RIPE NCC asn.txt e i file «delegated» dei 5 registri.", wrap: true);
+        var sources = Caption(L.T("asn.sources-iptoasn-com-public-domain-ripe"), wrap: true);
         sources.Margin = new Thickness(0, 8, 0, 0);
         var buttons = Inline(_update, _delete);
         buttons.Margin = new Thickness(0, 8, 0, 0);
         var body = new StackPanel();
-        var about = Caption("nomi delle reti nel traceroute");
+        var about = Caption(L.T("asn.network-names-in-traceroute"));
         about.TextTrimming = TextTrimming.CharacterEllipsis;
-        body.Children.Add(Header("Database ASN", about, _enabled));
-        body.Children.Add(Caption("Ultimo aggiornamento"));
+        body.Children.Add(Header(L.T("asn.asn-database"), about, _enabled));
+        body.Children.Add(Caption(L.T("asn.last-updated")));
         body.Children.Add(_when);
         body.Children.Add(_age);
         body.Children.Add(_numbers);
@@ -72,19 +72,19 @@ public sealed class AsnPanel
         var now = DateTimeOffset.Now;
         _enabled.IsChecked = AsnStore.Enabled;
         var available = AsnStore.Available;
-        _when.Text = available && meta.LastUpdate is { } t ? t.LocalDateTime.ToString("dd/MM/yyyy HH:mm") : "mai";
-        _age.Text = AsnStore.Updating ? $"Download in corso: {AsnStore.Progress}…"
-            : available ? ListFreshness.Age(meta.LastUpdate, now) + (AsnStore.Enabled ? "" : " · Ricerca ASN spenta: il database non viene letto")
-            : "Il database non è sul PC (circa 20 MB).";
+        _when.Text = available && meta.LastUpdate is { } t ? t.LocalDateTime.ToString("dd/MM/yyyy HH:mm") : L.T("asn.never");
+        _age.Text = AsnStore.Updating ? L.T("asn.downloading", AsnStore.Progress)
+            : available ? ListFreshness.Age(meta.LastUpdate, now) + (AsnStore.Enabled ? "" : L.T("asn.asn-lookup-off-database-isnt-read"))
+            : L.T("asn.database-isnt-on-this-pc-about");
         _numbers.Text = available && meta.Ranges > 0
-            ? $"{meta.Networks:N0} reti (ASN) · {meta.Ranges:N0} blocchi di indirizzi · {meta.Bytes / 1024.0 / 1024.0:0.#} MB su disco"
+            ? L.T("asn.networks-asn-address-blocks-mb-on", meta.Networks, meta.Ranges, meta.Bytes / 1024.0 / 1024.0)
             : "";
         var stale = AsnStore.Enabled && !AsnStore.Updating && available && ListFreshness.IsStale(meta.LastUpdate, now);
-        var warning = AsnStore.Error ?? (stale ? "Il database ha più di 7 giorni." : null);
+        var warning = AsnStore.Error ?? (stale ? L.T("asn.database-is-more-than-7-days") : null);
         _warning.Text = warning ?? "";
         _warning.Visibility = warning is null ? Visibility.Collapsed : Visibility.Visible;
         _update.IsEnabled = !AsnStore.Updating;
-        _update.Content = AsnStore.Updating ? "Aggiornamento in corso…" : "Aggiorna database ASN";
+        _update.Content = AsnStore.Updating ? L.T("asn.updating") : L.T("asn.update-asn-database");
         _delete.IsEnabled = !AsnStore.Updating && available;
     }
 }

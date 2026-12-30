@@ -146,7 +146,7 @@ public static class GeoStore
             {
                 CrashLog.Write("Database geografico: lettura", ex);
                 CloseReaderLocked();
-                Error = "Il file del database geografico è rovinato: premi «Aggiorna database geografico».";
+                Error = L.T("geo-store.geographic-database-file-is-damaged-press");
             }
             if (hit is null && _reader is null) hit = allowAsn ? FromAsn(address) : null; // ripiego solo senza database geografico
             if (Cache.Count > 8192) Cache.Clear();
@@ -202,7 +202,7 @@ public static class GeoStore
         {
             CrashLog.Write("Database geografico: apertura", ex);
             _reader = null;
-            Error = "Il file del database geografico non è leggibile: premi «Aggiorna database geografico».";
+            Error = L.T("geo-store.geographic-database-file-cant-be-read");
         }
         return _reader;
     }
@@ -236,7 +236,7 @@ public static class GeoStore
         Updating = true;
         Error = null;
         var kind = WantedKind;
-        Progress = $"DB-IP {(kind == GeoPrecision.City ? "City" : "Country")} Lite ({GeoSources.DownloadSize(kind)})";
+        Progress = L.T("geo-store.db-ip-lite", kind == GeoPrecision.City ? "City" : "Country", GeoSources.DownloadSize(kind));
         ChangedEvent.Handlers?.Invoke();
         var tmp = PathOf(kind) + ".tmp";
         try
@@ -261,15 +261,15 @@ public static class GeoStore
                     last = ex; // il file del mese non è ancora uscito: si prova il mese prima
                 }
             }
-            if (used is null) throw last ?? new HttpRequestException("File non trovato.");
+            if (used is null) throw last ?? new HttpRequestException(L.T("geo-store.file-not-found"));
 
-            Progress = "Controllo del database…";
+            Progress = L.T("geo-store.checking-database");
             ChangedEvent.Handlers?.Invoke();
             DateTimeOffset? built;
             built = await Task.Run(() =>
             {
                 using var check = MmdbReader.Open(tmp);
-                if (!GeoSources.LooksValid(check, kind)) throw new InvalidDataException("Il file scaricato non è il database DB-IP atteso.");
+                if (!GeoSources.LooksValid(check, kind)) throw new InvalidDataException(L.T("geo-store.downloaded-file-isnt-expected-db-ip"));
                 return check.BuildTime;
             }, cancel);
             lock (Gate)
@@ -289,12 +289,11 @@ public static class GeoStore
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
-            Error = "Aggiornamento interrotto: resta il database precedente.";
+            Error = L.T("geo-store.update-interrupted-previous-database-is-still");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            Error = "Download del database geografico non riuscito: resta quello precedente. " +
-                    (ex is TaskCanceledException ? "Nessuna risposta in tempo." : ex.Message);
+            Error = L.T("geo-store.couldnt-download-geographic-database-previous-one", ex is TaskCanceledException ? L.T("geo-store.no-reply-in-time") : ex.Message);
         }
         finally
         {
@@ -311,15 +310,15 @@ public static class GeoStore
         using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancel);
         response.EnsureSuccessStatusCode();
         if (response.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps)
-            throw new InvalidDataException("Reindirizzato fuori da HTTPS: scartato.");
+            throw new InvalidDataException(L.T("geo-store.redirected-away-from-https-discarded"));
         var max = GeoSources.MaxBytes(kind);
-        if (response.Content.Headers.ContentLength > max) throw new InvalidDataException("File troppo grande: scartato.");
+        if (response.Content.Headers.ContentLength > max) throw new InvalidDataException(L.T("geo-store.file-too-big-discarded"));
         var total = response.Content.Headers.ContentLength;
         await using var input = await response.Content.ReadAsStreamAsync(cancel);
         await using var counted = new ProgressStream(input, total, percent =>
         {
             Percent = percent;
-            Progress = $"DB-IP {(kind == GeoPrecision.City ? "City" : "Country")} Lite: {percent}%";
+            Progress = L.T("geo-store.db-ip-lite-2", kind == GeoPrecision.City ? "City" : "Country", percent);
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => ChangedEvent.Handlers?.Invoke());
         });
         await using var gzip = new GZipStream(counted, CompressionMode.Decompress);
@@ -340,7 +339,7 @@ public static class GeoStore
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Error = "Non tutti i file sono stati eliminati: " + ex.Message;
+                Error = L.T("geo-store.not-all-files-were-deleted", ex.Message);
             }
         }
         ChangedEvent.Handlers?.Invoke();

@@ -17,9 +17,9 @@ public static class HistoryPeriods
     /// <summary>True = intervalli reali.</summary>
     public static bool Real => HistorySpans.Rolling;
 
-    public const string SettingText = "Intervalli reali negli storici (1 settimana = ultimi 7 giorni)";
+    public static string SettingText => L.T("history-periods.rolling-periods-in-history-1-week");
 
-    public const string SettingHelp = "Spento: periodi di calendario (oggi, da lunedì, dal giorno 1).";
+    public static string SettingHelp => L.T("history-periods.off-calendar-periods-today-since-monday");
 
     /// <summary>Riprende la scelta dalle impostazioni (all'apertura della finestra).</summary>
     public static void Apply(UiSettings settings)
@@ -46,11 +46,11 @@ public static class HistoryPeriods
     /// Casella «Intervalli reali» da mettere accanto ai periodi (1 giorno, 1 settimana…) di ogni storico, con lo stesso
     /// testo di aiuto. È la stessa scelta di Impostazioni › Generale: cambiandola altrove si aggiorna.
     /// </summary>
-    public static CheckBox Toggle(string text = "Intervalli reali", bool indent = true)
+    public static CheckBox Toggle(string? text = null, bool indent = true)
     {
         var box = new CheckBox
         {
-            Content = text,
+            Content = text ?? L.T("history-periods.rolling-periods"),
             IsChecked = Real,
             VerticalAlignment = System.Windows.VerticalAlignment.Center,
             Margin = new System.Windows.Thickness(indent ? 12 : 0, 0, 0, 0),

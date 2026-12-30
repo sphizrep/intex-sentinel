@@ -57,14 +57,14 @@ public sealed class NetHomeView : Grid
         Children.Add(_warning);
 
         var kpis = new UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 10) };
-        kpis.Children.Add(Kpi("Connessioni attive", _connections, TwoLines(_connectionsDetail), click: () => open(Target.Connections), motifMetric: Metric.Cpu,
-            toolTip: "Connessioni verso altri computer adesso"));
-        kpis.Children.Add(Kpi("Traffico adesso", _traffic, _trafficDetail, click: () => open(Target.Connections), motifMetric: Metric.Download,
-            toolTip: "Ricevuti e inviati in questo secondo da tutti i programmi."));
-        kpis.Children.Add(Kpi("Da vagliare", _pending, _pendingDetail, click: () => open(Target.Pending), motifColor: AlertColor,
-            toolTip: "Destinazioni in blacklist in attesa di Blocca o Consenti"));
-        kpis.Children.Add(Kpi("Bloccate", _blocked, _blockedDetail, last: true, click: () => open(Target.Blocked), motifColor: GoodColor,
-            toolTip: "Destinazioni bloccate e tentativi fermati nelle ultime 24 ore"));
+        kpis.Children.Add(Kpi(L.T("net-home.active-connections"), _connections, TwoLines(_connectionsDetail), click: () => open(Target.Connections), motifMetric: Metric.Cpu,
+            toolTip: L.T("net-home.connections-to-other-computers-right-now")));
+        kpis.Children.Add(Kpi(L.T("net-home.traffic-now"), _traffic, _trafficDetail, click: () => open(Target.Connections), motifMetric: Metric.Download,
+            toolTip: L.T("net-home.received-and-sent-in-last-second")));
+        kpis.Children.Add(Kpi(L.T("net-home.to-review"), _pending, _pendingDetail, click: () => open(Target.Pending), motifColor: AlertColor,
+            toolTip: L.T("net-home.blacklisted-destinations-waiting-for-block-or")));
+        kpis.Children.Add(Kpi(L.T("net-home.blocked"), _blocked, _blockedDetail, last: true, click: () => open(Target.Blocked), motifColor: GoodColor,
+            toolTip: L.T("net-home.blocked-destinations-and-attempts-stopped-in")));
         SetRow(kpis, 1);
         Children.Add(kpis);
 
@@ -74,17 +74,17 @@ public sealed class NetHomeView : Grid
         // I due elenchi della Panoramica stanno sopra i Paesi della mappa: sono tre riquadri che in «Personalizza» si
         // possono nascondere (non spostare: le Panoramiche restano come sono). La mappa resta sempre.
         var heavy = new StackPanel();
-        heavy.Children.Add(ConnectionMapView.SideTitle("Più pesanti ora"));
+        heavy.Children.Add(ConnectionMapView.SideTitle(L.T("net-home.heaviest-now")));
         heavy.Children.Add(_heavy);
-        heavy.Children.Add(LinkButton("Tutte le connessioni", () => open(Target.Connections)));
+        heavy.Children.Add(LinkButton(L.T("net-home.all-connections"), () => open(Target.Connections)));
         var recent = new StackPanel();
-        recent.Children.Add(ConnectionMapView.SideTitle("Ultimi avvisi"));
+        recent.Children.Add(ConnectionMapView.SideTitle(L.T("net-home.latest-alerts")));
         recent.Children.Add(_recent);
-        recent.Children.Add(LinkButton("Apri tutti gli avvisi", () => open(Target.Alerts)));
+        recent.Children.Add(LinkButton(L.T("net-home.open-all-alerts"), () => open(Target.Alerts)));
         // Da ferma la colonna finisce dopo una riga intera di un elenco o dopo un elenco intero, mai a metà (WholeRowsZone).
         var side = WholeRowsZone.Rows(new StackPanel());
-        side.Children.Add(ConnectionMapView.SideBox(heavy, "heavy", "Più pesanti ora"));
-        side.Children.Add(ConnectionMapView.SideBox(recent, "alerts", "Ultimi avvisi"));
+        side.Children.Add(ConnectionMapView.SideBox(heavy, "heavy", L.T("net-home.heaviest-now")));
+        side.Children.Add(ConnectionMapView.SideBox(recent, "alerts", L.T("net-home.latest-alerts")));
         WholeRowsZone.Rows(_heavy);
         WholeRowsZone.Rows(_recent);
         Map.SideTop.Content = side;
@@ -122,34 +122,34 @@ public sealed class NetHomeView : Grid
         var active = s.Connections.Where(c => IntExt.Core.Connections.RemoteAddresses.HasDestination(c.RemoteAddress)).ToList();
         _connections.Text = active.Count.ToString("N0");
         var programs = active.Select(c => c.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        _connectionsDetail.Text = Counted.Of(programs, "programma", "programmi") + (_mapSummary.Length > 0 ? " · " + _mapSummary : "");
+        _connectionsDetail.Text = L.N("net-home.program", programs) + (_mapSummary.Length > 0 ? " · " + _mapSummary : "");
         _connectionsDetail.ToolTip = _connectionsDetail.Text;
 
         var down = _model.Rates.TotalReceived.ToArray();
         var up = _model.Rates.TotalSent.ToArray();
         var counters = s.TrafficCountersAvailable;
         _traffic.Text = counters && down.Length > 0 ? $"↓ {ByteFormat.Format((long)down[^1])}/s" : "—";
-        _trafficDetail.Text = counters && up.Length > 0 ? $"↑ {ByteFormat.Format((long)up[^1])}/s inviati" : "byte non disponibili";
+        _trafficDetail.Text = counters && up.Length > 0 ? L.T("net-home.s-sent", ByteFormat.Format((long)up[^1])) : L.T("net-home.bytes-not-available");
 
         var pending = s.Alerts.Count(a => a.Status == VettedStatus.Pending);
         _pending.Text = pending.ToString("N0");
         _pending.Foreground = pending > 0 ? AlertBrush : GoodBrush;
         _pendingDetail.Text = pending switch
         {
-            0 => "nessuna destinazione in attesa",
-            1 => "destinazione da decidere",
-            _ => "destinazioni da decidere",
+            0 => L.T("net-home.no-destinations-waiting"),
+            1 => L.T("net-home.destination-to-decide-on"),
+            _ => L.T("net-home.destinations-to-decide-on"),
         };
 
         _blocked.Text = s.Vetted.Count(v => v.Status == VettedStatus.Blocked).ToString("N0");
         _blockedDetail.Text = s.BlockCounterProblem is { } problem
-            ? $"conteggio non attivo: {problem}"
-            : $"{Counted.Of(s.BlockedAttemptsLastDay, "tentativo fermato", "tentativi fermati")} in 24 ore · Apri Protezione";
+            ? L.T("net-home.not-counting", problem)
+            : L.T("net-home.in-24-hours-open-protection", L.N("net-home.attempt-stopped", s.BlockedAttemptsLastDay));
         _blockedDetail.ToolTip = _blockedDetail.Text;
 
         _warning.Visibility = s.ShieldWarning is null ? Visibility.Collapsed : Visibility.Visible;
         _warningText.Text = s.ShieldWarning is { } w
-            ? (s.BlockingIneffective ? "I blocchi non hanno effetto. " : "Una destinazione bloccata è stata raggiunta. ") + w + " Clic: Rete › Protezione."
+            ? L.T("net-home.click-network-protection", s.BlockingIneffective ? L.T("net-home.blocks-arent-working") : L.T("net-home.blocked-destination-was-reached"), w)
             : "";
 
         RenderHeavy(s, counters);
@@ -182,7 +182,7 @@ public sealed class NetHomeView : Grid
         _heavy.Children.Clear();
         if (rows.Count == 0)
         {
-            _heavy.Children.Add(Caption(counters ? "Nessun traffico in questo momento." : "Byte non disponibili senza il servizio.", wrap: true));
+            _heavy.Children.Add(Caption(counters ? L.T("net-home.no-traffic-at-moment") : L.T("net-home.bytes-arent-available-without-service"), wrap: true));
             return;
         }
         var max = rows[0].Rate;
@@ -200,7 +200,7 @@ public sealed class NetHomeView : Grid
         _recent.Children.Clear();
         if (latest.Count == 0)
         {
-            _recent.Children.Add(Caption("Nessun avviso.", wrap: true));
+            _recent.Children.Add(Caption(L.T("net-home.no-alerts"), wrap: true));
             return;
         }
         foreach (var e in latest)

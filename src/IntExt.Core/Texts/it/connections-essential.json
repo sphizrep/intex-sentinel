@@ -1,0 +1,23 @@
+{
+  "connections-essential.no-program-is-using-internet-at": "In questo momento nessun programma sta usando Internet.",
+  "connections-essential.whos-using-internet-now": "Chi sta usando Internet adesso",
+  "connections-essential.program": "Programma",
+  "connections-essential.where-it-connects": "Dove si collega",
+  "connections-essential.traffic": "Traffico",
+  "connections-essential.safety": "Sicurezza",
+  "connections-essential.1-program": "1 programma",
+  "connections-essential.programs": "{0} programmi",
+  "connections-essential.shown": " · {0} mostrati",
+  "connections-essential.no-programs-match-your-search": "Nessun programma corrisponde alla ricerca.",
+  "connections-essential.press-enter-to-see-where-it": "{0}: {1}. {2}. Premi Invio per vedere dove si collega.",
+  "connections-essential.block": "Blocca",
+  "connections-essential.blocks-address-for-whole-pc-after": "Blocca l'indirizzo per tutto il PC, dopo conferma",
+  "connections-essential.allow": "Consenti",
+  "connections-essential.address-becomes-allowed-and-raises-no": "L'indirizzo diventa consentito e non genera più avvisi",
+  "connections-essential.details": "Dettagli",
+  "connections-essential.connection-details": "Dettagli della connessione",
+  "connections-essential.caution": "Attenzione: {0}. {1}",
+  "connections-essential.with-most-traffic-are-shown-here": " (qui le {0} con più traffico)",
+  "connections-essential.see-s-connection-in-detail": "Vedi la connessione di {0} in dettaglio",
+  "connections-essential.see-all-connections-from": "Vedi tutte le {0} connessioni di {1}"
+}

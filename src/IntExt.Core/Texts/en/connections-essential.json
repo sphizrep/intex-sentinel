@@ -1,0 +1,23 @@
+{
+  "connections-essential.no-program-is-using-internet-at": "No program is using the Internet at the moment.",
+  "connections-essential.whos-using-internet-now": "Who's using the Internet now",
+  "connections-essential.program": "Program",
+  "connections-essential.where-it-connects": "Where it connects",
+  "connections-essential.traffic": "Traffic",
+  "connections-essential.safety": "Safety",
+  "connections-essential.1-program": "1 program",
+  "connections-essential.programs": "{0} programs",
+  "connections-essential.shown": " · {0} shown",
+  "connections-essential.no-programs-match-your-search": "No programs match your search.",
+  "connections-essential.press-enter-to-see-where-it": "{0}: {1}. {2}. Press Enter to see where it connects.",
+  "connections-essential.block": "Block",
+  "connections-essential.blocks-address-for-whole-pc-after": "Blocks the address for the whole PC, after you confirm",
+  "connections-essential.allow": "Allow",
+  "connections-essential.address-becomes-allowed-and-raises-no": "The address becomes allowed and raises no more alerts",
+  "connections-essential.details": "Details",
+  "connections-essential.connection-details": "Connection details",
+  "connections-essential.caution": "Caution: {0}. {1}",
+  "connections-essential.with-most-traffic-are-shown-here": " (the {0} with the most traffic are shown here)",
+  "connections-essential.see-s-connection-in-detail": "See {0}'s connection in detail",
+  "connections-essential.see-all-connections-from": "See all {0} connections from {1}"
+}

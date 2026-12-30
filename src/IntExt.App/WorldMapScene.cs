@@ -66,7 +66,7 @@ public sealed class WorldMapScene : AnimatedScene
     /// <summary>Posizione di questo PC (centro del Paese impostato in Windows).</summary>
     public (double Lat, double Lon) Home { get; set; } = (42.5, 12.5);
 
-    public string HomeLabel { get; set; } = "Questo PC";
+    public string HomeLabel { get; set; } = L.T("world-map-scene.this-pc");
 
     private int _homeLocal;
 
@@ -523,7 +523,7 @@ public sealed class WorldMapScene : AnimatedScene
         DrawLabel(dc, text, new Point(p.X + 14, p.Y + 6), HomeColor);
         if (_homeLocal <= 0) return;
         dc.DrawEllipse(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(LocalColor, 0.85)), 1.6), p, 10, 10);
-        var local = Text($"{_homeLocal} in casa", 10.5, ChartShapes.Solid(Mix(LocalColor, Ink, 0.3)), true);
+        var local = Text(L.T("world-map-scene.at-home", _homeLocal), 10.5, ChartShapes.Solid(Mix(LocalColor, Ink, 0.3)), true);
         DrawLabel(dc, local, new Point(p.X + 14, p.Y + 6 + text.Height + PlatePadY * 2 + 3), LocalColor);
     }
 
@@ -535,13 +535,13 @@ public sealed class WorldMapScene : AnimatedScene
         var lines = new List<(string Text, double Size, Color Color, bool Bold)>
         {
             (place.Label, 13, place.Blacklisted ? Mix(AlertColor, Ink, 0.2) : place.Rank > 0 ? Mix(TopColor, Ink, 0.2) : Ink, true),
-            ($"{Counted.Of(place.Connections, "connessione", "connessioni")} · {Counted.Of(place.Flows.Select(f => f.Address).Distinct().Count(), "indirizzo", "indirizzi")}", 11.5, Alpha(Ink, 0.7), false),
+            ($"{L.N("world-map-scene.connection", place.Connections)} · {L.N("world-map-scene.address", place.Flows.Select(f => f.Address).Distinct().Count())}", 11.5, Alpha(Ink, 0.7), false),
             ($"↓ {ByteFormat.Format(place.Received)}   ↑ {ByteFormat.Format(place.Sent)}", 11.5, Ink, false),
         };
         if (place.TopPrograms() is { Count: > 0 } programs) lines.Add((string.Join(", ", programs), 11.5, Alpha(Ink, 0.7), false));
         var lists = place.Flows.SelectMany(f => f.Lists).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (lists.Count > 0) lines.Add(("In blacklist: " + string.Join(", ", lists), 11.5, Mix(AlertColor, Ink, 0.2), true));
-        lines.Add(("Clic = elenco connessioni del Paese", 10.5, Alpha(Ink, 0.5), false));
+        if (lists.Count > 0) lines.Add((L.T("world-map-scene.blacklisted-by", string.Join(", ", lists)), 11.5, Mix(AlertColor, Ink, 0.2), true));
+        lines.Add((L.T("world-map-scene.click-list-countrys-connections"), 10.5, Alpha(Ink, 0.5), false));
         var texts = lines.Select(l => Text(l.Text, l.Size, ChartShapes.Solid(l.Color), l.Bold)).ToList();
         var bw = texts.Max(t => t.Width) + 24;
         var bh = texts.Sum(t => t.Height + 2) + 16;

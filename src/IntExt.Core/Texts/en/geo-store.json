@@ -1,0 +1,15 @@
+{
+  "geo-store.geographic-database-file-is-damaged-press": "The geographic database file is damaged: press “Update geographic database”.",
+  "geo-store.geographic-database-file-cant-be-read": "The geographic database file can't be read: press “Update geographic database”.",
+  "geo-store.db-ip-lite": "DB-IP {0} Lite ({1})",
+  "geo-store.file-not-found": "File not found.",
+  "geo-store.checking-database": "Checking the database…",
+  "geo-store.downloaded-file-isnt-expected-db-ip": "The downloaded file isn't the expected DB-IP database.",
+  "geo-store.update-interrupted-previous-database-is-still": "Update interrupted: the previous database is still in place.",
+  "geo-store.couldnt-download-geographic-database-previous-one": "Couldn't download the geographic database: the previous one is still in place. {0}",
+  "geo-store.no-reply-in-time": "No reply in time.",
+  "geo-store.redirected-away-from-https-discarded": "Redirected away from HTTPS: discarded.",
+  "geo-store.file-too-big-discarded": "File too big: discarded.",
+  "geo-store.db-ip-lite-2": "DB-IP {0} Lite: {1}%",
+  "geo-store.not-all-files-were-deleted": "Not all the files were deleted: {0}"
+}

@@ -1,0 +1,10 @@
+{
+  "program-actions.check-on-virustotal": "Verifica su VirusTotal…",
+  "program-actions.intex-sentinel-service-isnt-responding-your": "Il servizio di InteX Sentinel non risponde: la scelta non è stata salvata.",
+  "program-actions.that-didnt-work": "Operazione non riuscita.",
+  "program-actions.programs-path-isnt-known-so-its": "Il percorso del programma non è noto: non si può calcolare l'impronta del file.",
+  "program-actions.check-on-virustotal-app-calculates-files": "Verificare {0} su VirusTotal?\n\nL'app calcola sul PC l'impronta SHA-256 del file e apre nel browser la pagina di VirusTotal di quell'impronta. A VirusTotal arriva solo l'impronta (dalla quale non si ricava il file), non il file né altri dati: se nessuno lo ha mai analizzato, la pagina dirà che non lo conosce.\n\nÈ l'unica eccezione, solo su tua richiesta, alla regola «nessun dato a servizi esterni».",
+  "program-actions.check-on-virustotal-2": "Verifica su VirusTotal",
+  "program-actions.couldnt-read-to-calculate-its-fingerprint": "Non riesco a leggere {0} per calcolarne l'impronta (file sparito, troppo grande o protetto da Windows).",
+  "program-actions.couldnt-open-browser-page-address-has": "Non riesco ad aprire il browser ({0}). L'indirizzo della pagina è stato copiato negli appunti."
+}

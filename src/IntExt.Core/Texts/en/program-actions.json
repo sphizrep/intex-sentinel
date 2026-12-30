@@ -1,0 +1,10 @@
+{
+  "program-actions.check-on-virustotal": "Check on VirusTotal…",
+  "program-actions.intex-sentinel-service-isnt-responding-your": "The InteX Sentinel service isn't responding: your choice wasn't saved.",
+  "program-actions.that-didnt-work": "That didn't work.",
+  "program-actions.programs-path-isnt-known-so-its": "The program's path isn't known, so its file fingerprint can't be calculated.",
+  "program-actions.check-on-virustotal-app-calculates-files": "Check {0} on VirusTotal?\n\nThe app calculates the file's SHA-256 fingerprint on this PC and opens the VirusTotal page for that fingerprint in the browser. VirusTotal only receives the fingerprint (the file can't be reconstructed from it), not the file or any other data: if nobody has ever analysed it, the page will say it's unknown.\n\nThis is the only exception, and only when you ask, to the rule “no data to external services”.",
+  "program-actions.check-on-virustotal-2": "Check on VirusTotal",
+  "program-actions.couldnt-read-to-calculate-its-fingerprint": "Couldn't read {0} to calculate its fingerprint (the file is gone, too big or protected by Windows).",
+  "program-actions.couldnt-open-browser-page-address-has": "Couldn't open the browser ({0}). The page address has been copied to the clipboard."
+}

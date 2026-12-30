@@ -17,7 +17,7 @@ public static class RangeSelector
                 GroupName = group,
                 IsChecked = seconds == current,
                 Style = (Style)panel.FindResource("Segment"),
-                ToolTip = seconds == 60 ? "In tempo reale: ultimi 60 secondi" : $"Ultimi {MetricChart.Span(seconds)}",
+                ToolTip = seconds == 60 ? L.T("range-selector.live-last-60-seconds") : L.T("range-selector.last", MetricChart.Span(seconds)),
             };
             button.Checked += (_, _) => changed(seconds);
             panel.Children.Add(button);

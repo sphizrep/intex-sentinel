@@ -48,15 +48,15 @@ public sealed class ConnectionsEssentialView : Border
         SetResourceReference(StyleProperty, "Card");
         this.CardId("essential");
 
-        _empty = UiParts.Caption("In questo momento nessun programma sta usando Internet.", wrap: true);
+        _empty = UiParts.Caption(L.T("connections-essential.no-program-is-using-internet-at"), wrap: true);
         _empty.Margin = new Thickness(0, 14, 0, 0);
         _search.Box.TextChanged += (_, _) => Render(force: true);
 
-        var header = UiParts.Header("Chi sta usando Internet adesso", _count, _search);
+        var header = UiParts.Header(L.T("connections-essential.whos-using-internet-now"), _count, _search);
         header.Margin = new Thickness(0, 0, 0, 10);
         _flagged.Margin = new Thickness(0, 0, 0, 4);
 
-        var titles = Line(Head("Programma"), Head("Dove si collega"), Head("Traffico"), Head("Sicurezza"), new TextBlock());
+        var titles = Line(Head(L.T("connections-essential.program")), Head(L.T("connections-essential.where-it-connects")), Head(L.T("connections-essential.traffic")), Head(L.T("connections-essential.safety")), new TextBlock());
         titles.Margin = new Thickness(0, 4, 0, 0);
         var rule = new Border { Height = 1, Margin = new Thickness(0, 6, 0, 0) };
         rule.SetResourceReference(Border.BackgroundProperty, "AppRowLineBrush");
@@ -87,8 +87,8 @@ public sealed class ConnectionsEssentialView : Border
         var shown = _last.Where(Match).ToList();
         var flagged = shown.Where(p => p.IsFlagged).ToList();
         var normal = shown.Where(p => !p.IsFlagged).ToList();
-        _count.Text = _last.Count == 1 ? "1 programma" : $"{_last.Count} programmi";
-        if (shown.Count != _last.Count) _count.Text += $" · {shown.Count} mostrati";
+        _count.Text = _last.Count == 1 ? L.T("connections-essential.1-program") : L.T("connections-essential.programs", _last.Count);
+        if (shown.Count != _last.Count) _count.Text += L.T("connections-essential.shown", shown.Count);
         var max = Math.Max(1, shown.Select(p => p.BytesTotal).DefaultIfEmpty(1).Max());
 
         // Riquadri gialli: uno per programma segnalato, sempre in cima.
@@ -98,8 +98,8 @@ public sealed class ConnectionsEssentialView : Border
         var frozen = !force && _rows.IsMouseOver;
         Sync(_lines, _rows, normal, p => new ProgramLine(this, p), (line, p) => line.Set(p, max, _open.Contains(p.Key)), reorder: !frozen);
         _empty.Text = _last.Count == 0
-            ? "In questo momento nessun programma sta usando Internet."
-            : "Nessun programma corrisponde alla ricerca.";
+            ? L.T("connections-essential.no-program-is-using-internet-at")
+            : L.T("connections-essential.no-programs-match-your-search");
         _empty.Visibility = normal.Count == 0 && flagged.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -237,7 +237,7 @@ public sealed class ConnectionsEssentialView : Border
             _safety.Text = p.Safety;
             _safety.Tone = SafetyColor(p.Level);
             _arrow.Text = open ? "⌄" : "›";
-            AutomationName(_row, $"{p.Name}: {p.Where}. {p.Safety}. Premi Invio per vedere dove si collega.");
+            AutomationName(_row, L.T("connections-essential.press-enter-to-see-where-it", p.Name, p.Where, p.Safety));
             _detail.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             if (open) Destinations(_detail, p, _owner._showAll);
         }
@@ -265,12 +265,12 @@ public sealed class ConnectionsEssentialView : Border
             Margin = new Thickness(0, 0, 0, 6);
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var block = UiParts.Button("Blocca", () => owner._block(_program), accent: true);
-            block.ToolTip = "Blocca l'indirizzo per tutto il PC, dopo conferma";
-            var allow = UiParts.Button("Consenti", () => owner._allow(_program));
-            allow.ToolTip = "L'indirizzo diventa consentito e non genera più avvisi";
-            var details = UiParts.Button("Dettagli", () => owner._details(_program));
-            details.ToolTip = "Dettagli della connessione";
+            var block = UiParts.Button(L.T("connections-essential.block"), () => owner._block(_program), accent: true);
+            block.ToolTip = L.T("connections-essential.blocks-address-for-whole-pc-after");
+            var allow = UiParts.Button(L.T("connections-essential.allow"), () => owner._allow(_program));
+            allow.ToolTip = L.T("connections-essential.address-becomes-allowed-and-raises-no");
+            var details = UiParts.Button(L.T("connections-essential.details"), () => owner._details(_program));
+            details.ToolTip = L.T("connections-essential.connection-details");
             foreach (var b in new[] { block, allow, details }) { b.MinHeight = 34; buttons.Children.Add(b); }
 
             var bottom = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
@@ -295,7 +295,7 @@ public sealed class ConnectionsEssentialView : Border
             _safety.Text = p.Safety;
             _safety.Tone = SafetyColor(p.Level);
             _explain.Text = EssentialConnections.FlagExplanation(p);
-            AutomationName(this, $"Attenzione: {p.Name}. {_explain.Text}");
+            AutomationName(this, L.T("connections-essential.caution", p.Name, _explain.Text));
         }
     }
 
@@ -328,8 +328,8 @@ public sealed class ConnectionsEssentialView : Border
             }
             box.Children.Add(grid);
         }
-        var more = p.Destinations.Count > ShownDestinations ? $" (qui le {ShownDestinations} con più traffico)" : "";
-        var link = new Hyperlink(new Run(p.Connections == 1 ? $"Vedi la connessione di {p.Name} in dettaglio" : $"Vedi tutte le {p.Connections} connessioni di {p.Name}"));
+        var more = p.Destinations.Count > ShownDestinations ? L.T("connections-essential.with-most-traffic-are-shown-here", ShownDestinations) : "";
+        var link = new Hyperlink(new Run(p.Connections == 1 ? L.T("connections-essential.see-s-connection-in-detail", p.Name) : L.T("connections-essential.see-all-connections-from", p.Connections, p.Name)));
         link.Click += (_, _) => showAll(p);
         var linkLine = new TextBlock { Margin = new Thickness(0, 6, 0, 2), FontSize = 12.5 };
         linkLine.Inlines.Add(link);

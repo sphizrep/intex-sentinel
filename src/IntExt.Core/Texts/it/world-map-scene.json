@@ -1,0 +1,8 @@
+{
+  "world-map-scene.this-pc": "Questo PC",
+  "world-map-scene.at-home": "{0} in casa",
+  "world-map-scene.connection": "{0:N0} connessione|{0:N0} connessioni",
+  "world-map-scene.address": "{0:N0} indirizzo|{0:N0} indirizzi",
+  "world-map-scene.click-list-countrys-connections": "Clic = elenco connessioni del Paese",
+  "world-map-scene.blacklisted-by": "In blacklist: {0}"
+}

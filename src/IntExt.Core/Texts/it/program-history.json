@@ -1,0 +1,19 @@
+{
+  "program-history.traffic-history": "{0} · storico del traffico",
+  "program-history.destination": "Destinazione",
+  "program-history.sent": "Inviati",
+  "program-history.received": "Ricevuti",
+  "program-history.destination-2": "destinazione",
+  "program-history.destinations": "destinazioni",
+  "program-history.copy-address": "Copia l'indirizzo {0}",
+  "program-history.today": "Oggi",
+  "program-history.destinations-in-this-period": "Destinazioni nel periodo",
+  "program-history.history-not-available": "Storico non disponibile: {0}",
+  "program-history.intex-sentinel-service-isnt-responding-history": "Il servizio di InteX Sentinel non risponde: storico non disponibile.",
+  "program-history.total-sent-received": "Totale {0} · inviati {1} · ricevuti {2}{3}{4}",
+  "program-history.no-traffic-recorded": " · nessun traffico registrato",
+  "program-history.peak": " · picco {0} {1}",
+  "program-history.from": "dalle {0:HH:mm}",
+  "program-history.hourly-chart": " · grafico per ora",
+  "program-history.daily-chart": " · grafico per giorno"
+}

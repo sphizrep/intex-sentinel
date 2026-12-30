@@ -25,7 +25,7 @@ public sealed class ProgramDetailsWindow : Window
         _program = program;
         Owner = owner;
         Icon = owner.Icon;
-        Title = $"{program} · dettagli del programma";
+        Title = L.T("program-details.program-details", program);
         Width = 860;
         Height = 700;
         MinWidth = 560;
@@ -38,15 +38,15 @@ public sealed class ProgramDetailsWindow : Window
         var rangeRow = new DockPanel { Margin = new Thickness(0, 16, 0, 0) };
         DockPanel.SetDock(rangeBar, Dock.Right);
         rangeRow.Children.Add(rangeBar);
-        rangeRow.Children.Add(new TextBlock { Text = "Traffico nel tempo", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+        rangeRow.Children.Add(new TextBlock { Text = L.T("program-details.traffic-over-time"), FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
         rangeRow.Children.Add(_subtitle);
 
-        _grid.Columns.Add(Column("IP remoto", nameof(ConnectionRow.RemoteAddress), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _grid.Columns.Add(Column("Porta", nameof(ConnectionRow.RemotePort), 65));
+        _grid.Columns.Add(Column(L.T("program-details.remote-ip"), nameof(ConnectionRow.RemoteAddress), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _grid.Columns.Add(Column(L.T("program-details.port"), nameof(ConnectionRow.RemotePort), 65));
         _grid.Columns.Add(Column("Host", nameof(ConnectionRow.Host), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _grid.Columns.Add(Column("Stato", nameof(ConnectionRow.State), 105));
-        _grid.Columns.Add(Column("Inviati", nameof(ConnectionRow.Sent), 85, nameof(ConnectionRow.BytesSent)));
-        _grid.Columns.Add(Column("Ricevuti", nameof(ConnectionRow.Received), 85, nameof(ConnectionRow.BytesReceived)));
+        _grid.Columns.Add(Column(L.T("program-details.state"), nameof(ConnectionRow.State), 105));
+        _grid.Columns.Add(Column(L.T("program-details.sent"), nameof(ConnectionRow.Sent), 85, nameof(ConnectionRow.BytesSent)));
+        _grid.Columns.Add(Column(L.T("program-details.received"), nameof(ConnectionRow.Received), 85, nameof(ConnectionRow.BytesReceived)));
         _grid.Columns.Add(Column("Blacklist", nameof(ConnectionRow.Blacklists), 110));
 
         // Le stesse righe della pagina Connessioni, in una vista propria filtrata sul programma: si aggiornano
@@ -59,7 +59,7 @@ public sealed class ProgramDetailsWindow : Window
         {
             if (_grid.SelectedItem is ConnectionRow row) new ConnectionDetailsWindow(_model, row.Dto, this).Show();
         };
-        _grid.ToolTip = "Doppio clic su una connessione per il suo grafico";
+        _grid.ToolTip = L.T("program-details.double-click-connection-for-its-chart");
 
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = program, FontSize = 22, FontWeight = FontWeights.SemiBold });
@@ -70,7 +70,7 @@ public sealed class ProgramDetailsWindow : Window
         var pace = new TablePaceBar();
         DockPanel.SetDock(pace, Dock.Right);
         tableRow.Children.Add(pace);
-        tableRow.Children.Add(new TextBlock { Text = "Connessioni aperte", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        tableRow.Children.Add(new TextBlock { Text = L.T("program-details.open-connections"), FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         tableRow.Children.Add(_tableCount);
         header.Children.Add(tableRow);
 
@@ -104,12 +104,10 @@ public sealed class ProgramDetailsWindow : Window
         var pids = connections.Select(c => c.ProcessId).Distinct().OrderBy(p => p).ToList();
         _model.Rates.Totals.TryGetValue(_program, out var totals);
         _info.Text =
-            (path is null ? "" : path + "\n") +
-            (pids.Count == 0 ? "Nessuna connessione aperta in questo momento" : $"PID {string.Join(", ", pids)} · {Counted.Of(connections.Count, "connessione aperta", "connessioni aperte")}") + "\n" +
-            $"Da quando l'app è aperta: inviati {ByteFormat.Format(totals.Sent)}, ricevuti {ByteFormat.Format(totals.Received)}";
+            L.T("program-details.since-app-was-opened-sent-received", path is null ? "" : path + "\n", pids.Count == 0 ? L.T("program-details.no-open-connections-at-moment") : $"PID {string.Join(", ", pids)} · {L.N("program-details.open-connection", connections.Count)}", ByteFormat.Format(totals.Sent), ByteFormat.Format(totals.Received));
 
         var span = MetricChart.Span(_range);
-        _subtitle.Text = $"ultimi {span}";
+        _subtitle.Text = L.T("program-details.last", span);
         var r = _model.Rates.ProgramRange(_program, _range);
         _chart.TimeSpanLabel = $"{span} fa";
         _chart.RangeSeconds = _range;
@@ -119,8 +117,8 @@ public sealed class ProgramDetailsWindow : Window
             _chart.StepSeconds = v.Sent.StepSeconds;
             _chart.Series =
             [
-                ChartSeries.From("Inviati", v.Sent, ChartPalette.Sent),
-                ChartSeries.From("Ricevuti", v.Received, ChartPalette.Received),
+                ChartSeries.From(L.T("program-details.sent"), v.Sent, ChartPalette.Sent),
+                ChartSeries.From(L.T("program-details.received"), v.Received, ChartPalette.Received),
             ];
         }
         else

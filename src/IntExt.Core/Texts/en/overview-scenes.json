@@ -1,0 +1,20 @@
+{
+  "overview-scenes.paused-on-battery-to-keep-it": "⏸ Paused on battery · to keep it moving: Settings › Accessibility › Motion “Full”",
+  "overview-scenes.disk": "Disk",
+  "overview-scenes.fan": "Fan",
+  "overview-scenes.high-temperature": " · high temperature",
+  "overview-scenes.fan-alarm": " · fan alarm",
+  "overview-scenes.busiest": " · busiest",
+  "overview-scenes.busiest-2": " · busiest",
+  "overview-scenes.network": "Network",
+  "overview-scenes.battery": "Battery · {0:0}%",
+  "overview-scenes.battery-2": "Battery",
+  "overview-scenes.power-supply-w": "Power supply · {0:0} W",
+  "overview-scenes.dynamic": "Dynamic",
+  "overview-scenes.classic": "Classic",
+  "overview-scenes.animated-scene": "Animated scene",
+  "overview-scenes.cards-with-numbers-lists-and-summaries": "Cards with numbers, lists and summaries",
+  "overview-scenes.stops-or-restarts-movement-scene": "Stops or restarts the movement of the scene",
+  "overview-scenes.resume-animation": "Resume animation",
+  "overview-scenes.pause-animation": "Pause animation"
+}

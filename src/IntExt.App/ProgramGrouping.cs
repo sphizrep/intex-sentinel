@@ -30,11 +30,11 @@ public static class ProgramGrouping
     {
         var button = new CheckBox
         {
-            Content = "Raggruppa",
+            Content = L.T("program-grouping.group"),
             IsChecked = IsOn(table),
             MinWidth = 0, // lo stile Fluent delle caselle riserva 120 px
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "I programmi con lo stesso nome sono sommati in una riga",
+            ToolTip = L.T("program-grouping.programs-with-same-name-are-added"),
         };
         void Set(bool on)
         {

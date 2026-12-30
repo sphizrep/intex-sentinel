@@ -1,0 +1,10 @@
+{
+  "connection-states.established": "Stabilita",
+  "connection-states.listening": "In ascolto",
+  "connection-states.udp-open": "UDP aperta",
+  "connection-states.opening": "In apertura",
+  "connection-states.closing": "In chiusura",
+  "connection-states.closed-by-other-side": "Chiusa dall'altro lato",
+  "connection-states.just-closed": "Appena chiusa",
+  "connection-states.closed": "Chiusa"
+}

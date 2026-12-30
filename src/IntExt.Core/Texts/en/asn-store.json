@@ -1,0 +1,13 @@
+{
+  "asn-store.couldnt-download-from-iptoasn-com-previous": "Couldn't download from iptoasn.com: the previous database is still in place. {0}",
+  "asn-store.checking-database": "Checking the database…",
+  "asn-store.downloaded-database-cant-be-read": "The downloaded database can't be read.",
+  "asn-store.not-downloaded-previous-copy-if-there": "Not downloaded (the previous copy, if there was one, is still in place): {0}.",
+  "asn-store.update-interrupted-previous-database-is-still": "Update interrupted: the previous database is still in place.",
+  "asn-store.no-reply-in-time": "No reply in time.",
+  "asn-store.redirected-away-from-https-discarded": "Redirected away from HTTPS: discarded.",
+  "asn-store.file-too-big-discarded": "File too big: discarded.",
+  "asn-store.no-asns-in-file": "No ASNs in the file.",
+  "asn-store.iptoasn-file-isnt-in-expected-format": "The iptoasn file isn't in the expected format.",
+  "asn-store.not-all-files-were-deleted": "Not all the files were deleted: {0}"
+}

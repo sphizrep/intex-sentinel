@@ -9,13 +9,12 @@ namespace IntExt.App;
 /// </summary>
 internal static class DestinationBlock
 {
-    public const string MenuText = "Blocca questa destinazione…";
+    public static string MenuText => L.T("destination-block.block-this-destination");
 
     /// <summary>Chiede conferma e blocca; true se il blocco è riuscito.</summary>
     public static async Task<bool> AskAndBlockAsync(DashboardModel model, Window? owner, string address)
     {
-        var question = $"Bloccare {address}? L'app crea una regola di blocco (Firewall di Windows o filtro diretto dell'app) " +
-                       "che resta finché non sblocchi la destinazione da Rete › Protezione › Destinazioni vagliate.";
+        var question = L.T("destination-block.block-app-creates-blocking-rule-windows", address);
         var answer = owner is null
             ? MessageBox.Show(question, "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question)
             : MessageBox.Show(owner, question, "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
@@ -36,7 +35,7 @@ internal static class DestinationBlock
         button = UiParts.Button(MenuText, async () =>
         {
             if (!await AskAndBlockAsync(model, owner, address)) return;
-            button!.Content = "Destinazione bloccata";
+            button!.Content = L.T("destination-block.destination-blocked");
             button.IsEnabled = false;
         });
         button.HorizontalAlignment = HorizontalAlignment.Left;

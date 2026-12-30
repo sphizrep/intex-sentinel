@@ -45,11 +45,11 @@ public sealed class NetworkView : UserControl
         FloorStack.SetMinRows(_rules, 6);
         FloorStack.SetMinRows(_manual, 4);
         TableSetup.ApplyLook(_rules);
-        _rules.Columns.Add(Text("Regola", nameof(FirewallRuleRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _rules.Columns.Add(Text("Direzione", nameof(FirewallRuleRow.Direction), 85));
-        _rules.Columns.Add(Text("Indirizzo", nameof(FirewallRuleRow.Address), 130));
-        _rules.Columns.Add(Text("Azione", nameof(FirewallRuleRow.Action), 75));
-        _rules.Columns.Add(Text("Attiva", nameof(FirewallRuleRow.EnabledText), 60));
+        _rules.Columns.Add(Text(L.T("network.rule"), nameof(FirewallRuleRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _rules.Columns.Add(Text(L.T("network.direction"), nameof(FirewallRuleRow.Direction), 85));
+        _rules.Columns.Add(Text(L.T("network.address"), nameof(FirewallRuleRow.Address), 130));
+        _rules.Columns.Add(Text(L.T("network.action"), nameof(FirewallRuleRow.Action), 75));
+        _rules.Columns.Add(Text(L.T("network.enabled"), nameof(FirewallRuleRow.EnabledText), 60));
         var rulesTable = new TableSetup(_rules, _ruleRows, null, nameof(FirewallRuleRow.Name), System.ComponentModel.ListSortDirection.Ascending);
         _rules.ContextMenu = new ContextMenu();
         _rules.ContextMenuOpening += (_, e) =>
@@ -57,8 +57,8 @@ public sealed class NetworkView : UserControl
             if (_rules.SelectedItem is not FirewallRuleRow row) { e.Handled = true; return; }
             _rules.ContextMenu.Items.Clear();
             var unblock = row.Program is { } program
-                ? new MenuItem { Header = $"Sblocca il programma {IntExt.Core.NetControl.ProgramRules.FileName(program)} (toglie le sue regole)" }
-                : new MenuItem { Header = $"Sblocca {row.Address} (toglie le due regole)" };
+                ? new MenuItem { Header = L.T("network.unblock-program-removes-its-rules", IntExt.Core.NetControl.ProgramRules.FileName(program)) }
+                : new MenuItem { Header = L.T("network.unblock-removes-both-rules", row.Address) };
             unblock.Click += async (_, _) =>
             {
                 if (row.Program is { } p) await UnblockProgramAsync(p);
@@ -66,20 +66,20 @@ public sealed class NetworkView : UserControl
             };
             _rules.ContextMenu.Items.Add(unblock);
         };
-        var refresh = Button("Aggiorna", async () => await LoadAsync());
-        var rulesCard = Card("Regole del firewall attive", UiParts.Inline(new ColumnFilterButton(rulesTable, "network-rules", _settings, compact: true), refresh),
-            Caption("Regole create da InteX Sentinel nel Firewall di Windows (gruppo IntExtMonitor)."),
+        var refresh = Button(L.T("network.refresh"), async () => await LoadAsync());
+        var rulesCard = Card(L.T("network.active-firewall-rules"), UiParts.Inline(new ColumnFilterButton(rulesTable, "network-rules", _settings, compact: true), refresh),
+            Caption(L.T("network.rules-created-by-intex-sentinel-in")),
             _rulesInfo, _rules).CardId("rules");
         Grid.SetRow(rulesCard, 0);
         left.Children.Add(rulesCard);
 
         TableSetup.ApplyLook(_manual);
-        _manual.Columns.Add(Text("Prefisso / indirizzo", nameof(MainWindow.ManualRow.Range), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _manual.Columns.Add(Text("Nota", nameof(MainWindow.ManualRow.Note), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _manual.Columns.Add(Text("Aggiunto il", nameof(MainWindow.ManualRow.AddedText), 110));
+        _manual.Columns.Add(Text(L.T("network.prefix-address"), nameof(MainWindow.ManualRow.Range), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _manual.Columns.Add(Text(L.T("network.note"), nameof(MainWindow.ManualRow.Note), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _manual.Columns.Add(Text(L.T("network.added-on"), nameof(MainWindow.ManualRow.AddedText), 110));
         TableEmptyState.Attach(_manual);
-        var manualCard = Card("Blacklist manuale", Button("Gestisci…", openBlacklist),
-            Caption("Indirizzi aggiunti a mano in Protezione › Liste."),
+        var manualCard = Card(L.T("network.manual-blacklist"), Button(L.T("network.manage"), openBlacklist),
+            Caption(L.T("network.addresses-added-by-hand-in-protection")),
             _manual).CardId("manual");
         Grid.SetRow(manualCard, 2);
         left.Children.Add(manualCard);
@@ -93,19 +93,19 @@ public sealed class NetworkView : UserControl
 
         var down = NumberBox(_settings.Line.DownloadMbps, v => { _settings.Line.DownloadMbps = v; UpdateLineWarning(); });
         var up = NumberBox(_settings.Line.UploadMbps, v => { _settings.Line.UploadMbps = v; UpdateLineWarning(); });
-        down.ToolTip = "Velocità in download della linea, in Mbit/s";
-        up.ToolTip = "Velocità in upload della linea, in Mbit/s";
+        down.ToolTip = L.T("network.download-speed-your-connection-in-mbit");
+        up.ToolTip = L.T("network.upload-speed-your-connection-in-mbit");
         _lineWarning.Foreground = UiParts.WarnBrush;
         _lineWarning.Margin = new Thickness(0, 2, 0, 6);
         UpdateLineWarning();
         var line = new WrapPanel { Margin = new Thickness(0, 10, 0, 4) };
-        line.Children.Add(Label("Velocità della linea: download"));
+        line.Children.Add(Label(L.T("network.connection-speed-download")));
         line.Children.Add(down);
         line.Children.Add(Label("Mbit/s   upload"));
         line.Children.Add(up);
         line.Children.Add(Label("Mbit/s"));
-        var settingsCard = Card("Avvisi sul traffico", Button("Soglie consigliate", ResetThresholds),
-            Caption("Le soglie sul totale usano la velocità della linea: a 0 restano spente."),
+        var settingsCard = Card(L.T("network.traffic-alerts"), Button(L.T("network.recommended-thresholds"), ResetThresholds),
+            Caption(L.T("network.thresholds-on-totals-use-your-connection")),
             line, _lineWarning, _thresholds).CardId("thresholds");
         Grid.SetRow(settingsCard, 0);
         right.Children.Add(settingsCard);
@@ -113,12 +113,12 @@ public sealed class NetworkView : UserControl
         var recent = new DataGrid();
         FloorStack.SetMinRows(recent, 4);
         TableSetup.ApplyLook(recent);
-        recent.Columns.Add(Text("Quando", nameof(TrafficAlertRow.TimeText), 110));
-        recent.Columns.Add(Text("Avviso", nameof(TrafficAlertRow.Title), 200));
-        recent.Columns.Add(Text("Dettagli", nameof(TrafficAlertRow.Text), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        recent.Columns.Add(Text(L.T("network.when"), nameof(TrafficAlertRow.TimeText), 110));
+        recent.Columns.Add(Text(L.T("network.alert"), nameof(TrafficAlertRow.Title), 200));
+        recent.Columns.Add(Text(L.T("network.details"), nameof(TrafficAlertRow.Text), new DataGridLength(1, DataGridLengthUnitType.Star)));
         recent.ItemsSource = alerts?.Recent;
         TableEmptyState.Attach(recent);
-        var recentCard = Card("Avvisi recenti", null, Caption("Dall'avvio dell'app."), recent).CardId("alerts");
+        var recentCard = Card(L.T("network.recent-alerts"), null, Caption(L.T("network.since-app-started")), recent).CardId("alerts");
         Grid.SetRow(recentCard, 2);
         right.Children.Add(recentCard);
 
@@ -145,17 +145,17 @@ public sealed class NetworkView : UserControl
                 _ruleRows.Clear();
                 foreach (var r in list) _ruleRows.Add(new FirewallRuleRow(r));
                 // Senza regole lo dice la tabella, una volta sola: prima c'erano questa frase e sotto «Niente da segnalare».
-                TableEmptyState.SetEmptyText(_rules, "Nessuna regola", "Non hai bloccato nessuna destinazione e nessun programma");
+                TableEmptyState.SetEmptyText(_rules, L.T("network.no-rules"), L.T("network.you-havent-blocked-any-destinations-or"));
                 _rulesInfo.Text = list.Count == 0
                     ? ""
-                    : $"{Counted.Of(list.Count, "regola", "regole")}: " +
-                      Counted.Of(list.Where(r => r.Program is null).Select(r => FirewallRuleRow.CleanAddress(r.RemoteAddresses)).Distinct().Count(), "indirizzo bloccato", "indirizzi bloccati") + " e " +
-                      Counted.Of(list.Where(r => r.Program is not null).Select(r => r.Program!.ToUpperInvariant()).Distinct().Count(), "programma bloccato", "programmi bloccati") + ".";
+                    : $"{L.N("network.rule-2", list.Count)}: " +
+                      L.N("network.address-blocked", list.Where(r => r.Program is null).Select(r => FirewallRuleRow.CleanAddress(r.RemoteAddresses)).Distinct().Count()) + " e " +
+                      L.N("network.program-blocked", list.Where(r => r.Program is not null).Select(r => r.Program!.ToUpperInvariant()).Distinct().Count()) + ".";
             }
             else
             {
-                TableEmptyState.SetEmptyText(_rules, "Regole non lette", "Riprova con «Aggiorna»");
-                _rulesInfo.Text = rules?.Error ?? "Servizio non raggiungibile: impossibile leggere le regole.";
+                TableEmptyState.SetEmptyText(_rules, L.T("network.rules-not-read"), L.T("network.try-again-with-refresh"));
+                _rulesInfo.Text = rules?.Error ?? L.T("network.service-not-reachable-rules-cant-be");
             }
             _rulesInfo.Visibility = _rulesInfo.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             var manual = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetBlacklistEntries));
@@ -171,11 +171,11 @@ public sealed class NetworkView : UserControl
     private async Task UnblockProgramAsync(string path)
     {
         var name = IntExt.Core.NetControl.ProgramRules.FileName(path);
-        if (MessageBox.Show(Window.GetWindow(this)!, $"Sbloccare {name}?\n\nIl servizio toglie dal Firewall di Windows le regole «IntExtMonitor – Programma {name} …».",
-                "Sblocca programma", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(Window.GetWindow(this)!, L.T("network.unblock-service-removes-intextmonitor-programma-rules", name),
+                L.T("network.unblock-program"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.UnblockProgram, Text: path));
         if (response is not { Ok: true })
-            MessageBox.Show(Window.GetWindow(this)!, response?.Error ?? "Il servizio non è in esecuzione: operazione non eseguita.", "InteX Sentinel",
+            MessageBox.Show(Window.GetWindow(this)!, response?.Error ?? L.T("network.service-isnt-running-nothing-was-done"), "InteX Sentinel",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         await LoadAsync();
     }
@@ -201,17 +201,17 @@ public sealed class NetworkView : UserControl
             row.Children.Add(check);
             var (before, unit) = rule.Kind switch
             {
-                ThresholdKind.ProgramUpload => ("Un programma invia più di", "MB/s"),
-                ThresholdKind.ProgramDownload => ("Un programma riceve più di", "MB/s"),
-                ThresholdKind.TotalUpload => ("Upload totale oltre il", "% della linea"),
-                _ => ("Download totale oltre il", "% della linea"),
+                ThresholdKind.ProgramUpload => (L.T("network.program-sends-more-than"), "MB/s"),
+                ThresholdKind.ProgramDownload => (L.T("network.program-receives-more-than"), "MB/s"),
+                ThresholdKind.TotalUpload => (L.T("network.total-upload-above"), L.T("network.connection")),
+                _ => (L.T("network.total-download-above"), L.T("network.connection")),
             };
             row.Children.Add(Label(before));
             row.Children.Add(NumberBox(rule.IsPercent ? rule.Value : rule.Value / ByteFormat.MB,
                 v => rule.Value = rule.IsPercent ? Math.Clamp(v, 1, 100) : v * ByteFormat.MB));
-            row.Children.Add(Label(unit + " per oltre"));
+            row.Children.Add(Label(L.T("network.for-more-than", unit)));
             row.Children.Add(NumberBox(rule.Seconds, v => rule.Seconds = (int)Math.Clamp(v, 1, 3600)));
-            row.Children.Add(Label("secondi"));
+            row.Children.Add(Label(L.T("network.seconds")));
             _thresholds.Children.Add(row);
         }
     }
@@ -233,9 +233,9 @@ public sealed class NetworkView : UserControl
         var noDown = _settings.Line.DownloadMbps <= 0;
         var noUp = _settings.Line.UploadMbps <= 0;
         _lineWarning.Text = noDown && noUp
-            ? "Velocità della linea non indicata: gli avvisi sul totale sono spenti."
-            : noDown ? "Velocità in download non indicata: l'avviso «Download totale» è spento."
-            : noUp ? "Velocità in upload non indicata: l'avviso «Upload totale» è spento."
+            ? L.T("network.connection-speed-not-entered-alerts-on")
+            : noDown ? L.T("network.download-speed-not-entered-total-download")
+            : noUp ? L.T("network.upload-speed-not-entered-total-upload")
             : "";
         _lineWarning.Visibility = _lineWarning.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -318,10 +318,10 @@ public sealed class FirewallRuleRow(FirewallRuleDto dto)
 {
     public string Name => dto.Name;
     public string Direction => dto.Outbound ? L.T("rule.outbound") : L.T("rule.inbound");
-    public string Address => dto.Program is { } p ? "programma " + IntExt.Core.NetControl.ProgramRules.FileName(p) : CleanAddress(dto.RemoteAddresses);
+    public string Address => dto.Program is { } p ? L.T("network.program", IntExt.Core.NetControl.ProgramRules.FileName(p)) : CleanAddress(dto.RemoteAddresses);
     public string? Program => dto.Program;
     public string Action => dto.Blocks ? L.T("rule.block") : L.T("rule.allow");
-    public string EnabledText => dto.Enabled ? "Sì" : "No";
+    public string EnabledText => dto.Enabled ? L.T("network.yes") : "No";
 
     /// <summary>Il firewall restituisce "1.2.3.4/255.255.255.255": si mostra solo l'IP.</summary>
     public static string CleanAddress(string remote)

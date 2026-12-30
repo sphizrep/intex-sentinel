@@ -1,0 +1,19 @@
+{
+  "asn.asn-lookup": "ASN lookup",
+  "asn.traceroute-shows-network-asn-owner-and": "Traceroute shows the network (ASN), owner and country of every hop.",
+  "asn.update-asn-database": "Update ASN database",
+  "asn.downloads-files-from-iptoasn-com-ripe": "Downloads the files from iptoasn.com, RIPE and the 5 registries: about 20 MB.",
+  "asn.delete-database": "Delete database",
+  "asn.delete-asn-database-from-this-pc": "Delete the ASN database from this PC? You can download it again with “Update ASN database”.",
+  "asn.sources-iptoasn-com-public-domain-ripe": "Sources: iptoasn.com (public domain), RIPE NCC asn.txt and the “delegated” files of the 5 registries.",
+  "asn.network-names-in-traceroute": "network names in traceroute",
+  "asn.last-updated": "Last updated",
+  "asn.never": "never",
+  "asn.downloading": "Downloading: {0}…",
+  "asn.asn-lookup-off-database-isnt-read": " · ASN lookup off: the database isn't read",
+  "asn.database-isnt-on-this-pc-about": "The database isn't on this PC (about 20 MB).",
+  "asn.networks-asn-address-blocks-mb-on": "{0:N0} networks (ASN) · {1:N0} address blocks · {2:0.#} MB on disk",
+  "asn.database-is-more-than-7-days": "The database is more than 7 days old.",
+  "asn.updating": "Updating…",
+  "asn.asn-database": "ASN database"
+}

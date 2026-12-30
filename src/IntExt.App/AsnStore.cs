@@ -126,19 +126,19 @@ public static class AsnStore
                     if (cancel.IsCancellationRequested) throw;
                     if (source == AsnSources.Ip2Asn)
                     {
-                        Error = "Download di iptoasn.com non riuscito: resta il database precedente. " + Short(ex);
+                        Error = L.T("asn-store.couldnt-download-from-iptoasn-com-previous", Short(ex));
                         return;
                     }
                     missing.Add(source.Label);
                 }
             }
             Step = (AsnSources.All.Count, AsnSources.All.Count);
-            Progress = "Controllo del database…";
+            Progress = L.T("asn-store.checking-database");
             ChangedEvent.Handlers?.Invoke();
             var db = await Task.Run(LoadFromDisk, cancel);
             if (db is null)
             {
-                Error = "Il database scaricato non è leggibile.";
+                Error = L.T("asn-store.downloaded-database-cant-be-read");
                 return;
             }
             var meta = new AsnMeta
@@ -149,11 +149,11 @@ public static class AsnStore
             SaveMeta(meta);
             _meta = meta;
             _loading = Enabled ? Task.FromResult<AsnDatabase?>(db) : null;
-            if (missing.Count > 0) Error = "Non scaricati (resta la copia precedente, se c'era): " + string.Join(", ", missing) + ".";
+            if (missing.Count > 0) Error = L.T("asn-store.not-downloaded-previous-copy-if-there", string.Join(", ", missing));
         }
         catch (OperationCanceledException)
         {
-            Error = "Aggiornamento interrotto: resta il database precedente.";
+            Error = L.T("asn-store.update-interrupted-previous-database-is-still");
         }
         finally
         {
@@ -164,16 +164,16 @@ public static class AsnStore
         }
     }
 
-    private static string Short(Exception ex) => ex is TaskCanceledException ? "Nessuna risposta in tempo." : ex.Message;
+    private static string Short(Exception ex) => ex is TaskCanceledException ? L.T("asn-store.no-reply-in-time") : ex.Message;
 
     private static async Task DownloadAsync(HttpClient http, AsnSource source, CancellationToken cancel)
     {
         using var response = await http.GetAsync(source.Url, HttpCompletionOption.ResponseHeadersRead, cancel);
         response.EnsureSuccessStatusCode();
         if (response.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps)
-            throw new InvalidDataException("Reindirizzato fuori da HTTPS: scartato.");
+            throw new InvalidDataException(L.T("asn-store.redirected-away-from-https-discarded"));
         if (response.Content.Headers.ContentLength > AsnSources.MaxBytes)
-            throw new InvalidDataException("File troppo grande: scartato.");
+            throw new InvalidDataException(L.T("asn-store.file-too-big-discarded"));
         var path = Path.Combine(Folder, source.FileName);
         var tmp = path + ".tmp";
         await using (var input = await response.Content.ReadAsStreamAsync(cancel))
@@ -187,7 +187,7 @@ public static class AsnStore
                 var kept = 0;
                 while (await reader.ReadLineAsync(cancel) is { } line)
                     if (line.Contains("|asn|", StringComparison.Ordinal)) { await writer.WriteLineAsync(line); kept++; }
-                if (kept == 0) throw new InvalidDataException("Nessun ASN nel file.");
+                if (kept == 0) throw new InvalidDataException(L.T("asn-store.no-asns-in-file"));
             }
             else await new LimitedStream(input, AsnSources.MaxBytes).CopyToAsync(output, cancel);
         }
@@ -199,7 +199,7 @@ public static class AsnStore
             var valid = 0;
             for (var i = 0; i < 2000 && await reader.ReadLineAsync(cancel) is { } line; i++)
                 if (AsnDatabase.ParseRange(line) is not null) valid++;
-            if (valid < 100) { File.Delete(tmp); throw new InvalidDataException("Il file di iptoasn non ha il formato atteso."); }
+            if (valid < 100) { File.Delete(tmp); throw new InvalidDataException(L.T("asn-store.iptoasn-file-isnt-in-expected-format")); }
         }
         File.Move(tmp, path, overwrite: true);
     }
@@ -215,7 +215,7 @@ public static class AsnStore
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Error = "Non tutti i file sono stati eliminati: " + ex.Message;
+            Error = L.T("asn-store.not-all-files-were-deleted", ex.Message);
         }
         ChangedEvent.Handlers?.Invoke();
     }
@@ -263,7 +263,7 @@ public static class AsnStore
         private int Count(int n)
         {
             _read += n;
-            if (_read > max) throw new InvalidDataException("File troppo grande: scartato.");
+            if (_read > max) throw new InvalidDataException(L.T("asn-store.file-too-big-discarded"));
             return n;
         }
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();

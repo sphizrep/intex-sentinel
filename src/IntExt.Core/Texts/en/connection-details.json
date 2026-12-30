@@ -1,0 +1,9 @@
+{
+  "connection-details.connection-has-been-closed-chart-no": "The connection has been closed: the chart no longer updates.",
+  "connection-details.program-pid-remote-local-sent-received": "Program: {0} (PID {1}){2}\nRemote: {3}{4}\nLocal: {5} · {6} {7}\nSent {8} · Received {9}{10}",
+  "connection-details.reported-by": "\nReported by: {0}",
+  "connection-details.sent": "Sent",
+  "connection-details.received": "Received",
+  "connection-details.last-5-minutes-at-most": "The last 5 minutes at most.",
+  "connection-details.bytes-not-available-service-isnt-running": "Bytes not available: the service isn't running or has no privileges."
+}
