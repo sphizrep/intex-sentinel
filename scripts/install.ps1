@@ -49,9 +49,10 @@ $Exe         = Join-Path $InstallDir 'IntExtMonitor.exe'
 if (-not (Test-Path $SourceExe)) { throw "Non trovo $SourceExe. Metti install.ps1 nella stessa cartella di IntExtMonitor.exe (con i suoi file .dll e la cartella amd64)." }
 
 Write-Host '1/7 Fermo la versione in esecuzione, se presente...'
-Get-Process -Name 'IntExtMonitor' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID } | Stop-Process -Force
+# Prima il servizio, aspettando che sia fermo, poi l'app: chiuso di forza, Windows lo riavvierebbe dopo 5 secondi (riavvio dopo un crash).
 $existing = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
 if ($existing -and $existing.Status -ne 'Stopped') { Stop-Service -Name $ServiceName -Force }
+Get-Process -Name 'IntExtMonitor' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID } | Stop-Process -Force
 Start-Sleep -Seconds 1
 
 Write-Host "2/7 Copio l'eseguibile in $InstallDir..."
