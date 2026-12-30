@@ -128,7 +128,6 @@ public sealed partial class NetOpsView : UserControl
     private readonly ToggleButton _guide = new CheckBox
     {
         Content = "Riepilogo e istruzioni", MinWidth = 0, VerticalAlignment = VerticalAlignment.Center, IsChecked = true,
-        ToolTip = "Mostra o nasconde il riepilogo in alto e la spiegazione dello strumento.\nCon la finestra bassa si chiude da solo, per lasciare spazio ai risultati.",
     };
     private bool _guideTouched;
     private readonly ContentControl _commandSlot = new() { Focusable = false };
@@ -330,6 +329,7 @@ public sealed partial class NetOpsView : UserControl
         if (_tool != tool && Content is ScrollViewer scroll) scroll.ScrollToTop();
         _tool = tool;
         UpdatePair(tool);
+        ApplyGuide();
         _pingPanel.Visibility = Vis(tool == NetTool.Ping);
         _tracePanel.ShowCard(tool == NetTool.Trace);
         _portsPanel.ShowCard(tool == NetTool.Ports);
@@ -432,8 +432,14 @@ public sealed partial class NetOpsView : UserControl
     private void ApplyGuide()
     {
         var open = _guide.IsChecked == true;
-        _kpis.Visibility = Vis(open);
+        // Il riepilogo parla di ping, percorso e sentinella: resta solo in «Ping e percorso» e in «Porte».
+        // Nelle altre schede la casella governa soltanto la spiegazione dello strumento.
+        var summary = _tool is NetTool.Ping or NetTool.Trace or NetTool.Ports;
+        _kpis.Visibility = Vis(open && summary);
         _toolNote.Visibility = Vis(open);
+        _guide.Content = summary ? "Riepilogo e istruzioni" : "Istruzioni";
+        _guide.ToolTip = (summary ? "Mostra o nasconde il riepilogo in alto e la spiegazione dello strumento." : "Mostra o nasconde la spiegazione dello strumento.")
+                         + "\nCon la finestra bassa si chiude da solo, per lasciare spazio ai risultati.";
     }
 
     /// <summary>Ricerca DNS (da Rete di casa, dal registro, dal tasto destro): Strumenti › RiR, BGP e DNS › Ricerca DNS con il testo scritto.</summary>
