@@ -8,7 +8,6 @@
   "dns-lookup-card.look-up-name-this-address": "Look up the name of this address",
   "dns-lookup-card.copy": "Copy {0}",
   "dns-lookup-card.close-results": "Close the results",
-  "dns-lookup-card.from-name-to-addresses-and-back": "from name to addresses and back, using Windows DNS",
   "dns-lookup-card.dns-servers-in-use-not-read": "DNS servers in use: not read yet.",
   "dns-lookup-card.dns-servers-in-use": "DNS servers in use: {0}",
   "dns-lookup-card.type-name-or-ip-address": "Type a name or an IP address.",

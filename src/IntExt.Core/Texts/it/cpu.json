@@ -32,7 +32,6 @@
   "cpu.reading-sensors": "lettura dei sensori…",
   "cpu.no-processor-temperatures-read": "nessuna temperatura del processore letta",
   "cpu.needs-pawnio-driver-see-system-sensors": "serve il driver PawnIO (vedi Sistema · Sensori)",
-  "cpu.average-maximum-and-package-then-hottest": "media, massimo e package, poi i core più caldi",
   "cpu.threads": "Thread",
   "cpu.handles": "Handle"
 }

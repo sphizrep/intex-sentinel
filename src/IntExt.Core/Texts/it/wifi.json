@@ -49,7 +49,6 @@
   "wifi.bars-out-5": "{0} tacche su 5",
   "wifi.connected-for": "Collegato da {0}",
   "wifi.adapter": "Scheda {0}",
-  "wifi.same-router-as-home-network-confirmed": "stesso router di una rete di casa confermata in Rete di casa",
   "wifi.unknown-band": "banda sconosciuta",
   "wifi.needs-location-permission": "serve il permesso Posizione",
   "wifi.mhz-wide": "larghezza {0} MHz",

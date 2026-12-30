@@ -87,8 +87,8 @@ public sealed class GpuView : UserControl
         var memoryCard = Card(Stack(_memory, Header(L.T("gpu.gpu-memory"), _memoryCaption)));
         Note(memoryCard, L.T("gpu.dedicated-cards-own-memory-vram-shared"));
         var sensorCard = Card(Stack(_sensorChart, Header(L.T("gpu.temperatures-and-fans"), _sensorCaption)));
-        var processCard = Card(Stack(_grid, Header(L.T("gpu.programs-using-it"), _processCount),
-            Caption(L.T("gpu.cards-busiest-engine-that-each-program"), wrap: true)));
+        var processCard = Card(Stack(_grid, Header(L.T("gpu.programs-using-it"), _processCount)));
+        Note(processCard, L.T("gpu.cards-busiest-engine-that-each-program"));
 
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal };
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };

@@ -445,7 +445,7 @@
   "tutorials.who-each-hop-belongs-to": "Who each hop belongs to",
   "tutorials.in-traceroute-tick-asn-lookup-and": "In a traceroute, tick “ASN lookup” and each hop shows which network it belongs to, read from the database on the PC.",
   "tutorials.tests-already-run-to-this-destination": "Tests already run to this destination, to compare today with yesterday.",
-  "tutorials.this-card-explains-test-and-sums": "This card explains the test and sums up the outcome in words. You can close it to leave more room for the results.",
+  "tutorials.this-card-explains-test-and-sums": "It sums up the latest results. You can close it to leave more room for the test.",
   "tutorials.tools-ports": "Tools › Ports",
   "tutorials.which-services-device-on-your-home": "Which services a device on your home network is running.",
   "tutorials.what-its-for": "What it's for",

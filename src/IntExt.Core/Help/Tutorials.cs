@@ -665,7 +665,7 @@ public static class Tutorials
                 Optional: true),
             new("card:Storico delle prove", L.T("tutorials.history"),
                 L.T("tutorials.tests-already-run-to-this-destination")),
-            new("text:Riepilogo e istruzioni", L.T("tutorials.summary"),
+            new("text:Riepilogo", L.T("tutorials.summary"),
                 L.T("tutorials.this-card-explains-test-and-sums")),
         }),
 

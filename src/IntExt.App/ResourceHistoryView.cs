@@ -127,8 +127,8 @@ public sealed class ResourceHistoryView : UserControl
             _grid.ContextMenu.Items.Add(MenuGrammar.Plain(L.T("resource-history.show-only-on-this-page", row.Name), async () => await FilterAsync(row)));
             if (row.Dto.Path is { } path) _grid.ContextMenu.Items.Add(MenuGrammar.Plain(L.T("resource-history.copy-path"), () => Clipboard.SetText(path)).In(MenuBand.Copy));
         };
-        var appsCard = Card(Stack(_grid, Header(L.T("resource-history.apps-that-used-most"), _appCount, Inline(new ColumnFilterButton(_table, "sys-history-apps"), _search)),
-            Caption(L.T("resource-history.heaviest-apps-every-minute-up-to"), wrap: true)));
+        var appsCard = Card(Stack(_grid, Header(L.T("resource-history.apps-that-used-most"), _appCount, Inline(new ColumnFilterButton(_table, "sys-history-apps"), _search))));
+        Note(appsCard, L.T("resource-history.heaviest-apps-every-minute-up-to"));
 
         // ---- Conservazione ----
         var keep = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };

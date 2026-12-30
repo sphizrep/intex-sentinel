@@ -94,7 +94,7 @@ public sealed class DnsLookupCard
         bar.Children.Add(_query);
         _servers.Margin = new Thickness(0, 2, 0, 0);
 
-        Card = UiParts.Card(Stack(_results, Header("DNS", Caption(L.T("dns-lookup-card.from-name-to-addresses-and-back"))), _servers, bar)).CardId("dns");
+        Card = UiParts.Card(Stack(_results, Header("DNS"), _servers, bar)).CardId("dns");
     }
 
     /// <summary>Server DNS e DHCP in uso sulla scheda di rete (dalla Sentinella).</summary>
