@@ -94,11 +94,11 @@ internal sealed class MyPageTemplatesWindow : Window
             // Il nome sta su due righe prima di finire con i puntini: nei riquadri piccoli si leggeva «Memo…», «Consu…».
             var label = new TextBlock
             {
-                Text = MyPage.ShortName(widgets[i]), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap,
+                Text = MyPage.ShortName(widgets[i]), FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap,
                 LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = 15, MaxHeight = 30, ToolTip = MyPage.ShortName(widgets[i]),
             };
             label.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
-            var cell = new Border { Margin = new Thickness(2), Padding = new Thickness(6, 6, 5, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = label };
+            var cell = new Border { Margin = new Thickness(2), Padding = new Thickness(4, 6, 2, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Child = label };
             cell.SetResourceReference(Border.BackgroundProperty, "AppInsetBrush");
             cell.SetResourceReference(Border.BorderBrushProperty, "AppHairlineBrush");
             Grid.SetRow(cell, row);
