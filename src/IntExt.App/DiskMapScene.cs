@@ -220,6 +220,24 @@ internal sealed class DiskMapScene : FrameworkElement
         Wake();
     }
 
+    /// <summary>Aggiunge subito una cartella appena creata, vuota, e la sceglie: l'analisi non la conosce ancora.</summary>
+    public DiskMapItem? AddFolder(DiskMapItem parent, string name)
+    {
+        if (parent.IsDisk || parent.Volume is not { } volume) return null;
+        if (parent.Children.FirstOrDefault(c => string.Equals(c.Folder?.Name, name, StringComparison.OrdinalIgnoreCase)) is { } there) { Select(there); return there; }
+        var path = parent.Path.Length == 0 ? name : parent.Path + "\\" + name;
+        var item = new DiskMapItem { Key = volume.Key + "|" + path, Parent = parent, Path = path, Name = name, Folder = new FolderEntryDto(name, 0, 0), Color = parent.Color };
+        parent.Children.Add(item);
+        // Le sfere si stringono per farle posto; quelle già a schermo si spostano piano.
+        var capacity = volume == parent ? parent.Part!.Partition.TotalBytes ?? parent.Size : parent.Size;
+        var pack = DiskMap.Pack(parent.Children.Select(c => c.Size).ToList(), capacity);
+        for (var i = 0; i < parent.Children.Count; i++) (parent.Children[i].X, parent.Children[i].Y, parent.Children[i].Radius) = (pack[i].At.X, pack[i].At.Y, pack[i].Radius);
+        parent.FoldersInside = (parent.FoldersInside ?? 0) + 1;
+        Select(item);
+        Wake();
+        return item;
+    }
+
     /// <summary>Toglie una cartella dalla mappa (è stata eliminata): la scelta passa a chi la conteneva.</summary>
     public void Remove(DiskMapItem item)
     {
@@ -1103,7 +1121,9 @@ internal sealed class DiskMapScene : FrameworkElement
         var whole = item.IsPart && item.Part!.Partition is { TotalBytes: { } total, FreeBytes: { } free } ? total - free : item.Size;
         var shown = item.Children.Sum(c => (double)Math.Max(1, c.Size));
         if (whole > 0 && shown < whole) inside = inside with { Width = inside.Width * Math.Max(0.2, shown / whole) };
-        return DiskTiles.Split(item.Children.Select(c => (double)Math.Max(1, c.Size)).ToList(), inside);
+        // Una cartella vuota o minuscola tiene comunque una mattonella che si vede e si sceglie.
+        var least = Math.Max(1, item.Children.Sum(c => (double)c.Size) * 0.012);
+        return DiskTiles.Split(item.Children.Select(c => Math.Max(least, c.Size)).ToList(), inside);
     }
 
     private static double UsedShare(DiskMapItem part) => part.Used is { } used ? Math.Clamp(used, 0.14, 1) : 1;

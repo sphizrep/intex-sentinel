@@ -348,6 +348,7 @@ internal static class ExampleData
                 new("Dati dei programmi", 64 * gb, 96_100, HasChildren: true),
                 new("Windows", 31 * gb, 241_700, HasChildren: true),
                 new("Ripristino", 9 * gb, 1_240, HasChildren: true),
+                new("Cartella vuota", 0, 0),
                 new(FolderEntryDto.FilesHere, 21 * gb, 6, IsFilesHere: true),
             ]
             : path.Equals("Archivio", StringComparison.OrdinalIgnoreCase)

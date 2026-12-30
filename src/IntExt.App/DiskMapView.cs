@@ -365,6 +365,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
                 _asked.Clear();
                 _renames.Remove(scan.Root); // un'analisi nuova ha già i nomi di adesso
                 _gone.RemoveAll(g => g.StartsWith(scan.Root, StringComparison.OrdinalIgnoreCase));
+                _made.RemoveAll(g => g.StartsWith(scan.Root, StringComparison.OrdinalIgnoreCase));
             }
             _scan = scan;
             var running = scan.State == DiskScanState.Running;
@@ -759,6 +760,15 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         if (kind == EditKind.NewFolder)
         {
             _status.Text = L.T("disk-map.folder-created", result.Path);
+            // La cartella nuova compare subito, già scelta: l'analisi la conoscerà solo la prossima volta.
+            _made.Add(result.Path.TrimEnd('\\'));
+            if (_scene.Selected is { IsDisk: false } parent && PlaceOf(parent) is { LooseOnly: false } place && string.Equals(Real(place.Folder).TrimEnd('\\'), target.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
+                && (parent.IsPart || parent.Children.Count > 0 || parent.Folder is { HasChildren: false }))
+            {
+                _scene.AddFolder(parent, Path.GetFileName(result.Path.TrimEnd('\\')));
+                ApplyLabels();
+                ShowDetails();
+            }
             return;
         }
         if (target.Length >= 3 && !string.Equals(target.TrimEnd('\\'), result.Path, StringComparison.Ordinal))
@@ -781,8 +791,21 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     private bool Gone(string path) => _gone.Any(g => DiskFileRules.Inside(path, g));
 
     /// <summary>Le cartelle dell'analisi senza quelle eliminate nel frattempo.</summary>
-    private IReadOnlyList<FolderEntryDto> Kept(string root, string inside, IReadOnlyList<FolderEntryDto> folders) =>
-        _gone.Count == 0 ? folders : folders.Where(f => f.IsFilesHere || !Gone(Real(DiskFiles.FullPath(root, inside.Length == 0 ? f.Name : inside + "\\" + f.Name)))).ToList();
+    private IReadOnlyList<FolderEntryDto> Kept(string root, string inside, IReadOnlyList<FolderEntryDto> folders)
+    {
+        if (_gone.Count == 0 && _made.Count == 0) return folders;
+        var here = Real(DiskFiles.FullPath(root, inside));
+        var kept = folders.Where(f => f.IsFilesHere || !Gone(Real(DiskFiles.FullPath(root, inside.Length == 0 ? f.Name : inside + "\\" + f.Name)))).ToList();
+        // Le cartelle create dopo l'analisi: lei non le conosce ancora.
+        foreach (var made in _made)
+            if (string.Equals(Path.GetDirectoryName(made)?.TrimEnd('\\'), here.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) && !Gone(made)
+                && !kept.Any(f => string.Equals(f.Name, Path.GetFileName(made), StringComparison.OrdinalIgnoreCase)))
+                kept.Add(new FolderEntryDto(Path.GetFileName(made), 0, 0));
+        return kept;
+    }
+
+    /// <summary>Le cartelle create dalla mappa dopo l'analisi, con il percorso di adesso.</summary>
+    private readonly List<string> _made = new();
 
     /// <summary>La domanda in attesa: che cosa eliminare, la sfera (per una cartella) e se finisce nel Cestino.</summary>
     private (string Path, DiskMapItem? Item, bool Bin)? _asking;
@@ -1013,6 +1036,9 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         return _ask.IsVisible ? _askText.Text : "DOMANDA NON APERTA";
     }
     internal void SelfTestCancelEdit() => CancelEdit();
+
+    /// <summary>Mette sulla mappa una cartella nuova dentro la sfera scelta, come dopo «Crea»; sul disco non crea niente.</summary>
+    internal string SelfTestAdd(string name) => _scene.Selected is { } parent && _scene.AddFolder(parent, name) is { } made && _scene.Selected == made ? $"«{made.Name}» sulla mappa e scelta" : "CARTELLA NUOVA NON COMPARSA";
     internal void SelfTestCancelDelete() => CancelDelete();
 
     internal string SelfTestFiles => $"{(_place.Visibility == Visibility.Visible ? "pulsanti della cartella visibili" : "PULSANTI DELLA CARTELLA NASCOSTI")}, {_files.Children.Count} file più grandi";

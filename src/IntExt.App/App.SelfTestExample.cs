@@ -337,6 +337,16 @@ public partial class App
                         Photo("96-esempio-05-mappa-o-elimina-per-sempre");
                         view.SelfTestCancelDelete();
                     }
+                    // Una cartella vuota si vede, e una appena creata compare subito dentro quella scelta.
+                    if (scene.All().FirstOrDefault(i => i is { IsFolder: true, Name: "Cartella vuota" }) is { } empty && empty.Parent is { } volumeItem)
+                    {
+                        scene.Select(volumeItem);
+                        await Task.Delay(300);
+                        Console.WriteLine($"Esempio, mappa dei dischi, cartella nuova: {view.SelfTestAdd("Foto 2026")}");
+                        await Task.Delay(1500);
+                        Photo("96-esempio-05-mappa-p-cartelle-vuote");
+                    }
+                    else Console.WriteLine("Esempio, mappa dei dischi: CARTELLA VUOTA NON SULLA MAPPA");
                     if (scene.All().FirstOrDefault(i => i.Name == "Utenti") is { } users)
                     {
                         scene.Select(users);
