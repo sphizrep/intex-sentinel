@@ -690,7 +690,7 @@ public sealed partial class NetOpsView : UserControl
         _pingGrid.Columns.Add(TableCells.Text("Risposta da", nameof(PingRow.From), nameof(PingRow.From), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _pingGrid.Columns.Add(TableCells.Text("Esito", nameof(PingRow.Status), nameof(PingRow.Status), new DataGridLength(1, DataGridLengthUnitType.Star)));
         new TableSetup(_pingGrid, _pingRows, null, nameof(PingRow.Sequence), ListSortDirection.Descending).Remember("netops-ping").StartWith("Avvia");
-        TableSetup.StyleRows(_pingGrid, nameof(PingRow.Hint), nameof(PingRow.Lost), AlertBrush);
+        TableSetup.StyleRows(_pingGrid, nameof(PingRow.Hint), nameof(PingRow.Lost), LossHighBrush);
         _pingGrid.Margin = new Thickness(0, 10, 0, 0);
         _pingChart.Format = v => NetTarget.Ms(v);
         _pingHistory.Format = v => NetTarget.Ms(v);
