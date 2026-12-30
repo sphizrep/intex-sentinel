@@ -13,7 +13,7 @@ namespace IntExt.App;
 /// </summary>
 internal static class ProgramActions
 {
-    public const string VirusTotalMenuText = "Verifica su VirusTotal…";
+    public static string VirusTotalMenuText => L.T("program-actions.check-on-virustotal");
 
     private static bool _virusTotalExplained;
 
@@ -30,8 +30,8 @@ internal static class ProgramActions
         await model.RefreshAsync();
         var error = response switch
         {
-            null => "Il servizio di InteX Sentinel non risponde: la scelta non è stata salvata.",
-            { Ok: false } => response.Error ?? "Operazione non riuscita.",
+            null => L.T("program-actions.intex-sentinel-service-isnt-responding-your"),
+            { Ok: false } => response.Error ?? L.T("program-actions.that-didnt-work"),
             _ => null,
         };
         if (error is null) return;
@@ -48,26 +48,22 @@ internal static class ProgramActions
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            Show(owner, "Il percorso del programma non è noto: non si può calcolare l'impronta del file.", MessageBoxImage.Information);
+            Show(owner, L.T("program-actions.programs-path-isnt-known-so-its"), MessageBoxImage.Information);
             return;
         }
         if (!_virusTotalExplained)
         {
-            var text = $"Verificare {System.IO.Path.GetFileName(path)} su VirusTotal?\n\n" +
-                       "L'app calcola sul PC l'impronta SHA-256 del file e apre nel browser la pagina di VirusTotal di quell'impronta. " +
-                       "A VirusTotal arriva solo l'impronta (dalla quale non si ricava il file), non il file né altri dati: " +
-                       "se nessuno lo ha mai analizzato, la pagina dirà che non lo conosce.\n\n" +
-                       "È l'unica eccezione, solo su tua richiesta, alla regola «nessun dato a servizi esterni».";
+            var text = L.T("program-actions.check-on-virustotal-app-calculates-files", System.IO.Path.GetFileName(path));
             var answer = owner is not null
-                ? MessageBox.Show(owner, text, "Verifica su VirusTotal", MessageBoxButton.YesNo, MessageBoxImage.Question)
-                : MessageBox.Show(text, "Verifica su VirusTotal", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                ? MessageBox.Show(owner, text, L.T("program-actions.check-on-virustotal-2"), MessageBoxButton.YesNo, MessageBoxImage.Question)
+                : MessageBox.Show(text, L.T("program-actions.check-on-virustotal-2"), MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes) return;
             _virusTotalExplained = true;
         }
         var sha = await Task.Run(() => FileHash.Sha256(path));
         if (!FileHash.IsSha256(sha))
         {
-            Show(owner, $"Non riesco a leggere {path} per calcolarne l'impronta (file sparito, troppo grande o protetto da Windows).",
+            Show(owner, L.T("program-actions.couldnt-read-to-calculate-its-fingerprint", path),
                 MessageBoxImage.Warning);
             return;
         }
@@ -78,7 +74,7 @@ internal static class ProgramActions
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
             QuickActions.Copy(FileHash.VirusTotalUrl(sha!));
-            Show(owner, $"Non riesco ad aprire il browser ({ex.Message}). L'indirizzo della pagina è stato copiato negli appunti.", MessageBoxImage.Warning);
+            Show(owner, L.T("program-actions.couldnt-open-browser-page-address-has", ex.Message), MessageBoxImage.Warning);
         }
     }
 

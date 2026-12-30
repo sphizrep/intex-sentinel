@@ -27,7 +27,7 @@ public partial class MainWindow
         foreach (var row in TabRows())
             _rowOriginalOrder[row.Name] = row.Children.OfType<RadioButton>().Select(t => t.Name).ToList();
         // Nomi scelti per pagine che nel frattempo hanno cambiato nome o sono state unite (es. «Gestione Rete»): via.
-        var originals = _tabOriginalNames.ToDictionary(t => t.Key, t => t.Value?.ToString() ?? "");
+        var originals = _tabOriginalNames.ToDictionary(t => t.Key, t => L.SavedName(t.Value?.ToString() ?? "")); // un cambio di lingua non è un cambio di pagina
         if (IntExt.Core.Preferences.TabNameCleanup.Clean(_settings.TabNames, _settings.TabNameOrigins, originals).Changed) _settings.Save();
         ApplyTabCustomisation();
         SetupTabDrag();
@@ -85,27 +85,27 @@ public partial class MainWindow
     private void AddTabCustomItems(ContextMenu menu, RadioButton tab, string name, string label, bool detach = true)
     {
         var row = RowOf(tab);
-        menu.Items.Add(MenuGrammar.Item("Rinomina la scheda…", () => RenameTab(name, label), MenuBand.Look));
+        menu.Items.Add(MenuGrammar.Item(L.T("main.rename-tab"), () => RenameTab(name, label), MenuBand.Look));
         if (row is not null)
         {
             var visible = row.Children.OfType<RadioButton>().Where(t => t.Visibility == Visibility.Visible).ToList();
             var index = visible.IndexOf(tab);
-            var left = MenuGrammar.Item("Sposta a sinistra", () => MoveTab(row, tab, -1), MenuBand.Look);
+            var left = MenuGrammar.Item(L.T("main.move-left"), () => MoveTab(row, tab, -1), MenuBand.Look);
             left.IsEnabled = index > 0;
             menu.Items.Add(left);
-            var right = MenuGrammar.Item("Sposta a destra", () => MoveTab(row, tab, +1), MenuBand.Look);
+            var right = MenuGrammar.Item(L.T("main.move-right"), () => MoveTab(row, tab, +1), MenuBand.Look);
             right.IsEnabled = index >= 0 && index < visible.Count - 1;
             menu.Items.Add(right);
             menu.Items.Add(visible.Count > 1
-                ? MenuGrammar.Item("Nascondi la scheda", () => SetTabVisible(row, name, false), MenuBand.Look)
-                : MenuGrammar.Unavailable("Nascondi la scheda", "è l'ultima della riga", MenuBand.Look));
+                ? MenuGrammar.Item(L.T("main.hide-tab"), () => SetTabVisible(row, name, false), MenuBand.Look)
+                : MenuGrammar.Unavailable(L.T("main.hide-tab"), L.T("main.its-last-one-in-row"), MenuBand.Look));
         }
         if (detach)
             menu.Items.Add(_detached.ContainsKey(name)
-                ? MenuGrammar.Item("Riporta la pagina nella finestra principale", () => ReturnPage(name), MenuBand.Actions)
+                ? MenuGrammar.Item(L.T("main.bring-page-back-into-main-window"), () => ReturnPage(name), MenuBand.Actions)
                 : DetachablePage(name) is null
-                    ? MenuGrammar.Unavailable("Apri in una finestra a parte", "non per questa pagina", MenuBand.Actions)
-                    : MenuGrammar.Item("Apri in una finestra a parte", () => DetachPage(tab, name, label), MenuBand.Actions));
+                    ? MenuGrammar.Unavailable(L.T("main.open-in-separate-window"), L.T("main.not-for-this-page"), MenuBand.Actions)
+                    : MenuGrammar.Item(L.T("main.open-in-separate-window"), () => DetachPage(tab, name, label), MenuBand.Actions));
         if (row is not null) AddRowManageItems(menu, row);
     }
 
@@ -140,18 +140,18 @@ public partial class MainWindow
         var current = _settings.TabNames.GetValueOrDefault(name) ?? _tabOriginalNames.GetValueOrDefault(name)?.ToString() ?? label;
         var dialog = new Window
         {
-            Owner = this, Icon = Icon, Title = "Rinomina la scheda", Width = 380, SizeToContent = SizeToContent.Height,
+            Owner = this, Icon = Icon, Title = L.T("main.rename-tab-2"), Width = 380, SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
         };
         dialog.SetResourceReference(BackgroundProperty, "AppPageBrush");
         var panel = new StackPanel { Margin = new Thickness(22, 16, 22, 20) };
-        panel.Children.Add(new TextBlock { Text = $"Nuovo nome per «{label}» (vuoto = nome originale)", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+        panel.Children.Add(new TextBlock { Text = L.T("main.new-name-for-leave-empty-for", label), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
         var box = new TextBox { Text = current, MaxLength = 30 };
         panel.Children.Add(box);
-        var ok = new Button { Content = "Rinomina", IsDefault = true, Padding = new Thickness(16, 4, 16, 4) };
+        var ok = new Button { Content = L.T("main.rename"), IsDefault = true, Padding = new Thickness(16, 4, 16, 4) };
         ok.SetResourceReference(StyleProperty, "AccentButtonStyle");
         ok.Click += (_, _) => dialog.DialogResult = true;
-        var cancel = new Button { Content = "Annulla", IsCancel = true, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(8, 0, 0, 0) };
+        var cancel = new Button { Content = L.T("main.cancel"), IsCancel = true, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(8, 0, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
@@ -169,7 +169,7 @@ public partial class MainWindow
         else
         {
             _settings.TabNames[name] = text;
-            _settings.TabNameOrigins[name] = original ?? label;
+            _settings.TabNameOrigins[name] = L.SavedName(original ?? label);
         }
         SaveTabs();
     }
@@ -210,10 +210,10 @@ public partial class MainWindow
         tab.IsChecked = true; // crea la pagina se non c'è ancora
         if (page.Content is not UIElement content) return;
 
-        var back = UiParts.Button("Riporta qui", () => { }, accent: true);
+        var back = UiParts.Button(L.T("main.bring-back-here"), () => { }, accent: true);
         back.HorizontalAlignment = HorizontalAlignment.Center;
         back.Margin = new Thickness(0, 12, 0, 0);
-        var note = UiParts.Caption($"«{label}» è aperta in una finestra a parte.\nPer riportarla qui: trascina quella finestra sulla barra delle schede in alto, chiudila, oppure premi il pulsante.");
+        var note = UiParts.Caption(L.T("main.is-open-in-separate-window", label));
         note.TextAlignment = TextAlignment.Center;
         note.HorizontalAlignment = HorizontalAlignment.Center;
         var placeholder = new StackPanel { VerticalAlignment = VerticalAlignment.Center };

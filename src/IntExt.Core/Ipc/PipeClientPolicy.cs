@@ -35,10 +35,10 @@ public static class PipeClientPolicy
     /// </remarks>
     public static string? CheckClient(string? clientPath, string? servicePath)
     {
-        if (servicePath is null) return "percorso del servizio non leggibile";
-        if (clientPath is null) return "percorso del programma non leggibile";
+        if (servicePath is null) return L.T("pipe-client-policy.services-path-cant-be-read");
+        if (clientPath is null) return L.T("pipe-client-policy.programs-path-cant-be-read");
         if (!string.Equals(Normalize(clientPath), Normalize(servicePath), StringComparison.OrdinalIgnoreCase))
-            return $"programma non autorizzato: {clientPath}";
+            return L.T("pipe-client-policy.program-not-authorised", clientPath);
         return null;
     }
 
@@ -52,7 +52,7 @@ public static class PipeClientPolicy
         installProblem is null || IsReadOnly(kind)
             || kind is IpcRequestKind.Shutdown or IpcRequestKind.PrepareConfirmation or IpcRequestKind.ConfirmAction
             ? null
-            : $"Comando rifiutato per sicurezza: {installProblem}. Reinstalla InteX Sentinel con il programma di installazione.";
+            : L.T("pipe-client-policy.command-refused-for-security-reinstall-intex", installProblem);
 
     private static string Normalize(string path)
     {
@@ -77,7 +77,7 @@ public static class PipeServerPolicy
     {
         // Senza servizio installato (prove da terminale con --service) non c'è nulla da impersonare.
         if (!serviceRegistered) return null;
-        if (serverSessionId is null) return "processo del servizio non identificabile";
-        return serverSessionId == 0 ? null : $"la pipe non appartiene al servizio di Windows (sessione {serverSessionId})";
+        if (serverSessionId is null) return L.T("pipe-client-policy.services-process-cant-be-identified");
+        return serverSessionId == 0 ? null : L.T("pipe-client-policy.pipe-doesnt-belong-to-windows-service", serverSessionId);
     }
 }

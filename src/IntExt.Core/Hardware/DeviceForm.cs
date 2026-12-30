@@ -44,15 +44,15 @@ public static class DeviceForm
     {
         switch (Normalize(choice))
         {
-            case Laptop: return new(true, "scelto a mano");
-            case Desktop: return new(false, "scelto a mano");
+            case Laptop: return new(true, L.T("device-form.chosen-by-hand"));
+            case Desktop: return new(false, L.T("device-form.chosen-by-hand"));
         }
-        if (!facts.HasBattery) return new(false, "nessuna batteria");
-        if (facts.ShortTermBattery) return new(false, "la batteria è un gruppo di continuità");
-        if (facts.Chassis.Any(PortableChassis.Contains)) return new(true, "batteria e telaio da portatile");
-        if (facts.Chassis.Any(DesktopChassis.Contains)) return new(false, "telaio da PC fisso: la batteria è un gruppo di continuità");
-        if (facts.PlatformRole is { } role && MobileRoles.Contains(role)) return new(true, "batteria, e Windows considera il PC un portatile");
-        return new(false, "telaio non riconosciuto: si può scegliere a mano");
+        if (!facts.HasBattery) return new(false, L.T("device-form.no-battery"));
+        if (facts.ShortTermBattery) return new(false, L.T("device-form.battery-is-ups"));
+        if (facts.Chassis.Any(PortableChassis.Contains)) return new(true, L.T("device-form.battery-and-laptop-chassis"));
+        if (facts.Chassis.Any(DesktopChassis.Contains)) return new(false, L.T("device-form.desktop-pc-chassis-battery-is-ups"));
+        if (facts.PlatformRole is { } role && MobileRoles.Contains(role)) return new(true, L.T("device-form.battery-and-windows-considers-this-pc"));
+        return new(false, L.T("device-form.chassis-not-recognised-you-can-choose"));
     }
 
     /// <summary>
@@ -70,14 +70,14 @@ public static class DeviceForm
     /// <summary>Testo della salute, es. «salute 87% · 41,2 di 47,5 Wh · 312 cicli».</summary>
     public static string HealthText(long? fullChargeMilliwattHours, long? designMilliwattHours, int? cycles)
     {
-        var it = CultureInfo.GetCultureInfo("it-IT");
+        var it = L.Culture;
         var parts = new List<string>();
         if (HealthPercent(fullChargeMilliwattHours, designMilliwattHours) is { } h)
-            parts.Add($"salute {h.ToString("0", it)}% · {(fullChargeMilliwattHours!.Value / 1000.0).ToString("0.0", it)} di {(designMilliwattHours!.Value / 1000.0).ToString("0.0", it)} Wh");
-        if (cycles is > 0) parts.Add(cycles == 1 ? "1 ciclo" : $"{cycles.Value.ToString("N0", it)} cicli");
-        return parts.Count == 0 ? "salute non letta da Windows" : string.Join(" · ", parts);
+            parts.Add(L.T("device-form.health-wh", h.ToString("0", it), (fullChargeMilliwattHours!.Value / 1000.0).ToString("0.0", it), (designMilliwattHours!.Value / 1000.0).ToString("0.0", it)));
+        if (cycles is > 0) parts.Add(cycles == 1 ? L.T("device-form.1-cycle") : L.T("device-form.cycles", cycles.Value.ToString("N0", it)));
+        return parts.Count == 0 ? L.T("device-form.health-not-reported-by-windows") : string.Join(" · ", parts);
     }
 
     /// <summary>Tempo rimasto, es. «circa 3 h 05 min».</summary>
-    public static string LeftText(TimeSpan left) => $"circa {(int)left.TotalHours} h {left.Minutes:00} min";
+    public static string LeftText(TimeSpan left) => L.T("device-form.about-h-min", (int)left.TotalHours, left.Minutes);
 }

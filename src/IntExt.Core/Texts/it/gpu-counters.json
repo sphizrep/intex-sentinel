@@ -1,0 +1,11 @@
+{
+  "gpu-counters.other": "Altro",
+  "gpu-counters.copy": "Copia",
+  "gpu-counters.video-decode": "Decodifica video",
+  "gpu-counters.video-encode": "Codifica video",
+  "gpu-counters.video-processing": "Elaborazione video",
+  "gpu-counters.compute": "Calcolo",
+  "gpu-counters.security": "Sicurezza",
+  "gpu-counters.cryptography": "Crittografia",
+  "gpu-counters.graphics-card": "Scheda video"
+}

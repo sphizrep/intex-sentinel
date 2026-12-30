@@ -21,7 +21,7 @@ public sealed class LanDeviceWindow : Window
     private readonly ComboBox _category = new() { MinWidth = 260 };
     private readonly TextBox _owner = new() { MinWidth = 260 };
     private readonly TextBox _notes = new() { MinHeight = 64, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-    private readonly CheckBox _known = new() { Content = "Conosciuto (è mio o lo conosco: niente avvisi)", Margin = new Thickness(0, 10, 0, 0) };
+    private readonly CheckBox _known = new() { Content = L.T("lan-device.known-its-mine-or-i-know"), Margin = new Thickness(0, 10, 0, 0) };
 
     public LanDeviceWindow(Window owner, LanMonitor monitor, LanDevice device, Action<string> showConnections)
     {
@@ -31,7 +31,7 @@ public sealed class LanDeviceWindow : Window
         Icon = owner.Icon;
         var vendor = LanMonitor.VendorOf(device);
         var display = LanDeviceBook.DisplayName(device, vendor);
-        Title = display + " · scheda del dispositivo";
+        Title = L.T("lan-device.device-details", display);
         SetResourceReference(BackgroundProperty, "AppPageBrush");
         Width = 820;
         Height = 716; // con tutti i campi pieni a 700 il contenuto scorreva per 5 pixel (misurato nella build di prova)
@@ -57,8 +57,8 @@ public sealed class LanDeviceWindow : Window
         var title = new TextBlock { Text = display, FontSize = 24, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         var subtitle = Caption(string.Join(" · ", new[]
         {
-            DeviceClassifier.Label(guess.Category), profile?.ModelText, online ? "acceso" : "non visto ora",
-            device.IsSelf ? "questo PC" : device.IsGateway ? "router della rete" : null,
+            DeviceClassifier.Label(guess.Category), profile?.ModelText, online ? L.T("lan-device.online") : L.T("lan-device.not-seen-now"),
+            device.IsSelf ? L.T("lan-device.this-pc") : device.IsGateway ? L.T("lan-device.network-router") : null,
         }.Where(s => !string.IsNullOrEmpty(s))));
         var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         titles.Children.Add(title);
@@ -71,47 +71,45 @@ public sealed class LanDeviceWindow : Window
 
         // ---- Colonna sinistra: identità e avvistamenti ----
         var identity = Facts(
-            ("IP", device.HasIpv4 ? device.Ip : "nessun IPv4 (visto solo in IPv6)"),
+            ("IP", device.HasIpv4 ? device.Ip : L.T("lan-device.no-ipv4-seen-on-ipv6-only")),
             ("IPv6", device.Ipv6.Count == 0 ? null : string.Join("\n", device.Ipv6)),
-            ("MAC", device.Mac + (device.RandomMac ? "  (casuale, privato)" : "")),
-            ("MAC precedenti", device.PreviousMacs.Count == 0 ? null : string.Join("\n", device.PreviousMacs)),
-            ("Produttore della scheda", vendor ?? (device.RandomMac ? "non ricavabile da un MAC casuale" : "non nel registro IEEE")),
-            ("Nome dichiarato", device.HostName ?? "nessuno (NetBIOS e mDNS non hanno risposto)"),
-            ("Rete", monitor.Book.NetworkState(device.Network)?.Description),
-            ("Primo avvistamento", device.FirstSeen.ToLocalTime().ToString("dd/MM/yyyy HH:mm")),
-            ("Ultimo avvistamento", online ? "adesso" : device.LastSeen.ToLocalTime().ToString("dd/MM/yyyy HH:mm")));
+            ("MAC", device.Mac + (device.RandomMac ? L.T("lan-device.random-private") : "")),
+            (L.T("lan-device.previous-macs"), device.PreviousMacs.Count == 0 ? null : string.Join("\n", device.PreviousMacs)),
+            (L.T("lan-device.adapter-manufacturer"), vendor ?? (device.RandomMac ? L.T("lan-device.cant-be-worked-out-from-random") : L.T("lan-device.not-in-ieee-registry"))),
+            (L.T("lan-device.name-given"), device.HostName ?? L.T("lan-device.none-no-reply-to-netbios-or")),
+            (L.T("lan-device.network"), monitor.Book.NetworkState(device.Network)?.Description),
+            (L.T("lan-device.first-seen"), device.FirstSeen.ToLocalTime().ToString("dd/MM/yyyy HH:mm")),
+            (L.T("lan-device.last-seen"), online ? L.T("lan-device.now") : device.LastSeen.ToLocalTime().ToString("dd/MM/yyyy HH:mm")));
 
         // ---- Colonna destra: come si presenta ----
         var presents = profile is null || profile.IsEmpty
-            ? (FrameworkElement)Note("Non ha ancora risposto alle domande mDNS e SSDP. Succede con telefoni e PC (di solito non si annunciano) " +
-                   "o se il dispositivo era spento durante l'ultima scansione. Il tipo è dedotto da nome e produttore.")
+            ? (FrameworkElement)Note(L.T("lan-device.it-hasnt-introduced-itself-on-network"))
             : Facts(
-                ("Si chiama", profile.FriendlyName),
-                ("Produttore", profile.Manufacturer),
-                ("Modello", profile.ModelText is { } m && m != profile.Manufacturer ? m : null),
-                ("Servizi annunciati", profile.Services.Count == 0 ? null : string.Join("\n", profile.Services.Select(s => $"{ServiceNames.Service(s)}  ({s})"))),
+                (L.T("lan-device.calls-itself"), profile.FriendlyName),
+                (L.T("lan-device.manufacturer"), profile.Manufacturer),
+                (L.T("lan-device.model"), profile.ModelText is { } m && m != profile.Manufacturer ? m : null),
+                (L.T("lan-device.services-announced"), profile.Services.Count == 0 ? null : string.Join("\n", profile.Services.Select(s => $"{ServiceNames.Service(s)}  ({s})"))),
                 ("UPnP", profile.UpnpTypes.Count == 0 ? null : string.Join("\n", profile.UpnpTypes.Select(ServiceNames.UpnpType).Distinct())),
-                ("Sistema (SSDP)", profile.Server),
-                ("Ultima risposta", profile.SeenAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")));
-        var reason = Note($"Tipo riconosciuto: {DeviceClassifier.Label(auto.Category)}, {auto.Reason}." +
-                          (device.UserCategory is { } chosen && chosen != auto.Category ? $" Hai scelto: {DeviceClassifier.Label(chosen)}." : ""));
+                (L.T("lan-device.system-ssdp"), profile.Server),
+                (L.T("lan-device.last-reply"), profile.SeenAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")));
+        var reason = Note(L.T("lan-device.type-detected", DeviceClassifier.Label(auto.Category), auto.Reason, device.UserCategory is { } chosen && chosen != auto.Category ? L.T("lan-device.you-chose", DeviceClassifier.Label(chosen)) : ""));
 
         var columns = new Grid();
         columns.ColumnDefinitions.Add(new ColumnDefinition());
         columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1) });
         columns.ColumnDefinitions.Add(new ColumnDefinition());
-        columns.Children.Add(At(Section("Identità", identity), 0, 0));
+        columns.Children.Add(At(Section(L.T("lan-device.identity"), identity), 0, 0));
         var divider = new Border { Margin = new Thickness(0, 4, 0, 4) };
         divider.SetResourceReference(Border.BackgroundProperty, "AppHairlineVBrush");
         columns.Children.Add(At(divider, 0, 1));
         var right = new StackPanel();
         right.Children.Add(presents);
         right.Children.Add(reason);
-        columns.Children.Add(At(Section("Come si presenta in rete", right, left: 24), 0, 2));
+        columns.Children.Add(At(Section(L.T("lan-device.how-it-introduces-itself-on-network"), right, left: 24), 0, 2));
 
         // ---- Dati dell'utente ----
         _name.Text = device.Name ?? "";
-        _category.Items.Add(new ComboBoxItem { Content = $"Automatico ({DeviceClassifier.Label(auto.Category)})", Tag = null });
+        _category.Items.Add(new ComboBoxItem { Content = L.T("lan-device.automatic", DeviceClassifier.Label(auto.Category)), Tag = null });
         foreach (var c in DeviceClassifier.All.Where(c => c != DeviceCategory.Unknown))
             _category.Items.Add(new ComboBoxItem { Content = DeviceClassifier.Label(c), Tag = c });
         _category.SelectedItem = _category.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, device.UserCategory)) ?? _category.Items[0];
@@ -127,12 +125,12 @@ public sealed class LanDeviceWindow : Window
         form.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         form.ColumnDefinitions.Add(new ColumnDefinition());
         for (var i = 0; i < 3; i++) form.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        Field(form, 0, 0, "Nome", _name, "Vuoto = quello rilevato: " + LanDeviceBook.DisplayName(new LanDevice
+        Field(form, 0, 0, L.T("lan-device.name"), _name, L.T("lan-device.empty-one-detected", LanDeviceBook.DisplayName(new LanDevice
         {
             Mac = device.Mac, Ip = device.Ip, HostName = device.HostName, Profile = device.Profile, IsSelf = device.IsSelf, IsGateway = device.IsGateway,
-        }, vendor));
-        Field(form, 0, 3, "Tipo", _category, "Cambia icona e categoria se l'app ha sbagliato.");
-        Field(form, 1, 0, "Proprietario", _owner, "Di chi è (facoltativo).");
+        }, vendor)));
+        Field(form, 0, 3, L.T("lan-device.type"), _category, L.T("lan-device.change-icon-and-category-if-app"));
+        Field(form, 1, 0, L.T("lan-device.owner"), _owner, L.T("lan-device.whose-it-is-optional"));
         var notesLabel = Label("Note");
         notesLabel.VerticalAlignment = VerticalAlignment.Top;
         notesLabel.Margin = new Thickness(0, 16, 14, 0);
@@ -145,16 +143,16 @@ public sealed class LanDeviceWindow : Window
         yours.Children.Add(_known);
 
         // ---- Pulsanti ----
-        var save = new Button { Content = "Salva", IsDefault = true, Padding = new Thickness(18, 5, 18, 5) };
+        var save = new Button { Content = L.T("lan-device.save"), IsDefault = true, Padding = new Thickness(18, 5, 18, 5) };
         save.SetResourceReference(StyleProperty, "AccentButtonStyle");
         save.Click += (_, _) => Save();
-        var cancel = new Button { Content = "Chiudi", IsCancel = true, Padding = new Thickness(18, 5, 18, 5), Margin = new Thickness(8, 0, 0, 0) };
+        var cancel = new Button { Content = L.T("lan-device.close"), IsCancel = true, Padding = new Thickness(18, 5, 18, 5), Margin = new Thickness(8, 0, 0, 0) };
         var buttons = new DockPanel { Margin = new Thickness(0, 18, 0, 0) };
         var actions = new StackPanel { Orientation = Orientation.Horizontal };
-        actions.Children.Add(UiParts.Button("Copia IP", () => Copy(device.Ip)));
-        actions.Children.Add(UiParts.Button("Copia MAC", () => Copy(device.Mac)));
+        actions.Children.Add(UiParts.Button(L.T("lan-device.copy-ip"), () => Copy(device.Ip)));
+        actions.Children.Add(UiParts.Button(L.T("lan-device.copy-mac"), () => Copy(device.Mac)));
         if (!device.IsSelf)
-            actions.Children.Add(UiParts.Button("Connessioni di questo PC verso il dispositivo", () => { showConnections(device.Ip); Close(); }));
+            actions.Children.Add(UiParts.Button(L.T("lan-device.this-pcs-connections-to-device"), () => { showConnections(device.Ip); Close(); }));
         ((Button)actions.Children[0]).Margin = new Thickness(0);
         var ok = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         ok.Children.Add(save);
@@ -165,7 +163,7 @@ public sealed class LanDeviceWindow : Window
 
         var body = new StackPanel();
         body.Children.Add(columns);
-        body.Children.Add(Section("I tuoi dati", yours, top: 22));
+        body.Children.Add(Section(L.T("lan-device.your-details"), yours, top: 22));
         var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 
         var root = new DockPanel { Margin = new Thickness(26, 22, 26, 20) };

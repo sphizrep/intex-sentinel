@@ -1,0 +1,15 @@
+{
+  "program-details.program-details": "{0} · dettagli del programma",
+  "program-details.traffic-over-time": "Traffico nel tempo",
+  "program-details.remote-ip": "IP remoto",
+  "program-details.port": "Porta",
+  "program-details.state": "Stato",
+  "program-details.sent": "Inviati",
+  "program-details.received": "Ricevuti",
+  "program-details.double-click-connection-for-its-chart": "Doppio clic su una connessione per il suo grafico",
+  "program-details.open-connections": "Connessioni aperte",
+  "program-details.since-app-was-opened-sent-received": "{0}{1}\nDa quando l'app è aperta: inviati {2}, ricevuti {3}",
+  "program-details.no-open-connections-at-moment": "Nessuna connessione aperta in questo momento",
+  "program-details.open-connection": "{0:N0} connessione aperta|{0:N0} connessioni aperte",
+  "program-details.last": "ultimi {0}"
+}

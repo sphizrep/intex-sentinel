@@ -58,16 +58,16 @@ public static class NetOpsLogStore
         NetOpsEntry entry;
         if (ip is null)
             entry = new NetOpsEntry { Time = now, Tool = NetTool.PublicIp, Target = "1.1.1.1", Ok = false,
-                Summary = error ?? "lettura non riuscita", Options = "Leggi IP pubblico · Cloudflare 1.1.1.1" };
+                Summary = error ?? L.T("net-ops-log-store.reading-failed"), Options = L.T("net-ops-log-store.read-public-ip-cloudflare-1-1") };
         else
         {
             var previous = Shared.AddPublicIp(new PublicIpReading(now, ip, network));
             entry = new NetOpsEntry
             {
-                Time = now, Tool = NetTool.PublicIp, Target = ip, Options = "Leggi IP pubblico · Cloudflare 1.1.1.1",
-                Summary = previous is null ? "prima lettura archiviata"
-                    : previous.Ip == ip ? $"uguale alla lettura del {previous.Time.ToLocalTime():dd/MM HH:mm}"
-                    : $"cambiato: prima era {previous.Ip} ({previous.Time.ToLocalTime():dd/MM HH:mm})",
+                Time = now, Tool = NetTool.PublicIp, Target = ip, Options = L.T("net-ops-log-store.read-public-ip-cloudflare-1-1"),
+                Summary = previous is null ? L.T("net-ops-log-store.first-reading-on-record")
+                    : previous.Ip == ip ? L.T("net-ops-log-store.same-as-reading-on", previous.Time.ToLocalTime())
+                    : L.T("net-ops-log-store.changed-it-was", previous.Ip, previous.Time.ToLocalTime()),
             };
         }
         Shared.Data.Entries.Insert(0, entry); // non tra i bersagli recenti: non è un indirizzo da provare

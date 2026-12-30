@@ -21,7 +21,7 @@ public static class AsnSources
         new Uri("https://iptoasn.com/data/ip2asn-combined.tsv.gz"), "ip2asn-combined.tsv.gz", Gzip: true);
 
     /// <summary>Nomi delle reti per ASN (titolare leggibile).</summary>
-    public static readonly AsnSource AsNames = new("asnames", "RIPE NCC · nomi delle reti (asn.txt)",
+    public static readonly AsnSource AsNames = new("asnames", L.T("asn-sources.ripe-ncc-network-names-asn-txt"),
         new Uri("https://ftp.ripe.net/ripe/asnames/asn.txt"), "asn.txt");
 
     /// <summary>File "delegated" dei 5 registri: si tengono solo le righe degli ASN (registro e Paese).</summary>

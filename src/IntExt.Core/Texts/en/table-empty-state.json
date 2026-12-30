@@ -1,0 +1,8 @@
+{
+  "table-empty-state.no-results": "No results",
+  "table-empty-state.press-to-begin": "Press “{0}” to begin",
+  "table-empty-state.nothing-to-report": "Nothing to report",
+  "table-empty-state.no-rows-match-search-or-filters": "No rows match the search or the filters",
+  "table-empty-state.results-appear-here": "Results appear here",
+  "table-empty-state.nothing-to-show-here-for-now": "Nothing to show here for now"
+}

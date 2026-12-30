@@ -1,0 +1,14 @@
+{
+  "net-control-engine.choose-at-least-one-direction-outgoing": "Choose at least one direction (outgoing or incoming).",
+  "net-control-engine.program-doesnt-exist": "The program {0} doesn't exist.",
+  "net-control-engine.no-data-limit-given": "No data limit given.",
+  "net-control-engine.limit-must-be-greater-than-zero": "The limit must be greater than zero.",
+  "net-control-engine.limit-is-too-large": "The limit is too large.",
+  "net-control-engine.blocking-when-limit-is-exceeded-is": "Blocking when the limit is exceeded is only available for one program's limit, not for all traffic.",
+  "net-control-engine.too-many-data-limits": "Too many data limits.",
+  "net-control-engine.unblocked": "Unblocked: {0}",
+  "net-control-engine.new-data-limit-period-has-started": "A new data limit period has started: the block has been removed.",
+  "net-control-engine.program-was-already-blocked": " The program was already blocked.",
+  "net-control-engine.couldnt-block-it": " Couldn't block it: {0}",
+  "net-control-engine.text": "{0} of {1}.{2}"
+}

@@ -1,0 +1,5 @@
+{
+  "gpu-sampler.graphics-card-counters-not-available": "Graphics card counters not available.",
+  "gpu-sampler.windows-doesnt-provide-graphics-card-counters": "Windows doesn't provide graphics card counters (a WDDM 2.0 or later driver is needed).",
+  "gpu-sampler.graphics-card": "Graphics card"
+}

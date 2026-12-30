@@ -52,10 +52,9 @@ public partial class MainWindow
             s.Opacity = detached ? 0.55 : hidden ? 0.7 : 1;
             MarkDetached(s, detached);
             s.ToolTip = detached
-                ? $"{_sectionTips.GetValueOrDefault(s)}\n\nAperta in una finestra a parte. Clic: la porta in primo piano. Tasto destro: la riporta qui."
+                ? L.T("main.open-in-separate-window-2", _sectionTips.GetValueOrDefault(s))
                 : hidden
-                ? $"{_sectionTips.GetValueOrDefault(s)}\n\nSezione nascosta: la vedi perché hai aperto una sua pagina. " +
-                  "Sparisce quando passi a un'altra sezione; si rimette in Impostazioni › Generale › Sezioni nella barra."
+                ? L.T("main.hidden-section-its-here-because-you", _sectionTips.GetValueOrDefault(s))
                 : _sectionTips.GetValueOrDefault(s);
         }
         UpdateSectionMark();

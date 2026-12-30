@@ -1,0 +1,6 @@
+{
+  "blacklist-worker.unknown-list": "Lista sconosciuta.",
+  "blacklist-worker.list-is-off-turn-it-on": "La lista è spenta: accendila prima di aggiornarla.",
+  "blacklist-worker.download-failed-no-network-or-site": "Download non riuscito (rete o sito non raggiungibile): resta la copia precedente.",
+  "blacklist-worker.download-failed": "Download non riuscito: {0}"
+}

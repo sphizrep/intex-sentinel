@@ -42,7 +42,7 @@ public static class GpuCounters
             !int.TryParse(parts[8], NumberStyles.Integer, CultureInfo.InvariantCulture, out var engine))
             return null;
         var type = string.Join('_', parts.Skip(10));
-        return (pid, Luid(parts[3], parts[4]), phys, engine, type.Length == 0 ? "Altro" : type);
+        return (pid, Luid(parts[3], parts[4]), phys, engine, type.Length == 0 ? L.T("gpu-counters.other") : type);
     }
 
     /// <summary>LUID di un'istanza di "GPU Adapter Memory" (<c>luid_0x..._0x..._phys_0</c>); null se non riconosciuta.</summary>
@@ -67,14 +67,14 @@ public static class GpuCounters
     public static string EngineName(string type) => type switch
     {
         "3D" => "3D",
-        "Copy" => "Copia",
-        "VideoDecode" => "Decodifica video",
-        "VideoEncode" => "Codifica video",
-        "VideoProcessing" => "Elaborazione video",
-        "Compute" or "Compute_0" or "Compute_1" or "Compute_2" or "Compute_3" => "Calcolo",
-        "Security" => "Sicurezza",
+        "Copy" => L.T("gpu-counters.copy"),
+        "VideoDecode" => L.T("gpu-counters.video-decode"),
+        "VideoEncode" => L.T("gpu-counters.video-encode"),
+        "VideoProcessing" => L.T("gpu-counters.video-processing"),
+        "Compute" or "Compute_0" or "Compute_1" or "Compute_2" or "Compute_3" => L.T("gpu-counters.compute"),
+        "Security" => L.T("gpu-counters.security"),
         "LegacyOverlay" or "Overlay" => "Overlay",
-        "Crypto" => "Crittografia",
+        "Crypto" => L.T("gpu-counters.cryptography"),
         _ => type,
     };
 
@@ -121,7 +121,7 @@ public static class GpuCounters
             if (!adapters.TryGetValue(luid, out var info))
             {
                 if (types.Count == 0) continue;
-                info = new GpuAdapterInfo(luid, "Scheda video", GpuKind.Gpu, 0, 0, false);
+                info = new GpuAdapterInfo(luid, L.T("gpu-counters.graphics-card"), GpuKind.Gpu, 0, 0, false);
             }
             list.Add(new GpuAdapterSample(luid, info.Name, info.Kind, types.Count == 0 ? 0 : types.Values.Max(), types,
                 dedicatedByLuid.GetValueOrDefault(luid), sharedByLuid.GetValueOrDefault(luid), info.DedicatedTotal, info.SharedTotal, info.Integrated));

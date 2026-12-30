@@ -1,0 +1,14 @@
+{
+  "device-form.chosen-by-hand": "scelto a mano",
+  "device-form.no-battery": "nessuna batteria",
+  "device-form.battery-is-ups": "la batteria è un gruppo di continuità",
+  "device-form.battery-and-laptop-chassis": "batteria e telaio da portatile",
+  "device-form.desktop-pc-chassis-battery-is-ups": "telaio da PC fisso: la batteria è un gruppo di continuità",
+  "device-form.battery-and-windows-considers-this-pc": "batteria, e Windows considera il PC un portatile",
+  "device-form.chassis-not-recognised-you-can-choose": "telaio non riconosciuto: si può scegliere a mano",
+  "device-form.health-wh": "salute {0}% · {1} di {2} Wh",
+  "device-form.1-cycle": "1 ciclo",
+  "device-form.cycles": "{0} cicli",
+  "device-form.health-not-reported-by-windows": "salute non letta da Windows",
+  "device-form.about-h-min": "circa {0} h {1:00} min"
+}

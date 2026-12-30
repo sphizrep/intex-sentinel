@@ -1,0 +1,4 @@
+{
+  "alarm-parts.and-high-temperature": "{0} and {1}: high temperature",
+  "alarm-parts.sensor-alarm": "{0:N0} sensor alarm|{0:N0} sensor alarms"
+}

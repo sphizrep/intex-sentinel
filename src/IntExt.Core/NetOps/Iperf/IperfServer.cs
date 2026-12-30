@@ -78,15 +78,15 @@ public sealed class IperfServer : IAsyncDisposable
             _udp?.Dispose();
             _tcp = _udp = null;
             throw new ThroughputException(ex.SocketErrorCode == SocketError.AddressAlreadyInUse
-                ? $"La porta {_options.Port} è già usata da un altro programma (forse un iperf3 acceso): chiudilo e riprova."
-                : $"Non riesco ad aprire la porta {_options.Port}: {ex.Message}", ex);
+                ? L.T("iperf-server.port-is-already-used-by-another", _options.Port)
+                : L.T("iperf-server.couldnt-open-port", _options.Port, ex.Message), ex);
         }
         _lastActivity = DateTimeOffset.Now;
         _udpThread = new Thread(UdpLoop) { IsBackground = true, Name = "InteX Ricevi test UDP" };
         _udpThread.Start();
         _accept = Task.Run(AcceptLoopAsync, CancellationToken.None);
         _housekeeping = Task.Run(HousekeepingAsync, CancellationToken.None);
-        Status?.Invoke($"In attesa di una prova sulla porta {_options.Port}…");
+        Status?.Invoke(L.T("iperf-server.waiting-for-test-on-port", _options.Port));
     }
 
     public async Task StopAsync(string reason)
@@ -102,7 +102,7 @@ public sealed class IperfServer : IAsyncDisposable
         Stopped?.Invoke(reason);
     }
 
-    public ValueTask DisposeAsync() => new(StopAsync("chiuso"));
+    public ValueTask DisposeAsync() => new(StopAsync(L.T("iperf-server.closed")));
 
     // ---------------- Una prova ----------------
 
@@ -217,7 +217,7 @@ public sealed class IperfServer : IAsyncDisposable
                         // Nessun codice: un iperf3 normale, oppure un InteX fino alla 1.2.7 (il suo modo di mandarlo non vale più).
                         _ = SendErrorAsync(s, IperfWire.ErrAuth);
                         keep = true; // la chiude SendErrorAsync
-                        CountBadCode(peer, "codice mancante, oppure l'altro PC ha un InteX precedente alla 1.2.8");
+                        CountBadCode(peer, L.T("iperf-server.code-missing-or-other-pc-has"));
                         return;
                     }
                 }
@@ -239,7 +239,7 @@ public sealed class IperfServer : IAsyncDisposable
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or SocketException or ObjectDisposedException or OperationCanceledException or System.Text.Json.JsonException)
         {
-            Status?.Invoke("Prova interrotta: " + ex.Message);
+            Status?.Invoke(L.T("iperf-server.test-interrupted", ex.Message));
         }
         finally
         {
@@ -253,11 +253,11 @@ public sealed class IperfServer : IAsyncDisposable
         lock (_gate) return _session is { } current && current.Peer.Equals(peer) && cookie.AsSpan().SequenceEqual(current.Cookie);
     }
 
-    private void CountBadCode(IPAddress peer, string reason = "codice di abbinamento sbagliato")
+    private void CountBadCode(IPAddress peer, string? reason = null)
     {
-        Status?.Invoke($"Rifiutata una prova da {peer}: {reason}.");
+        Status?.Invoke(L.T("iperf-server.refused-test-from", peer, reason ?? L.T("iperf-server.wrong-pairing-code")));
         if (Interlocked.Increment(ref _badCodes) >= ReceiverOptions.MaxBadCodes)
-            _ = Task.Run(() => StopAsync($"spento dopo {ReceiverOptions.MaxBadCodes} codici sbagliati"), CancellationToken.None);
+            _ = Task.Run(() => StopAsync(L.T("iperf-server.turned-off-after-wrong-codes", ReceiverOptions.MaxBadCodes)), CancellationToken.None);
     }
 
     private static async Task SendErrorAsync(Socket s, int code)
@@ -283,7 +283,7 @@ public sealed class IperfServer : IAsyncDisposable
     {
         ctrl.NoDelay = true;
         var who = t.Paired ? $"InteX {t.Peer}" : t.Peer.ToString();
-        Status?.Invoke($"Prova in arrivo da {who}…");
+        Status?.Invoke(L.T("iperf-server.test-arriving-from", who));
         await SendStateAsync(ctrl, IperfWire.ParamExchange);
         var p = t.P = IperfWire.ParseParams(await IperfClient.ReadJsonAsync(ctrl, TimeSpan.FromSeconds(10)));
         var error = p.Bidirectional ? IperfWire.ErrUnimplemented
@@ -295,7 +295,7 @@ public sealed class IperfServer : IAsyncDisposable
         if (error != 0)
         {
             await SendErrorAsync(ctrl, error);
-            Status?.Invoke($"Prova da {who} rifiutata: {IperfWire.ServerErrorText(error)}.");
+            Status?.Invoke(L.T("iperf-server.test-from-refused", who, IperfWire.ServerErrorText(error)));
             return;
         }
         t.Bytes = new long[p.Streams];
@@ -304,15 +304,14 @@ public sealed class IperfServer : IAsyncDisposable
         t.Phase = 1;
         await SendStateAsync(ctrl, IperfWire.CreateStreams);
         if (await Task.WhenAny(t.StreamsReady.Task, Task.Delay(TimeSpan.FromSeconds(10), _lifeToken)) != t.StreamsReady.Task)
-            throw new TimeoutException("i flussi non sono arrivati (firewall?)");
+            throw new TimeoutException(L.T("iperf-server.streams-didnt-arrive-firewall"));
 
         await SendStateAsync(ctrl, IperfWire.TestStart);
         t.Counting = true;
         t.Phase = 2;
         var clock = Stopwatch.StartNew(); // prima del «via»: la prova qui non risulta mai più corta che per l'altro PC
         await SendStateAsync(ctrl, IperfWire.TestRunning);
-        Status?.Invoke($"Prova da {who} in corso: {(p.Udp ? "UDP" : "TCP")}, {(p.Reverse ? "questo PC manda" : "questo PC riceve")}, {p.Seconds} s" +
-                       (p.Streams > 1 ? $", {p.Streams} flussi" : "") + ".");
+        Status?.Invoke(L.T("iperf-server.test-from-running-s", who, p.Udp ? "UDP" : "TCP", p.Reverse ? L.T("iperf-server.this-pc-sends") : L.T("iperf-server.this-pc-receives"), p.Seconds, p.Streams > 1 ? L.T("iperf-server.streams", p.Streams) : ""));
 
         var workers = new List<Task>();
         for (var i = 0; i < p.Streams; i++)
@@ -361,7 +360,7 @@ public sealed class IperfServer : IAsyncDisposable
         var elapsed = clock.Elapsed.TotalSeconds;
         if (state != IperfWire.TestEnd)
         {
-            Status?.Invoke($"La prova da {who} è stata interrotta dall'altro PC.");
+            Status?.Invoke(L.T("iperf-server.test-from-was-interrupted-by-other", who));
             return;
         }
 
@@ -398,9 +397,9 @@ public sealed class IperfServer : IAsyncDisposable
             result.LostPackets = receiver.Sum(s => s.Errors);
             result.Packets = receiver.Sum(s => s.Packets);
         }
-        Status?.Invoke($"Prova da {who} finita: {result.Summary}.");
+        Status?.Invoke(L.T("iperf-server.test-from-finished", who, result.Summary));
         TestFinished?.Invoke(t.Peer, result);
-        if (_options.StopAfterTest) _ = Task.Run(() => StopAsync("prova finita"), CancellationToken.None);
+        if (_options.StopAfterTest) _ = Task.Run(() => StopAsync(L.T("iperf-server.test-finished")), CancellationToken.None);
     }
 
     /// <summary>
@@ -521,7 +520,7 @@ public sealed class IperfServer : IAsyncDisposable
             catch (OperationCanceledException) { return; }
             if (_session is null && DateTimeOffset.Now - _lastActivity > idle)
             {
-                await StopAsync($"nessuna prova per {idle.TotalMinutes:0} minuti");
+                await StopAsync(L.T("iperf-server.no-tests-for-minutes", idle.TotalMinutes));
                 return;
             }
         }

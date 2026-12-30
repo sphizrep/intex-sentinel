@@ -22,7 +22,7 @@ public sealed class DestinationDetailsWindow : Window
         _model = model;
         _address = address;
         Owner = owner;
-        Title = $"{address} · dettagli della destinazione";
+        Title = L.T("destination-details.destination-details", address);
         SetResourceReference(BackgroundProperty, "AppPageBrush"); // fondo della palette scelta
         Width = 760;
         Height = 680;
@@ -31,8 +31,8 @@ public sealed class DestinationDetailsWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Icon = owner.Icon;
 
-        var hourly = new RadioButton { Content = "Ultime 24 ore", IsChecked = true, GroupName = "range", Margin = new Thickness(0, 0, 16, 0) };
-        var daily = new RadioButton { Content = "Ultimi 30 giorni", GroupName = "range" };
+        var hourly = new RadioButton { Content = L.T("destination-details.last-24-hours"), IsChecked = true, GroupName = "range", Margin = new Thickness(0, 0, 16, 0) };
+        var daily = new RadioButton { Content = L.T("destination-details.last-30-days"), GroupName = "range" };
         hourly.Checked += (_, _) => _chart.Daily = false;
         daily.Checked += (_, _) => _chart.Daily = true;
 
@@ -41,17 +41,17 @@ public sealed class DestinationDetailsWindow : Window
         _grid.HeadersVisibility = DataGridHeadersVisibility.Column;
         _grid.GridLinesVisibility = DataGridGridLinesVisibility.None;
         TableSetup.ApplyHeaderLook(_grid); // intestazioni come nelle altre tabelle dell'app
-        _grid.Columns.Add(new DataGridTextColumn { Header = "Quando", Binding = new System.Windows.Data.Binding(nameof(AttemptRow.TimeText)), Width = 150, SortMemberPath = nameof(AttemptRow.Time) });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "Programma", Binding = new System.Windows.Data.Binding(nameof(AttemptRow.Program)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "Porta remota", Binding = new System.Windows.Data.Binding(nameof(AttemptRow.RemotePort)), Width = 100 });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "Porta locale", Binding = new System.Windows.Data.Binding(nameof(AttemptRow.LocalPort)), Width = 100 });
+        _grid.Columns.Add(new DataGridTextColumn { Header = L.T("destination-details.when"), Binding = new System.Windows.Data.Binding(nameof(AttemptRow.TimeText)), Width = 150, SortMemberPath = nameof(AttemptRow.Time) });
+        _grid.Columns.Add(new DataGridTextColumn { Header = L.T("destination-details.program"), Binding = new System.Windows.Data.Binding(nameof(AttemptRow.Program)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+        _grid.Columns.Add(new DataGridTextColumn { Header = L.T("destination-details.remote-port"), Binding = new System.Windows.Data.Binding(nameof(AttemptRow.RemotePort)), Width = 100 });
+        _grid.Columns.Add(new DataGridTextColumn { Header = L.T("destination-details.local-port"), Binding = new System.Windows.Data.Binding(nameof(AttemptRow.LocalPort)), Width = 100 });
 
         var header = new StackPanel();
         header.Children.Add(new TextBlock { Text = address, FontSize = 22, FontWeight = FontWeights.SemiBold });
         header.Children.Add(_summary);
         if (DestinationBlock.For(model, this, address) is { } block) header.Children.Add(block);
         var counterPanel = new StackPanel { Margin = new Thickness(0, 16, 0, 0) };
-        counterPanel.Children.Add(new TextBlock { Text = "Tentativi fermati dal blocco", Opacity = 0.7 });
+        counterPanel.Children.Add(new TextBlock { Text = L.T("destination-details.attempts-stopped-by-block"), Opacity = 0.7 });
         counterPanel.Children.Add(_counter);
         header.Children.Add(counterPanel);
         var range = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
@@ -59,7 +59,7 @@ public sealed class DestinationDetailsWindow : Window
         range.Children.Add(daily);
         header.Children.Add(range);
         header.Children.Add(_chart);
-        header.Children.Add(new TextBlock { Text = "Ultimi tentativi", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 6) });
+        header.Children.Add(new TextBlock { Text = L.T("destination-details.latest-attempts"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 6) });
 
         var root = new DockPanel { Margin = new Thickness(20) };
         DockPanel.SetDock(header, Dock.Top);
@@ -80,16 +80,13 @@ public sealed class DestinationDetailsWindow : Window
     {
         var v = _model.Last?.Vetted.FirstOrDefault(x => x.Address == _address);
         _summary.Text = v is null
-            ? "Destinazione non ancora vagliata."
-            : $"{StatusText.Of(v.Status)} dal {v.DecidedAt.LocalDateTime:dd/MM/yyyy HH:mm}"
-              + (v.Host is null ? "" : $" · {v.Host}")
-              + (v.LastProcessName is null ? "" : $" · ultimo programma: {v.LastProcessName}")
-              + (v.Blacklists.Count == 0 ? "" : $"\nSegnalato da: {string.Join(", ", v.Blacklists)}");
+            ? L.T("destination-details.destination-not-reviewed-yet")
+            : L.T("destination-details.since", StatusText.Of(v.Status), v.DecidedAt.LocalDateTime, v.Host is null ? "" : $" · {v.Host}", v.LastProcessName is null ? "" : L.T("destination-details.last-program", v.LastProcessName), v.Blacklists.Count == 0 ? "" : L.T("destination-details.reported-by", string.Join(", ", v.Blacklists)));
 
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetBlockedAttempts, _address));
         if (response is not { Ok: true, Attempts: { } attempts })
         {
-            _status.Text = response?.Error ?? "Il servizio non risponde: tentativi non disponibili.";
+            _status.Text = response?.Error ?? L.T("destination-details.service-isnt-responding-attempts-not-available");
             return;
         }
         _counter.Text = (v?.BlockedAttempts ?? attempts.Count).ToString("N0");
@@ -102,10 +99,8 @@ public sealed class DestinationDetailsWindow : Window
             _grid.ItemsSource = attempts.Select(a => new AttemptRow(a)).ToList();
         }
         var problem = _model.Last?.BlockCounterProblem;
-        _status.Text = (attempts.Count >= Core.Alerts.BlockedAttemptLog.MaxRecentPerAddress
-                ? $"Sono conservati gli ultimi {Core.Alerts.BlockedAttemptLog.MaxRecentPerAddress:N0} tentativi. " : "")
-            + "Tentativi con le stesse porte a pochi secondi di distanza contano una volta."
-            + (problem is null ? "" : $"\nAttenzione, {problem}.");
+        _status.Text = L.T("destination-details.attempts-on-same-ports-few-seconds", attempts.Count >= Core.Alerts.BlockedAttemptLog.MaxRecentPerAddress
+                ? L.T("destination-details.last-attempts-are-kept", Core.Alerts.BlockedAttemptLog.MaxRecentPerAddress) : "", problem is null ? "" : L.T("destination-details.warning", problem));
     }
 
     private sealed record AttemptRow(BlockedAttemptDto Dto)

@@ -70,7 +70,7 @@ public abstract class AnimatedScene : FrameworkElement
     private void DrawBatteryNote(DrawingContext dc)
     {
         var theme = ThemeManager.Current;
-        var text = ChartText.Make(this, "⏸ In pausa a batteria · per tenerla attiva: Impostazioni › Accessibilità › Animazioni «Complete»",
+        var text = ChartText.Make(this, L.T("overview-scenes.paused-on-battery-to-keep-it"),
             11, ChartText.Foreground(this));
         text.MaxTextWidth = Math.Max(80, ActualWidth - 36);
         var w = text.Width + 20;
@@ -197,12 +197,12 @@ public sealed class BoardScene : AnimatedScene
 
     public string CpuDetail { get; set; } = "";
     public string MemoryDetail { get; set; } = "";
-    public string DiskTitle { get; set; } = "Disco";
+    public string DiskTitle { get; set; } = L.T("overview-scenes.disk");
     public string DiskDetail { get; set; } = "";
     public string NetDetail { get; set; } = "";
     public string GpuTitle { get; set; } = "GPU";
     public string GpuDetail { get; set; } = "";
-    public string FanText { get; set; } = "Ventola";
+    public string FanText { get; set; } = L.T("overview-scenes.fan");
 
     /// <summary>Giri al minuto della ventola più veloce, se i sensori la leggono.</summary>
     public double? FanRpm { get; set; }
@@ -355,24 +355,24 @@ public sealed class BoardScene : AnimatedScene
         if (HasData)
         {
             // Il pezzo in allarme dice anche perché è rosso; «più impegnato» resta al componente che lavora di più.
-            const string Hot = " · temperatura alta";
+            var Hot = L.T("overview-scenes.high-temperature");
             var cpuTitle = $"CPU {Cpu:0}%" + (InAlarm(AlarmParts.Cpu) ? Hot
-                : InAlarm(AlarmParts.Fans) ? " · ventola in allarme"
-                : hot == BoardPart.Cpu ? " · più impegnato" : "");
+                : InAlarm(AlarmParts.Fans) ? L.T("overview-scenes.fan-alarm")
+                : hot == BoardPart.Cpu ? L.T("overview-scenes.busiest") : "");
             var cpuSub = string.Join(" · ", new[] { CpuDetail, FanRpm is null ? "" : FanText }.Where(t => t.Length > 0));
             Pill(dc, P(175, 105, 268), Bob(Part.Cooler), 60, -50, cpuTitle, cpuSub, coolerColor);
-            Pill(dc, P(268, 60, 196), Bob(Part.Ram), 70, -40, $"RAM {Memory:0}%" + (hot == BoardPart.Memory ? " · più impegnata" : ""), MemoryDetail, _amber);
+            Pill(dc, P(268, 60, 196), Bob(Part.Ram), 70, -40, $"RAM {Memory:0}%" + (hot == BoardPart.Memory ? L.T("overview-scenes.busiest-2") : ""), MemoryDetail, _amber);
             // Il fumetto della scheda video sta a sinistra, sul pavimento libero davanti alla scheda: a destra, con un nome
             // lungo, finiva sopra la batteria (o l'alimentatore).
             Pill(dc, P(310, 330, 86), Bob(Part.Gpu), -30, 50, GpuTitle + (InAlarm(AlarmParts.Gpu) ? Hot : ""), GpuDetail, gpuColor);
             Pill(dc, P(-30, 340, 38), Bob(Part.Ssd), 10, 70,
-                DiskTitle + (InAlarm(AlarmParts.Disk) ? Hot : hot == BoardPart.Disk ? " · più impegnato" : ""), DiskDetail,
+                DiskTitle + (InAlarm(AlarmParts.Disk) ? Hot : hot == BoardPart.Disk ? L.T("overview-scenes.busiest") : ""), DiskDetail,
                 Tone(AlarmParts.Disk, hot == BoardPart.Disk, _cool));
-            Pill(dc, P(360, 140, 75), boardBob, 50, -20, "Rete", NetDetail, _cool);
+            Pill(dc, P(360, 140, 75), boardBob, 50, -20, L.T("overview-scenes.network"), NetDetail, _cool);
             if (BatteryMode)
-                Pill(dc, P(500, 270, 34), Bob(Part.Psu), 40, 40, BatteryPercent is { } pct ? $"Batteria · {pct:0}%" : "Batteria", BatteryDetail, BatteryColor());
+                Pill(dc, P(500, 270, 34), Bob(Part.Psu), 40, 40, BatteryPercent is { } pct ? L.T("overview-scenes.battery", pct) : L.T("overview-scenes.battery-2"), BatteryDetail, BatteryColor());
             else if (PowerWatts is { } w)
-                Pill(dc, P(510, 270, 40), Bob(Part.Psu), 40, 40, $"Alimentatore · {w:0} W", PowerDetail, _cool);
+                Pill(dc, P(510, 270, 40), Bob(Part.Psu), 40, 40, L.T("overview-scenes.power-supply-w", w), PowerDetail, _cool);
         }
 
         dc.Pop();
@@ -662,8 +662,8 @@ internal static class OverviewMode
         {
             var button = new System.Windows.Controls.RadioButton
             {
-                Content = dynamic ? "Dinamica" : "Classica", GroupName = group, IsChecked = settings.OverviewDynamic == dynamic,
-                ToolTip = dynamic ? "Scena animata" : "Riquadri con numeri, elenchi e riepiloghi",
+                Content = dynamic ? L.T("overview-scenes.dynamic") : L.T("overview-scenes.classic"), GroupName = group, IsChecked = settings.OverviewDynamic == dynamic,
+                ToolTip = dynamic ? L.T("overview-scenes.animated-scene") : L.T("overview-scenes.cards-with-numbers-lists-and-summaries"),
             };
             button.SetResourceReference(FrameworkElement.StyleProperty, "Segment");
             button.Checked += (_, _) =>
@@ -683,10 +683,10 @@ internal static class OverviewMode
             settings.Save();
             ChangedEvent.Handlers?.Invoke();
         });
-        pause.ToolTip = "Ferma o riavvia il movimento della scena. I numeri continuano ad aggiornarsi.";
+        pause.ToolTip = L.T("overview-scenes.stops-or-restarts-movement-scene");
         void Sync()
         {
-            pause.Content = settings.OverviewAnimationPaused ? "Riprendi animazione" : "Pausa animazione";
+            pause.Content = settings.OverviewAnimationPaused ? L.T("overview-scenes.resume-animation") : L.T("overview-scenes.pause-animation");
             pause.Visibility = settings.OverviewDynamic ? Visibility.Visible : Visibility.Collapsed;
             foreach (var (dynamic, button) in buttons) button.IsChecked = settings.OverviewDynamic == dynamic;
         }

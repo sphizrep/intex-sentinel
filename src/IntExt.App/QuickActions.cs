@@ -24,7 +24,7 @@ internal static class QuickActions
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            MessageBox.Show($"Non si è aperto {target}: {ex.Message}", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L.T("quick-actions.couldnt-open", target, ex.Message), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -44,7 +44,7 @@ internal static class QuickActions
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            MessageBox.Show($"Desktop remoto non disponibile: {ex.Message}", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L.T("quick-actions.remote-desktop-isnt-available", ex.Message), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -53,15 +53,13 @@ internal static class QuickActions
     {
         if (monitor.Current is not { } lan)
         {
-            MessageBox.Show(owner, "Il PC non è collegato a una rete di casa.", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(owner, L.T("quick-actions.pc-isnt-connected-to-home-network"), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         var error = await NetProbes.WakeAsync(device.Mac, lan.Address, lan.PrefixLength);
         MessageBox.Show(owner, error is null
-                ? $"Richiesta di accensione inviata a {LanDeviceBook.DisplayName(device, LanMonitor.VendorOf(device))} ({device.Mac}).\n\n" +
-                  "Funziona solo se il dispositivo ha il Wake-on-LAN attivo (nel BIOS o nelle impostazioni della scheda di rete) ed è collegato alla corrente. " +
-                  "Il pacchetto resta nella rete di casa. Dopo qualche secondo puoi controllare con un ping."
-                : "Richiesta di accensione non inviata: " + error,
+                ? L.T("quick-actions.wake-up-request-sent-to-it", LanDeviceBook.DisplayName(device, LanMonitor.VendorOf(device)), device.Mac)
+                : L.T("quick-actions.wake-up-request-not-sent", error),
             "InteX Sentinel", MessageBoxButton.OK, error is null ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
@@ -73,23 +71,23 @@ internal static class QuickActions
     {
         var ip = device.HasIpv4 ? device.Ip : device.Ipv6.FirstOrDefault() ?? device.Ip;
         var v4 = device.HasIpv4;
-        var root = new MenuItem { Header = "Azioni rapide" };
-        root.Items.Add(Item("Apri la pagina web", () => Open($"http://{ip}/"), v4, "Apre http://" + ip + " nel browser: router, stampanti, NAS e telecamere hanno spesso una pagina di gestione."));
-        root.Items.Add(Item("Apri le cartelle condivise", () => Open($@"\\{ip}\"), v4 && !device.IsSelf, "Apre \\\\" + ip + " in Esplora file (condivisioni di Windows o di un NAS)."));
-        root.Items.Add(Item("Desktop remoto", () => RemoteDesktop(ip), v4 && !device.IsSelf, "Apre Connessione Desktop remoto di Windows verso il dispositivo (porta 3389)."));
-        root.Items.Add(Item("Accendi da remoto (Wake-on-LAN)", () => _ = WakeAsync(owner, monitor, device), !device.IsSelf && MacAddresses.Normalize(device.Mac) is not null,
-            "Manda il «pacchetto magico» nella rete di casa: accende PC e NAS che hanno il Wake-on-LAN attivo."));
+        var root = new MenuItem { Header = L.T("quick-actions.quick-actions") };
+        root.Items.Add(Item(L.T("quick-actions.open-web-page"), () => Open($"http://{ip}/"), v4, L.T("quick-actions.opens-http-in-browser-routers-printers", ip)));
+        root.Items.Add(Item(L.T("quick-actions.open-shared-folders"), () => Open($@"\\{ip}\"), v4 && !device.IsSelf, L.T("quick-actions.opens-in-file-explorer-shares-from", ip)));
+        root.Items.Add(Item(L.T("quick-actions.remote-desktop"), () => RemoteDesktop(ip), v4 && !device.IsSelf, L.T("quick-actions.opens-windows-remote-desktop-connection-to")));
+        root.Items.Add(Item(L.T("quick-actions.wake-remotely-wake-on-lan"), () => _ = WakeAsync(owner, monitor, device), !device.IsSelf && MacAddresses.Normalize(device.Mac) is not null,
+            L.T("quick-actions.turns-on-pcs-and-nas-drives")));
         if (launch is not null)
         {
             root.Items.Add(new Separator());
             root.Items.Add(Item("Ping", () => launch(NetTool.Ping, ip, null), true));
-            root.Items.Add(Item("Traceroute", () => launch(NetTool.Trace, ip, null), true));
-            root.Items.Add(Item("Analisi rapida delle porte", () => launch(NetTool.Ports, ip, PortScanDepth.Quick), !device.IsSelf,
-                $"Circa {PortCatalog.Quick.Count} porte dei servizi più comuni, in Strumenti › Porte."));
-            root.Items.Add(Item("Analisi completa delle porte", () => launch(NetTool.Ports, ip, PortScanDepth.Full), !device.IsSelf,
-                $"Le porte 1-1024 più i servizi comuni ({PortCatalog.Full.Count:N0} porte), in Strumenti › Porte."));
-            root.Items.Add(Item("Test di throughput…", () => launch(NetTool.Throughput, ip, null), v4 && !device.IsSelf,
-                "Apre Strumenti › Throughput con l'indirizzo già scritto: sul dispositivo deve girare iperf3 -s o InteX in «Ricevi test». Parte solo con Avvia."));
+            root.Items.Add(Item(L.T("quick-actions.traceroute"), () => launch(NetTool.Trace, ip, null), true));
+            root.Items.Add(Item(L.T("quick-actions.quick-port-scan"), () => launch(NetTool.Ports, ip, PortScanDepth.Quick), !device.IsSelf,
+                L.T("quick-actions.about-ports-most-common-services-in", PortCatalog.Quick.Count)));
+            root.Items.Add(Item(L.T("quick-actions.full-port-scan"), () => launch(NetTool.Ports, ip, PortScanDepth.Full), !device.IsSelf,
+                L.T("quick-actions.ports-1-1024-plus-common-services", PortCatalog.Full.Count)));
+            root.Items.Add(Item(L.T("quick-actions.throughput-test"), () => launch(NetTool.Throughput, ip, null), v4 && !device.IsSelf,
+                L.T("quick-actions.opens-tools-throughput-with-address-already")));
         }
         return root;
     }

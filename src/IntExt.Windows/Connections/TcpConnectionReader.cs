@@ -60,7 +60,7 @@ public static partial class TcpConnectionReader
                 if (buffer != IntPtr.Zero) Marshal.FreeHGlobal(buffer);
             }
         }
-        throw new InvalidOperationException("La tabella delle connessioni cambia troppo velocemente per essere letta.");
+        throw new InvalidOperationException(L.T("tcp-connection-reader.connection-table-is-changing-too-fast"));
     }
 
     [LibraryImport("iphlpapi.dll")]

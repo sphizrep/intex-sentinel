@@ -1,0 +1,22 @@
+{
+  "update.open-release-page": "Open the release page",
+  "update.show-downloaded-installer": "Show the downloaded installer",
+  "update.check-for-updates": "Check for updates",
+  "update.installed-version-app-only-contacts-github": "Installed version: {0}. The app only contacts github.com/{1}/{2} and installs a file only if its SHA-256 hash matches the one published with the release.",
+  "update.updates": "Updates",
+  "update.checking-published-versions": "Checking the published versions…",
+  "update.no-version-with-verifiable-installer-was": "No version with a verifiable installer was found on the Releases page.",
+  "update.you-already-have-latest-version": "You already have the latest version ({0}).",
+  "update.version-is-available-update-installs-over": "Version {0} is available ({1}).\nThe update installs over the current version: settings, reviewed destinations and rules are kept.",
+  "update.please-note-smart-app-control-is": "\nPlease note: Smart App Control is on for this PC and will probably block the installer (it's signed with a personal certificate that Microsoft doesn't recognise). Turning it off to update is up to you, and removes a Windows safeguard.",
+  "update.download-and-install": "Download and install {0}",
+  "update.check-failed": "Check failed: {0}",
+  "update.downloaded-installer": "the downloaded installer",
+  "update.downloading": "Downloading {0}…",
+  "update.installer-has-been-downloaded-and-verified": "The installer has been downloaded and verified, but the InteX Sentinel service couldn't prepare it in the protected folder{0}. Close InteX Sentinel with “Exit”, open it again and retry. If it keeps happening, “Show the downloaded installer” lets you start it yourself with a double-click.",
+  "update.not-responding": " (not responding)",
+  "update.starting-installer-windows-will-ask-for": "{0} Starting the installer: Windows will ask for administrator permission, then the app closes and restarts, updated.",
+  "update.sha-256-hash-and-digital-signature": "SHA-256 hash and digital signature verified.",
+  "update.sha-256-hash-verified": "SHA-256 hash verified.",
+  "update.update-failed": "Update failed: {0}"
+}

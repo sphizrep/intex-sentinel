@@ -13,7 +13,7 @@
             <!-- Riga del titolo: l'unico posto della scheda in cui compare una spiegazione (MetricCard.Note), mai sopra il grafico -->
             <DockPanel x:Name="TitleRow" DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="True" Background="Transparent">
                 <!-- «Dettaglio ›»: apre la pagina del componente (CPU, GPU) o Dischi; solo dove serve -->
-                <Button x:Name="DetailLink" DockPanel.Dock="Right" Content="Dettaglio ›" Padding="10,2" Margin="12,0,0,0"
+                <Button x:Name="DetailLink" DockPanel.Dock="Right" Content="{local:Text system.details}" Padding="10,2" Margin="12,0,0,0"
                         VerticalAlignment="Top" Visibility="Collapsed" Click="DetailLink_Click" />
                 <!-- Legenda delle due serie (solo schede doppie, es. Rete: download e upload) -->
                 <StackPanel x:Name="LegendBlock" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"

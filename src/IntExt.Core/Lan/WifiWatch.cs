@@ -229,8 +229,8 @@ public sealed class WifiWatch
         if (!r.Connected)
         {
             if (_connected && !first)
-                raised.Add(Add(now, WifiEventKind.Disconnected, _ssid, _bssid, "Wi-Fi scollegato",
-                    _ssid is null ? "La scheda Wi-Fi non è più collegata." : $"Non più collegato a {_ssid}."));
+                raised.Add(Add(now, WifiEventKind.Disconnected, _ssid, _bssid, L.T("wifi-watch.wi-fi-disconnected"),
+                    _ssid is null ? L.T("wifi-watch.wi-fi-adapter-is-no-longer") : L.T("wifi-watch.no-longer-connected-to", _ssid)));
             _connected = false;
             _weakSince = null;
             _weakAlerted = false;
@@ -245,17 +245,16 @@ public sealed class WifiWatch
             else if (d >= Data.WeakDbm + Hysteresis)
             {
                 if (_weakAlerted && _weakSince is { } since)
-                    raised.Add(Add(now, WifiEventKind.SignalBack, r.Ssid ?? _ssid, r.Bssid, "Segnale tornato buono",
-                        $"Segnale debole per {Duration(now - since)}, ora {WifiSignal.Text(d)}."));
+                    raised.Add(Add(now, WifiEventKind.SignalBack, r.Ssid ?? _ssid, r.Bssid, L.T("wifi-watch.signal-back-to-good"),
+                        L.T("wifi-watch.weak-signal-for-now", Duration(now - since), WifiSignal.Text(d))));
                 _weakSince = null;
                 _weakAlerted = false;
             }
             if (!_weakAlerted && _weakSince is { } start && (now - start).TotalSeconds >= Data.WeakSeconds)
             {
                 _weakAlerted = true;
-                var e = Add(now, WifiEventKind.WeakSignal, r.Ssid ?? _ssid, r.Bssid, "Segnale Wi-Fi debole",
-                    $"{(r.Rssi is null && r.Quality is null ? $"{r.Bars} tacche su 5" : WifiSignal.Text(d))} da più di {Data.WeakSeconds} secondi" +
-                    (r.Ssid is { } s ? $" su {s}" : "") + ". La connessione può rallentare o cadere.");
+                var e = Add(now, WifiEventKind.WeakSignal, r.Ssid ?? _ssid, r.Bssid, L.T("wifi-watch.weak-wi-fi-signal"),
+                    L.T("wifi-watch.for-more-than-seconds-connection-may", r.Rssi is null && r.Quality is null ? L.T("wifi-watch.bars-out-5", r.Bars) : WifiSignal.Text(d), Data.WeakSeconds, r.Ssid is { } s ? L.T("wifi-watch.on", s) : ""));
                 e.Notify = options.Weak && !(Data.WeakMutedUntil is { } until && now < until);
                 raised.Add(e);
             }
@@ -264,7 +263,7 @@ public sealed class WifiWatch
         if (!r.Detailed || r.Ssid is null)
         {
             if (!_connected && !first)
-                raised.Add(Add(now, WifiEventKind.Connected, null, null, "Wi-Fi collegato", "Nome della rete nascosto da Windows (manca il permesso Posizione)."));
+                raised.Add(Add(now, WifiEventKind.Connected, null, null, L.T("wifi-watch.wi-fi-connected"), L.T("wifi-watch.network-name-hidden-by-windows-location")));
             _connected = true;
             return raised;
         }
@@ -305,13 +304,13 @@ public sealed class WifiWatch
         if (!_connected || ssidChanged)
         {
             if (!first)
-                raised.Add(Add(now, WifiEventKind.Connected, r.Ssid, r.Bssid, $"Collegato a {r.Ssid}",
-                    $"{BandName(r.FrequencyMhz, r.Channel)} · {SecurityName(r.Security)}" + (newNetwork ? " · rete mai vista prima" : "")));
+                raised.Add(Add(now, WifiEventKind.Connected, r.Ssid, r.Bssid, L.T("wifi-watch.connected-to", r.Ssid),
+                    $"{BandName(r.FrequencyMhz, r.Channel)} · {SecurityName(r.Security)}" + (newNetwork ? L.T("wifi-watch.network-never-seen-before") : "")));
         }
         else if (bssidChanged && _bssid is not null && r.Bssid is not null)
         {
-            var e = Add(now, WifiEventKind.ApChanged, r.Ssid, r.Bssid, "Cambio di access point",
-                $"{Tail(_bssid)} → {Tail(r.Bssid)}, stessa rete" + BandChange(net, _bssid, ap));
+            var e = Add(now, WifiEventKind.ApChanged, r.Ssid, r.Bssid, L.T("wifi-watch.access-point-changed"),
+                L.T("wifi-watch.same-network", Tail(_bssid), Tail(r.Bssid), BandChange(net, _bssid, ap)));
             e.Notify = options.ApChange;
             raised.Add(e);
         }
@@ -322,8 +321,8 @@ public sealed class WifiWatch
             if (!net.OpenAlerted)
             {
                 net.OpenAlerted = true;
-                var e = Add(now, WifiEventKind.OpenNetwork, r.Ssid, r.Bssid, "Rete Wi-Fi aperta",
-                    $"{r.Ssid} non ha password: chi è vicino può leggere il traffico non cifrato. Meglio usare una VPN o l'hotspot del telefono.");
+                var e = Add(now, WifiEventKind.OpenNetwork, r.Ssid, r.Bssid, L.T("wifi-watch.open-wi-fi-network"),
+                    L.T("wifi-watch.has-no-password-anyone-nearby-can", r.Ssid));
                 e.Notify = options.Open && !net.OpenQuiet;
                 raised.Add(e);
             }
@@ -336,10 +335,8 @@ public sealed class WifiWatch
         {
             if (ssidChanged || bssidChanged || newAp || Rank(r.Security) < Rank(previousApSecurity) || !_connected)
             {
-                var e = Add(now, WifiEventKind.Downgrade, r.Ssid, r.Bssid, "Protezione declassata su una rete nota",
-                    $"{r.Ssid} di solito usa {SecurityName(expected)}, ora sei collegato con {SecurityName(r.Security)}" +
-                    (newAp ? $" a un access point mai visto ({r.Bssid})" : $" (access point {r.Bssid})") +
-                    ". Potrebbe essere un nuovo ripetitore o una rete che imita la tua.");
+                var e = Add(now, WifiEventKind.Downgrade, r.Ssid, r.Bssid, L.T("wifi-watch.weaker-security-on-known-network"),
+                    L.T("wifi-watch.usually-uses-but-youre-now-connected", r.Ssid, SecurityName(expected), SecurityName(r.Security), newAp ? L.T("wifi-watch.to-access-point-never-seen-before", r.Bssid) : $" (access point {r.Bssid})"));
                 e.Notify = options.Downgrade && (net.Home || options.AnyNetwork);
                 raised.Add(e);
             }
@@ -505,7 +502,7 @@ public sealed class WifiWatch
 
     public static string SecurityName(WifiSecurity s) => s switch
     {
-        WifiSecurity.Open => "nessuna (aperta)",
+        WifiSecurity.Open => L.T("wifi-watch.none-open"),
         WifiSecurity.Wep => "WEP",
         WifiSecurity.WpaPersonal => "WPA",
         WifiSecurity.WpaEnterprise => "WPA Enterprise",
@@ -514,13 +511,13 @@ public sealed class WifiWatch
         WifiSecurity.Owe => "Enhanced Open (OWE)",
         WifiSecurity.Wpa3Personal => "WPA3",
         WifiSecurity.Wpa3Enterprise => "WPA3 Enterprise",
-        _ => "sconosciuta",
+        _ => L.T("wifi-watch.unknown"),
     };
 
     /// <summary>Breve, per le colonne: "WPA3", "WPA2", "aperta".</summary>
     public static string SecurityShort(WifiSecurity s) => s switch
     {
-        WifiSecurity.Open => "aperta",
+        WifiSecurity.Open => L.T("wifi-watch.open"),
         WifiSecurity.Wpa3Personal or WifiSecurity.Wpa3Enterprise => "WPA3",
         WifiSecurity.Wpa2Personal or WifiSecurity.Wpa2Enterprise => "WPA2",
         WifiSecurity.WpaPersonal or WifiSecurity.WpaEnterprise => "WPA",
@@ -532,23 +529,23 @@ public sealed class WifiWatch
     /// <summary>Spiegazione della protezione: "Personale (SAE)", "Enterprise", "insicura".</summary>
     public static string SecurityDetail(WifiSecurity s) => s switch
     {
-        WifiSecurity.Wpa3Personal => "Personale (SAE)",
-        WifiSecurity.Wpa2Personal => "Personale (PSK)",
-        WifiSecurity.WpaPersonal => "Personale (PSK), vecchia",
-        WifiSecurity.Wpa3Enterprise or WifiSecurity.Wpa2Enterprise or WifiSecurity.WpaEnterprise => "Enterprise (802.1X)",
-        WifiSecurity.Wep => "insicura, si forza in pochi minuti",
-        WifiSecurity.Open => "senza password né cifratura",
-        WifiSecurity.Owe => "senza password ma cifrata",
+        WifiSecurity.Wpa3Personal => L.T("wifi-watch.personal-sae"),
+        WifiSecurity.Wpa2Personal => L.T("wifi-watch.personal-psk"),
+        WifiSecurity.WpaPersonal => L.T("wifi-watch.personal-psk-outdated"),
+        WifiSecurity.Wpa3Enterprise or WifiSecurity.Wpa2Enterprise or WifiSecurity.WpaEnterprise => L.T("wifi-watch.enterprise-802-1x"),
+        WifiSecurity.Wep => L.T("wifi-watch.insecure-can-be-cracked-in-minutes"),
+        WifiSecurity.Open => L.T("wifi-watch.no-password-or-encryption"),
+        WifiSecurity.Owe => L.T("wifi-watch.no-password-but-encrypted"),
         _ => "",
     };
 
     /// <summary>Banda dalla frequenza (o dal canale se manca): "2,4 GHz", "5 GHz", "6 GHz".</summary>
     public static string BandName(int? frequencyMhz, int? channel) => Band(frequencyMhz, channel) switch
     {
-        24 => "2,4 GHz",
+        24 => L.T("wifi-watch.2-4-ghz"),
         5 => "5 GHz",
         6 => "6 GHz",
-        _ => "banda sconosciuta",
+        _ => L.T("wifi-watch.unknown-band"),
     };
 
     /// <summary>24, 5, 6 oppure 0 se non si sa.</summary>
@@ -580,12 +577,12 @@ public sealed class WifiWatch
     /// <summary>Giudizio del segnale in dBm.</summary>
     public static string SignalWord(int? dbm) => dbm switch
     {
-        null => "segnale sconosciuto",
-        >= -55 => "Segnale ottimo",
-        >= -67 => "Segnale buono",
-        >= -75 => "Segnale discreto",
-        >= -82 => "Segnale debole",
-        _ => "Segnale al limite",
+        null => L.T("wifi-watch.unknown-signal"),
+        >= -55 => L.T("wifi-watch.excellent-signal"),
+        >= -67 => L.T("wifi-watch.good-signal"),
+        >= -75 => L.T("wifi-watch.fair-signal"),
+        >= -82 => L.T("wifi-watch.weak-signal"),
+        _ => L.T("wifi-watch.signal-at-limit"),
     };
 
     public static string Tail(string bssid) => bssid.Length > 6 ? "…" + bssid[^5..] : bssid;
@@ -599,8 +596,8 @@ public sealed class WifiWatch
         return a != 0 && b != 0 && a != b ? $", {BandName(old.FrequencyMhz, old.Channel)} → {BandName(to.FrequencyMhz, to.Channel)}" : "";
     }
 
-    public static string Duration(TimeSpan t) => t.TotalMinutes < 1 ? Counted.Of(Math.Max(1, (int)t.TotalSeconds), "secondo", "secondi")
-        : t.TotalHours < 1 ? Counted.Of((int)t.TotalMinutes, "minuto", "minuti") : $"{(int)t.TotalHours} h {t.Minutes} min";
+    public static string Duration(TimeSpan t) => t.TotalMinutes < 1 ? L.N("wifi-watch.second", Math.Max(1, (int)t.TotalSeconds))
+        : t.TotalHours < 1 ? L.N("wifi-watch.minute", (int)t.TotalMinutes) : $"{(int)t.TotalHours} h {t.Minutes} min";
 
     // ---------------- Interno ----------------
 

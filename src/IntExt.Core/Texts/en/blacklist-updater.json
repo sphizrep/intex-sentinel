@@ -1,0 +1,7 @@
+{
+  "blacklist-updater.is-too-large-bytes-local-copy": "{0} is too large ({1} bytes): local copy kept.",
+  "blacklist-updater.is-over-bytes-local-copy-kept": "{0} is over {1} bytes: local copy kept.",
+  "blacklist-updater.contains-no-valid-entries-local-copy": "{0} contains no valid entries: local copy kept.",
+  "blacklist-updater.previous-copy-stays": "{0}. The previous copy stays.",
+  "blacklist-updater.previous-copy-stays-if-change-is": "{0}. The previous copy stays; if the change is intended, the list will be accepted from {1:dd/MM}."
+}

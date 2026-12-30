@@ -17,7 +17,7 @@ public sealed class BlacklistUpdater(HttpClient http, BlacklistCache cache, ILog
     private static async Task<string> ReadLimitedAsync(HttpContent content, Uri url, CancellationToken ct)
     {
         if (content.Headers.ContentLength > MaxListBytes)
-            throw new InvalidDataException($"{url} è troppo grande ({content.Headers.ContentLength} byte): copia locale mantenuta.");
+            throw new InvalidDataException(L.T("blacklist-updater.is-too-large-bytes-local-copy", url, content.Headers.ContentLength));
         await using var source = await content.ReadAsStreamAsync(ct);
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
@@ -25,7 +25,7 @@ public sealed class BlacklistUpdater(HttpClient http, BlacklistCache cache, ILog
         while ((read = await source.ReadAsync(chunk, ct)) > 0)
         {
             if (buffer.Length + read > MaxListBytes)
-                throw new InvalidDataException($"{url} supera {MaxListBytes} byte: copia locale mantenuta.");
+                throw new InvalidDataException(L.T("blacklist-updater.is-over-bytes-local-copy-kept", url, MaxListBytes));
             await buffer.WriteAsync(chunk.AsMemory(0, read), ct);
         }
         return System.Text.Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
@@ -65,7 +65,7 @@ public sealed class BlacklistUpdater(HttpClient http, BlacklistCache cache, ILog
                 ? BlacklistParser.ParseDomains(content).Count
                 : BlacklistParser.Parse(content, source.Format).Count;
             if (valid == 0)
-                throw new InvalidDataException($"{url} non contiene voci valide: copia locale mantenuta.");
+                throw new InvalidDataException(L.T("blacklist-updater.contains-no-valid-entries-local-copy", url));
 
             downloaded[i] = content;
             if (response.Headers.ETag is { } newTag) meta.ETags[key] = newTag.ToString();
@@ -93,7 +93,7 @@ public sealed class BlacklistUpdater(HttpClient http, BlacklistCache cache, ILog
     {
         var size = Size(source, i => downloaded.TryGetValue(i, out var content) ? content : cache.LoadContent(source, i));
         if (size is not { } now) return; // manca ancora uno dei file: la lista non è completa e non viene usata
-        if (ListSanity.TooWide(now) is { } wide) throw new InvalidDataException($"{wide}. Resta la copia precedente.");
+        if (ListSanity.TooWide(now) is { } wide) throw new InvalidDataException(L.T("blacklist-updater.previous-copy-stays", wide));
 
         if (ListSanity.ChangedTooMuch(now, Size(source, i => cache.LoadContent(source, i))) is not { } change)
         {
@@ -112,7 +112,7 @@ public sealed class BlacklistUpdater(HttpClient http, BlacklistCache cache, ILog
         var previous = cache.LoadMetadata(source);
         previous.SuspectSince = first;
         cache.SaveMetadata(source, previous);
-        throw new InvalidDataException($"{change}. Resta la copia precedente; se il cambiamento è voluto, la lista verrà accettata dal {(first + ListSanity.AcceptChangeAfter).ToLocalTime():dd/MM}.");
+        throw new InvalidDataException(L.T("blacklist-updater.previous-copy-stays-if-change-is", change, (first + ListSanity.AcceptChangeAfter).ToLocalTime()));
     }
 
     private static ListSize? Size(BlacklistSource source, Func<int, string?> contentOf)

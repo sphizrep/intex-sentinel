@@ -1,0 +1,16 @@
+{
+  "service-manager.start-service": "start the service",
+  "service-manager.couldnt-stop-dependent-service": "Couldn't stop the dependent service {0}: {1}",
+  "service-manager.change-startup-type": "change the startup type",
+  "service-manager.set-delayed-start": "set the delayed start",
+  "service-manager.stop-service": "stop the service",
+  "service-manager.service-didnt-stop-in-time-try": "The service didn't stop in time: try again shortly.",
+  "service-manager.service-control-manager-not-available": "Service Control Manager not available",
+  "service-manager.open-service": "open the service",
+  "service-manager.access-denied-windows-doesnt-let-app": "Access denied: Windows doesn't let the app {0} (service protected by the system).",
+  "service-manager.service-is-disabled-change-its-startup": "The service is disabled: change its startup type first.",
+  "service-manager.service-no-longer-exists": "The service no longer exists.",
+  "service-manager.other-running-services-depend-on-this": "Other running services depend on this one.",
+  "service-manager.service-didnt-answer-in-time": "The service didn't answer in time.",
+  "service-manager.couldnt": "Couldn't {0}: {1}"
+}

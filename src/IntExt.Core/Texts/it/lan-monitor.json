@@ -1,0 +1,9 @@
+{
+  "lan-monitor.reading-network-in-few-seconds": "Lettura della rete tra pochi secondi.",
+  "lan-monitor.pc-isnt-connected-to-home-network": "Il PC non è collegato a una rete di casa (nessun indirizzo IPv4 privato).",
+  "lan-monitor.network-isnt-confirmed-as-home-network": "Rete {0} non confermata come rete di casa: nessuna scansione né avviso finché non premi «Scansiona ora».",
+  "lan-monitor.last-scan-at": "Ultima scansione alle {0:HH:mm}",
+  "lan-monitor.scanning": "Scansione in corso",
+  "lan-monitor.network-check-failed": "Controllo della rete non riuscito: {0}",
+  "lan-monitor.at-recognised-with-new-mac": "Alle {0:HH:mm} riconosciuto {1} con un MAC nuovo ({2} → {3}): {4}."
+}

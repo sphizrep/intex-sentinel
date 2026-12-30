@@ -1,0 +1,22 @@
+{
+  "iperf-server.port-is-already-used-by-another": "La porta {0} è già usata da un altro programma (forse un iperf3 acceso): chiudilo e riprova.",
+  "iperf-server.couldnt-open-port": "Non riesco ad aprire la porta {0}: {1}",
+  "iperf-server.waiting-for-test-on-port": "In attesa di una prova sulla porta {0}…",
+  "iperf-server.closed": "chiuso",
+  "iperf-server.code-missing-or-other-pc-has": "codice mancante, oppure l'altro PC ha un InteX precedente alla 1.2.8",
+  "iperf-server.test-interrupted": "Prova interrotta: {0}",
+  "iperf-server.wrong-pairing-code": "codice di abbinamento sbagliato",
+  "iperf-server.refused-test-from": "Rifiutata una prova da {0}: {1}.",
+  "iperf-server.turned-off-after-wrong-codes": "spento dopo {0} codici sbagliati",
+  "iperf-server.test-arriving-from": "Prova in arrivo da {0}…",
+  "iperf-server.test-from-refused": "Prova da {0} rifiutata: {1}.",
+  "iperf-server.streams-didnt-arrive-firewall": "i flussi non sono arrivati (firewall?)",
+  "iperf-server.test-from-running-s": "Prova da {0} in corso: {1}, {2}, {3} s{4}.",
+  "iperf-server.this-pc-sends": "questo PC manda",
+  "iperf-server.this-pc-receives": "questo PC riceve",
+  "iperf-server.streams": ", {0} flussi",
+  "iperf-server.test-from-was-interrupted-by-other": "La prova da {0} è stata interrotta dall'altro PC.",
+  "iperf-server.test-from-finished": "Prova da {0} finita: {1}.",
+  "iperf-server.test-finished": "prova finita",
+  "iperf-server.no-tests-for-minutes": "nessuna prova per {0:0} minuti"
+}

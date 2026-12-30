@@ -24,7 +24,7 @@ public sealed class ResourceHistoryHost : IDisposable
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException or DllNotFoundException or TypeInitializationException)
         {
             logger.LogError(ex, "Storico di sistema non disponibile ({Path})", path);
-            Problem = $"database dello storico non apribile: {ex.Message}";
+            Problem = L.T("resource-history-worker.history-database-cant-be-opened", ex.Message);
         }
     }
 

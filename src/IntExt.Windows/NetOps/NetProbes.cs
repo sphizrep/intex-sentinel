@@ -122,16 +122,16 @@ public static class NetProbes
             {
                 var entry = await Dns.GetHostEntryAsync(ip.ToString(), cancel);
                 var names = new[] { entry.HostName }.Concat(entry.Aliases).Where(n => n.Length > 0 && n != ip.ToString()).Distinct().ToList();
-                return ([ip], names, names.Count == 0 ? "Nessun nome registrato per questo indirizzo." : null);
+                return ([ip], names, names.Count == 0 ? L.T("net-probes.no-name-registered-for-this-address") : null);
             }
             var host = await Dns.GetHostEntryAsync(target.HostName!, cancel);
             var list = host.AddressList.OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).ToList();
             var aliases = host.HostName is { Length: > 0 } h && !h.Equals(target.HostName, StringComparison.OrdinalIgnoreCase) ? new List<string> { h } : new();
-            return (list, aliases, list.Count == 0 ? "Il nome esiste ma non ha indirizzi." : null);
+            return (list, aliases, list.Count == 0 ? L.T("net-probes.name-exists-but-has-no-addresses") : null);
         }
         catch (SocketException ex)
         {
-            return ([], [], ex.SocketErrorCode == SocketError.HostNotFound ? "Nome o indirizzo non trovato." : ex.Message);
+            return ([], [], ex.SocketErrorCode == SocketError.HostNotFound ? L.T("net-probes.name-or-address-not-found") : ex.Message);
         }
     }
 
@@ -143,7 +143,7 @@ public static class NetProbes
         Action<PortResult> onResult, CancellationToken cancel)
     {
         if (NetTarget.ScopeOf(address) is not (TargetScope.Local or TargetScope.Loopback))
-            throw new InvalidOperationException("L'analisi delle porte è permessa solo verso i dispositivi della rete di casa.");
+            throw new InvalidOperationException(L.T("net-probes.port-scans-are-only-allowed-on"));
         await Parallel.ForEachAsync(ports, new ParallelOptions { MaxDegreeOfParallelism = parallel, CancellationToken = cancel }, async (port, ct) =>
         {
             onResult(await TryConnectAsync(address, port, timeoutMs, ct));
@@ -174,8 +174,8 @@ public static class NetProbes
     /// <summary>"Accendi da remoto": il pacchetto magico in broadcast nella rete di casa (UDP 9), dalla scheda della rete di casa.</summary>
     public static async Task<string?> WakeAsync(string mac, IPAddress local, int prefixLength)
     {
-        if (WakeOnLan.MagicPacket(mac) is not { } packet) return "MAC non valido.";
-        if (!LanSubnet.IsPrivate(local)) return "Il PC non è collegato a una rete di casa.";
+        if (WakeOnLan.MagicPacket(mac) is not { } packet) return L.T("net-probes.mac-not-valid");
+        if (!LanSubnet.IsPrivate(local)) return L.T("net-probes.pc-isnt-connected-to-home-network");
         var b = local.GetAddressBytes();
         var prefix = Math.Clamp(prefixLength, 8, 30);
         var mask = uint.MaxValue << (32 - prefix);
@@ -197,12 +197,12 @@ public static class NetProbes
 
     public static string StatusText(IPStatus status) => status switch
     {
-        IPStatus.Success => "risposta",
-        IPStatus.TimedOut => "nessuna risposta",
-        IPStatus.DestinationHostUnreachable => "dispositivo irraggiungibile",
-        IPStatus.DestinationNetworkUnreachable => "rete irraggiungibile",
-        IPStatus.TtlExpired or IPStatus.TimeExceeded => "troppi passaggi",
-        IPStatus.PacketTooBig => "pacchetto troppo grande",
+        IPStatus.Success => L.T("net-probes.answer"),
+        IPStatus.TimedOut => L.T("net-probes.no-answer"),
+        IPStatus.DestinationHostUnreachable => L.T("net-probes.device-unreachable"),
+        IPStatus.DestinationNetworkUnreachable => L.T("net-probes.network-unreachable"),
+        IPStatus.TtlExpired or IPStatus.TimeExceeded => L.T("net-probes.too-many-hops"),
+        IPStatus.PacketTooBig => L.T("net-probes.packet-too-large"),
         _ => status.ToString(),
     };
 
@@ -224,7 +224,7 @@ public static class NetProbes
     public static async Task<(RouterReading Reading, Uri? Location)> ReadRouterAsync(IPAddress local, IPAddress gateway, Uri? location, bool mappings,
         CancellationToken cancel)
     {
-        if (!LanSubnet.IsPrivate(gateway)) throw new InvalidOperationException("Il router non ha un indirizzo della rete di casa.");
+        if (!LanSubnet.IsPrivate(gateway)) throw new InvalidOperationException(L.T("net-probes.router-has-no-home-network-address"));
         var reading = new RouterReading { Time = DateTimeOffset.Now };
         if (location is not null && (!IPAddress.TryParse(location.Host, out var host) || !host.Equals(gateway))) location = null;
         if (location is null)

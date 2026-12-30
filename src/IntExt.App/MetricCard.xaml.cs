@@ -214,7 +214,7 @@ public partial class MetricCard : UserControl
             ColorSource = name =>
             {
                 var metric = name == _secondaryName && _secondary is { } sec ? sec : _metric;
-                return (ThemeManager.ColorOf(metric), ThemeManager.IsCustom(metric), c => ThemeManager.SetColor(metric, c), "Usa il colore della palette");
+                return (ThemeManager.ColorOf(metric), ThemeManager.IsCustom(metric), c => ThemeManager.SetColor(metric, c), L.T("metric-card.use-palette-colour"));
             },
             Hideable = _secondary is null ? [] : [_secondaryName],
             PageStyle = HistoryChartStyle.Area,
@@ -223,5 +223,5 @@ public partial class MetricCard : UserControl
     }
 
     private static IEnumerable<object> ColorItems(Metric metric) =>
-        IntExt.App.ColorMenu.Items(ThemeManager.ColorOf(metric), ThemeManager.IsCustom(metric), c => ThemeManager.SetColor(metric, c), "Usa il colore della palette");
+        IntExt.App.ColorMenu.Items(ThemeManager.ColorOf(metric), ThemeManager.IsCustom(metric), c => ThemeManager.SetColor(metric, c), L.T("metric-card.use-palette-colour"));
 }

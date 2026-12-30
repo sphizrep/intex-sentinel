@@ -15,8 +15,8 @@ public static class ListFreshness
     /// <summary>"oggi", "ieri", "3 giorni fa", "mai".</summary>
     public static string Age(DateTimeOffset? lastUpdate, DateTimeOffset now)
     {
-        if (lastUpdate is not { } t) return "mai";
+        if (lastUpdate is not { } t) return L.T("list-freshness.never");
         var days = (int)Math.Floor((now.LocalDateTime.Date - t.LocalDateTime.Date).TotalDays);
-        return days <= 0 ? "oggi" : days == 1 ? "ieri" : $"{days} giorni fa";
+        return days <= 0 ? L.T("list-freshness.today") : days == 1 ? L.T("list-freshness.yesterday") : L.T("list-freshness.days-ago", days);
     }
 }

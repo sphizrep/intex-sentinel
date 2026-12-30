@@ -1,0 +1,10 @@
+{
+  "tray.choose-what-this-panel-shows": "Choose what this panel shows",
+  "tray.choose-what-to-show": "Choose what to show",
+  "tray.open-dashboard": "Open dashboard",
+  "tray.alerts": "Alerts",
+  "tray.what-to-show-up-to-first": "What to show (up to {0}; the first three as tiles)",
+  "tray.items-at-most-remove-one-first": "{0} items at most: remove one first",
+  "tray.at-least-one-has-to-stay": "At least one has to stay",
+  "tray.restore-default-items": "Restore the default items"
+}

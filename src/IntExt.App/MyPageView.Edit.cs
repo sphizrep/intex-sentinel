@@ -286,7 +286,7 @@ public sealed partial class MyPageView
     // ---------------- Misure ----------------
 
     private static readonly (string Label, string Size)[] Sizes =
-        [("Piccolo (un quarto)", "S"), ("Medio (un terzo)", "M"), ("Grande (metà)", "L"), ("Tutta la larghezza", "XL")];
+        [(L.T("my-page.small-quarter"), "S"), (L.T("my-page.medium-third"), "M"), (L.T("my-page.large-half"), "L"), (L.T("my-page.full-width"), "XL")];
 
     /// <summary>
     /// Le voci di misura del menu di un riquadro in «Personalizza»: le larghezze pronte (più quella libera, se il bordo è
@@ -296,7 +296,7 @@ public sealed partial class MyPageView
     {
         if (!Editing || IndexOf(key) is not (>= 0 and var index)) return [];
         var w = _shown[index].Tile.Widget;
-        var size = new MenuItem { Header = "Dimensione" };
+        var size = new MenuItem { Header = L.T("my-page.size") };
         // La spunta segue la larghezza che si vede: un bordo trascinato fino a metà pagina è «Grande (metà)», non una misura libera.
         foreach (var (label, id) in Sizes)
             size.Items.Add(MenuGrammar.Check(label, w.Span == MyWidget.SpanOf(id), _ => Resize(key, tile =>
@@ -306,8 +306,8 @@ public sealed partial class MyPageView
                 tile.Columns = 0;
                 return true;
             })));
-        if (!Sizes.Any(s => MyWidget.SpanOf(s.Size) == w.Span)) size.Items.Add(MenuGrammar.Check($"Libera ({w.Span} colonne su 12)", true, _ => { }));
-        var auto = MenuGrammar.Plain("Altezza automatica", () => Resize(key, tile =>
+        if (!Sizes.Any(s => MyWidget.SpanOf(s.Size) == w.Span)) size.Items.Add(MenuGrammar.Check(L.T("my-page.custom-columns-12", w.Span), true, _ => { }));
+        var auto = MenuGrammar.Plain(L.T("my-page.automatic-height"), () => Resize(key, tile =>
         {
             tile.Height = 0;
             return true;
@@ -459,7 +459,7 @@ public sealed partial class MyPageView
         /// </summary>
         private Thumb WidthGrip(string key)
         {
-            var grip = EditChrome.Grip(vertical: true, "Trascina per allargare o stringere il riquadro, a colonne");
+            var grip = EditChrome.Grip(vertical: true, L.T("my-page.drag-to-make-card-wider-or"));
             var index = -1;
             int[] spans = [];
             int span = 0, room = 0;
@@ -508,7 +508,7 @@ public sealed partial class MyPageView
         /// </summary>
         private Thumb HeightGrip(string key)
         {
-            var grip = EditChrome.Grip(vertical: false, "Trascina per cambiare l'altezza del riquadro (doppio clic: automatica)");
+            var grip = EditChrome.Grip(vertical: false, L.T("my-page.drag-to-change-cards-height-double"));
             Border? frame = null;
             double top = 0, grab = 0, height = 0;
             var moved = false;

@@ -80,9 +80,9 @@ public partial class MainWindow : Window
         // Pannello Sistema: intervallo scelto e dimensioni delle schede vengono ricordati.
         SystemPage.Attach(settings, (Application.Current as App)?.Sensors);
         // Sistema versione B: la vecchia scheda Componenti si apre dalle schede di Risorse.
-        SystemPage.CpuCard.SetDetail("Apre il dettaglio del processore: core, frequenze, temperature", () => OpenNav("NavCpu"));
-        SystemPage.GpuCard.SetDetail("Apre il dettaglio delle schede video", () => OpenNav("NavGpu"));
-        SystemPage.DiskCard.SetDetail("Apre Sistema › Dischi: spazio, salute e pulizia", () => OpenNav("NavDisks"));
+        SystemPage.CpuCard.SetDetail(L.T("main.opens-processor-details-cores-frequencies-temperatures"), () => OpenNav("NavCpu"));
+        SystemPage.GpuCard.SetDetail(L.T("main.opens-graphics-card-details"), () => OpenNav("NavGpu"));
+        SystemPage.DiskCard.SetDetail(L.T("main.opens-system-disks-space-health-and"), () => OpenNav("NavDisks"));
         MyPage.Initialize(_settings, _model);
         SetupTabs();
         SetupSections();
@@ -111,7 +111,7 @@ public partial class MainWindow : Window
     {
         var table = new TableSetup(grid, rows, search, sortBy, direction, ownView: true).Remember(key); // vista propria: la finestra chiusa non resta legata alle righe del modello
         _tables.Add((table, count));
-        if (count is not null) table.CountChanged += () => count.Text = table.CountText + table.Note;
+        if (count is not null) table.CountChanged += () => table.ShowCount(count, table.CountText);
     }
 
     /// <summary>
@@ -233,8 +233,7 @@ public partial class MainWindow : Window
                 CrashLog.Write("Apertura della scheda " + tab.Content, ex);
                 var message = new TextBlock
                 {
-                    Text = $"Questa scheda non si è aperta per un errore interno ({ex.GetType().Name}: {ex.Message}).\n" +
-                           $"Il resto dell'app funziona. Dettagli in {CrashLog.FilePath}",
+                    Text = L.T("main.this-tab-couldnt-open-because-internal", ex.GetType().Name, ex.Message, CrashLog.FilePath),
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(24),
                 };
@@ -422,7 +421,7 @@ public partial class MainWindow : Window
     private void ShowPendingAlerts()
     {
         NavVetted.IsChecked = true;
-        AlertsSearch.Box.Text = "In attesa";
+        AlertsSearch.Box.Text = L.T("main.waiting");
     }
 
     /// <summary>«Apri» nel centro avvisi: la pagina da cui viene l'avviso.</summary>
@@ -460,13 +459,13 @@ public partial class MainWindow : Window
     private void OnSnapshot(Snapshot s)
     {
         foreach (var (table, count) in _tables)
-            if (count is not null) count.Text = table.CountText + table.Note;
+            if (count is not null) table.ShowCount(count, table.CountText);
         UpdateEssential(s);
 
         var (color, text) = ProtectionStatus.Of(_model.ServiceConnected, s);
         ServiceDot.Fill = Frozen(color);
         ServiceChipText.Text = text;
-        ServiceChip.ToolTip = string.Join("\n\n", new[] { ServiceChipText.IsVisible ? null : text, s.ShieldWarning ?? s.FirewallNote, BlockedSummary(s), "Clic: Rete › Protezione." }
+        ServiceChip.ToolTip = string.Join("\n\n", new[] { ServiceChipText.IsVisible ? null : text, s.ShieldWarning ?? s.FirewallNote, BlockedSummary(s), L.T("main.click-network-protection-2") }
             .Where(t => !string.IsNullOrEmpty(t)));
         UpdateFirewallBanner(s);
         UpdateStatusBar(s);
@@ -483,12 +482,12 @@ public partial class MainWindow : Window
     private void UpdateStatusBar(Snapshot s)
     {
         StatusDot.Fill = Frozen(_model.ServiceConnected ? Color.FromRgb(0x10, 0xB9, 0x81) : Color.FromRgb(0xE8, 0x11, 0x23));
-        StatusService.Text = _model.ServiceConnected ? "Servizio attivo" : "Servizio non in esecuzione";
+        StatusService.Text = _model.ServiceConnected ? L.T("main.service-running") : L.T("main.service-not-running-2");
         var last = s.Blacklists.Where(b => b.Ranges > 0).Select(b => b.LastUpdate).Where(t => t is not null).DefaultIfEmpty(null).Max();
         StatusLists.Text = last is { } t
-            ? $"Liste aggiornate {DisplayUnits.WhenPhrase(t)}" + (DateTimeOffset.Now - t > TimeSpan.FromDays(7) ? " (più di 7 giorni fa)" : "")
-            : "Liste non scaricate";
-        StatusLast.Text = $"Ultimo dato alle {s.Time.LocalDateTime:HH:mm:ss}";
+            ? L.T("main.lists-updated", DisplayUnits.WhenPhrase(t), DateTimeOffset.Now - t > TimeSpan.FromDays(7) ? L.T("main.more-than-7-days-ago") : "")
+            : L.T("main.lists-not-downloaded");
+        StatusLast.Text = L.T("main.last-data-at", s.Time.LocalDateTime);
     }
 
     // ---------- Blocca / Consenti ----------

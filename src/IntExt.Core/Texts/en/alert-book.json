@@ -1,0 +1,4 @@
+{
+  "alert-book.decision-must-be-blocked-or-allowed": "The decision must be Blocked or Allowed.",
+  "alert-book.address-not-valid": "Address not valid: '{0}'"
+}

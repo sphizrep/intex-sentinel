@@ -1,0 +1,6 @@
+{
+  "list-sanity.downloaded-list-would-cover-internet-which": "the downloaded list would cover {0:0.#}% of the Internet, which is almost certainly a mistake",
+  "list-sanity.downloaded-list-only-has-entries-down": "the downloaded list only has {0:N0} entries, down from {1:N0}",
+  "list-sanity.downloaded-list-has-entries-up-from": "the downloaded list has {0:N0} entries, up from {1:N0}",
+  "list-sanity.downloaded-list-covers-far-more-addresses": "the downloaded list covers far more addresses than before ({0:0.##}% of the Internet instead of {1:0.##}%)"
+}

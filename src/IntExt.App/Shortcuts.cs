@@ -14,24 +14,24 @@ public static class Shortcuts
 {
     public static readonly IReadOnlyList<ShortcutAction> Actions =
     [
-        new("menu", "Menu del tasto destro sull'elemento attivo (anche il tasto Menu)", "Shift+F10", Fixed: true),
-        new("areas", "Passa tra sezioni, schede e contenuto della pagina", "F6"),
-        new("preferences", "Apri le Impostazioni", "Ctrl+OemComma"),
-        new("search", "Cerca nella tabella della pagina", "Ctrl+F"),
-        new("edit", "Personalizza la pagina aperta", "Ctrl+E"),
-        new("zoom.in", "Testo più grande", "Ctrl+OemPlus"),
-        new("zoom.out", "Testo più piccolo", "Ctrl+OemMinus"),
-        new("zoom.reset", "Testo al 100%", "Ctrl+D0"),
+        new("menu", L.T("shortcuts.right-click-menu-for-active-item"), "Shift+F10", Fixed: true),
+        new("areas", L.T("shortcuts.move-between-sections-tabs-and-page"), "F6"),
+        new("preferences", L.T("shortcuts.open-settings"), "Ctrl+OemComma"),
+        new("search", L.T("shortcuts.search-table-on-page"), "Ctrl+F"),
+        new("edit", L.T("shortcuts.customise-open-page"), "Ctrl+E"),
+        new("zoom.in", L.T("shortcuts.larger-text"), "Ctrl+OemPlus"),
+        new("zoom.out", L.T("shortcuts.smaller-text"), "Ctrl+OemMinus"),
+        new("zoom.reset", L.T("shortcuts.text-at-100"), "Ctrl+D0"),
         // I numeri seguono l'ordine della barra in alto (fino alla 1.3.0 erano Rete, Sistema, Strumenti, Rete di casa,
         // La mia pagina). Gli identificativi restano quelli di sempre, così chi ha scelto altri tasti li ritrova.
-        new("section.5", "Vai a La mia pagina", "Ctrl+D1"),
-        new("section.1", "Vai a Rete", "Ctrl+D2"),
-        new("section.4", "Vai a Rete di casa", "Ctrl+D3"),
-        new("section.2", "Vai a Sistema", "Ctrl+D4"),
-        new("section.3", "Vai a Strumenti", "Ctrl+D5"),
-        new("alerts", "Apri il centro avvisi", "Ctrl+D6"),
-        .. Enumerable.Range(1, 9).Select(n => new ShortcutAction($"tab.{n}", $"Vai alla scheda n. {n} della sezione", $"Alt+D{n}")),
-        new("deselect", "Chiudi la ricerca o togli la selezione nella tabella", "Escape", Fixed: true),
+        new("section.5", L.T("shortcuts.go-to-my-page"), "Ctrl+D1"),
+        new("section.1", L.T("shortcuts.go-to-network"), "Ctrl+D2"),
+        new("section.4", L.T("shortcuts.go-to-home-network"), "Ctrl+D3"),
+        new("section.2", L.T("shortcuts.go-to-system"), "Ctrl+D4"),
+        new("section.3", L.T("shortcuts.go-to-tools"), "Ctrl+D5"),
+        new("alerts", L.T("shortcuts.open-alert-centre"), "Ctrl+D6"),
+        .. Enumerable.Range(1, 9).Select(n => new ShortcutAction($"tab.{n}", L.T("shortcuts.go-to-tab-section", n), $"Alt+D{n}")),
+        new("deselect", L.T("shortcuts.close-search-or-clear-table-selection"), "Escape", Fixed: true),
     ];
 
     /// <summary>Tasti assegnati adesso all'azione ("" = nessuno).</summary>
@@ -124,27 +124,27 @@ public static class Shortcuts
     /// <summary>Tasti scritti per chi legge: "Ctrl+Maiusc+E", "Ctrl+,", "Alt+1"; "nessuna" se vuoto.</summary>
     public static string Display(string gesture)
     {
-        if (Parse(gesture) is not { } g) return "nessuna";
+        if (Parse(gesture) is not { } g) return L.T("shortcuts.none");
         var parts = new List<string>();
         if (g.Modifiers.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
-        if (g.Modifiers.HasFlag(ModifierKeys.Shift)) parts.Add("Maiusc");
+        if (g.Modifiers.HasFlag(ModifierKeys.Shift)) parts.Add(L.T("shortcuts.shift"));
         if (g.Modifiers.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
         if (g.Modifiers.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
         parts.Add(g.Key switch
         {
             >= Key.D0 and <= Key.D9 => ((int)(g.Key - Key.D0)).ToString(),
-            Key.OemPlus => "più",
-            Key.OemMinus => "meno",
+            Key.OemPlus => L.T("shortcuts.plus"),
+            Key.OemMinus => L.T("shortcuts.minus"),
             Key.OemComma => ",",
             Key.OemPeriod => ".",
             Key.Escape => "Esc",
-            Key.Return => "Invio",
-            Key.Space => "Spazio",
-            Key.Delete => "Canc",
+            Key.Return => L.T("shortcuts.enter"),
+            Key.Space => L.T("shortcuts.space"),
+            Key.Delete => L.T("shortcuts.delete"),
             Key.Back => "Backspace",
             Key.Apps => "Menu",
-            Key.PageUp => "PagSu",
-            Key.PageDown => "PagGiù",
+            Key.PageUp => L.T("shortcuts.pgup"),
+            Key.PageDown => L.T("shortcuts.pgdn"),
             _ => g.Key.ToString(),
         });
         return string.Join("+", parts);

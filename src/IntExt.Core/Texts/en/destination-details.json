@@ -1,0 +1,19 @@
+{
+  "destination-details.destination-details": "{0} · destination details",
+  "destination-details.last-24-hours": "Last 24 hours",
+  "destination-details.last-30-days": "Last 30 days",
+  "destination-details.when": "When",
+  "destination-details.program": "Program",
+  "destination-details.remote-port": "Remote port",
+  "destination-details.local-port": "Local port",
+  "destination-details.attempts-stopped-by-block": "Attempts stopped by the block",
+  "destination-details.latest-attempts": "Latest attempts",
+  "destination-details.destination-not-reviewed-yet": "Destination not reviewed yet.",
+  "destination-details.since": "{0} since {1:dd/MM/yyyy HH:mm}{2}{3}{4}",
+  "destination-details.last-program": " · last program: {0}",
+  "destination-details.reported-by": "\nReported by: {0}",
+  "destination-details.service-isnt-responding-attempts-not-available": "The service isn't responding: attempts not available.",
+  "destination-details.attempts-on-same-ports-few-seconds": "{0}Attempts on the same ports a few seconds apart count once.{1}",
+  "destination-details.last-attempts-are-kept": "The last {0:N0} attempts are kept. ",
+  "destination-details.warning": "\nWarning: {0}."
+}

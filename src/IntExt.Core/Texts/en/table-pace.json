@@ -1,0 +1,11 @@
+{
+  "table-pace.refresh-now": "Refresh now",
+  "table-pace.how-often-tables-pick-up-new": "How often tables pick up new data",
+  "table-pace.shows-latest-data-right-away-without": "Shows the latest data right away, without restarting automatic refresh",
+  "table-pace.resume": "Resume",
+  "table-pace.pause": "Pause",
+  "table-pace.starts-refreshing-tables-again": "Starts refreshing the tables again",
+  "table-pace.freezes-tables-as-they-are-so": "Freezes the tables as they are so you can read them. Monitoring continues.",
+  "table-pace.paused-data-from": "Paused: data from {0:HH:mm:ss}",
+  "table-pace.frozen-until-you-press-refresh-now": "Frozen until you press “Refresh now”"
+}

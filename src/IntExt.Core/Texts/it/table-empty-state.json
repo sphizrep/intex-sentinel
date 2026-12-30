@@ -1,0 +1,8 @@
+{
+  "table-empty-state.no-results": "Nessun risultato",
+  "table-empty-state.press-to-begin": "Premi «{0}» per iniziare",
+  "table-empty-state.nothing-to-report": "Niente da segnalare",
+  "table-empty-state.no-rows-match-search-or-filters": "Nessuna riga corrisponde alla ricerca o ai filtri",
+  "table-empty-state.results-appear-here": "I risultati compaiono qui",
+  "table-empty-state.nothing-to-show-here-for-now": "Per ora non c'è nulla da mostrare qui"
+}

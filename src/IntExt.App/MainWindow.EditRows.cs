@@ -430,7 +430,7 @@ public partial class MainWindow
             : TargetOf(region) is { } t && RowsChange(t, rows => ArrowMove(rows, region.Key, arrow, t.Panel.IsShown), refresh: false);
         if (!moved)
         {
-            Announce(card, "Da questa parte non si sposta oltre");
+            Announce(card, L.T("main.it-cant-go-any-further-this"));
             return false;
         }
         _editPage?.UpdateLayout();
@@ -564,12 +564,12 @@ public partial class MainWindow
         {
             var card = order[i];
             KeyboardNavigation.SetTabIndex(card, 1 + i);
-            var place = _myPageEdit is not null ? $"posto {i + 1} di {order.Count}" : "";
+            var place = _myPageEdit is not null ? L.T("main.position", i + 1, order.Count) : "";
             if (TargetOf(card.Region) is { } t && t.Panel.PlaceOf(card.Region.Key) is { } p)
             {
                 var lines = t.Panel.Lines;
                 var line = 1 + lines.Select((l, n) => (l, n)).Where(x => x.l.Row == p.Row && x.l.Line == p.Line).Select(x => x.n).FirstOrDefault();
-                place = $"riga {line} di {lines.Count}, posto {p.Index + 1} di {p.Count}";
+                place = L.T("main.row-position", line, lines.Count, p.Index + 1, p.Count);
             }
             AutomationProperties.SetItemStatus(card, place);
         }
@@ -607,8 +607,8 @@ public partial class MainWindow
         {
             foreach (var (header, gesture, arrow) in new[]
                      {
-                         ("Sposta a sinistra", "Alt+←", Key.Left), ("Sposta a destra", "Alt+→", Key.Right),
-                         ("Sposta in su", "Alt+↑", Key.Up), ("Sposta in giù", "Alt+↓", Key.Down),
+                         (L.T("main.move-left"), "Alt+←", Key.Left), (L.T("main.move-right"), "Alt+→", Key.Right),
+                         (L.T("main.move-up"), "Alt+↑", Key.Up), (L.T("main.move-down"), "Alt+↓", Key.Down),
                      })
             {
                 var item = MenuGrammar.Plain(header, () =>
@@ -636,12 +636,12 @@ public partial class MainWindow
                 _focusAfterRefresh = region.Key;
                 change();
             }
-            items.Add(MenuGrammar.Plain("Larghezze uguali nella riga", () => Measure(() => RowsSetWeights(t, row, null, refresh: true)), t.Rows[row].Weights is not null));
-            items.Add(MenuGrammar.Plain("Altezza automatica per la riga", () => Measure(() => RowsSetHeight(t, row, null, refresh: true)), t.Rows[row].Height is not null));
+            items.Add(MenuGrammar.Plain(L.T("main.equal-widths-in-this-row"), () => Measure(() => RowsSetWeights(t, row, null, refresh: true)), t.Rows[row].Weights is not null));
+            items.Add(MenuGrammar.Plain(L.T("main.automatic-height-for-this-row"), () => Measure(() => RowsSetHeight(t, row, null, refresh: true)), t.Rows[row].Height is not null));
             items.Add(new Separator());
         }
-        var hide = MenuGrammar.Plain((_myPageEdit is null ? "Nascondi" : "Togli") + $" «{region.Title}»", () => HideRegionByKey(card), CanHide(region));
-        hide.InputGestureText = "Canc";
+        var hide = MenuGrammar.Plain(L.T("main.text", _myPageEdit is null ? L.T("main.hide-2") : L.T("main.remove-2"), region.Title), () => HideRegionByKey(card), CanHide(region));
+        hide.InputGestureText = L.T("main.delete");
         items.Add(hide);
         return items;
     }
@@ -750,7 +750,7 @@ public partial class MainWindow
         /// </summary>
         private Thumb HeightGrip(int row, int wrap)
         {
-            var grip = EditChrome.Grip(vertical: false, "Trascina per cambiare l'altezza della riga (doppio clic: automatica)");
+            var grip = EditChrome.Grip(vertical: false, L.T("main.drag-to-change-row-height-double"));
             double top = 0, grab = 0;
             double? before = null;
             var moved = false;
@@ -792,7 +792,7 @@ public partial class MainWindow
         /// </summary>
         private Thumb WidthGrip(string card)
         {
-            var grip = EditChrome.Grip(vertical: true, "Trascina per cambiare la larghezza dei due riquadri (doppio clic: tutti uguali nella riga)");
+            var grip = EditChrome.Grip(vertical: true, L.T("main.drag-to-change-width-these-two"));
             var row = -1;
             var index = -1;
             double left = 0, grab = 0;

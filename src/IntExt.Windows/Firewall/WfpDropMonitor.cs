@@ -22,7 +22,7 @@ public sealed partial class WfpDropMonitor : IDisposable
     private Action<WfpDrop>? _onDrop;
 
     /// <summary>Null se il monitor funziona; altrimenti il motivo per cui non conta i tentativi.</summary>
-    public string? Problem { get; private set; } = "non avviato";
+    public string? Problem { get; private set; } = L.T("wfp-drop-monitor.not-started");
 
     public bool Start(Action<WfpDrop> onDrop)
     {
@@ -31,13 +31,13 @@ public sealed partial class WfpDropMonitor : IDisposable
         var rc = FwpmEngineOpen0(null, RpcCAuthnWinnt, IntPtr.Zero, IntPtr.Zero, out _engine);
         if (rc != 0)
         {
-            Problem = $"impossibile aprire il motore del firewall (errore 0x{rc:X8})";
+            Problem = L.T("wfp-drop-monitor.couldnt-open-firewall-engine-error-0x", rc);
             return false;
         }
 
         if (!CollectionEnabled())
         {
-            Problem = "Windows non sta raccogliendo gli eventi del firewall (opzione di sistema disattivata)";
+            Problem = L.T("wfp-drop-monitor.windows-isnt-collecting-firewall-events-system");
             return false;
         }
 
@@ -46,7 +46,7 @@ public sealed partial class WfpDropMonitor : IDisposable
         rc = FwpmNetEventSubscribe0(_engine, ref subscription, _callback, IntPtr.Zero, out _subscription);
         if (rc != 0)
         {
-            Problem = $"sottoscrizione agli eventi del firewall non riuscita (errore 0x{rc:X8})";
+            Problem = L.T("wfp-drop-monitor.couldnt-subscribe-to-firewall-events-error", rc);
             return false;
         }
         Problem = null;
@@ -131,7 +131,7 @@ public sealed partial class WfpDropMonitor : IDisposable
             _engine = IntPtr.Zero;
         }
         _callback = null;
-        Problem = "non avviato";
+        Problem = L.T("wfp-drop-monitor.not-started");
     }
 
     public void Dispose() => Stop();

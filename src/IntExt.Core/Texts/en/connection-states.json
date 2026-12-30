@@ -1,0 +1,10 @@
+{
+  "connection-states.established": "Established",
+  "connection-states.listening": "Listening",
+  "connection-states.udp-open": "UDP open",
+  "connection-states.opening": "Opening",
+  "connection-states.closing": "Closing",
+  "connection-states.closed-by-other-side": "Closed by the other side",
+  "connection-states.just-closed": "Just closed",
+  "connection-states.closed": "Closed"
+}

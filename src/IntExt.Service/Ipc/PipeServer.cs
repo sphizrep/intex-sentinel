@@ -20,6 +20,7 @@ public sealed class PipeServer(
     CommandHandler commands,
     ActionRecorder actions,
     ConfirmationService confirmation,
+    ServiceLanguage language,
     IHostApplicationLifetime lifetime,
     ILogger<PipeServer> logger) : BackgroundService
 {
@@ -195,6 +196,12 @@ public sealed class PipeServer(
         return response;
     }
 
+    private IpcResponse Snapshot(IpcRequest request)
+    {
+        language.Follow(request.Language);
+        return IpcResponse.Success(snapshots.Build());
+    }
+
     private async Task<IpcResponse> ExecuteAsync(IpcRequest request, CancellationToken ct)
     {
         if (PipeClientPolicy.CheckCommand(request.Kind, _installProblem) is { } refused)
@@ -204,7 +211,7 @@ public sealed class PipeServer(
             if (!confirmation.TryUse(request)) return IpcResponse.Failure(ConfirmationService.Missing);
             return request.Kind switch
             {
-                IpcRequestKind.GetSnapshot => IpcResponse.Success(snapshots.Build()),
+                IpcRequestKind.GetSnapshot => Snapshot(request),
                 IpcRequestKind.Shutdown => IpcResponse.Success(),
                 IpcRequestKind.PrepareConfirmation => confirmation.Prepare(request),
                 IpcRequestKind.ConfirmAction => confirmation.Confirm(request),

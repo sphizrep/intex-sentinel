@@ -145,7 +145,7 @@ internal static class ExampleData
                 Mode = i == 0 ? ListMode.AutoBlock : ListMode.Alert,
             })
             .ToList();
-        lists.Add(new BlacklistStatusDto(ManualBlacklist.DisplayName, 3, null)
+        lists.Add(new BlacklistStatusDto(ManualBlacklist.Label, 3, null)
         {
             Id = ManualBlacklist.Id, Category = "Personale", Description = "Indirizzi, prefissi e domini aggiunti da te",
         });
@@ -222,7 +222,7 @@ internal static class ExampleData
         const long gib = 1024L * 1024 * 1024, size = 58 * gib;
         return data with
         {
-            Volumes = [.. data.Volumes, new VolumeDto(@"F:\", "Chiavetta", "exFAT", "Rimovibile", size, 26 * gib, [2])],
+            Volumes = [.. data.Volumes, new VolumeDto(@"F:\", "Chiavetta", "exFAT", VolumeDto.Removable, size, 26 * gib, [2])],
             Disks =
             [
                 .. data.Disks,
@@ -241,9 +241,9 @@ internal static class ExampleData
         const long gb = 1000L * 1000 * 1000, gib = 1024L * 1024 * 1024, mib = 1024L * 1024;
         return new DisksDto(DateTimeOffset.Now,
         [
-            new VolumeDto(@"C:\", "Windows", "NTFS", "Locale", 951 * gib, 412 * gib, [0]),
-            new VolumeDto(@"D:\", "Dati", "NTFS", "Locale", 320 * gib, 144 * gib, [1]),
-            new VolumeDto(@"E:\", "Foto", "NTFS", "Locale", 100 * gib, 71 * gib, [1]),
+            new VolumeDto(@"C:\", "Windows", "NTFS", VolumeDto.Local, 951 * gib, 412 * gib, [0]),
+            new VolumeDto(@"D:\", "Dati", "NTFS", VolumeDto.Local, 320 * gib, 144 * gib, [1]),
+            new VolumeDto(@"E:\", "Foto", "NTFS", VolumeDto.Local, 100 * gib, 71 * gib, [1]),
         ],
         [
             new PhysicalDiskDto(0, DiskNames[0], "ESEMPIO-0001", "NVMe", IsSsd: true, Removable: false, 1024 * gb)
@@ -327,7 +327,7 @@ internal static class ExampleData
                 new("Dati dei programmi", 64 * gb, 96_100, HasChildren: true),
                 new("Windows", 31 * gb, 241_700, HasChildren: true),
                 new("Ripristino", 9 * gb, 1_240, HasChildren: true),
-                new("(file in questa cartella)", 21 * gb, 6, IsFilesHere: true),
+                new(FolderEntryDto.FilesHere, 21 * gb, 6, IsFilesHere: true),
             ]
             : path.Equals("Archivio", StringComparison.OrdinalIgnoreCase)
                 ? [new("2025", 70 * gb, 1), new("2024", 51 * gb, 1)]
@@ -336,7 +336,7 @@ internal static class ExampleData
             ?
             [
                 new(".mp4", 142 * gb, 1_930), new(".jpg", 88 * gb, 61_200), new(".dll", 47 * gb, 122_800), new(".zip", 39 * gb, 870),
-                new(".iso", 22 * gb, 4), new(".exe", 19 * gb, 9_450), new(".pdf", 12 * gb, 7_300), new("(senza estensione)", 8 * gb, 54_100),
+                new(".iso", 22 * gb, 4), new(".exe", 19 * gb, 9_450), new(".pdf", 12 * gb, 7_300), new(ExtensionDto.None, 8 * gb, 54_100),
             ]
             : [new(".zip", 121 * gb, 2), new(".img", 55 * gb, 1)];
         IReadOnlyList<LargeFileDto> largest = first

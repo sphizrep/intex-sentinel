@@ -26,7 +26,7 @@ public sealed class BlockCounterWorker(
     public BlockedAttemptLog Log { get; private set; } = new();
 
     /// <summary>Null se il conteggio funziona del tutto.</summary>
-    public string? Problem => _wfp.Problem is null ? null : $"conteggio parziale: {_wfp.Problem}";
+    public string? Problem => _wfp.Problem is null ? null : L.T("block-counter-worker.partial-count", _wfp.Problem);
 
     public override Task StartAsync(CancellationToken cancellationToken)
     {

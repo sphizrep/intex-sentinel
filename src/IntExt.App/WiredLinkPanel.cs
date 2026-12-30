@@ -43,7 +43,7 @@ public sealed class WiredLinkPanel
     {
         _title.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
         var head = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-        head.Children.Add(Caption("Collegamento attivo"));
+        head.Children.Add(Caption(L.T("wired-link.active-link")));
         head.Children.Add(_title);
         head.Children.Add(_adapter);
 
@@ -51,18 +51,16 @@ public sealed class WiredLinkPanel
         for (var i = 0; i < 5; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
         // Le righe sotto «Velocità», «Errori» e «Scartati» sono frasi («nessun errore da pochi secondi · 0 errori
         // dall'accensione»): su due righe, invece che tagliate con «…» dopo la prima.
-        kpis.Children.Add(At(Kpi("Velocità", _speed, TwoLines(_speedDetail), motifMetric: Metric.Memory,
-            toolTip: "Velocità concordata tra la scheda del PC e il router (o lo switch) sul cavo: non è la velocità di Internet."), 0, 0));
-        kpis.Children.Add(At(Kpi("Indirizzo", _address, _addressDetail, motifMetric: Metric.Download,
-            toolTip: "Indirizzo del PC nella rete di casa (IPv4) e quanti indirizzi IPv6 ha la scheda."), 0, 1));
+        kpis.Children.Add(At(Kpi(L.T("wired-link.speed"), _speed, TwoLines(_speedDetail), motifMetric: Metric.Memory,
+            toolTip: L.T("wired-link.speed-agreed-over-cable-between-pc")), 0, 0));
+        kpis.Children.Add(At(Kpi(L.T("wired-link.address"), _address, _addressDetail, motifMetric: Metric.Download,
+            toolTip: L.T("wired-link.pcs-address-on-home-network-ipv4")), 0, 1));
         kpis.Children.Add(At(Kpi("Gateway", _gateway, _gatewayDetail, motifMetric: Metric.Cpu,
-            toolTip: "Il router da cui il PC esce verso Internet."), 0, 2));
-        kpis.Children.Add(At(Kpi("Errori", _errors, TwoLines(_errorsDetail), motifColor: WarnColor,
-            toolTip: "Pacchetti arrivati o partiti rovinati. Se crescono di continuo il colpevole è quasi sempre il cavo, il connettore o la porta " +
-                     "del router: prova un altro cavo o un'altra porta."), 0, 3));
-        kpis.Children.Add(At(Kpi("Scartati", _discarded, TwoLines(_discardedDetail), last: true, motifColor: Color.FromRgb(0xC4, 0x9B, 0xFF),
-            toolTip: "Pacchetti buttati via dalla scheda senza errori (non richiesti, protocollo sconosciuto o code piene). " +
-                     "Qualcuno ogni tanto è normale; tanti e di continuo indicano una rete affollata o un problema del driver."), 0, 4));
+            toolTip: L.T("wired-link.router-pc-uses-to-reach-internet")), 0, 2));
+        kpis.Children.Add(At(Kpi(L.T("wired-link.errors"), _errors, TwoLines(_errorsDetail), motifColor: WarnColor,
+            toolTip: L.T("wired-link.damaged-packets-if-they-keep-growing")), 0, 3));
+        kpis.Children.Add(At(Kpi(L.T("wired-link.discarded"), _discarded, TwoLines(_discardedDetail), last: true, motifColor: Color.FromRgb(0xC4, 0x9B, 0xFF),
+            toolTip: L.T("wired-link.packets-discarded-by-adapter-steady-stream")), 0, 4));
         _speed.FontSize = _address.FontSize = _gateway.FontSize = 20;
         _address.FontFamily = _gateway.FontFamily = new FontFamily("Cascadia Mono, Consolas");
 
@@ -73,10 +71,7 @@ public sealed class WiredLinkPanel
         body.Children.Add(head);
         body.Children.Add(kpis);
         body.Children.Add(_facts);
-        var note = Caption("Letto dalla scheda di rete tramite Windows ogni 3 secondi con questa pagina aperta: nulla esce dal PC.", wrap: true);
-        note.Margin = new Thickness(0, 10, 0, 0);
-        body.Children.Add(note);
-        Card = UiParts.Card(body).CardId("wired", "Collegamento via cavo");
+        Card = UiParts.Card(body).CardId("wired", L.T("wired-link.wired-link"));
         Card.Margin = new Thickness(0, 0, 0, 12);
         Card.ShowCard(false);
 
@@ -139,45 +134,44 @@ public sealed class WiredLinkPanel
         var recent = l.Counters.Since(_first);
         var minutes = Math.Max(0, (now - _firstAt).TotalMinutes);
         var hours = (minutes / 60).ToString("0.#");
-        var since = minutes < 1 ? "da pochi secondi" : minutes < 60 ? $"negli ultimi {minutes:0} min" : hours == "1" ? "nell'ultima ora" : $"nelle ultime {hours} ore";
+        var since = minutes < 1 ? L.T("wired-link.in-last-few-seconds") : minutes < 60 ? L.T("wired-link.in-last-min", minutes) : hours == "1" ? L.T("wired-link.in-last-hour") : L.T("wired-link.in-last-hours", hours);
 
-        _title.Text = "Cavo (Ethernet)";
-        _adapter.Text = string.Join(" · ", new[] { "Scheda " + l.Name, l.Description, l.Mac }.Where(s => !string.IsNullOrEmpty(s)));
+        _title.Text = L.T("wired-link.cable-ethernet");
+        _adapter.Text = string.Join(" · ", new[] { L.T("wired-link.adapter", l.Name), l.Description, l.Mac }.Where(s => !string.IsNullOrEmpty(s)));
 
         _speed.Text = l.SpeedBps > 0 ? LinkClassifier.Speed(l.SpeedBps) : "—";
         _speedDetail.Text = l.SpeedBps switch
         {
-            <= 0 => "Windows non la dice",
-            < 1_000_000_000 => "sotto 1 Gb/s: cavo vecchio o porta lenta?",
-            _ => "collegamento a piena velocità",
+            <= 0 => L.T("wired-link.windows-doesnt-say"),
+            < 1_000_000_000 => L.T("wired-link.below-1-gb-s-old-cable"),
+            _ => L.T("wired-link.running-at-full-speed"),
         };
         if (l.SpeedBps is > 0 and < 1_000_000_000) _speed.Foreground = WarnBrush; else _speed.ClearValue(TextBlock.ForegroundProperty);
 
         _address.Text = First(l.IPv4) ?? First(l.IPv6) ?? "—";
-        _addressDetail.Text = (l.DhcpEnabled ? "dato dal DHCP" : "impostato a mano") +
-                              (l.IPv6.Count == 0 ? " · niente IPv6" : $" · {l.IPv6.Count} IPv6");
+        _addressDetail.Text = (l.DhcpEnabled ? L.T("wired-link.given-by-dhcp") : L.T("wired-link.set-by-hand")) +
+                              (l.IPv6.Count == 0 ? L.T("wired-link.no-ipv6") : $" · {l.IPv6.Count} IPv6");
         _gateway.Text = l.Gateways.FirstOrDefault(g => !g.Contains(':')) ?? First(l.Gateways) ?? "—";
-        _gatewayDetail.Text = l.Gateways.Count > 1 ? $"+{l.Gateways.Count - 1} (IPv6)" : l.Gateways.Count == 0 ? "nessun router" : "";
+        _gatewayDetail.Text = l.Gateways.Count > 1 ? $"+{l.Gateways.Count - 1} (IPv6)" : l.Gateways.Count == 0 ? L.T("wired-link.no-router") : "";
 
         var (word, problem) = WiredLink.Health(recent);
         _errors.Text = recent.Errors.ToString("N0");
         _errors.Foreground = recent.Errors > 0 ? (problem ? AlertBrush : WarnBrush) : GoodBrush;
-        _errorsDetail.Text = $"{word} {since} · {WiredLink.ProblemText(l.Counters.Errors, l.Counters.Packets, "errore", "errori")} dall'accensione";
+        _errorsDetail.Text = L.T("wired-link.since-start-up", word, since, WiredLink.ProblemText(l.Counters.Errors, l.Counters.Packets, L.T("wired-link.error"), L.T("wired-link.errors-2")));
         _discarded.Text = recent.Discarded.ToString("N0");
-        _discardedDetail.Text = $"{since} · {WiredLink.ProblemText(l.Counters.Discarded, l.Counters.Packets, "scartato", "scartati")} dall'accensione";
+        _discardedDetail.Text = L.T("wired-link.since-start-up-2", since, WiredLink.ProblemText(l.Counters.Discarded, l.Counters.Packets, L.T("wired-link.discarded-2"), L.T("wired-link.discarded-3")));
 
         var rows = new List<(string, string)>
         {
-            ("Indirizzi IPv4", l.IPv4.Count == 0 ? "—" : string.Join(", ", l.IPv4)),
-            ("Indirizzi IPv6", l.IPv6.Count == 0 ? "nessuno (solo link-local)" : string.Join(", ", l.IPv6)),
+            (L.T("wired-link.ipv4-addresses"), l.IPv4.Count == 0 ? "—" : string.Join(", ", l.IPv4)),
+            (L.T("wired-link.ipv6-addresses"), l.IPv6.Count == 0 ? L.T("wired-link.none-link-local-only") : string.Join(", ", l.IPv6)),
             ("Router (gateway)", l.Gateways.Count == 0 ? "—" : string.Join(", ", l.Gateways)),
-            ("Server DNS", l.Dns.Count == 0 ? "—" : string.Join(", ", l.Dns)),
-            ("DHCP", l.DhcpEnabled ? "attivo" + (l.DhcpServer is { } d ? " · server " + d : "") : "spento (indirizzo impostato a mano)"),
-            ("MTU", l.Mtu is { } mtu ? $"{mtu} byte" : "—"),
-            ("Errori", $"ricevuti {l.Counters.ErrorsIn:N0} · inviati {l.Counters.ErrorsOut:N0} (dall'accensione della scheda)"),
-            ("Scartati", $"ricevuti {l.Counters.DiscardedIn:N0} · inviati {l.Counters.DiscardedOut:N0}"),
-            ("Traffico della scheda", $"↓ {ByteFormat.Format(l.Counters.BytesReceived)} · ↑ {ByteFormat.Format(l.Counters.BytesSent)} " +
-                                      $"({l.Counters.Packets:N0} pacchetti, dall'accensione)"),
+            (L.T("wired-link.dns-servers"), l.Dns.Count == 0 ? "—" : string.Join(", ", l.Dns)),
+            ("DHCP", l.DhcpEnabled ? L.T("wired-link.on", l.DhcpServer is { } d ? " · server " + d : "") : L.T("wired-link.off-address-set-by-hand")),
+            ("MTU", l.Mtu is { } mtu ? L.T("wired-link.bytes", mtu) : "—"),
+            (L.T("wired-link.errors"), L.T("wired-link.received-sent-since-adapter-started", l.Counters.ErrorsIn, l.Counters.ErrorsOut)),
+            (L.T("wired-link.discarded"), L.T("wired-link.received-sent", l.Counters.DiscardedIn, l.Counters.DiscardedOut)),
+            (L.T("wired-link.adapter-traffic"), L.T("wired-link.packets-since-start-up", ByteFormat.Format(l.Counters.BytesReceived), ByteFormat.Format(l.Counters.BytesSent), l.Counters.Packets)),
         };
         _facts.Children.Clear();
         _facts.RowDefinitions.Clear();

@@ -14,9 +14,8 @@ namespace IntExt.App;
 /// </summary>
 internal static class SectionPicker
 {
-    public const string ProtectionNote =
-        "La protezione resta sempre attiva. Anche con «Rete» spenta l'app continua a controllare le connessioni, " +
-        "ad aggiornare gli avvisi e ad avvisarti se un programma si collega a un indirizzo pericoloso.";
+    public static string ProtectionNote =>
+        L.T("section-picker.protection-stays-on-even-with-network");
 
     /// <param name="changed">Chiamata dopo ogni cambio, già salvato (la finestra principale aggiorna la barra in alto).</param>
     /// <param name="barOrder">
@@ -66,7 +65,7 @@ internal static class SectionPicker
         note.Child = noteRow;
         root.Children.Add(note);
 
-        var all = Button("Mostra tutte", () =>
+        var all = Button(L.T("section-picker.show-all"), () =>
         {
             if (settings.HiddenSections.Count == 0) return;
             settings.HiddenSections.Clear();
@@ -76,7 +75,7 @@ internal static class SectionPicker
         });
         all.Margin = new Thickness(0, 10, 0, 0);
         all.HorizontalAlignment = HorizontalAlignment.Left;
-        all.ToolTip = "Riaccende tutte e quattro le sezioni.";
+        all.ToolTip = L.T("section-picker.turns-all-four-sections-back-on");
         root.Children.Add(all);
         return root;
     }
@@ -117,7 +116,7 @@ internal static class SectionPicker
             "SectionHome" => Devices(),
             _ => new TextBlock
             {
-                Text = "ping 1.1.1.1\n12 ms · 11 ms · 13 ms\ntraceroute · 8 passi", FontSize = 11, LineHeight = 17,
+                Text = L.T("section-picker.ping-1-1-1-1-12"), FontSize = 11, LineHeight = 17,
                 FontFamily = (FontFamily)Application.Current.FindResource("MonoFont"),
             },
         };
@@ -175,7 +174,7 @@ internal static class SectionPicker
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.RowDefinitions.Add(new RowDefinition());
         grid.RowDefinitions.Add(new RowDefinition());
-        string[] names = ["Router", "Telefono", "TV", "Stampante"];
+        string[] names = ["Router", L.T("section-picker.phone"), "TV", L.T("section-picker.printer")];
         for (var i = 0; i < names.Length; i++)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
@@ -199,10 +198,10 @@ internal static class SectionPicker
             VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right,
             MinWidth = 0, MinHeight = 0, Padding = new Thickness(0), Margin = new Thickness(8, 0, 0, 0),
         };
-        System.Windows.Automation.AutomationProperties.SetName(box, $"Mostra {name}");
-        box.ToolTip = on ? $"{name}: visibile nella barra in alto" : $"{name}: nascosta";
-        box.Checked += (_, _) => box.ToolTip = $"{name}: visibile nella barra in alto";
-        box.Unchecked += (_, _) => box.ToolTip = $"{name}: nascosta";
+        System.Windows.Automation.AutomationProperties.SetName(box, L.T("section-picker.show", name));
+        box.ToolTip = on ? L.T("section-picker.shown-in-bar-at-top", name) : L.T("section-picker.hidden", name);
+        box.Checked += (_, _) => box.ToolTip = L.T("section-picker.shown-in-bar-at-top", name);
+        box.Unchecked += (_, _) => box.ToolTip = L.T("section-picker.hidden", name);
         return box;
     }
 

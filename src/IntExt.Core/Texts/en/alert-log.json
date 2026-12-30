@@ -1,0 +1,18 @@
+{
+  "alert-log.traffic": "Traffic",
+  "alert-log.data-limits": "Data limits",
+  "alert-log.sensors": "Sensors",
+  "alert-log.disks": "Disks",
+  "alert-log.home-network": "Home network",
+  "alert-log.new-programs": "New programs",
+  "alert-log.confirmations": "Confirmations",
+  "alert-log.network-protection": "Network › Protection",
+  "alert-log.network-protection-firewall-and-thresholds": "Network › Protection › Firewall and thresholds",
+  "alert-log.network-protection-programs-and-data-limits": "Network › Protection › Programs and data limits",
+  "alert-log.system-sensors": "System › Sensors",
+  "alert-log.system-disks": "System › Disks",
+  "alert-log.home-network-sentinel-and-router": "Home network › Sentinel and router",
+  "alert-log.home-network-devices": "Home network › Devices",
+  "alert-log.home-network-link": "Home network › Link",
+  "alert-log.alerts-action-log": "Alerts › Action log"
+}

@@ -1,0 +1,18 @@
+{
+  "program-watch.signed-by": "Signed by {0}",
+  "program-watch.not-signed": "Not signed",
+  "program-watch.signature-not-valid-file-modified-after": "Signature NOT valid (file modified after signing)",
+  "program-watch.signature-revoked": "Signature REVOKED{0}",
+  "program-watch.signature-not-trusted": "Signature not trusted{0}",
+  "program-watch.signature-cant-be-read": "Signature can't be read",
+  "program-watch.new-program-on-network": "New program on the network",
+  "program-watch.program-changed": "Program changed",
+  "program-watch.decision-must-be-fine-or-blocked": "The decision must be Fine or Blocked.",
+  "program-watch.windows-no-longer-trusts-signature": "Windows no longer trusts the signature of “{0}”",
+  "program-watch.its-now-signed-by-instead": "it's now signed by “{0}” instead of “{1}”",
+  "program-watch.signature-is-gone-file-is-no": "the signature of “{0}” is gone: the file is no longer signed",
+  "program-watch.signature-is-no-longer-valid-file": "the signature is no longer valid: the file was modified after signing",
+  "program-watch.certificate-has-been-revoked": "the certificate of “{0}” has been revoked",
+  "program-watch.signature-isnt-valid-file-was-modified": "the signature isn't valid: the file was modified after signing",
+  "program-watch.unsigned-file-has-changed-its-contents": "the unsigned file has changed: its contents are different from last time"
+}

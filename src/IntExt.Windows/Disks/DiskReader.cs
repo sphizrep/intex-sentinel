@@ -54,7 +54,7 @@ public static partial class DiskReader
             {
                 if (drive.DriveType is not (DriveType.Fixed or DriveType.Removable) || !drive.IsReady) continue;
                 list.Add(new VolumeDto(drive.RootDirectory.FullName, string.IsNullOrWhiteSpace(drive.VolumeLabel) ? null : drive.VolumeLabel,
-                    drive.DriveFormat, drive.DriveType == DriveType.Fixed ? "Locale" : "Rimovibile", drive.TotalSize, drive.TotalFreeSpace,
+                    drive.DriveFormat, drive.DriveType == DriveType.Fixed ? VolumeDto.Local : VolumeDto.Removable, drive.TotalSize, drive.TotalFreeSpace,
                     DiskNumbersOf(drive.RootDirectory.FullName)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -180,26 +180,26 @@ public static partial class DiskReader
         };
 
         if (full.IsInvalid)
-            return disk with { SmartProblem = "Disco non apribile in lettura completa: dati SMART non disponibili." };
+            return disk with { SmartProblem = L.T("disk-reader.disk-couldnt-be-opened-for-full") };
         try
         {
             return bus switch
             {
                 17 => ReadNvme(handle) is { } nvme
                     ? disk with { Smart = nvme }
-                    : disk with { SmartProblem = "Il disco NVMe non ha risposto alla richiesta del log di salute." },
+                    : disk with { SmartProblem = L.T("disk-reader.nvme-disk-didnt-respond-to-health") },
                 3 or 11 or 1 or 8 or 10 => ReadAta(handle) is { } ata
                     ? disk with { Smart = ata }
                     : disk with { SmartProblem = bus is 1 or 8 or 10
-                        ? $"Il controller ({BusName(bus)}) non permette di leggere i dati SMART."
-                        : "Il disco non ha risposto alla lettura SMART (SMART disattivato o non supportato)." },
-                7 => disk with { SmartProblem = "Disco USB: i dati SMART di solito non passano attraverso l'adattatore USB." },
-                _ => disk with { SmartProblem = $"Collegamento {BusName(bus)}: dati SMART non disponibili." },
+                        ? L.T("disk-reader.controller-doesnt-let-smart-data-be", BusName(bus))
+                        : L.T("disk-reader.disk-didnt-respond-to-smart-read") },
+                7 => disk with { SmartProblem = L.T("disk-reader.usb-disk-smart-data-doesnt-usually") },
+                _ => disk with { SmartProblem = L.T("disk-reader.connection-smart-data-not-available", BusName(bus)) },
             };
         }
         catch (Exception ex) when (ex is IOException or ArgumentException)
         {
-            return disk with { SmartProblem = "Lettura SMART non riuscita: " + ex.Message };
+            return disk with { SmartProblem = L.T("disk-reader.smart-read-failed", ex.Message) };
         }
     }
 
@@ -223,7 +223,7 @@ public static partial class DiskReader
         var vendor = Text(12);
         var product = Text(16);
         var model = string.Join(" ", new[] { vendor, product }.Where(s => s is not null)).Trim();
-        if (model.Length == 0) model = "Disco";
+        if (model.Length == 0) model = PhysicalDiskDto.UnknownModel;
         return (model, Text(24)?.Trim('.', ' '), (int)BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(28)), buffer[10] != 0);
     }
 
@@ -256,9 +256,9 @@ public static partial class DiskReader
     public static string BusName(int bus) => bus switch
     {
         1 => "SCSI", 2 => "ATAPI", 3 => "ATA", 4 => "FireWire", 6 => "Fibre Channel", 7 => "USB", 8 => "RAID", 9 => "iSCSI",
-        10 => "SAS", 11 => "SATA", 12 => "SD", 13 => "MMC", 14 => "Virtuale", 15 => "Virtuale (file)", 16 => "Spazi di archiviazione",
+        10 => "SAS", 11 => "SATA", 12 => "SD", 13 => "MMC", 14 => L.T("disk-reader.virtual"), 15 => L.T("disk-reader.virtual-file"), 16 => L.T("disk-reader.storage-spaces"),
         17 => "NVMe", 18 => "SCM", 19 => "UFS",
-        _ => "Sconosciuto",
+        _ => L.T("disk-reader.unknown"),
     };
 
     // ---------------- NVMe ----------------

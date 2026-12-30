@@ -1,0 +1,9 @@
+{
+  "process-row.path-cant-be-read-system-or": "Percorso non leggibile (processo di sistema o protetto)",
+  "process-row.private-memory-in-use-working-set": "Memoria privata {0} · in uso (working set) {1}",
+  "process-row.disk-read-write": "Disco: lettura {0} · scrittura {1}",
+  "process-row.network-sent-received": "Rete: invio {0} · ricezione {1} · {2}",
+  "process-row.connection": "{0:N0} connessione|{0:N0} connessioni",
+  "process-row.threads-handles-priority": "{0} thread · {1} handle · priorità {2}",
+  "process-row.protected": "Protetto: {0}"
+}

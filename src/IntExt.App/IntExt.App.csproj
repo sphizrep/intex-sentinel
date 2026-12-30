@@ -45,4 +45,7 @@
     <ProjectReference Include="..\IntExt.Core\IntExt.Core.csproj" />
     <ProjectReference Include="..\IntExt.Service\IntExt.Service.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="IntExt.Core.Texts" />
+  </ItemGroup>
 </Project>

@@ -19,10 +19,9 @@ namespace IntExt.App;
 public static class PingRepeat
 {
     public static readonly (string Label, int Minutes)[] Choices =
-        [("Solo col pulsante", 0), ("Ogni 5 minuti", 5), ("Ogni 15 minuti", 15), ("Ogni 60 minuti", 60)];
+        [(L.T("ping-repeat.only-with-button"), 0), (L.T("ping-repeat.every-5-minutes"), 5), (L.T("ping-repeat.every-15-minutes"), 15), (L.T("ping-repeat.every-60-minutes"), 60)];
 
-    public const string Tip = "Ripete la prova da sola mentre la finestra della dashboard è aperta (non con l'app chiusa nell'area di notifica).\n" +
-                              "Spenta di base: il ping parte solo quando premi il pulsante. Ogni prova finisce nel Registro.";
+    public static string Tip => L.T("ping-repeat.repeats-test-while-dashboard-window-is");
 
     /// <summary>Scelta "Solo col pulsante / Ogni 5, 15, 60 minuti" con <paramref name="minutes"/> già selezionato.</summary>
     /// <remarks>Larga 160: a 130 e a 140 la prima voce, «Solo col pulsante», usciva tagliata.</remarks>
@@ -69,7 +68,7 @@ public static class PingRepeat
         return new NetOpsEntry
         {
             Time = DateTimeOffset.Now, Tool = NetTool.Ping, Target = target,
-            Summary = stats.Received == 0 ? "nessuna risposta" : $"{NetTarget.Ms(stats.Avg)} medi, {stats.LossPercent:0.#}% persi",
+            Summary = stats.Received == 0 ? L.T("ping-repeat.no-reply") : L.T("ping-repeat.average-lost", NetTarget.Ms(stats.Avg), stats.LossPercent),
             Ok = stats.Received > 0 && stats.LossPercent < 10, Options = options,
             AvgMs = stats.Avg, LossPercent = stats.LossPercent, MinMs = stats.Min, MaxMs = stats.Max,
         };
@@ -123,7 +122,7 @@ public static class PingRepeat
     /// <summary>"8.8.8.8 ogni 5 min, prossimo alle 14:20" (vuoto se spento).</summary>
     public static string NetOpsText() =>
         NetOpsMinutes > 0 && NetOpsTarget is { } t && _next is { } due
-            ? $"{t} ogni {NetOpsMinutes} min, " + (_running ? "in corso…" : $"prossimo alle {due.ToLocalTime():HH:mm}")
+            ? L.T("ping-repeat.every-min", t, NetOpsMinutes, _running ? L.T("ping-repeat.running") : L.T("ping-repeat.next-at", due.ToLocalTime()))
             : "";
 
     private static async void OnTick(object? sender, EventArgs e)
@@ -145,12 +144,12 @@ public static class PingRepeat
                 NetOpsLogStore.AddFromOutside(new NetOpsEntry
                 {
                     Time = DateTimeOffset.Now, Tool = NetTool.Ping, Target = target.Text, Ok = false,
-                    Summary = $"il nome {target.HostName} non si traduce in un indirizzo", Options = $"ping ripetuto (ogni {minutes} min)",
+                    Summary = L.T("ping-repeat.name-doesnt-resolve-to-address", target.HostName), Options = L.T("ping-repeat.repeated-ping-every-min", minutes),
                 }, target.Text);
                 return;
             }
             var replies = await RunAsync(ip, NetOpsCount, rapid: false, 0, null, cancel.Token);
-            if (Entry(target.Text, replies, $"{replies.Count} ping (ogni {minutes} min)") is { } entry)
+            if (Entry(target.Text, replies, L.T("ping-repeat.ping-every-min", replies.Count, minutes)) is { } entry)
                 NetOpsLogStore.AddFromOutside(entry, target.Text);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

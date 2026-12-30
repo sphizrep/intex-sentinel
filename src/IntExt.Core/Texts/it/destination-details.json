@@ -1,0 +1,19 @@
+{
+  "destination-details.destination-details": "{0} · dettagli della destinazione",
+  "destination-details.last-24-hours": "Ultime 24 ore",
+  "destination-details.last-30-days": "Ultimi 30 giorni",
+  "destination-details.when": "Quando",
+  "destination-details.program": "Programma",
+  "destination-details.remote-port": "Porta remota",
+  "destination-details.local-port": "Porta locale",
+  "destination-details.attempts-stopped-by-block": "Tentativi fermati dal blocco",
+  "destination-details.latest-attempts": "Ultimi tentativi",
+  "destination-details.destination-not-reviewed-yet": "Destinazione non ancora vagliata.",
+  "destination-details.since": "{0} dal {1:dd/MM/yyyy HH:mm}{2}{3}{4}",
+  "destination-details.last-program": " · ultimo programma: {0}",
+  "destination-details.reported-by": "\nSegnalato da: {0}",
+  "destination-details.service-isnt-responding-attempts-not-available": "Il servizio non risponde: tentativi non disponibili.",
+  "destination-details.attempts-on-same-ports-few-seconds": "{0}Tentativi con le stesse porte a pochi secondi di distanza contano una volta.{1}",
+  "destination-details.last-attempts-are-kept": "Sono conservati gli ultimi {0:N0} tentativi. ",
+  "destination-details.warning": "\nAttenzione, {0}."
+}

@@ -1,0 +1,5 @@
+{
+  "local-path.its-network-path-only-files-on": "è un percorso di rete: si possono usare solo file dei dischi di questo PC",
+  "local-path.full-path-file-is-needed": "serve il percorso completo del file",
+  "local-path.path-not-valid": "percorso non valido"
+}

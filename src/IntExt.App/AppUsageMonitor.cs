@@ -62,8 +62,8 @@ public sealed class AppUsageMonitor(DashboardModel model, UiSettings settings) :
             if (response is not { Ok: true, Processes: { } data })
             {
                 Error = response?.Error is { } error
-                    ? $"Il servizio non ha potuto leggere i processi: {error}"
-                    : "Il servizio di InteX Sentinel non risponde: l'elenco dei processi non è disponibile.";
+                    ? L.T("app-usage-monitor.service-couldnt-read-processes", error)
+                    : L.T("app-usage-monitor.intex-sentinel-service-isnt-responding-process");
                 _updatedEvent.Handlers?.Invoke();
                 return;
             }

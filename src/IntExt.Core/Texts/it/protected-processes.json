@@ -1,0 +1,7 @@
+{
+  "protected-processes.is-windows-kernel-process-it-cant": "{0} è un processo del kernel di Windows: non si può chiudere né modificare.",
+  "protected-processes.this-is-intex-sentinel-itself-to": "È InteX Sentinel stesso: per chiuderlo usa «Esci» dal menu dell'icona.",
+  "protected-processes.is-critical-windows-process-closing-it": "{0} è un processo critico di Windows: chiuderlo o cambiarne la priorità può bloccare o riavviare il PC.",
+  "protected-processes.is-part-your-antivirus-or-windows": "{0} fa parte dell'antivirus o della sicurezza di Windows: l'app non lo chiude e non lo modifica, così nessun programma può usarla per spegnere le difese del PC.",
+  "protected-processes.is-protected-by-windows-like-antivirus": "{0} è un processo protetto da Windows (come antivirus e componenti di sicurezza): non si può chiudere né modificare."
+}

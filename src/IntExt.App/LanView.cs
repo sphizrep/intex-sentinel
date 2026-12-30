@@ -24,24 +24,19 @@ public sealed class LanView : UserControl
     private readonly TextBlock _count = Caption(""), _status = Caption("", wrap: true);
     private readonly TextBlock _kpiOnline = Big(), _kpiUnknown = Big(), _kpiTotal = Big(), _kpiNetwork = Big();
     private readonly TextBlock _kpiOnlineDetail = Caption(""), _kpiUnknownDetail = Caption(""), _kpiTotalDetail = Caption(""), _kpiNetworkDetail = Caption("");
-    private readonly CheckBox _onlyOnline = new() { Content = "Solo accesi", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-    private readonly CheckBox _otherNetworks = new() { Content = "Anche altre reti", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
-        ToolTip = "Dispositivi visti in altre reti (es. un'altra casa o l'ufficio, se il PC è un portatile)" };
-    private readonly CheckBox _notify = new() { Content = "Avvisami dei dispositivi nuovi", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
-    private readonly CheckBox _auto = new() { Content = "Scansione ogni 15 minuti", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
-        ToolTip = "Un ping a ogni indirizzo della rete di casa ogni 15 minuti, per vedere anche i dispositivi che non parlano con questo PC.\n" +
-                  "Vale solo per le reti che hai confermato come tue premendo «Scansiona ora» (mai su reti di ufficio, hotel o Wi-Fi pubblici).\n" +
-                  "Spenta: l'app legge solo la tabella ARP di Windows (i dispositivi con cui il PC ha già parlato) e scansiona quando premi «Scansiona ora»." };
+    private readonly CheckBox _onlyOnline = new() { Content = L.T("lan.online-only"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+    private readonly CheckBox _otherNetworks = new() { Content = L.T("lan.other-networks-too"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
+        ToolTip = L.T("lan.devices-seen-on-other-networks") };
+    private readonly CheckBox _notify = new() { Content = L.T("lan.tell-me-about-new-devices"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
+    private readonly CheckBox _auto = new() { Content = L.T("lan.scan-every-15-minutes"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
+        ToolTip = L.T("lan.one-ping-to-each-address-every") };
     private readonly Button _scan, _untrust;
     private readonly TableSetup _table;
-    private readonly CheckBox _showIpv6 = new() { Content = "Mostra IPv6", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
-        ToolTip = "Aggiunge la colonna IPv6 per tutti i dispositivi.\n" +
-                  "Spenta, l'IPv6 compare solo per i dispositivi che non hanno un IPv4 (nella colonna IP).\n" +
-                  "Gli IPv6 si leggono in modo passivo dalla tabella dei vicini di Windows: nessun pacchetto in rete. " +
-                  "Gli avvisi dei dispositivi nuovi valgono anche per quelli visti solo in IPv6." };
+    private readonly CheckBox _showIpv6 = new() { Content = L.T("lan.show-ipv6"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0),
+        ToolTip = L.T("lan.adds-ipv6-column-for-all-devices") };
     private DataGridColumn _ipv6Column = null!;
-    private readonly CheckBox _markUnknown = new() { Content = "Evidenzia da riconoscere", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
-        ToolTip = "Colora le righe dei dispositivi non ancora segnati come conosciuti, senza nascondere gli altri." };
+    private readonly CheckBox _markUnknown = new() { Content = L.T("lan.highlight-unrecognised"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0),
+        ToolTip = L.T("lan.colours-rows-devices-not-known-yet") };
 
     // Scheda "Dispositivi conosciuti": tutti quelli segnati come conosciuti, in ogni rete, con l'ultima volta che si sono visti.
     private readonly RowSync<LanDevice, LanRow> _knownRows;
@@ -49,8 +44,8 @@ public sealed class LanView : UserControl
     private readonly SearchField _knownSearch = new() { MaxWidth = 220 };
     private readonly TextBlock _knownCount = Caption("");
     private readonly TableSetup _knownTable;
-    private readonly RadioButton _tabNetwork = new() { Content = "Rete attuale", GroupName = "lanTabs", IsChecked = true };
-    private readonly RadioButton _tabKnown = new() { Content = "Dispositivi conosciuti", GroupName = "lanTabs" };
+    private readonly RadioButton _tabNetwork = new() { Content = L.T("lan.current-network"), GroupName = "lanTabs", IsChecked = true };
+    private readonly RadioButton _tabKnown = new() { Content = L.T("lan.known-devices"), GroupName = "lanTabs" };
 
     private readonly Border _networkCard, _knownCard;
 
@@ -72,17 +67,17 @@ public sealed class LanView : UserControl
         _launchTool = launchTool;
         _rows = new RowSync<LanDevice, LanRow>(LanRow.KeyOf, d => new LanRow(d, monitor.Book), (r, d) => r.Update(d));
 
-        _grid.Columns.Add(TableCells.Text("Stato", nameof(LanRow.StateText), nameof(LanRow.StateOrder), new DataGridLength(90)));
-        _grid.Columns.Add(TableCells.Glyph("Tipo", nameof(LanRow.Glyph), nameof(LanRow.CategoryText), new DataGridLength(150)));
-        _grid.Columns.Add(TableCells.Named("Nome", nameof(LanRow.Name), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
-        _grid.Columns.Add(TableCells.Text("Conosciuto", nameof(LanRow.KnownText), nameof(LanRow.KnownText), new DataGridLength(100)));
+        _grid.Columns.Add(TableCells.Text(L.T("lan.status"), nameof(LanRow.StateText), nameof(LanRow.StateOrder), new DataGridLength(90)));
+        _grid.Columns.Add(TableCells.Glyph(L.T("lan.type"), nameof(LanRow.Glyph), nameof(LanRow.CategoryText), new DataGridLength(150)));
+        _grid.Columns.Add(TableCells.Named(L.T("lan.name"), nameof(LanRow.Name), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
+        _grid.Columns.Add(TableCells.Text(L.T("lan.known"), nameof(LanRow.KnownText), nameof(LanRow.KnownText), new DataGridLength(100)));
         _grid.Columns.Add(TableCells.Text("IP", nameof(LanRow.Ip), nameof(LanRow.IpOrder), new DataGridLength(120)));
         _grid.Columns.Add(TableCells.Text("MAC", nameof(LanRow.Mac), nameof(LanRow.Mac), new DataGridLength(140)));
-        _grid.Columns.Add(TableCells.Text("Produttore", nameof(LanRow.VendorText), nameof(LanRow.VendorText), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
-        _grid.Columns.Add(TableCells.Text("Modello", nameof(LanRow.ModelText), nameof(LanRow.ModelText), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
-        _grid.Columns.Add(TableCells.Text("Nome del dispositivo", nameof(LanRow.HostName), nameof(LanRow.HostName), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _grid.Columns.Add(TableCells.Text("Primo avvistamento", nameof(LanRow.FirstSeenText), nameof(LanRow.FirstSeen), new DataGridLength(140)));
-        _grid.Columns.Add(TableCells.Text("Ultimo avvistamento", nameof(LanRow.LastSeenText), nameof(LanRow.LastSeen), new DataGridLength(140)));
+        _grid.Columns.Add(TableCells.Text(L.T("lan.manufacturer"), nameof(LanRow.VendorText), nameof(LanRow.VendorText), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
+        _grid.Columns.Add(TableCells.Text(L.T("lan.model"), nameof(LanRow.ModelText), nameof(LanRow.ModelText), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
+        _grid.Columns.Add(TableCells.Text(L.T("lan.device-name"), nameof(LanRow.HostName), nameof(LanRow.HostName), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _grid.Columns.Add(TableCells.Text(L.T("lan.first-seen"), nameof(LanRow.FirstSeenText), nameof(LanRow.FirstSeen), new DataGridLength(140)));
+        _grid.Columns.Add(TableCells.Text(L.T("lan.last-seen"), nameof(LanRow.LastSeenText), nameof(LanRow.LastSeen), new DataGridLength(140)));
         _ipv6Column = TableCells.Text("IPv6", nameof(LanRow.Ipv6Text), nameof(LanRow.Ipv6Text), new DataGridLength(1.2, DataGridLengthUnitType.Star));
         _grid.Columns.Add(_ipv6Column);
         _table = new TableSetup(_grid, _rows.Rows, _search, nameof(LanRow.IpOrder), ListSortDirection.Ascending).AllowMultiSelect().Remember("lan");
@@ -111,7 +106,7 @@ public sealed class LanView : UserControl
         _notify.Click += (_, _) => { monitor.Book.Data.NotifyNew = _notify.IsChecked == true; monitor.Changed(); };
         _auto.IsChecked = monitor.Book.Data.AutoScan;
         _auto.Click += (_, _) => { monitor.Book.Data.AutoScan = _auto.IsChecked == true; monitor.Changed(); };
-        _scan = Button("Scansiona ora", async () => await ScanNowAsync(), accent: true);
+        _scan = Button(L.T("lan.scan-now"), async () => await ScanNowAsync(), accent: true);
 
         var right = new StackPanel { Orientation = Orientation.Horizontal };
         right.Children.Add(_markUnknown);
@@ -126,28 +121,28 @@ public sealed class LanView : UserControl
         options.Children.Add(_notify);
         options.Children.Add(_auto);
         options.Children.Add(_showIpv6);
-        options.Children.Add(Button("Segna tutti come conosciuti", MarkAllKnown));
-        _untrust = Button("Non scansionare più questa rete", Untrust);
-        _untrust.ToolTip = "Smette di scansionare questa rete: resta solo la lettura della tabella ARP di Windows, senza avvisi.";
+        options.Children.Add(Button(L.T("lan.mark-all-as-known"), MarkAllKnown));
+        _untrust = Button(L.T("lan.stop-scanning-this-network"), Untrust);
+        _untrust.ToolTip = L.T("lan.stops-scanning-this-network-and-raising");
         options.Children.Add(_untrust);
 
         _status.Margin = new Thickness(0, 6, 0, 0);
         _grid.Margin = new Thickness(0, 10, 0, 0);
-        _networkCard = Card(Stack(_grid, Header("Dispositivi della rete di casa", _count, right), options, _status)).CardId("devices");
+        _networkCard = Card(Stack(_grid, Header(L.T("lan.devices-on-your-home-network"), _count, right), options, _status)).CardId("devices");
 
         // ---- Dispositivi conosciuti ----
         _knownRows = new RowSync<LanDevice, LanRow>(LanRow.KeyOf, d => new LanRow(d, monitor.Book), (r, d) => r.Update(d));
-        _knownGrid.Columns.Add(TableCells.Named("Nome assegnato", nameof(LanRow.AssignedName), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
-        _knownGrid.Columns.Add(TableCells.Glyph("Tipo", nameof(LanRow.Glyph), nameof(LanRow.CategoryText), new DataGridLength(150)));
-        _knownGrid.Columns.Add(TableCells.Text("Proprietario", nameof(LanRow.OwnerText), nameof(LanRow.OwnerText), new DataGridLength(120)));
-        _knownGrid.Columns.Add(TableCells.Text("Stato", nameof(LanRow.StateText), nameof(LanRow.StateOrder), new DataGridLength(90)));
-        _knownGrid.Columns.Add(TableCells.Text("Ultima connessione nota", nameof(LanRow.LastSeenText), nameof(LanRow.LastSeen), new DataGridLength(170)));
-        _knownGrid.Columns.Add(TableCells.Text("Ultimo IP", nameof(LanRow.Ip), nameof(LanRow.IpOrder), new DataGridLength(120)));
+        _knownGrid.Columns.Add(TableCells.Named(L.T("lan.assigned-name"), nameof(LanRow.AssignedName), new DataGridLength(1.4, DataGridLengthUnitType.Star)));
+        _knownGrid.Columns.Add(TableCells.Glyph(L.T("lan.type"), nameof(LanRow.Glyph), nameof(LanRow.CategoryText), new DataGridLength(150)));
+        _knownGrid.Columns.Add(TableCells.Text(L.T("lan.owner"), nameof(LanRow.OwnerText), nameof(LanRow.OwnerText), new DataGridLength(120)));
+        _knownGrid.Columns.Add(TableCells.Text(L.T("lan.status"), nameof(LanRow.StateText), nameof(LanRow.StateOrder), new DataGridLength(90)));
+        _knownGrid.Columns.Add(TableCells.Text(L.T("lan.last-known-connection"), nameof(LanRow.LastSeenText), nameof(LanRow.LastSeen), new DataGridLength(170)));
+        _knownGrid.Columns.Add(TableCells.Text(L.T("lan.last-ip"), nameof(LanRow.Ip), nameof(LanRow.IpOrder), new DataGridLength(120)));
         _knownGrid.Columns.Add(TableCells.Text("MAC", nameof(LanRow.Mac), nameof(LanRow.Mac), new DataGridLength(140)));
-        _knownGrid.Columns.Add(TableCells.Text("Produttore", nameof(LanRow.VendorText), nameof(LanRow.VendorText), new DataGridLength(1.1, DataGridLengthUnitType.Star)));
-        _knownGrid.Columns.Add(TableCells.Text("Nome del dispositivo", nameof(LanRow.HostName), nameof(LanRow.HostName), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _knownGrid.Columns.Add(TableCells.Text("Rete", nameof(LanRow.NetworkText), nameof(LanRow.NetworkText), new DataGridLength(130)));
-        _knownGrid.Columns.Add(TableCells.Text("Primo avvistamento", nameof(LanRow.FirstSeenText), nameof(LanRow.FirstSeen), new DataGridLength(140)));
+        _knownGrid.Columns.Add(TableCells.Text(L.T("lan.manufacturer"), nameof(LanRow.VendorText), nameof(LanRow.VendorText), new DataGridLength(1.1, DataGridLengthUnitType.Star)));
+        _knownGrid.Columns.Add(TableCells.Text(L.T("lan.device-name"), nameof(LanRow.HostName), nameof(LanRow.HostName), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _knownGrid.Columns.Add(TableCells.Text(L.T("lan.network"), nameof(LanRow.NetworkText), nameof(LanRow.NetworkText), new DataGridLength(130)));
+        _knownGrid.Columns.Add(TableCells.Text(L.T("lan.first-seen"), nameof(LanRow.FirstSeenText), nameof(LanRow.FirstSeen), new DataGridLength(140)));
         _knownTable = new TableSetup(_knownGrid, _knownRows.Rows, _knownSearch, nameof(LanRow.LastSeen), ListSortDirection.Descending).AllowMultiSelect().Remember("lan-known");
         _knownTable.CountChanged += UpdateCount;
         TableSetup.StyleRows(_knownGrid, nameof(LanRow.ToolTipText));
@@ -162,11 +157,7 @@ public sealed class LanView : UserControl
         knownRight.Children.Add(_knownTable.SelectAllButton());
         knownRight.Children.Add(new ColumnFilterButton(_knownTable, "lan-known") { Margin = new Thickness(0, 0, 8, 0) });
         knownRight.Children.Add(_knownSearch);
-        var knownNote = Caption("Tutti i dispositivi che hai segnato come conosciuti, in ogni rete, anche quelli spenti da tempo. " +
-                                "«Ultima connessione nota» è l'ultima volta che l'app li ha visti in rete. Doppio clic per la scheda del dispositivo. " +
-                                "Ctrl+clic, Maiusc+clic o Ctrl+A per sceglierne più di uno e agire su tutti con il tasto destro.", wrap: true);
-        knownNote.Margin = new Thickness(0, 6, 0, 0);
-        _knownCard = Card(Stack(_knownGrid, Header("Dispositivi conosciuti", _knownCount, knownRight), knownNote)).CardId("known");
+        _knownCard = Card(Stack(_knownGrid, Header(L.T("lan.known-devices"), _knownCount, knownRight))).CardId("known");
         _knownCard.ShowCard(false);
         foreach (var tab in new[] { _tabNetwork, _tabKnown })
         {
@@ -184,20 +175,19 @@ public sealed class LanView : UserControl
 
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
         for (var i = 0; i < 5; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        kpis.Children.Add(At(Kpi("Dispositivi accesi", _kpiOnline, _kpiOnlineDetail, motif: MotifKind.Rings, motifColor: GoodColor,
+        kpis.Children.Add(At(Kpi(L.T("lan.devices-online"), _kpiOnline, _kpiOnlineDetail, motif: MotifKind.Rings, motifColor: GoodColor,
             click: () => { _onlyOnline.IsChecked = true; _table.Refresh(); }), 0, 0));
-        kpis.Children.Add(At(Kpi("Da riconoscere", _kpiUnknown, _kpiUnknownDetail, motif: MotifKind.Triangles, motifColor: WarnColor,
-            toolTip: "Dispositivi non ancora segnati come conosciuti. Clic: li evidenzia nella tabella.",
+        kpis.Children.Add(At(Kpi(L.T("lan.to-recognise"), _kpiUnknown, _kpiUnknownDetail, motif: MotifKind.Triangles, motifColor: WarnColor,
+            toolTip: L.T("lan.devices-not-marked-as-known-yet"),
             click: () => MarkUnknown(true)), 0, 1));
-        kpis.Children.Add(At(Kpi("Dispositivi ricordati", _kpiTotal, _kpiTotalDetail, motif: MotifKind.Hexagons, motifMetric: Metric.Memory,
-            toolTip: "Clic: l'elenco dei dispositivi conosciuti, con nome e ultima connessione.",
+        kpis.Children.Add(At(Kpi(L.T("lan.remembered-devices"), _kpiTotal, _kpiTotalDetail, motif: MotifKind.Hexagons, motifMetric: Metric.Memory,
+            toolTip: L.T("lan.known-devices-with-name-and-last"),
             click: () => _tabKnown.IsChecked = true), 0, 2));
-        kpis.Children.Add(At(Kpi("Collegamento", _kpiNetwork, TwoLines(_kpiNetworkDetail), motif: MotifKind.Grid, motifMetric: Metric.Download,
-            toolTip: "Come è collegato il PC (cavo, Wi-Fi, VPN) e a quale rete. Clic: Rete di casa › Sentinella e router.",
+        kpis.Children.Add(At(Kpi(L.T("lan.link"), _kpiNetwork, TwoLines(_kpiNetworkDetail), motif: MotifKind.Grid, motifMetric: Metric.Download,
+            toolTip: L.T("lan.how-pc-is-connected-and-to"),
             click: _openSentinel), 0, 3));
-        kpis.Children.Add(At(Kpi("Sentinella", _kpiSentinel, _kpiSentinelDetail, last: true, motifColor: GoodColor,
-            toolTip: "Sorveglia router, DNS, DHCP e indirizzi contesi della rete di casa. Clic: Rete di casa › Sentinella e router\n" +
-                     "(con Router, DNS, DHCP e analisi delle porte).",
+        kpis.Children.Add(At(Kpi(L.T("lan.sentinel"), _kpiSentinel, _kpiSentinelDetail, last: true, motifColor: GoodColor,
+            toolTip: L.T("lan.watches-router-dns-dhcp-and-disputed"),
             click: _openSentinel), 0, 4));
 
         Content = Stack(cards, kpis, switcher);
@@ -242,11 +232,7 @@ public sealed class LanView : UserControl
         if (!_monitor.CurrentTrusted && _monitor.CurrentNetwork is not null)
         {
             var answer = MessageBox.Show(Window.GetWindow(this)!,
-                "Sono autorizzato a scansionare questa rete?\n\n" +
-                "La scansione manda un ping a ogni indirizzo della rete locale e chiede il nome ai dispositivi. Rispondi Sì solo per la tua rete " +
-                "di casa o per una rete di cui hai il permesso; non farlo su reti di ufficio, hotel o Wi-Fi pubblici.\n\n" +
-                "Con Sì la risposta viene ricordata per questa rete: la scansione si ripete ogni 15 minuti (se attiva) e ricevi gli avvisi dei " +
-                "dispositivi nuovi. Si cambia quando vuoi con «Non scansionare più questa rete».",
+                L.T("lan.do-i-have-permission-to-scan"),
                 "InteX Sentinel", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes) return;
         }
@@ -275,22 +261,22 @@ public sealed class LanView : UserControl
         var here = _monitor.Book.Devices.Where(d => _monitor.CurrentNetwork is null || d.Network == _monitor.CurrentNetwork).ToList();
         var online = here.Where(d => _monitor.Book.IsOnline(d, now)).ToList();
         _kpiOnline.Text = online.Count.ToString();
-        _kpiOnlineDetail.Text = online.Count == 0 ? "nessuno visto nell'ultima scansione" : $"{online.Count(d => !d.Known)} da riconoscere tra questi";
+        _kpiOnlineDetail.Text = online.Count == 0 ? L.T("lan.none-seen-in-last-scan") : L.T("lan.these-to-recognise", online.Count(d => !d.Known));
         var unknown = here.Where(d => !d.Known).ToList();
         _kpiUnknown.Text = unknown.Count.ToString();
-        _kpiUnknownDetail.Text = unknown.Count == 0 ? "tutti conosciuti" : string.Join(", ", unknown.Take(2).Select(d => LanDeviceBook.DisplayName(d, LanMonitor.VendorOf(d)))) + (unknown.Count > 2 ? "…" : "");
+        _kpiUnknownDetail.Text = unknown.Count == 0 ? L.T("lan.all-known") : string.Join(", ", unknown.Take(2).Select(d => LanDeviceBook.DisplayName(d, LanMonitor.VendorOf(d)))) + (unknown.Count > 2 ? "…" : "");
         _kpiTotal.Text = here.Count.ToString();
         var others = _monitor.Book.Devices.Count - here.Count;
-        _kpiTotalDetail.Text = others > 0 ? $"più {others} in altre reti" : "in questa rete";
+        _kpiTotalDetail.Text = others > 0 ? L.T("lan.plus-on-other-networks", others) : L.T("lan.on-this-network");
         var link = _monitor.Sentinel.Link;
         _kpiNetwork.Text = link.KindText;
         _kpiNetworkDetail.Text = _monitor.Current is { } lan
-            ? $"{lan.Description} · {lan.Name}" + (link.SpeedText is { Length: > 0 } speed ? " · " + speed : "") + $" · questo PC {lan.Address}"
-            : "non collegato a una rete di casa";
+            ? L.T("lan.this-pc", lan.Description, lan.Name, link.SpeedText is { Length: > 0 } speed ? " · " + speed : "", lan.Address)
+            : L.T("lan.not-connected-to-home-network");
         if (link.Kind == LinkKind.WiFi && WifiMonitor.Summary() is { } wifi)
         {
             _kpiNetwork.Text = "Wi-Fi · " + wifi.Name + (link.Vpn is not null ? " + VPN" : "");
-            _kpiNetworkDetail.Text = wifi.Detail + (_monitor.Current is { } lan2 ? $" · questo PC {lan2.Address}" : "");
+            _kpiNetworkDetail.Text = wifi.Detail + (_monitor.Current is { } lan2 ? L.T("lan.this-pc-2", lan2.Address) : "");
         }
         var (value, detail, warn) = SentinelPanel.SummaryOf(_monitor);
         _kpiSentinel.Text = value;
@@ -300,21 +286,18 @@ public sealed class LanView : UserControl
 
         var trusted = _monitor.CurrentTrusted;
         _scan.IsEnabled = !_monitor.Scanning && _monitor.Current is not null;
-        _scan.Content = _monitor.Scanning ? "Scansione in corso…" : "Scansiona ora";
+        _scan.Content = _monitor.Scanning ? L.T("lan.scanning") : L.T("lan.scan-now");
         _scan.ToolTip = trusted ? null
-            : "Rete non ancora scansionata: prima di partire ti viene chiesto se sei autorizzato a scansionarla. La risposta viene ricordata per questa rete.";
+            : L.T("lan.before-it-starts-youre-asked-whether");
         _untrust.Visibility = trusted ? Visibility.Visible : Visibility.Collapsed;
-        _status.Text = (_monitor.Scanning ? "Scansione in corso: un ping a ogni indirizzo della rete, poi la domanda del nome ai dispositivi nuovi. " : "") +
-                       _monitor.Status + "\nDoppio clic su un dispositivo per la sua scheda (tipo, modello, nome, proprietario, note); tasto destro per le altre azioni " +
-                       "(pagina web, cartelle condivise, desktop remoto, accensione da remoto, ping e analisi delle porte in Strumenti). " +
-                       "Ctrl+clic, Maiusc+clic o Ctrl+A per sceglierne più di uno e agire su tutti insieme. " +
-                       "Tutto resta sul PC: nessun dato inviato fuori dalla rete di casa.";
+        _status.Text = _monitor.Status;
+        _status.Visibility = string.IsNullOrEmpty(_status.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void UpdateCount()
     {
-        _count.Text = _table.Counted("dispositivo", "dispositivi") + _table.Note;
-        if (_knownTable is not null) _knownCount.Text = _knownTable.Counted("dispositivo", "dispositivi") + _knownTable.Note;
+        _table.ShowCount(_count, _table.Counted(L.T("lan.device"), L.T("lan.devices")));
+        if (_knownTable is not null) _knownTable.ShowCount(_knownCount, _knownTable.Counted(L.T("lan.device"), L.T("lan.devices")));
     }
 
     // ---------------- Menu ----------------
@@ -336,29 +319,29 @@ public sealed class LanView : UserControl
         if (_monitor.Book.LikelyPrevious(d) is { } likely)
         {
             var likelyName = LanDeviceBook.DisplayName(likely, LanMonitor.VendorOf(likely));
-            menu.Items.Add(MenuGrammar.Plain($"È «{likelyName}» (ha cambiato MAC)", () => _monitor.ConfirmLikely(d)));
-            menu.Items.Add(MenuGrammar.Plain($"Non è «{likelyName}»", () => { _monitor.Book.RejectLikely(d); _monitor.Changed(); }));
+            menu.Items.Add(MenuGrammar.Plain(L.T("lan.its-its-mac-has-changed", likelyName), () => _monitor.ConfirmLikely(d)));
+            menu.Items.Add(MenuGrammar.Plain(L.T("lan.it-isnt", likelyName), () => { _monitor.Book.RejectLikely(d); _monitor.Changed(); }));
             menu.Items.Add(new Separator());
         }
-        menu.Items.Add(MenuGrammar.Plain("Scheda del dispositivo…", () => OpenCard(d)));
-        menu.Items.Add(MenuGrammar.Plain("Dai un nome…", () => Rename(d)));
-        menu.Items.Add(MenuGrammar.Plain(d.Known ? "Segna come non conosciuto" : "Segna come conosciuto", () =>
+        menu.Items.Add(MenuGrammar.Plain(L.T("lan.device-details"), () => OpenCard(d)));
+        menu.Items.Add(MenuGrammar.Plain(L.T("lan.give-it-name"), () => Rename(d)));
+        menu.Items.Add(MenuGrammar.Plain(d.Known ? L.T("lan.mark-as-not-known") : L.T("lan.mark-as-known"), () =>
         {
             LanDeviceBook.SetKnown(d, !d.Known);
             _monitor.Changed();
         }, !d.IsSelf));
-        var same = new MenuItem { Header = "È lo stesso dispositivo di…", IsEnabled = !d.IsSelf && !d.IsGateway };
+        var same = new MenuItem { Header = L.T("lan.its-same-device-as"), IsEnabled = !d.IsSelf && !d.IsGateway };
         foreach (var other in _monitor.Book.MergeCandidates(d, DateTimeOffset.Now))
-            same.Items.Add(MenuGrammar.Plain($"{LanDeviceBook.DisplayName(other, LanMonitor.VendorOf(other))} · {other.Mac} · visto il {other.LastSeen.ToLocalTime():dd/MM HH:mm}", () => MergeWith(d, other)));
+            same.Items.Add(MenuGrammar.Plain(L.T("lan.seen-on", LanDeviceBook.DisplayName(other, LanMonitor.VendorOf(other)), other.Mac, other.LastSeen.ToLocalTime()), () => MergeWith(d, other)));
         if (same.Items.Count == 0) same.IsEnabled = false;
         menu.Items.Add(same);
         menu.Items.Add(new Separator());
         menu.Items.Add(QuickActions.Menu(Window.GetWindow(this)!, _monitor, d, _launchTool));
-        menu.Items.Add(MenuGrammar.Plain("Mostra connessioni di questo PC verso il dispositivo", () => _showConnections(d.Ip), !d.IsSelf));
-        menu.Items.Add(MenuGrammar.Plain("Copia IP", () => Clipboard.SetText(d.Ip)).In(MenuBand.Copy));
-        menu.Items.Add(MenuGrammar.Plain("Copia MAC", () => Clipboard.SetText(d.Mac)).In(MenuBand.Copy));
+        menu.Items.Add(MenuGrammar.Plain(L.T("lan.show-this-pcs-connections-to-device"), () => _showConnections(d.Ip), !d.IsSelf));
+        menu.Items.Add(MenuGrammar.Plain(L.T("lan.copy-ip"), () => Clipboard.SetText(d.Ip)).In(MenuBand.Copy));
+        menu.Items.Add(MenuGrammar.Plain(L.T("lan.copy-mac"), () => Clipboard.SetText(d.Mac)).In(MenuBand.Copy));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain("Dimentica il dispositivo", () => Forget(d), !d.IsSelf));
+        menu.Items.Add(MenuGrammar.Plain(L.T("lan.forget-device"), () => Forget(d), !d.IsSelf));
         menu.Items.Add(table.SelectAllMenuItem());
     }
 
@@ -366,36 +349,34 @@ public sealed class LanView : UserControl
 
     private static string NameOf(LanDevice d) => $"{LanDeviceBook.DisplayName(d, LanMonitor.VendorOf(d))} ({d.Ip})";
 
-    private static string? SkipReason(LanDevice d) => d.IsSelf ? "è questo PC" : null;
+    private static string? SkipReason(LanDevice d) => d.IsSelf ? L.T("lan.its-this-pc") : null;
 
     private void BuildBulkMenu(ContextMenu menu, TableSetup table, List<LanDevice> devices)
     {
         var unknown = devices.Count(d => !d.Known && !d.IsSelf);
         var known = devices.Count(d => d.Known && !d.IsSelf);
-        menu.Items.Add(MenuGrammar.Header(IntExt.Core.Counted.Of(devices.Count, "dispositivo selezionato", "dispositivi selezionati")));
-        menu.Items.Add(MenuGrammar.Plain(unknown > 0 ? $"Segna come conosciuti ({unknown})" : "Segna come conosciuti (lo sono già)",
+        menu.Items.Add(MenuGrammar.Header(L.N("lan.device-selected", devices.Count)));
+        menu.Items.Add(MenuGrammar.Plain(unknown > 0 ? L.T("lan.mark-as-known-2", unknown) : L.T("lan.mark-as-known-they-already-are"),
             () => SetKnownMany(devices, true), unknown > 0));
-        menu.Items.Add(MenuGrammar.Plain(known > 0 ? $"Segna come non conosciuti ({known})" : "Segna come non conosciuti (nessuno è conosciuto)",
+        menu.Items.Add(MenuGrammar.Plain(known > 0 ? L.T("lan.mark-as-not-known-2", known) : L.T("lan.mark-as-not-known-none-is"),
             () => SetKnownMany(devices, false), known > 0));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain("Copia IP", () => QuickActions.Copy(string.Join(Environment.NewLine, devices.Select(d => d.Ip)))).In(MenuBand.Copy));
-        menu.Items.Add(MenuGrammar.Plain("Copia MAC", () => QuickActions.Copy(string.Join(Environment.NewLine, devices.Select(d => d.Mac)))).In(MenuBand.Copy));
+        menu.Items.Add(MenuGrammar.Plain(L.T("lan.copy-ip"), () => QuickActions.Copy(string.Join(Environment.NewLine, devices.Select(d => d.Ip)))).In(MenuBand.Copy));
+        menu.Items.Add(MenuGrammar.Plain(L.T("lan.copy-mac"), () => QuickActions.Copy(string.Join(Environment.NewLine, devices.Select(d => d.Mac)))).In(MenuBand.Copy));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain($"Dimentica i dispositivi ({devices.Count(d => !d.IsSelf)})", () => ForgetMany(devices), devices.Any(d => !d.IsSelf)));
+        menu.Items.Add(MenuGrammar.Plain(L.T("lan.forget-devices", devices.Count(d => !d.IsSelf)), () => ForgetMany(devices), devices.Any(d => !d.IsSelf)));
         menu.Items.Add(table.SelectAllMenuItem());
     }
 
     private void SetKnownMany(IReadOnlyList<LanDevice> devices, bool known)
     {
-        var plan = BulkPlan<LanDevice>.Of(devices, NameOf, d => SkipReason(d) ?? (d.Known == known ? (known ? "già conosciuto" : "già non conosciuto") : null));
+        var plan = BulkPlan<LanDevice>.Of(devices, NameOf, d => SkipReason(d) ?? (d.Known == known ? (known ? L.T("lan.already-known") : L.T("lan.already-not-known")) : null));
         if (plan.Todo.Count == 0) return;
         var skipped = BulkPlan<LanDevice>.Of(devices, NameOf, SkipReason);
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            $"Segnare come {(known ? "" : "non ")}{IntExt.Core.Counted.Word(plan.Todo.Count, "conosciuto", "conosciuti")} {IntExt.Core.Counted.Of(plan.Todo.Count, "dispositivo", "dispositivi")}?\n\n" +
-            BulkText.List(plan.Todo.Select(NameOf)) + BulkText.SkippedNote(skipped) +
-            (known
-                ? "\n\nFallo solo se sono tuoi: non riceverai più avvisi per questi dispositivi."
-                : "\n\nTorneranno tra quelli da riconoscere (in arancione)."),
+            L.T("lan.mark-as", known ? "" : L.T("lan.not"), L.N("lan.known-2", plan.Todo.Count), L.N("lan.device-2", plan.Todo.Count), BulkText.List(plan.Todo.Select(NameOf)), BulkText.SkippedNote(skipped), known
+                ? L.T("lan.only-do-this-if-theyre-yours")
+                : L.T("lan.theyll-go-back-to-ones-to")),
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         foreach (var d in plan.Todo) LanDeviceBook.SetKnown(d, known);
@@ -407,8 +388,7 @@ public sealed class LanView : UserControl
         var plan = BulkPlan<LanDevice>.Of(devices, NameOf, SkipReason);
         if (plan.Todo.Count == 0) return;
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            $"Dimenticare {IntExt.Core.Counted.Of(plan.Todo.Count, "dispositivo", "dispositivi")}?\n\n" + BulkText.List(plan.Todo.Select(NameOf)) + BulkText.SkippedNote(plan) +
-            "\n\nSpariscono nomi e stato «conosciuto». Quelli ancora in rete ricompariranno alla prossima scansione come nuovi, con un avviso.",
+            L.T("lan.forget-names-and-known-status-are", L.N("lan.device-2", plan.Todo.Count), BulkText.List(plan.Todo.Select(NameOf)), BulkText.SkippedNote(plan)),
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.OK) return;
         foreach (var d in plan.Todo) _monitor.Book.Forget(d);
@@ -426,27 +406,27 @@ public sealed class LanView : UserControl
     {
         var owner = Window.GetWindow(this)!;
         var box = new TextBox { Text = device.Name ?? "", MinWidth = 320 };
-        var known = new CheckBox { Content = "Segna anche come conosciuto", IsChecked = true, Margin = new Thickness(0, 10, 0, 0), IsEnabled = !device.IsSelf };
+        var known = new CheckBox { Content = L.T("lan.also-mark-as-known"), IsChecked = true, Margin = new Thickness(0, 10, 0, 0), IsEnabled = !device.IsSelf };
         var panel = new StackPanel { Margin = new Thickness(22, 16, 22, 20) };
         panel.Children.Add(new TextBlock
         {
             Text = $"{device.Ip} · {device.Mac}" + (LanMonitor.VendorOf(device) is { } v ? " · " + v : "") +
-                   (device.HostName is { } h ? "\nNome dichiarato dal dispositivo: " + h : ""),
+                   (device.HostName is { } h ? L.T("lan.name-given-by-device", h) : ""),
             TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 0, 0, 10),
         });
-        panel.Children.Add(new TextBlock { Text = "Nome (vuoto = quello rilevato)", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = L.T("lan.name-empty-one-detected"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
         panel.Children.Add(box);
         panel.Children.Add(known);
         var dialog = new Window
         {
-            Owner = owner, Icon = owner.Icon, Title = "Nome del dispositivo", Width = 440, SizeToContent = SizeToContent.Height,
+            Owner = owner, Icon = owner.Icon, Title = L.T("lan.device-name"), Width = 440, SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Content = panel,
         };
         dialog.SetResourceReference(Window.BackgroundProperty, "AppPageBrush");
-        var ok = new Button { Content = "Salva", IsDefault = true, Padding = new Thickness(16, 4, 16, 4) };
+        var ok = new Button { Content = L.T("lan.save"), IsDefault = true, Padding = new Thickness(16, 4, 16, 4) };
         ok.SetResourceReference(FrameworkElement.StyleProperty, "AccentButtonStyle");
         ok.Click += (_, _) => dialog.DialogResult = true;
-        var cancel = new Button { Content = "Annulla", IsCancel = true, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(8, 0, 0, 0) };
+        var cancel = new Button { Content = L.T("lan.cancel"), IsCancel = true, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(8, 0, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
@@ -462,10 +442,7 @@ public sealed class LanView : UserControl
     private void MergeWith(LanDevice device, LanDevice other)
     {
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            $"{LanDeviceBook.DisplayName(device, LanMonitor.VendorOf(device))} ({device.Mac}) e " +
-            $"{LanDeviceBook.DisplayName(other, LanMonitor.VendorOf(other))} ({other.Mac}) sono lo stesso dispositivo?\n\n" +
-            "Diventano una sola riga con il MAC visto più di recente; il nome e lo stato «conosciuto» vengono mantenuti, " +
-            "il MAC più vecchio resta tra quelli usati in passato.",
+            L.T("lan.are-and-same-device-they-become", LanDeviceBook.DisplayName(device, LanMonitor.VendorOf(device)), device.Mac, LanDeviceBook.DisplayName(other, LanMonitor.VendorOf(other)), other.Mac),
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         _monitor.Book.Merge(device, other);
@@ -475,8 +452,7 @@ public sealed class LanView : UserControl
     private void Forget(LanDevice device)
     {
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            $"Dimenticare {LanDeviceBook.DisplayName(device, LanMonitor.VendorOf(device))} ({device.Ip})?\n\n" +
-            "Spariscono nome e stato «conosciuto». Se il dispositivo è ancora in rete ricomparirà alla prossima scansione come nuovo, con un avviso.",
+            L.T("lan.forget-its-name-and-known-status", LanDeviceBook.DisplayName(device, LanMonitor.VendorOf(device)), device.Ip),
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         _monitor.Book.Forget(device);
@@ -486,8 +462,7 @@ public sealed class LanView : UserControl
     private void Untrust()
     {
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            "Smettere di scansionare questa rete?\n\nL'app leggerà solo la tabella ARP di Windows, senza ping né avvisi dei dispositivi nuovi. " +
-            "I dispositivi già visti restano. Per riattivare la scansione premi di nuovo «Scansiona ora»: ti verrà richiesta la conferma.",
+            L.T("lan.stop-scanning-this-network-app-will"),
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer == MessageBoxResult.OK) _monitor.ForgetTrust();
     }
@@ -497,9 +472,8 @@ public sealed class LanView : UserControl
         var count = _monitor.Book.Devices.Count(d => !d.Known && d.Network == _monitor.CurrentNetwork);
         if (count == 0) return;
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            (count == 1 ? "Segnare come conosciuto l'unico dispositivo di questa rete non ancora riconosciuto?\n\n"
-                : $"Segnare come conosciuti tutti {IntExt.Core.Counted.The(count)} {count} dispositivi di questa rete non ancora riconosciuti?\n\n") +
-            (count == 1 ? "Fallo solo se è tuo" : "Fallo solo se sono tutti tuoi") + ": da quel momento riceverai un avviso solo per i dispositivi che compaiono dopo.",
+            L.T("lan.from-then-on-youll-only-be", count == 1 ? L.T("lan.mark-only-device-on-this-network")
+                : L.T("lan.mark-all-devices-on-this-network", IntExt.Core.Counted.The(count), count), count == 1 ? L.T("lan.only-do-this-if-its-yours") : L.T("lan.only-do-this-if-theyre-all")),
             "InteX Sentinel", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
         _monitor.Book.MarkAllKnown(_monitor.CurrentNetwork);

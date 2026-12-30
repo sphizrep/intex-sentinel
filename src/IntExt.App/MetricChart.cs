@@ -112,11 +112,11 @@ public sealed class MetricChart : FrameworkElement
     /// <summary>"12 s fa", "3 min fa", "2 h 10 min fa".</summary>
     public static string Ago(double seconds)
     {
-        if (seconds < 1) return "adesso";
-        if (seconds < 90) return $"{seconds:0} s fa";
-        if (seconds < 5400) return $"{seconds / 60:0} min fa";
+        if (seconds < 1) return L.T("metric-chart.now");
+        if (seconds < 90) return L.T("common.ago", $"{seconds:0} s");
+        if (seconds < 5400) return L.T("common.ago", $"{seconds / 60:0} min");
         var minutes = (int)Math.Round(seconds / 60);
-        return minutes % 60 == 0 ? $"{minutes / 60} h fa" : $"{minutes / 60} h {minutes % 60} min fa";
+        return L.T("common.ago", minutes % 60 == 0 ? $"{minutes / 60} h" : $"{minutes / 60} h {minutes % 60} min");
     }
 
     /// <summary>Etichetta di una durata: "60 s", "5 min", "4 h".</summary>
@@ -151,7 +151,7 @@ public sealed class MetricChart : FrameworkElement
         var parts = plot.Width >= 360 ? 4 : plot.Width >= 180 ? 2 : 1;
         for (var i = 0; i <= parts; i++)
         {
-            var text = i == parts ? "adesso" : Ago(RangeSeconds * (1 - (double)i / parts));
+            var text = i == parts ? L.T("metric-chart.now") : Ago(RangeSeconds * (1 - (double)i / parts));
             var label = ChartText.Make(this, text, 9.5, fg);
             var x = plot.Left + plot.Width * i / parts;
             var lx = i == 0 ? plot.Left : i == parts ? plot.Right - label.Width - LineChart.NowDotRoom : x - label.Width / 2;
@@ -201,7 +201,7 @@ public sealed class MetricChart : FrameworkElement
         else
         {
             dc.PushOpacity(0.6);
-            var scale = ChartText.Make(this, "scala " + Format(max), 10.5, secondary);
+            var scale = ChartText.Make(this, L.T("metric-chart.scale", Format(max)), 10.5, secondary);
             dc.DrawText(scale, new Point(plot.Left + 2, Math.Max(0, plot.Top - scale.Height - 1)));
             dc.Pop();
         }
@@ -244,12 +244,12 @@ public sealed class MetricChart : FrameworkElement
         var index = (int)Math.Round(f * (Capacity - 1)) - (Capacity - Values.Length);
         var x = plot.Left + f * plot.Width;
         dc.DrawLine(ChartShapes.Pen(secondary, 1), new Point(x, plot.Top), new Point(x, plot.Bottom));
-        var text = "nessun dato";
+        var text = L.T("metric-chart.no-data");
         if (index >= 0 && index < Values.Length)
         {
             dc.DrawEllipse(color, ring, main[index], 4.5, 4.5);
             text = PrimaryPrefix + Format(Values[index]);
-            if (band) text += $"  (min {Format(MinValues![index])} · picco {Format(MaxValues![index])})";
+            if (band) text += L.T("metric-chart.min-peak", Format(MinValues![index]), Format(MaxValues![index]));
             var j = index - (Values.Length - secondValues.Length);
             if (j >= 0 && j < secondValues.Length)
             {
@@ -257,7 +257,7 @@ public sealed class MetricChart : FrameworkElement
                 text += "   " + SecondaryPrefix + Format(secondValues[j]);
             }
         }
-        var when = ChartText.Make(this, (StepSeconds > 1 ? $"media di {IntExt.Core.SampleSteps.Label(StepSeconds)} · " : "") + Ago((1 - f) * RangeSeconds), 11, secondary);
+        var when = ChartText.Make(this, (StepSeconds > 1 ? L.T("metric-chart.average", IntExt.Core.SampleSteps.Label(StepSeconds)) : "") + Ago((1 - f) * RangeSeconds), 11, secondary);
         var value = ChartText.Make(this, text, 12, ChartShapes.Primary(this), bold: true);
         var boxW = when.Width + value.Width + 26;
         var boxH = Math.Max(when.Height, value.Height) + 10;

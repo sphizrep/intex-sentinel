@@ -1,0 +1,8 @@
+{
+  "pipe-client-verifier.programs-path-cant-be-read": "the program's path can't be read",
+  "pipe-client-verifier.folder": "the folder {0}",
+  "pipe-client-verifier.file": "the file {0}",
+  "pipe-client-verifier.installations-permissions-cant-be-read": "the installation's permissions can't be read ({0})",
+  "pipe-client-verifier.belongs-to-standard-user": "{0} belongs to a standard user ({1})",
+  "pipe-client-verifier.can-be-changed-by": "{0} can be changed by {1}"
+}

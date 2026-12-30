@@ -52,8 +52,8 @@ internal sealed class TrayPanel : Window
 
         var header = new DockPanel { LastChildFill = false };
         header.Children.Add(new TextBlock { Text = AppIdentity.DisplayName, FontWeight = FontWeights.Bold, FontSize = 15, VerticalAlignment = VerticalAlignment.Center });
-        var more = new Button { Content = "⋯", Padding = new Thickness(8, 0, 8, 2), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Scegli cosa mostrare in questo pannello" };
-        System.Windows.Automation.AutomationProperties.SetName(more, "Scegli cosa mostrare");
+        var more = new Button { Content = "⋯", Padding = new Thickness(8, 0, 8, 2), Margin = new Thickness(8, 0, 0, 0), ToolTip = L.T("tray.choose-what-this-panel-shows") };
+        System.Windows.Automation.AutomationProperties.SetName(more, L.T("tray.choose-what-to-show"));
         more.Click += (_, _) => ShowChoices(more);
         DockPanel.SetDock(more, Dock.Right);
         header.Children.Add(more);
@@ -63,9 +63,9 @@ internal sealed class TrayPanel : Window
         DockPanel.SetDock(state, Dock.Right);
         header.Children.Add(state);
 
-        var open = Button("Apri dashboard", () => { Close(); _openDashboard(); }, accent: true);
+        var open = Button(L.T("tray.open-dashboard"), () => { Close(); _openDashboard(); }, accent: true);
         open.Margin = new Thickness(0, 0, 8, 0);
-        var alerts = Button("Avvisi", () => { Close(); _openAlerts(); });
+        var alerts = Button(L.T("tray.alerts"), () => { Close(); _openAlerts(); });
         alerts.Margin = new Thickness(0);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
         buttons.Children.Add(open);
@@ -187,13 +187,13 @@ internal sealed class TrayPanel : Window
     {
         var menu = new ContextMenu { PlacementTarget = target, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         var current = Items;
-        menu.Items.Add(new MenuItem { Header = $"Cosa mostrare (fino a {TrayPanelItems.Max}; le prime tre come riquadri)", IsEnabled = false });
+        menu.Items.Add(new MenuItem { Header = L.T("tray.what-to-show-up-to-first", TrayPanelItems.Max), IsEnabled = false });
         foreach (var item in TrayPanelItems.All)
         {
             var on = current.Contains(item.Id);
             var entry = new MenuItem { Header = item.Label, IsCheckable = true, IsChecked = on, StaysOpenOnClick = true, ToolTip = item.Tip };
-            if (!on && current.Count >= TrayPanelItems.Max) { entry.IsEnabled = false; entry.ToolTip = $"Al massimo {TrayPanelItems.Max} voci: togline prima una"; }
-            if (on && current.Count == 1) { entry.IsEnabled = false; entry.ToolTip = "Deve restarne almeno una"; }
+            if (!on && current.Count >= TrayPanelItems.Max) { entry.IsEnabled = false; entry.ToolTip = L.T("tray.items-at-most-remove-one-first", TrayPanelItems.Max); }
+            if (on && current.Count == 1) { entry.IsEnabled = false; entry.ToolTip = L.T("tray.at-least-one-has-to-stay"); }
             var id = item.Id;
             entry.Click += (_, _) =>
             {
@@ -207,7 +207,7 @@ internal sealed class TrayPanel : Window
             menu.Items.Add(entry);
         }
         menu.Items.Add(new Separator());
-        var reset = new MenuItem { Header = "Rimetti le voci di partenza" };
+        var reset = new MenuItem { Header = L.T("tray.restore-default-items") };
         reset.Click += (_, _) =>
         {
             _settings.TrayPanelItems = new();

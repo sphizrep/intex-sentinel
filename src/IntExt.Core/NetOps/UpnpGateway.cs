@@ -86,7 +86,7 @@ public static class UpnpGateway
     /// <summary>Corpo SOAP di una domanda di sola lettura; eccezione per qualunque azione non in <see cref="ReadOnlyActions"/>.</summary>
     public static string SoapBody(string serviceType, string action, IReadOnlyList<(string Name, string Value)>? args = null)
     {
-        if (!ReadOnlyActions.Contains(action)) throw new ArgumentException("Azione UPnP non di sola lettura: " + action, nameof(action));
+        if (!ReadOnlyActions.Contains(action)) throw new ArgumentException(L.T("upnp-gateway.not-read-only-upnp-action", action), nameof(action));
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\"?>")
           .Append("<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\">")

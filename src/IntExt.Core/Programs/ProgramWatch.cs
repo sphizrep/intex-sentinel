@@ -46,12 +46,12 @@ public sealed record SignatureInfo(SignatureState State, string? Signer, DateTim
     /// <summary>Testo breve per tabelle e avvisi.</summary>
     public string Text => State switch
     {
-        SignatureState.Signed => $"Firmato da {Signer ?? "?"}",
-        SignatureState.Unsigned => "Non firmato",
-        SignatureState.Invalid => "Firma NON valida (file modificato dopo la firma)",
-        SignatureState.Revoked => $"Firma REVOCATA{(Signer is null ? "" : $" ({Signer})")}",
-        SignatureState.Untrusted => $"Firma non attendibile{(Signer is null ? "" : $" ({Signer})")}",
-        _ => "Firma non leggibile",
+        SignatureState.Signed => L.T("program-watch.signed-by", Signer ?? "?"),
+        SignatureState.Unsigned => L.T("program-watch.not-signed"),
+        SignatureState.Invalid => L.T("program-watch.signature-not-valid-file-modified-after"),
+        SignatureState.Revoked => L.T("program-watch.signature-revoked", Signer is null ? "" : $" ({Signer})"),
+        SignatureState.Untrusted => L.T("program-watch.signature-not-trusted", Signer is null ? "" : $" ({Signer})"),
+        _ => L.T("program-watch.signature-cant-be-read"),
     };
 }
 
@@ -102,7 +102,7 @@ public sealed record ProgramAlertDto(
     /// <summary>Per un programma modificato: cosa è cambiato.</summary>
     public string? Change { get; init; }
 
-    public string Title => Kind == ProgramAlertKind.New ? "Programma nuovo in rete" : "Programma modificato";
+    public string Title => Kind == ProgramAlertKind.New ? L.T("program-watch.new-program-on-network") : L.T("program-watch.program-changed");
 }
 
 /// <summary>Un programma visto usare la rete.</summary>
@@ -292,7 +292,7 @@ public sealed class ProgramWatchBook
     public bool Decide(string path, ProgramDecision decision, DateTimeOffset now, string? name = null)
     {
         if (string.IsNullOrWhiteSpace(path)) return false;
-        if (decision == ProgramDecision.Pending) throw new ArgumentException("La decisione deve essere Va bene o Bloccato.", nameof(decision));
+        if (decision == ProgramDecision.Pending) throw new ArgumentException(L.T("program-watch.decision-must-be-fine-or-blocked"), nameof(decision));
         var key = ProgramRules.Key(path);
         lock (_lock)
         {
@@ -349,11 +349,11 @@ public sealed class ProgramWatchBook
             {
                 SignatureState.Signed or SignatureState.Untrusted when SameSigner(before.Signer, now.Signer) =>
                     before.State == SignatureState.Signed && now.State == SignatureState.Untrusted
-                        ? $"Windows non si fida più della firma di «{now.Signer}»" : null,
-                SignatureState.Signed or SignatureState.Untrusted => $"ora è firmato da «{now.Signer ?? "?"}» invece che da «{before.Signer ?? "?"}»",
-                SignatureState.Unsigned => $"la firma di «{before.Signer ?? "?"}» è sparita: il file ora non è firmato",
-                SignatureState.Invalid => "la firma non è più valida: il file è stato modificato dopo la firma",
-                SignatureState.Revoked => $"il certificato di «{now.Signer ?? before.Signer ?? "?"}» è stato revocato",
+                        ? L.T("program-watch.windows-no-longer-trusts-signature", now.Signer) : null,
+                SignatureState.Signed or SignatureState.Untrusted => L.T("program-watch.its-now-signed-by-instead", now.Signer ?? "?", before.Signer ?? "?"),
+                SignatureState.Unsigned => L.T("program-watch.signature-is-gone-file-is-no", before.Signer ?? "?"),
+                SignatureState.Invalid => L.T("program-watch.signature-is-no-longer-valid-file"),
+                SignatureState.Revoked => L.T("program-watch.certificate-has-been-revoked", now.Signer ?? before.Signer ?? "?"),
                 _ => null,
             };
         }
@@ -361,10 +361,10 @@ public sealed class ProgramWatchBook
         return now.State switch
         {
             SignatureState.Signed or SignatureState.Untrusted => null,
-            SignatureState.Invalid when before.State != SignatureState.Invalid => "la firma non è valida: il file è stato modificato dopo la firma",
-            SignatureState.Revoked when before.State != SignatureState.Revoked => $"il certificato di «{now.Signer ?? "?"}» è stato revocato",
+            SignatureState.Invalid when before.State != SignatureState.Invalid => L.T("program-watch.signature-isnt-valid-file-was-modified"),
+            SignatureState.Revoked when before.State != SignatureState.Revoked => L.T("program-watch.certificate-has-been-revoked", now.Signer ?? "?"),
             _ when before.Sha256 is { } a && now.Sha256 is { } b && !string.Equals(a, b, StringComparison.OrdinalIgnoreCase) =>
-                "il file non firmato è cambiato: il contenuto è diverso da quello visto la volta prima",
+                L.T("program-watch.unsigned-file-has-changed-its-contents"),
             _ => null,
         };
     }

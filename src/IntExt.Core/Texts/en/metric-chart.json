@@ -1,0 +1,7 @@
+{
+  "metric-chart.now": "now",
+  "metric-chart.scale": "scale {0}",
+  "metric-chart.no-data": "no data",
+  "metric-chart.min-peak": "  (min {0} · peak {1})",
+  "metric-chart.average": "average of {0} · "
+}

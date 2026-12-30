@@ -1,0 +1,8 @@
+{
+  "manual-blacklist.manual-blacklist-exported-on": "# Blacklist manuale di {0}, esportata il {1:dd/MM/yyyy HH:mm}",
+  "manual-blacklist.one-entry-per-line-ip-prefix": "# Una voce per riga (IP, prefisso o dominio); la nota segue il simbolo #.",
+  "manual-blacklist.is-already-on-list": "è già nell'elenco.",
+  "manual-blacklist.includes-local-or-reserved-addresses-it": "{0} comprende indirizzi locali o riservati: non può essere segnalato come pericoloso.",
+  "manual-blacklist.isnt-valid-ip-address-prefix-or": "'{0}' non è un indirizzo IP, un prefisso o un dominio valido (esempi: 45.33.32.156, 45.33.32.0/24, esempio-malevolo.com).",
+  "manual-blacklist.manual-blacklist-already-has-entries-wasnt": "La blacklist manuale ha già {0:N0} voci: {1} non aggiunto."
+}

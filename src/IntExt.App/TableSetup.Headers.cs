@@ -25,7 +25,7 @@ public sealed partial class TableSetup
     /// <summary>Posto della freccia dell'ordinamento accanto al testo: il segno e lo spazio che lo stacca.</summary>
     private const double SortArrowRoom = 14;
 
-    private static readonly CultureInfo Italian = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo Italian => L.Culture;
     private static Style? _header;
 
     /// <summary>

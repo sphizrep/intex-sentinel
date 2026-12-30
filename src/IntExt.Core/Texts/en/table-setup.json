@@ -1,0 +1,23 @@
+{
+  "table-setup.selected": " · {0} selected \uD83D\uDD12",
+  "table-setup.order-locked-press-esc-to-unlock": "Order locked: press Esc to unlock",
+  "table-setup.select-all": "Select all",
+  "table-setup.select-all-visible-rows-ctrl": "Select all visible rows (Ctrl+A)",
+  "table-setup.select-all-visible-rows": "Select all visible rows",
+  "table-setup.text": "{0:N0} of {1:N0}",
+  "table-setup.copy": "Copy {0}",
+  "table-setup.copy-2": "Copy “{0}”",
+  "table-setup.copy-row": "Copy row",
+  "table-setup.copy-rows": "Copy {0} rows",
+  "table-setup.copy-chosen-rows-as-table-for": "Copy the chosen rows as a table (for Excel)",
+  "table-setup.copy-visible-table-for-excel": "Copy the visible table (for Excel)",
+  "table-setup.sort-ascending": "Sort ascending",
+  "table-setup.sort-descending": "Sort descending",
+  "table-setup.hide": "Hide “{0}”",
+  "table-setup.its-last-column-shown": "it's the last column shown",
+  "table-setup.columns-shown": "Columns shown",
+  "table-setup.move-left": "Move left",
+  "table-setup.move-right": "Move right",
+  "table-setup.fit-width-to-content": "Fit width to content",
+  "table-setup.reset-columns-all-them-original-order": "Reset columns (all of them, original order)"
+}

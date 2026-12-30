@@ -32,7 +32,7 @@ public partial class App
                 try { window.SelfTestFinish(save: false); } catch (Exception) { }
             }
         }
-        RadioButton? Choice(string text) => window.SelfTestVisible<RadioButton>().FirstOrDefault(r => r.Content as string == text);
+        RadioButton? Choice(string text) => window.SelfTestVisible<RadioButton>().FirstOrDefault(r => r.Content as string == OnScreen(text));
         string Zones() => window.SelfTestVisible<WholeRowsZone>() is { Count: > 0 } zones ? string.Join(" | ", zones.Select(z => z.Facts())) : "NESSUNA ZONA A RIGHE INTERE";
         void Photo(string name)
         {
@@ -215,11 +215,11 @@ public partial class App
                            (rows.Count == 0 ? "" : ": " + string.Join(", ", rows.Select(name)));
                 }
                 string Tables() => Rows<FolderRow>("cartelle", r => r.Name) + "\n  " + Rows<ExtensionRow>("tipi", r => r.Extension) + "\n  " + Rows<LargeFileRow>("file", r => r.Name);
-                string Title() => window.SelfTestVisible<TextBlock>().FirstOrDefault(t => t.Text.StartsWith("Analisi di ", StringComparison.Ordinal))?.Text ?? "TITOLO NON TROVATO";
+                string Title() => window.SelfTestVisible<TextBlock>().FirstOrDefault(t => t.Text.StartsWith(OnScreen("Analisi di "), StringComparison.Ordinal))?.Text ?? "TITOLO NON TROVATO";
                 async Task<bool> Analyze(int volume)
                 {
                     // I riquadri dei volumi vengono rifatti a ogni lettura dei dischi: il pulsante si cerca ogni volta.
-                    var buttons = window.SelfTestVisible<Button>().Where(b => b.Content as string == "Analizza").ToList();
+                    var buttons = window.SelfTestVisible<Button>().Where(b => b.Content as string == OnScreen("Analizza")).ToList();
                     if (buttons.Count <= volume) { Console.WriteLine($"Esempio, Dischi, analisi: pulsanti «Analizza» a schermo {buttons.Count}"); return false; }
                     buttons[volume].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                     await Task.Delay(1500);
@@ -244,7 +244,7 @@ public partial class App
                     await Task.Delay(1500);
                     Console.WriteLine($"Esempio, Dischi, cartella «{open.Name}» aperta ad analisi finita\n  " + Rows<FolderRow>("cartelle", r => r.Name));
                     Photo("96-esempio-05-dischi-c-cartella-aperta");
-                    if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == "Su") is { IsEnabled: true } up)
+                    if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == OnScreen("Su")) is { IsEnabled: true } up)
                     {
                         up.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                         await Task.Delay(1200);
@@ -375,7 +375,7 @@ public partial class App
                 }
                 try
                 {
-                    if (Box("Dischi ›") is not { } inSensors) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Sensori NON TROVATA"); return; }
+                    if (Box("della pagina Dischi") is not { } inSensors) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Sensori NON TROVATA"); return; }
                     Console.WriteLine($"Esempio, soglia dei dischi all'inizio: {Both()} · casella di Sensori «{inSensors.Text}»");
                     Type(inSensors, "72");
                     Console.WriteLine($"Esempio, soglia dei dischi dopo aver scritto 72 in Sensori: {Both()} · casella di Sensori «{inSensors.Text}»");
@@ -386,10 +386,10 @@ public partial class App
 
                     window.OpenNav("NavDisks");
                     await Task.Delay(1500);
-                    if (Box("Sensori ›") is not { } inDisks) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Dischi NON TROVATA"); return; }
+                    if (Box("della pagina Sensori") is not { } inDisks) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Dischi NON TROVATA"); return; }
                     Console.WriteLine($"Esempio, soglia dei dischi, pagina Dischi riaperta: casella «{inDisks.Text}»");
                     inDisks.Text = "58";
-                    if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == "Salva soglie") is not { } save)
+                    if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == OnScreen("Salva soglie")) is not { } save)
                     {
                         Console.WriteLine("Esempio, soglia dei dischi: pulsante «Salva soglie» NON TROVATO");
                         return;
@@ -400,7 +400,7 @@ public partial class App
 
                     window.OpenNav("NavSensors");
                     await Task.Delay(1500);
-                    Console.WriteLine($"Esempio, soglia dei dischi, pagina Sensori riaperta: casella «{Box("Dischi ›")?.Text ?? "NON TROVATA"}»");
+                    Console.WriteLine($"Esempio, soglia dei dischi, pagina Sensori riaperta: casella «{Box("della pagina Dischi")?.Text ?? "NON TROVATA"}»");
                     Photo("96-esempio-07-sensori-b-soglia-dei-dischi-58");
                 }
                 finally
@@ -460,7 +460,7 @@ public partial class App
                     Console.WriteLine("Esempio, Collegamento in fondo: " + Bars());
                     page.ScrollToTop();
                 }
-                if (window.SelfTestVisible<Button>().FirstOrDefault(b => (b.Content as string)?.StartsWith("Mostra tutti gli eventi", StringComparison.Ordinal) == true) is { } all)
+                if (window.SelfTestVisible<Button>().FirstOrDefault(b => (b.Content as string)?.StartsWith(OnScreen("Mostra tutti gli eventi"), StringComparison.Ordinal) == true) is { } all)
                 {
                     Console.WriteLine($"Esempio, Collegamento: pulsante «{all.Content}»");
                     all.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));

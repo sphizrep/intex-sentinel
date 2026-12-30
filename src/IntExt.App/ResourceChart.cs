@@ -59,7 +59,7 @@ public sealed class ResourceChart : FrameworkElement
     public Func<int, IEnumerable<string>>? Extra { get; set; }
 
     /// <summary>Dettaglio di un intervallo senza dati (es. "PC spento o servizio fermo").</summary>
-    public string NoDataText { get; set; } = "PC spento, in sospensione o servizio fermo";
+    public string NoDataText { get; set; } = L.T("resource-chart.pc-off-asleep-or-service-stopped");
 
     /// <summary>Chiave per la personalizzazione col tasto destro (vedi <see cref="ChartLooks"/>); null = nessun menu.</summary>
     public string? LookKey { get; set; }
@@ -219,7 +219,7 @@ public sealed class ResourceChart : FrameworkElement
     {
         var start = _starts[i].LocalDateTime;
         var end = start.AddSeconds(_bucketSeconds);
-        var it = CultureInfo.GetCultureInfo("it-IT");
+        var it = L.Culture;
         return _bucketSeconds >= 86400 ? start.ToString("dddd d MMMM", it)
             : start.Date == DateTime.Today ? $"{start:HH:mm}–{end:HH:mm}"
             : $"{start.ToString("ddd d MMM", it)} {start:HH:mm}–{end:HH:mm}";
@@ -321,7 +321,7 @@ public sealed class ResourceChart : FrameworkElement
             dc.DrawLine(ChartShapes.Pen(accent, 1, dashed: true), new Point(x, Top), new Point(x, baseline));
             // La scritta sta a destra della riga, dove il grafico è vuoto: a sinistra finiva sopra gli ultimi dati.
             // Solo se a destra non c'è posto (la riga è a ridosso del bordo) passa a sinistra.
-            var now = Label("adesso", accent, dpi);
+            var now = Label(L.T("resource-chart.now"), accent, dpi);
             dc.DrawText(now, new Point(x + 4 + now.Width <= Left + PlotW ? x + 4 : x - now.Width - 4, Top));
             dc.Pop();
         }
@@ -353,10 +353,10 @@ public sealed class ResourceChart : FrameworkElement
         if (_hover >= 0 && _hover < n && _dragFrom is null)
         {
             var lines2 = new List<(Color?, string)>();
-            if (kinds[_hover] == Slot.Off) lines2.Add((null, $"spento: nessun dato ({NoDataText})"));
+            if (kinds[_hover] == Slot.Off) lines2.Add((null, L.T("resource-chart.off-no-data", NoDataText)));
             else if (kinds[_hover] == Slot.Hold)
             {
-                lines2.Add((null, "in corso: ultimo valore salvato (il servizio salva ogni minuto)"));
+                lines2.Add((null, L.T("resource-chart.in-progress-last-value-saved-service")));
                 foreach (var s in shown) lines2.Add((s.Color, $"{s.Label}  {Format(s.Values[_hover])}"));
             }
             else
@@ -386,7 +386,7 @@ public sealed class ResourceChart : FrameworkElement
             dc.Pop();
             if (x1 - x0 > 70)
             {
-                var label = Label("spento", text, dpi);
+                var label = Label(L.T("resource-chart.off"), text, dpi);
                 dc.PushOpacity(0.55);
                 dc.DrawText(label, new Point((x0 + x1 - label.Width) / 2, baseline - label.Height - 3));
                 dc.Pop();

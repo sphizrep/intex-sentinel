@@ -32,7 +32,7 @@ public partial class MainWindow
             return;
         }
         _updateCard ??= BuildUpdateCard(current);
-        _updateCardTitle!.Text = $"È uscita la versione {offer}";
+        _updateCardTitle!.Text = L.T("main.version-is-out", offer);
         AutomationProperties.SetName(_updateCard, _updateCardTitle.Text);
         _updateCard.Visibility = Visibility.Visible;
     }
@@ -45,7 +45,7 @@ public partial class MainWindow
         DockPanel.SetDock(icon, Dock.Left);
 
         _updateCardTitle = UiParts.Title("");
-        var detail = UiParts.Caption($"Hai la {current}. Nulla si scarica finché non lo chiedi tu.", wrap: true);
+        var detail = UiParts.Caption(L.T("main.you-have", current), wrap: true);
         detail.Margin = new Thickness(0, 4, 0, 0);
 
         var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -55,13 +55,13 @@ public partial class MainWindow
             button.Margin = new Thickness(0, 4, 8, 0);
             buttons.Children.Add(button);
         }
-        Add("Aggiorna…", () => UpdateWindow.Open(this), accent: true);
-        Add("Più tardi", () =>
+        Add(L.T("main.update"), () => UpdateWindow.Open(this), accent: true);
+        Add(L.T("main.later"), () =>
         {
             StartupUpdateCheck.Postponed = _updateOffered;
             RefreshUpdateCard();
         });
-        Add("Salta questa versione", () =>
+        Add(L.T("main.skip-this-version"), () =>
         {
             _settings.SkippedVersion = _updateOffered?.ToString();
             _settings.Save();

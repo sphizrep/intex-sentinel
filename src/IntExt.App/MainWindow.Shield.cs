@@ -34,11 +34,11 @@ public partial class MainWindow
 
         StatusFirewall.Visibility = Vis(text is not null);
         if (text is null) return;
-        StatusFirewallText.Text = alert ? "⚠ Blocchi: attenzione (dettagli al passaggio del mouse)"
-            : "ⓘ Altro firewall attivo: i blocchi li applica l'app";
+        StatusFirewallText.Text = alert ? L.T("main.blocking-check-details-hover-to-read")
+            : L.T("main.another-firewall-is-active-app-does");
         if (alert) StatusFirewallText.Foreground = UiParts.AlertBrush;
         else StatusFirewallText.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
-        StatusFirewall.ToolTip = text + "\n\nClic: Rete › Protezione.";
+        StatusFirewall.ToolTip = L.T("main.click-network-protection", text);
     }
 
     private void UpdateListSummary(Snapshot s)
@@ -73,18 +73,17 @@ public partial class MainWindow
         var downloadable = s.Blacklists.Where(b => b.Id is not null && b.Id != ManualBlacklist.Id && b.Mode != ListMode.Off).ToList();
         var updating = downloadable.Count(b => b.Updating);
         var latest = downloadable.Select(b => b.LastUpdate).Where(t => t is not null).DefaultIfEmpty(null).Max();
-        BlacklistUpdateSummary.Text = updating > 0 ? $"Download in corso: {updating} {(updating == 1 ? "lista" : "liste")}…"
-            : latest is { } t ? $"Ultimo aggiornamento: {t.LocalDateTime:dd/MM/yyyy HH:mm} ({ListFreshness.Age(t, now)}). Le liste si aggiornano solo quando premi il pulsante."
-            : "Nessuna lista scaricata finora. Le liste si aggiornano solo quando premi il pulsante.";
+        BlacklistUpdateSummary.Text = updating > 0 ? L.T("main.downloading", updating, updating == 1 ? L.T("main.list") : L.T("main.lists"))
+            : latest is { } t ? L.T("main.last-update", t.LocalDateTime, ListFreshness.Age(t, now))
+            : L.T("main.no-lists-downloaded-so-far");
         var stale = downloadable.Where(b => !b.Updating && ListFreshness.IsStale(b.LastUpdate, now)).ToList();
         var never = stale.Count(b => b.LastUpdate is null);
         BlacklistStaleBanner.Visibility = stale.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         BlacklistStaleBanner.Text = stale.Count == 0 ? ""
-            : (stale.Count == 1 ? $"La lista «{stale[0].Name}» " + (never == 1 ? "non è mai stata scaricata" : "ha più di 7 giorni")
-                : $"{stale.Count} liste " + (never == stale.Count ? "non sono mai state scaricate" : never > 0 ? $"hanno più di 7 giorni o non sono mai state scaricate" : "hanno più di 7 giorni")) +
-              ": gli indirizzi pericolosi più recenti potrebbero non essere riconosciuti. Nulla è stato scaricato: premi «Aggiorna» quando vuoi.";
+            : L.T("main.newest-addresses-may-not-be-recognised", stale.Count == 1 ? L.T("main.list-2", stale[0].Name, never == 1 ? L.T("main.has-never-been-downloaded") : L.T("main.is-more-than-7-days-old"))
+                : L.T("main.lists-2", stale.Count, never == stale.Count ? L.T("main.have-never-been-downloaded") : never > 0 ? L.T("main.are-more-than-7-days-old") : L.T("main.are-more-than-7-days-old-2")));
         BlacklistUpdateAll.IsEnabled = s.Blacklists.Any(b => b.Id is not null) && updating < downloadable.Count && downloadable.Count > 0;
-        BlacklistUpdateAll.Content = updating > 0 ? "Aggiornamento in corso…" : "Aggiorna tutte le liste";
+        BlacklistUpdateAll.Content = updating > 0 ? L.T("main.updating") : L.T("main.update-all-lists");
     }
 
     private async void BlacklistUpdateAll_Click(object sender, RoutedEventArgs e) => await RequestBlacklistUpdateAsync(null);
@@ -102,7 +101,7 @@ public partial class MainWindow
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.UpdateBlacklists, null, card?.Key));
         if (response is { Ok: true }) return;
         foreach (var c in card is null ? _listCards.ToList() : [card]) c.ClearUpdating();
-        MessageBox.Show(this, response?.Error ?? "Il servizio non risponde: nessun download avviato.", "InteX Sentinel",
+        MessageBox.Show(this, response?.Error ?? L.T("main.service-isnt-responding-no-download-started"), "InteX Sentinel",
             MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
@@ -115,32 +114,16 @@ public partial class MainWindow
 
         var text = new System.Text.StringBuilder();
         if (turningOnAuto)
-            text.AppendLine($"Blocco automatico per «{card.Name}»: alla prima connessione verso una destinazione della lista il servizio " +
-                            "crea subito le due regole del Firewall di Windows («IntExtMonitor – Blocca <IP>») e il filtro gemello dell'app, " +
-                            "chiude le connessioni aperte e poi ti avvisa con il pulsante «Consenti». Se la voce è un dominio blocca tutti i suoi " +
-                            "indirizzi (anche IPv6) e quelli nuovi che il DNS darà in seguito.\n" +
-                            "Il blocco arriva appena il servizio vede la connessione (entro un secondo circa): quella prima connessione " +
-                            "può riuscire, le successive no. Per fermare anche la prima usa «Blocco preventivo».");
+            text.AppendLine(L.T("main.automatic-blocking-for-at-first-connection", card.Name));
         if (turningOnPreventive)
             text.AppendLine(card.Kind == BlacklistKind.Domain
-                ? $"Blocco preventivo per «{card.Name}»: appena Windows risolve un dominio della lista, il servizio blocca gli indirizzi " +
-                  "restituiti, prima che il programma si colleghi. Il blocco avviene subito dopo la risposta del DNS, quindi i primi " +
-                  "pacchetti possono passare."
-                : $"Blocco preventivo per «{card.Name}»: il servizio crea in anticipo regole del Firewall di Windows con tutti gli " +
-                  "indirizzi pubblici della lista («IntExtMonitor – Preventivo …», poche regole da 1000 voci, uscita ed entrata). " +
-                  "Le aggiorna a ogni download e le toglie quando spegni l'opzione. Le reti di casa non sono mai incluse.");
+                ? L.T("main.preventive-blocking-for-as-soon-as", card.Name)
+                : L.T("main.preventive-blocking-for-service-creates-windows", card.Name));
         if (card.Kind == BlacklistKind.Domain)
-            text.AppendLine().AppendLine("Attenzione: il firewall blocca indirizzi, non nomi. Se un dominio della lista sta su un indirizzo " +
-                                         "condiviso (hosting o CDN), verranno bloccati anche gli altri siti su quell'indirizzo. Per questo " +
-                                         $"un dominio può far bloccare al massimo {AutoBlockRules.MaxAddressesPerDomain} indirizzi, e ogni blocco scade dopo " +
-                                         $"{AutoBlockRules.DomainBlockFor.Days} giorni se non lo confermi (se il sito viene ricontattato, riparte). " +
-                                         "I browser con un DNS cifrato proprio possono sfuggire al confronto dei domini.");
-        text.AppendLine().AppendLine("Router, DNS, aggiornamenti di Windows e dei browser, certificati dei siti, antivirus e GitHub non vengono mai bloccati " +
-                                     "da soli: ricevi un avviso e decidi tu.");
-        text.AppendLine().Append("Le destinazioni che hai segnato Consentite in Destinazioni vagliate non vengono mai bloccate in automatico; " +
-                                 "quelle che hai sbloccato a mano (stato «Sbloccata») non vengono ribloccate da sole: ricevi l'avviso con Blocca e Consenti. " +
-                                 "Non servono permessi nuovi: le regole le crea il servizio già installato. Continuare?");
-        return MessageBox.Show(this, text.ToString(), "Scudo · regole automatiche del firewall",
+            text.AppendLine().AppendLine(L.T("main.please-note-firewall-blocks-addresses-not", AutoBlockRules.MaxAddressesPerDomain, AutoBlockRules.DomainBlockFor.Days));
+        text.AppendLine().AppendLine(L.T("main.router-dns-windows-and-browser-updates"));
+        text.AppendLine().Append(L.T("main.destinations-you-marked-as-allowed-in"));
+        return MessageBox.Show(this, text.ToString(), L.T("main.shield-automatic-firewall-rules"),
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 
@@ -161,7 +144,7 @@ public partial class MainWindow
         if (response is not { Ok: true })
         {
             card.Revert();
-            MessageBox.Show(this, response?.Error ?? "Il servizio non risponde: scelta non salvata.", "InteX Sentinel",
+            MessageBox.Show(this, response?.Error ?? L.T("main.service-isnt-responding-your-choice-wasnt"), "InteX Sentinel",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -180,8 +163,8 @@ public partial class MainWindow
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Importa nella blacklist manuale",
-            Filter = "Testo o CSV (*.txt;*.csv;*.list)|*.txt;*.csv;*.list|Tutti i file (*.*)|*.*",
+            Title = L.T("main.import-into-manual-blacklist"),
+            Filter = L.T("main.text-or-csv-txt-csv-list"),
         };
         if (dialog.ShowDialog(this) != true) return;
         string[] lines;
@@ -189,26 +172,26 @@ public partial class MainWindow
         {
             if (new FileInfo(dialog.FileName).Length > 16 * 1024 * 1024)
             {
-                MessageBox.Show(this, "Il file supera 16 MB: non viene importato.", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, L.T("main.file-is-over-16-mb-so"), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             lines = await File.ReadAllLinesAsync(dialog.FileName);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, $"File non leggibile: {ex.Message}", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, L.T("main.couldnt-read-file", ex.Message), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.ImportManualEntries) { Lines = lines });
         if (response is not { Ok: true, Import: { } result })
         {
-            MessageBox.Show(this, response?.Error ?? "Il servizio non risponde: nulla è stato importato.", "InteX Sentinel",
+            MessageBox.Show(this, response?.Error ?? L.T("main.service-isnt-responding-nothing-was-imported"), "InteX Sentinel",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var summary = $"Aggiunte: {result.Added:N0}\nGià presenti: {result.Duplicates:N0}\nScartate: {result.Rejected:N0}";
-        if (result.Errors.Count > 0) summary += "\n\nPrime righe scartate:\n• " + string.Join("\n• ", result.Errors);
-        MessageBox.Show(this, summary, "Importazione nella blacklist manuale", MessageBoxButton.OK,
+        var summary = L.T("main.added-already-there-rejected", result.Added, result.Duplicates, result.Rejected);
+        if (result.Errors.Count > 0) summary += L.T("main.first-rejected-lines", string.Join("\n• ", result.Errors));
+        MessageBox.Show(this, summary, L.T("main.import-into-manual-blacklist-2"), MessageBoxButton.OK,
             result.Rejected > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
         await LoadBlacklistAsync();
     }
@@ -218,20 +201,20 @@ public partial class MainWindow
         await LoadBlacklistAsync();
         if (!_blacklistLoaded)
         {
-            MessageBox.Show(this, "Il servizio non risponde.", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, L.T("main.service-isnt-responding"), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         var entries = _manualEntries;
         if (entries.Count == 0)
         {
-            MessageBox.Show(this, "La blacklist manuale è vuota: non c'è nulla da esportare.", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, L.T("main.manual-blacklist-is-empty-theres-nothing"), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Esporta la blacklist manuale",
-            Filter = "Testo (*.txt)|*.txt",
-            FileName = $"blacklist-manuale-{DateTime.Now:yyyy-MM-dd}.txt",
+            Title = L.T("main.export-manual-blacklist"),
+            Filter = L.T("main.text-txt"),
+            FileName = L.T("main.manual-blacklist-txt", DateTime.Now),
         };
         if (dialog.ShowDialog(this) != true) return;
         try
@@ -240,7 +223,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, $"File non scritto: {ex.Message}", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, L.T("main.couldnt-write-file", ex.Message), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -307,20 +290,20 @@ public partial class MainWindow
             get
             {
                 if (_dto is null) return "";
-                if (_sending) return "Applicazione in corso…";
-                if (Dirty) return "Scelta non ancora applicata: premi «Applica».";
-                var text = "Attivo: " + ModeName(_dto.Mode) + (_dto.Preventive && _dto.Mode != ListMode.Off ? " + blocco preventivo" : "");
-                return _savedAt is { } at ? text + $", salvato alle {at.LocalDateTime:HH:mm}" : text;
+                if (_sending) return L.T("main.applying");
+                if (Dirty) return L.T("main.not-applied-yet-press-apply");
+                var text = L.T("main.in-effect", ModeName(_dto.Mode), _dto.Preventive && _dto.Mode != ListMode.Off ? L.T("main.preventive-blocking") : "");
+                return _savedAt is { } at ? L.T("main.saved-at", text, at.LocalDateTime) : text;
             }
         }
 
 
         internal static string ModeName(ListMode mode) => mode switch
         {
-            ListMode.Off => "spenta",
-            ListMode.Note => "solo nota",
-            ListMode.AutoBlock => "blocco automatico",
-            _ => "avviso",
+            ListMode.Off => L.T("main.off"),
+            ListMode.Note => L.T("main.note-only"),
+            ListMode.AutoBlock => L.T("main.automatic-blocking"),
+            _ => L.T("main.alert"),
         };
 
         /// <summary>Le versioni del servizio precedenti alla fase 3 non mandano l'identificativo: niente scelte.</summary>
@@ -346,14 +329,14 @@ public partial class MainWindow
         public string CategoryText => _dto is null ? "" : string.Join(" · ", new[]
         {
             _dto.Category,
-            _dto.Kind == BlacklistKind.Domain ? "domini" : null,
-            _dto.Reliability is { Length: > 0 } r && _dto.Id != ManualBlacklist.Id ? $"affidabilità {r}" : null,
+            _dto.Kind == BlacklistKind.Domain ? L.T("main.domains") : null,
+            _dto.Reliability is { Length: > 0 } r && _dto.Id != ManualBlacklist.Id ? L.T("main.reliability", r) : null,
         }.Where(t => !string.IsNullOrEmpty(t)));
 
         public string RangesText => _dto is null ? "" :
-            _mode == ListMode.Off && _dto.Ranges == 0 ? "spenta"
-            : _dto.Ranges > 0 ? _dto.Kind == BlacklistKind.Domain ? IntExt.Core.Counted.Of(_dto.Ranges, "dominio", "domini") : IntExt.Core.Counted.Of(_dto.Ranges, "voce", "voci")
-            : _dto.Id == ManualBlacklist.Id ? "vuota" : "non scaricata";
+            _mode == ListMode.Off && _dto.Ranges == 0 ? L.T("main.off")
+            : _dto.Ranges > 0 ? _dto.Kind == BlacklistKind.Domain ? L.N("main.domain", _dto.Ranges) : L.N("main.entry", _dto.Ranges)
+            : _dto.Id == ManualBlacklist.Id ? L.T("main.empty") : L.T("main.not-downloaded");
 
         private bool _updatingLocal;
         private DateTimeOffset _updatingSince;
@@ -381,29 +364,29 @@ public partial class MainWindow
                               ListFreshness.IsStale(d.LastUpdate, DateTimeOffset.Now);
 
         public string UpdatedText => _dto is null ? "" :
-            _dto.Id == ManualBlacklist.Id ? "aggiunti da te"
-            : _mode == ListMode.Off ? "spenta: non viene scaricata"
-            : Updating ? "download in corso…"
-            : (_dto.LastUpdate is { } t ? $"aggiornata il {t.LocalDateTime:dd/MM HH:mm} · {ListFreshness.Age(t, DateTimeOffset.Now)}" : "mai scaricata: premi «Aggiorna»")
+            _dto.Id == ManualBlacklist.Id ? L.T("main.added-by-you")
+            : _mode == ListMode.Off ? L.T("main.off-not-downloaded")
+            : Updating ? L.T("main.downloading-2")
+            : (_dto.LastUpdate is { } t ? L.T("main.updated-on", t.LocalDateTime, ListFreshness.Age(t, DateTimeOffset.Now)) : L.T("main.never-downloaded-press-update"))
               + (Stale && _dto.LastUpdate is not null ? " ⚠" : "")
               + (_dto.UpdateError is { } err ? $"\n⚠ {err}" : "");
 
         public bool UpdatedWarn => Stale || _dto?.UpdateError is not null;
 
         public string UpdatedTip => Stale
-            ? "Più di 7 giorni dall'ultimo download (o mai scaricata): gli indirizzi più recenti potrebbero mancare. Premi «Aggiorna»."
-            : "Le liste si aggiornano solo quando premi «Aggiorna»: nessun download automatico.";
+            ? L.T("main.last-downloaded-more-than-7-days")
+            : L.T("main.only-updates-when-you-press-update");
 
-        public string PreventiveLabel => Kind == BlacklistKind.Domain ? "Blocco preventivo (al DNS)" : "Blocco preventivo";
+        public string PreventiveLabel => Kind == BlacklistKind.Domain ? L.T("main.preventive-blocking-at-dns-lookup") : L.T("main.preventive-blocking-2");
 
         public string PreventiveTip => Kind == BlacklistKind.Domain
-            ? "Blocca gli indirizzi di un dominio della lista appena Windows lo risolve, prima della connessione"
-            : "Blocca in anticipo tutti gli indirizzi pubblici della lista con regole del Firewall di Windows";
+            ? L.T("main.blocks-addresses-listed-domain-as-soon")
+            : L.T("main.blocks-every-public-address-on-list");
 
         public string PreventiveText => _dto is null || !_preventive ? "" :
             _dto.PreventiveProblem is { } p ? $"⚠ {p}"
-            : Kind == BlacklistKind.Domain ? "attivo: blocca al primo nome risolto"
-            : _dto.PreventiveRules > 0 ? $"attivo: {IntExt.Core.Counted.Of(_dto.PreventiveRules, "regola", "regole")} nel firewall" : "in applicazione…";
+            : Kind == BlacklistKind.Domain ? L.T("main.on-blocks-at-first-lookup")
+            : _dto.PreventiveRules > 0 ? L.T("main.on-in-firewall", L.N("main.rule", _dto.PreventiveRules)) : L.T("main.being-applied");
 
         public string Tip => _dto?.Description is { Length: > 0 } d ? d : Name;
 

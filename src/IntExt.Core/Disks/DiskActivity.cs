@@ -11,6 +11,9 @@ public sealed class DiskActivityCounters
     /// <summary>Oltre questo numero di file ricordati si ricomincia (memoria limitata).</summary>
     public const int MaxFiles = 200_000;
 
+    /// <summary>Chiave della riga «Sistema»: la scritta cambia con la lingua, la chiave no.</summary>
+    public const string SystemKey = ":system";
+
     private readonly Lock _lock = new();
     private readonly Dictionary<ulong, int> _fileOwners = new();
     private readonly Dictionary<(int Disk, int Pid), (long Read, long Write)> _bytes = new();
@@ -82,10 +85,10 @@ public sealed class DiskActivityCounters
                 var apps = g
                     .Select(r =>
                     {
-                        var who = r.Pid == 4 ? ("Sistema (Windows e cache dei file)", null)
-                            : r.Pid == 0 ? ("Non attribuito", (string?)null)
-                            : identify(r.Pid) ?? ($"Processo {r.Pid} (terminato)", null);
-                        var key = (who.Item2 ?? who.Item1).ToLowerInvariant();
+                        var who = r.Pid == 4 ? (L.T("disk-activity.system-windows-and-file-cache"), null)
+                            : r.Pid == 0 ? (L.T("disk-activity.unattributed"), (string?)null)
+                            : identify(r.Pid) ?? (L.T("disk-activity.process-ended", r.Pid), null);
+                        var key = r.Pid == 4 ? SystemKey : (who.Item2 ?? who.Item1).ToLowerInvariant();
                         return (Key: key, Name: who.Item1, Path: who.Item2, r.Read, r.Write);
                     })
                     .GroupBy(a => a.Key)

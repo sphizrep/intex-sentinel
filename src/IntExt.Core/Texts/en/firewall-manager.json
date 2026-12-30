@@ -1,0 +1,8 @@
+{
+  "firewall-manager.created-by-to-remove-it-unblock": "Created by {0}. To remove it, unblock the address in Reviewed destinations.",
+  "firewall-manager.created-by-blocks-to-remove-it": "Created by {0}: blocks {1} of {2}. To remove it, use Unblock in Network › Protection › Programs and data limits.",
+  "firewall-manager.outgoing-connections": "outgoing connections",
+  "firewall-manager.incoming-connections": "incoming connections",
+  "firewall-manager.created-by-preventive-blocking-for-list": "Created by {0}: preventive blocking for the list {1}. To remove it, turn off “Preventive blocking” in Network › Protection › Lists.",
+  "firewall-manager.windows-didnt-remove-block-on-try": "Windows didn't remove the block on {0} ({1}). Try again in a few seconds; if it keeps happening, restart the PC."
+}

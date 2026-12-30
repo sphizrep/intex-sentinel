@@ -1,0 +1,6 @@
+{
+  "bgp-routes.unknown-collector": "collettore sconosciuto",
+  "bgp-routes.from": "{0}   da {1} ({2}){3}",
+  "bgp-routes.origin": "   origine {0}",
+  "bgp-routes.last-change": "{0}ultimo cambio {1}"
+}

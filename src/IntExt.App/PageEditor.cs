@@ -180,7 +180,7 @@ public static partial class PageEditor
             var count = VisualTreeHelper.GetChildrenCount(node);
             for (var i = 0; i < count; i++) queue.Enqueue(VisualTreeHelper.GetChild(node, i));
         }
-        return first is null ? "Riquadro" : Short(first.Text);
+        return first is null ? L.T("page-editor.card") : Short(first.Text);
     }
 
     private static string Short(string text)
@@ -338,10 +338,10 @@ public static partial class PageEditor
     /// Spazio tra le righe delle tabelle scelto per una pagina: gli stessi tre di Impostazioni › Accessibilità, che vale
     /// per tutte le tabelle dove la pagina non ne ha uno suo.
     /// </summary>
-    public static readonly (string Id, string Name)[] Densities = [("comfy", "Ampie"), ("normal", "Normali"), ("tight", "Compatte")];
+    public static readonly (string Id, string Name)[] Densities = [("comfy", L.T("page-editor.roomy")), ("normal", L.T("page-editor.normal")), ("tight", L.T("page-editor.compact"))];
 
     /// <summary>Testo della scelta (null = nessuna scelta per la pagina).</summary>
-    public static string DensityName(string? id) => Densities.FirstOrDefault(d => d.Id == id).Name ?? "Come in Impostazioni";
+    public static string DensityName(string? id) => Densities.FirstOrDefault(d => d.Id == id).Name ?? L.T("page-editor.same-as-in-settings");
 
     /// <summary>Applica solo lo spazio tra le righe delle tabelle, senza rifare la disposizione della pagina.</summary>
     public static void ApplyDensity(FrameworkElement page, string? density)

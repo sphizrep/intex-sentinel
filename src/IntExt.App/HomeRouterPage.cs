@@ -37,19 +37,13 @@ public sealed class HomeRouterPage : UserControl
         _dhcpGrid.ColumnDefinitions.Add(new ColumnDefinition());
         _dhcpGrid.Margin = new Thickness(0, 6, 0, 0);
         var dhcpCard = Card(Stack(_dhcpGrid, Header("DHCP", _dhcpCaption)));
-        Note(dhcpCard, "Chi ha dato al PC il suo indirizzo nella rete di casa (di solito il router), letto dalla scheda di rete di Windows.\n" +
-                       "Un server DHCP diverso dal solito è segnalato dalla Sentinella.");
-        var cards = new List<(string Key, string Title, FrameworkElement Card)> { ("sentinel", "Sentinella", _sentinel.Card) };
+        Note(dhcpCard, L.T("home-router-page.what-gave-pc-its-address-on"));
+        var cards = new List<(string Key, string Title, FrameworkElement Card)> { ("sentinel", L.T("home-router-page.sentinel"), _sentinel.Card) };
         if (_router is not null) cards.Add(("router", "Router", _router.Card));
         cards.Add(("dhcp", "DHCP", dhcpCard));
 
         var host = new Grid();
-        var intro = Caption("La Sentinella controlla di continuo router, server DNS e DHCP e indirizzi contesi della rete di casa e avvisa quando qualcosa cambia " +
-                            "(«È normale» su un evento: non avvisa più per quella situazione). Sotto, router e DHCP: l'IP pubblico si legge solo quando premi " +
-                            "il pulsante. Per cercare un nome o un indirizzo usa Strumenti › RiR, BGP e DNS. Per spostare, ridimensionare o nascondere i riquadri " +
-                            "usa «Personalizza», in alto a destra.", wrap: true);
-        intro.Margin = new Thickness(0, 0, 12, 8);
-        Content = new ScrollViewer { Content = Stack(host, intro), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Content = new ScrollViewer { Content = host, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
 
         Loaded += (_, _) =>
         {
@@ -103,11 +97,11 @@ public sealed class HomeRouterPage : UserControl
         var others = sentinelNet?.KnownDhcp.Where(k => k != server).ToList() ?? [];
         var rows = new List<(string, string)>
         {
-            ("Server DHCP", server is null ? "nessuno (indirizzo impostato a mano)" : server + (lan?.Gateway?.ToString() == server ? " · il router" : "")),
-            ("Indirizzo del PC", lan is null ? "—" : $"{lan.Address}/{lan.PrefixLength}"),
-            ("Rete", lan?.Description ?? "—"),
+            (L.T("home-router-page.dhcp-server"), server is null ? L.T("home-router-page.none-address-set-by-hand") : server + (lan?.Gateway?.ToString() == server ? L.T("home-router-page.router") : "")),
+            (L.T("home-router-page.pc-address"), lan is null ? "—" : $"{lan.Address}/{lan.PrefixLength}"),
+            (L.T("home-router-page.network"), lan?.Description ?? "—"),
         };
-        if (others.Count > 0) rows.Add(("Visti in passato", string.Join(", ", others)));
+        if (others.Count > 0) rows.Add((L.T("home-router-page.seen-in-past"), string.Join(", ", others)));
         foreach (var (label, value) in rows)
         {
             var r = _dhcpGrid.RowDefinitions.Count;

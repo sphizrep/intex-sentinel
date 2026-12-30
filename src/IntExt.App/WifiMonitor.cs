@@ -247,12 +247,12 @@ public sealed class WifiMonitor : IDisposable
     public static (string Name, string Detail)? Summary()
     {
         if ((System.Windows.Application.Current as App)?.Wifi?.Last is not { Connected: true } r) return null;
-        var name = r.Detailed ? r.Ssid! : "rete nascosta da Windows";
+        var name = r.Detailed ? r.Ssid! : L.T("wifi-monitor.network-hidden-by-windows");
         var parts = new List<string>();
         if (r.SignalPercent is { } p) parts.Add(r.SignalDbm is { } d ? $"{p}% · {(r.RssiEstimated ? "≈" : "")}{d} dBm" : $"{p}%");
-        else if (r.Bars is { } b) parts.Add($"{b} tacche su 5");
+        else if (r.Bars is { } b) parts.Add(L.T("wifi-monitor.bars-out-5", b));
         if (WifiWatch.Band(r.FrequencyMhz, r.Channel) != 0)
-            parts.Add(WifiWatch.BandName(r.FrequencyMhz, r.Channel) + (r.Channel is { } c ? $" canale {c}" : ""));
+            parts.Add(WifiWatch.BandName(r.FrequencyMhz, r.Channel) + (r.Channel is { } c ? L.T("wifi-monitor.channel", c) : ""));
         if (r.Detailed && r.Security != WifiSecurity.Unknown) parts.Add(WifiWatch.SecurityShort(r.Security));
         return (name, string.Join(" · ", parts));
     }

@@ -1,0 +1,5 @@
+{
+  "bulk-plan.and-more": "{0}\n… e altri {1}",
+  "bulk-plan.skipped": "\n\nSaltati ({0}):\n{1}",
+  "bulk-plan.failed": "\n\nNon riusciti ({0}):\n{1}"
+}

@@ -21,6 +21,9 @@ public sealed class UiSettings
     /// </summary>
     public int SettingsVersion { get; set; } = SettingsMigration.Current;
 
+    /// <summary>Lingua dell'app ("it", "en"); null solo in un file di prima che si potesse scegliere (vedi <see cref="Languages.AtStart"/>).</summary>
+    public string? Language { get; set; }
+
     public PinHash? Pin { get; set; }
 
     /// <summary>
@@ -279,12 +282,19 @@ public sealed class UiSettings
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
+    /// <summary>Solo le prove della build: la lingua in cui girano, qualunque sia quella di Windows e delle impostazioni.</summary>
+    internal static string? SelfTestLanguage { get; set; }
+
     /// <summary>Le preferenze caricate all'avvio, per i componenti riusabili che non le ricevono dal costruttore.</summary>
     public static UiSettings? Current { get; private set; }
 
     public static UiSettings Load()
     {
         Current = Read();
+        // «Installazione nuova» è solo un file che non c'era: chi aggiorna, o ha un file rovinato, resta in italiano.
+        if (Languages.Find(SelfTestLanguage) is { } forced) L.Use(forced);
+        else L.Use(Languages.AtStart(Current.Language, newInstall: !Current.FirstRunDone && Current.Language is null, App.WindowsUiCulture));
+        Current.Language = L.Current.Code;
         IntExt.Core.HistorySpans.Rolling = Current.HistoryRealPeriods;
         return Current;
     }

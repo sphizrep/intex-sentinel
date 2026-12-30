@@ -180,12 +180,12 @@ public static class IperfWire
     /// <summary>Errore del server iperf3 in parole semplici.</summary>
     public static string ServerErrorText(int code) => code switch
     {
-        ErrAuth => "il PC che riceve ha rifiutato il codice di abbinamento. Controlla le 6 cifre e che tutti e due i PC abbiano InteX 1.2.8 o successivo",
-        ErrDuration => "durata non accettata dal server",
-        ErrStreams => "troppi flussi paralleli per il server",
-        ErrBlockSize or ErrUdpBlockSize => "dimensione dei pacchetti non accettata dal server",
-        ErrUnimplemented => "il server non supporta questa modalità",
-        _ => $"il server ha risposto con l'errore iperf3 n. {code}",
+        ErrAuth => L.T("iperf-wire.receiving-pc-refused-pairing-code-check"),
+        ErrDuration => L.T("iperf-wire.duration-not-accepted-by-server"),
+        ErrStreams => L.T("iperf-wire.too-many-parallel-streams-for-server"),
+        ErrBlockSize or ErrUdpBlockSize => L.T("iperf-wire.packet-size-not-accepted-by-server"),
+        ErrUnimplemented => L.T("iperf-wire.server-doesnt-support-this-mode"),
+        _ => L.T("iperf-wire.server-answered-with-iperf3-error-no", code),
     };
 
     public static string Mbps(double bitsPerSecond) => FormatMbps(bitsPerSecond / 1e6);
@@ -193,7 +193,7 @@ public static class IperfWire
     /// <summary>"942 Mbit/s", "38,4 Mbit/s", "1,25 Gbit/s".</summary>
     public static string FormatMbps(double mbps)
     {
-        var it = CultureInfo.GetCultureInfo("it-IT");
+        var it = L.Culture;
         if (mbps >= 1000) return (mbps / 1000).ToString("0.00", it) + " Gbit/s";
         return (mbps >= 100 ? mbps.ToString("0", it) : mbps.ToString("0.0", it)) + " Mbit/s";
     }

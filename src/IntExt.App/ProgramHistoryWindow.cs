@@ -40,7 +40,7 @@ public sealed class ProgramHistoryWindow : Window
             Owner = owner;
             Icon = owner.Icon;
         }
-        Title = $"{title} · storico del traffico";
+        Title = L.T("program-history.traffic-history", title);
         SetResourceReference(BackgroundProperty, "AppPageBrush");
         Width = 1000; // la barra dei periodi con «◀ periodo ▶ Oggi» sta su una riga
         Height = 700;
@@ -54,19 +54,19 @@ public sealed class ProgramHistoryWindow : Window
         HistoryPeriods.Changed += periods;
         Closed += (_, _) => HistoryPeriods.Changed -= periods;
 
-        _grid.Columns.Add(TextColumn("Destinazione", nameof(HistoryTotalRow.Label), new DataGridLength(140), nameof(HistoryTotalRow.Label)));
+        _grid.Columns.Add(TextColumn(L.T("program-history.destination"), nameof(HistoryTotalRow.Label), new DataGridLength(140), nameof(HistoryTotalRow.Label)));
         _grid.Columns.Add(TextColumn("Host", nameof(HistoryTotalRow.Detail), new DataGridLength(1, DataGridLengthUnitType.Star), nameof(HistoryTotalRow.Detail)));
-        _grid.Columns.Add(TextColumn("Inviati", nameof(HistoryTotalRow.Sent), new DataGridLength(85), nameof(HistoryTotalRow.SentBytes)));
-        _grid.Columns.Add(TextColumn("Ricevuti", nameof(HistoryTotalRow.Received), new DataGridLength(85), nameof(HistoryTotalRow.ReceivedBytes)));
+        _grid.Columns.Add(TextColumn(L.T("program-history.sent"), nameof(HistoryTotalRow.Sent), new DataGridLength(85), nameof(HistoryTotalRow.SentBytes)));
+        _grid.Columns.Add(TextColumn(L.T("program-history.received"), nameof(HistoryTotalRow.Received), new DataGridLength(85), nameof(HistoryTotalRow.ReceivedBytes)));
         _grid.Columns.Add(HistoryTotalRow.TotalColumn());
         var table = new TableSetup(_grid, _rows, null, nameof(HistoryTotalRow.Total), ListSortDirection.Descending, ownView: true);
-        table.CountChanged += () => _count.Text = table.Counted("destinazione", "destinazioni");
+        table.CountChanged += () => _count.Text = table.Counted(L.T("program-history.destination-2"), L.T("program-history.destinations"));
         _grid.ContextMenu = new ContextMenu();
         _grid.ContextMenuOpening += (_, e) =>
         {
             if (_grid.SelectedItem is not HistoryTotalRow row) { e.Handled = true; return; }
             _grid.ContextMenu.Items.Clear();
-            _grid.ContextMenu.Items.Add(MenuGrammar.Item($"Copia l'indirizzo {row.Label}", () => Clipboard.SetText(row.Label), MenuBand.Copy));
+            _grid.ContextMenu.Items.Add(MenuGrammar.Item(L.T("program-history.copy-address", row.Label), () => Clipboard.SetText(row.Label), MenuBand.Copy));
         };
 
         var header = new StackPanel();
@@ -78,13 +78,13 @@ public sealed class ProgramHistoryWindow : Window
             Button("◀", async () => { _anchor.Move(_span.Value, -1); await LoadAsync(); }),
             _period,
             Button("▶", async () => { _anchor.Move(_span.Value, 1); await LoadAsync(); }),
-            Button("Oggi", async () => { _anchor.Today(); await LoadAsync(); })));
+            Button(L.T("program-history.today"), async () => { _anchor.Today(); await LoadAsync(); })));
         header.Children.Add(bar);
         _summary.Margin = new Thickness(0, 10, 0, 0);
         header.Children.Add(_summary);
         header.Children.Add(_chart);
         var tableHead = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
-        tableHead.Children.Add(new TextBlock { Text = "Destinazioni nel periodo", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        tableHead.Children.Add(new TextBlock { Text = L.T("program-history.destinations-in-this-period"), FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         _count.Margin = new Thickness(10, 0, 0, 0);
         _count.VerticalAlignment = VerticalAlignment.Center;
         tableHead.Children.Add(_count);
@@ -118,7 +118,7 @@ public sealed class ProgramHistoryWindow : Window
             });
             if (response is not { Ok: true, HistoryReport: { } report })
             {
-                _status.Text = response?.Error is { } error ? $"Storico non disponibile: {error}" : "Il servizio di InteX Sentinel non risponde: storico non disponibile.";
+                _status.Text = response?.Error is { } error ? L.T("program-history.history-not-available", error) : L.T("program-history.intex-sentinel-service-isnt-responding-history");
                 return;
             }
             var total = report.Sent + report.Received;
@@ -126,12 +126,9 @@ public sealed class ProgramHistoryWindow : Window
             foreach (var d in report.Destinations) _rows.Add(new HistoryTotalRow(d, total));
             _chart.Show(report.Timeline, report.Kind);
             var peak = report.Timeline.MaxBy(b => b.Sent + b.Received);
-            _summary.Text = $"Totale {ByteFormat.Format(total)} · inviati {ByteFormat.Format(report.Sent)} · ricevuti {ByteFormat.Format(report.Received)}" +
-                            (peak is null || peak.Sent + peak.Received == 0 ? " · nessun traffico registrato"
-                                : " · picco " + ByteFormat.Format(peak.Sent + peak.Received) + " " +
-                                  (report.Kind == ReportKind.Day ? $"dalle {peak.Start.LocalDateTime:HH:mm}"
-                                      : peak.Start.LocalDateTime.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("it-IT")))) +
-                            (report.Kind == ReportKind.Day ? " · grafico per ora" : " · grafico per giorno");
+            _summary.Text = L.T("program-history.total-sent-received", ByteFormat.Format(total), ByteFormat.Format(report.Sent), ByteFormat.Format(report.Received), peak is null || peak.Sent + peak.Received == 0 ? L.T("program-history.no-traffic-recorded")
+                                : L.T("program-history.peak", ByteFormat.Format(peak.Sent + peak.Received), report.Kind == ReportKind.Day ? L.T("program-history.from", peak.Start.LocalDateTime)
+                                      : peak.Start.LocalDateTime.ToString("dddd d MMMM", L.Culture)), report.Kind == ReportKind.Day ? L.T("program-history.hourly-chart") : L.T("program-history.daily-chart"));
             _status.Text = "";
         }
         finally

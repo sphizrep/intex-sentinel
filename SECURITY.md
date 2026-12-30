@@ -1,5 +1,7 @@
 # Sicurezza
 
+**Italiano** · [English](SECURITY.en.md)
+
 ## Segnalare un problema
 
 Non aprire una segnalazione pubblica. Usa la scheda **Security** di questo repository, voce **Report a vulnerability**:

@@ -4,7 +4,33 @@ namespace IntExt.Core.Disks;
 public enum CleanupRunner { App, Service, RecycleBin }
 
 /// <summary>Una categoria di pulizia. È l'unico elenco di ciò che l'app può cancellare: niente percorsi arbitrari.</summary>
-public sealed record CleanupCategory(string Id, string Name, string Description, CleanupRunner Runner, bool OnlyOldFiles);
+public sealed record CleanupCategory(string Id, CleanupRunner Runner, bool OnlyOldFiles)
+{
+    /// <summary>Nome e spiegazione si cercano ogni volta: il servizio può cambiare lingua mentre gira.</summary>
+    public string Name => Id switch
+    {
+        "user-temp" => L.T("cleanup.user-temporary-files"),
+        "crash-dumps" => L.T("cleanup.program-crash-dumps"),
+        "recycle-bin" => L.T("cleanup.recycle-bin"),
+        "windows-temp" => L.T("cleanup.windows-temporary-files"),
+        "update-cache" => L.T("cleanup.windows-update-downloads"),
+        "delivery-optimization" => L.T("cleanup.delivery-optimization-cache"),
+        "error-reports" => L.T("cleanup.windows-error-reports"),
+        _ => Id,
+    };
+
+    public string Description => Id switch
+    {
+        "user-temp" => L.T("cleanup.your-users-temp-folder-temp-files"),
+        "crash-dumps" => L.T("cleanup.copies-memory-saved-when-program-crashes"),
+        "recycle-bin" => L.T("cleanup.empties-your-users-recycle-bin-on"),
+        "windows-temp" => L.T("cleanup.c-windows-temp-temporary-files-from"),
+        "update-cache" => L.T("cleanup.c-windows-softwaredistribution-download-update-packages"),
+        "delivery-optimization" => L.T("cleanup.update-files-kept-to-share-with"),
+        "error-reports" => L.T("cleanup.c-programdata-microsoft-windows-wer-archived"),
+        _ => "",
+    };
+}
 
 /// <summary>Cartelle di sistema e dell'utente da cui si ricavano le cartelle delle categorie.</summary>
 public sealed record CleanupPaths(string? WindowsDir, string? ProgramData, string? UserTemp, string? LocalAppData);
@@ -16,28 +42,13 @@ public static class CleanupCatalog
 
     public static readonly IReadOnlyList<CleanupCategory> All =
     [
-        new("user-temp", "File temporanei dell'utente",
-            "Cartella Temp del tuo utente (%TEMP%): file lasciati da installazioni e programmi. Solo file più vecchi di 24 ore.",
-            CleanupRunner.App, OnlyOldFiles: true),
-        new("crash-dumps", "Dump di arresto dei programmi",
-            "Copie della memoria salvate quando un programma si blocca (%LOCALAPPDATA%\\CrashDumps). Servono solo per analizzare il blocco.",
-            CleanupRunner.App, OnlyOldFiles: false),
-        new("recycle-bin", "Cestino",
-            "Svuota il Cestino del tuo utente su tutte le unità. I file nel Cestino non si possono più recuperare.",
-            CleanupRunner.RecycleBin, OnlyOldFiles: false),
-        new("windows-temp", "File temporanei di Windows",
-            "C:\\Windows\\Temp: file temporanei di servizi e installazioni di sistema. Solo file più vecchi di 24 ore. Serve l'amministratore.",
-            CleanupRunner.Service, OnlyOldFiles: true),
-        new("update-cache", "Download di Windows Update",
-            "C:\\Windows\\SoftwareDistribution\\Download: pacchetti di aggiornamento già scaricati. Se servono ancora, Windows li riscarica. " +
-            "Solo file più vecchi di 24 ore. Serve l'amministratore.",
-            CleanupRunner.Service, OnlyOldFiles: true),
-        new("delivery-optimization", "Cache di Ottimizzazione recapito",
-            "File di aggiornamento tenuti per condividerli con altri PC. Windows li ricrea se servono. Solo file più vecchi di 24 ore. Serve l'amministratore.",
-            CleanupRunner.Service, OnlyOldFiles: true),
-        new("error-reports", "Rapporti errori di Windows",
-            "C:\\ProgramData\\Microsoft\\Windows\\WER: rapporti di errore archiviati e in coda. Solo file più vecchi di 24 ore. Serve l'amministratore.",
-            CleanupRunner.Service, OnlyOldFiles: true),
+        new("user-temp", CleanupRunner.App, OnlyOldFiles: true),
+        new("crash-dumps", CleanupRunner.App, OnlyOldFiles: false),
+        new("recycle-bin", CleanupRunner.RecycleBin, OnlyOldFiles: false),
+        new("windows-temp", CleanupRunner.Service, OnlyOldFiles: true),
+        new("update-cache", CleanupRunner.Service, OnlyOldFiles: true),
+        new("delivery-optimization", CleanupRunner.Service, OnlyOldFiles: true),
+        new("error-reports", CleanupRunner.Service, OnlyOldFiles: true),
     ];
 
     public static CleanupCategory? Find(string? id) => All.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase));
@@ -281,15 +292,15 @@ public sealed class CleanupSession
         lock (_lock)
         {
             if (_current is not { } current || current.Id != planId)
-                return ([], "L'anteprima non è più valida: rifai l'anteprima e conferma di nuovo.");
+                return ([], L.T("cleanup.preview-is-no-longer-valid-run"));
             if (now - current.Created > Validity)
             {
                 _current = null;
-                return ([], "L'anteprima è scaduta (più di 15 minuti): rifai l'anteprima e conferma di nuovo.");
+                return ([], L.T("cleanup.preview-has-expired-more-than-15"));
             }
             _current = null; // ogni anteprima si usa una volta sola
             var chosen = current.Plans.Where(p => categoryIds.Contains(p.Category.Id, StringComparer.OrdinalIgnoreCase)).ToList();
-            return chosen.Count == 0 ? ([], "Nessuna categoria scelta.") : (chosen, null);
+            return chosen.Count == 0 ? ([], L.T("cleanup.no-category-chosen")) : (chosen, null);
         }
     }
 }

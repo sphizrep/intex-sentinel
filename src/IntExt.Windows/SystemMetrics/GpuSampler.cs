@@ -20,14 +20,14 @@ public sealed partial class GpuSampler : IDisposable
     public GpuSampler()
     {
         if (PdhOpenQueryW(null, IntPtr.Zero, out _query) != 0)
-            throw new InvalidOperationException("Contatori delle schede video non disponibili.");
+            throw new InvalidOperationException(L.T("gpu-sampler.graphics-card-counters-not-available"));
         _engines = Add(@"\GPU Engine(*)\Utilization Percentage");
         _dedicated = Add(@"\GPU Adapter Memory(*)\Dedicated Usage");
         _shared = Add(@"\GPU Adapter Memory(*)\Shared Usage");
         if (_engines == IntPtr.Zero)
         {
             _ = PdhCloseQuery(_query);
-            throw new InvalidOperationException("Windows non espone i contatori delle schede video (serve un driver WDDM 2.0 o successivo).");
+            throw new InvalidOperationException(L.T("gpu-sampler.windows-doesnt-provide-graphics-card-counters"));
         }
         _ = PdhCollectQueryData(_query); // primo campione: le percentuali servono due letture
     }
@@ -64,11 +64,11 @@ public sealed partial class GpuSampler : IDisposable
         var open = new OpenAdapterFromLuid { LowPart = low, HighPart = (int)high };
         try
         {
-            if (D3DKMTOpenAdapterFromLuid(ref open) != 0) return new GpuAdapterInfo(luid, "Scheda video", GpuKind.Gpu, 0, 0, false);
+            if (D3DKMTOpenAdapterFromLuid(ref open) != 0) return new GpuAdapterInfo(luid, L.T("gpu-sampler.graphics-card"), GpuKind.Gpu, 0, 0, false);
         }
         catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
         {
-            return new GpuAdapterInfo(luid, "Scheda video", GpuKind.Gpu, 0, 0, false);
+            return new GpuAdapterInfo(luid, L.T("gpu-sampler.graphics-card"), GpuKind.Gpu, 0, 0, false);
         }
         try
         {
@@ -86,7 +86,7 @@ public sealed partial class GpuSampler : IDisposable
             // Le integrate hanno pochissima memoria dedicata (di solito 128-512 MB riservati): il resto è condiviso.
             var hybridIntegrated = type is { } h && (h & (1u << 5)) != 0;
             var integrated = kind == GpuKind.Gpu && (hybridIntegrated || dedicated is > 0 and <= 1L << 30);
-            return new GpuAdapterInfo(luid, name ?? (kind == GpuKind.Npu ? "NPU" : "Scheda video"), kind, dedicated, shared, integrated);
+            return new GpuAdapterInfo(luid, name ?? (kind == GpuKind.Npu ? "NPU" : L.T("gpu-sampler.graphics-card")), kind, dedicated, shared, integrated);
         }
         finally
         {

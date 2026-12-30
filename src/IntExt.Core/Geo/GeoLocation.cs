@@ -64,20 +64,20 @@ public static class GeoRecord
     };
 }
 
-/// <summary>Nomi italiani e centro approssimato dei Paesi (risorsa countries.txt, generata da scripts/geo/make_world.js).</summary>
+/// <summary>Nomi italiani e inglesi e centro approssimato dei Paesi (risorsa countries.txt, generata da scripts/geo/make_world.js).</summary>
 public static class GeoCountries
 {
-    private static readonly Lazy<Dictionary<string, (string Name, double Lat, double Lon)>> Table = new(Load);
+    private static readonly Lazy<Dictionary<string, (string Name, string English, double Lat, double Lon)>> Table = new(Load);
 
     public static string Name(string? code) =>
-        code is { Length: 2 } && Table.Value.TryGetValue(code.ToUpperInvariant(), out var c) ? c.Name : code ?? "";
+        code is { Length: 2 } && Table.Value.TryGetValue(code.ToUpperInvariant(), out var c) ? L.Current == Languages.Italian ? c.Name : c.English : code ?? "";
 
     public static (double Lat, double Lon)? Center(string? code) =>
         code is { Length: 2 } && Table.Value.TryGetValue(code.ToUpperInvariant(), out var c) && !double.IsNaN(c.Lat) ? (c.Lat, c.Lon) : null;
 
-    private static Dictionary<string, (string, double, double)> Load()
+    private static Dictionary<string, (string, string, double, double)> Load()
     {
-        var table = new Dictionary<string, (string, double, double)>(StringComparer.OrdinalIgnoreCase);
+        var table = new Dictionary<string, (string, string, double, double)>(StringComparer.OrdinalIgnoreCase);
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("IntExt.Core.Geo.countries.txt");
         if (stream is null) return table;
         using var reader = new StreamReader(stream);
@@ -87,7 +87,7 @@ public static class GeoCountries
             if (parts.Length < 4 || parts[0].Length != 2) continue;
             var lat = double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var a) ? a : double.NaN;
             var lon = double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var b) ? b : double.NaN;
-            table[parts[0]] = (parts[1], lat, lon);
+            table[parts[0]] = (parts[1], parts.Length > 4 ? parts[4] : parts[1], lat, lon);
         }
         return table;
     }
@@ -193,7 +193,7 @@ public static class GeoSources
     public static string FileName(GeoPrecision kind) => kind == GeoPrecision.City ? "dbip-city-lite.mmdb" : "dbip-country-lite.mmdb";
 
     /// <summary>Download indicativo per la pagina ("circa 120 MB").</summary>
-    public static string DownloadSize(GeoPrecision kind) => kind == GeoPrecision.City ? "circa 120 MB" : "circa 8 MB";
+    public static string DownloadSize(GeoPrecision kind) => kind == GeoPrecision.City ? L.T("geo-location.about-120-mb") : L.T("geo-location.about-8-mb");
 
     /// <summary>
     /// Indirizzi da provare, dal mese corrente al precedente (il file del mese esce nei primi giorni):

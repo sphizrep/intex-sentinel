@@ -101,4 +101,4 @@ public static class IperfPairing
 }
 
 /// <summary>Codice sbagliato, oppure l'altro PC non è quello che mostra il codice.</summary>
-public sealed class PairingRefusedException() : Exception("codice di abbinamento rifiutato");
+public sealed class PairingRefusedException() : Exception(L.T("iperf-pairing.pairing-code-refused"));

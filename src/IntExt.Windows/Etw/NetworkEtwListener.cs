@@ -41,7 +41,7 @@ public sealed class NetworkEtwListener(TrafficCounters traffic, HostNameCache ho
     public bool TrafficRunning { get; private set; }
 
     /// <summary>Fonte attuale degli eventi di rete, per il log e la diagnostica.</summary>
-    public string TrafficSource { get; private set; } = "nessuna";
+    public string TrafficSource { get; private set; } = L.T("network-etw-listener.none");
     public bool DnsRunning { get; private set; }
 
     /// <summary>Errori non fatali (es. sessione non avviabile), per il log del servizio.</summary>
@@ -50,7 +50,7 @@ public sealed class NetworkEtwListener(TrafficCounters traffic, HostNameCache ho
     public void Start()
     {
         if (!(TraceEventSession.IsElevated() ?? false))
-            throw new UnauthorizedAccessException("Le sessioni ETW richiedono privilegi di amministratore.");
+            throw new UnauthorizedAccessException(L.T("network-etw-listener.etw-sessions-need-administrator-privileges"));
 
         StartKernelNetwork();
         StartDns();
@@ -98,7 +98,7 @@ public sealed class NetworkEtwListener(TrafficCounters traffic, HostNameCache ho
             _kernel?.Dispose();
             if (TrafficSource == KernelNetworkProvider) StartKernelNetwork(keepCount: true);
             else StartKernel(TrafficSource == KernelSessionName ? KernelSessionName : KernelTraceEventParser.KernelSessionName, keepCount: true);
-            restarted.Add("traffico");
+            restarted.Add(L.T("network-etw-listener.traffic"));
         }
         if (!DnsRunning)
         {
@@ -136,7 +136,7 @@ public sealed class NetworkEtwListener(TrafficCounters traffic, HostNameCache ho
         if (!keepCount) Interlocked.Exchange(ref _rawNetworkEvents, 0);
         TrafficRunning = true; // subito, così un controllo ravvicinato non la riavvia due volte
         var generation = Interlocked.Increment(ref _trafficGeneration);
-        StartThread("traffico", () =>
+        StartThread(L.T("network-etw-listener.traffic"), () =>
         {
             TraceEventSession? session = null;
             try
@@ -195,7 +195,7 @@ public sealed class NetworkEtwListener(TrafficCounters traffic, HostNameCache ho
         catch (Exception ex)
         {
             // Un evento strano non deve fermare l'ascolto: si annota e si prosegue.
-            _lastError = $"evento {id}: {ex.GetType().Name} {ex.Message}";
+            _lastError = L.T("network-etw-listener.event", id, ex.GetType().Name, ex.Message);
         }
     }
 
@@ -207,7 +207,7 @@ public sealed class NetworkEtwListener(TrafficCounters traffic, HostNameCache ho
         if (!keepCount) Interlocked.Exchange(ref _rawNetworkEvents, 0);
         TrafficRunning = true; // subito, così un controllo ravvicinato non la riavvia due volte
         var generation = Interlocked.Increment(ref _trafficGeneration);
-        StartThread("traffico", () =>
+        StartThread(L.T("network-etw-listener.traffic"), () =>
         {
             TraceEventSession? session = null;
             try
@@ -257,11 +257,11 @@ public sealed class NetworkEtwListener(TrafficCounters traffic, HostNameCache ho
         get
         {
             var parts = new List<string>();
-            if (_tried.Count > 0) parts.Add("provate: " + string.Join(", ", _tried));
+            if (_tried.Count > 0) parts.Add(L.T("network-etw-listener.tried", string.Join(", ", _tried)));
             parts.Add($"DNS {Interlocked.Read(ref _dnsEvents):N0}");
             lock (_seenIds)
                 if (_seenIds.Count > 0) parts.Add("id " + string.Join(",", _seenIds.Order()));
-            if (_lastError is { } err) parts.Add("errore: " + err);
+            if (_lastError is { } err) parts.Add(L.T("network-etw-listener.error", err));
             return string.Join("; ", parts);
         }
     }
@@ -269,7 +269,7 @@ public sealed class NetworkEtwListener(TrafficCounters traffic, HostNameCache ho
     private static string ShortName(string source) => source switch
     {
         KernelNetworkProvider => "Kernel-Network",
-        KernelSessionName => "sessione kernel",
+        KernelSessionName => L.T("network-etw-listener.kernel-session"),
         _ => source,
     };
 
@@ -351,7 +351,7 @@ public sealed class NetworkEtwListener(TrafficCounters traffic, HostNameCache ho
         {
             // Il testo dell'evento lo può scrivere qualunque programma: uno malformato non deve fermare l'ascolto degli altri.
             // Uno solo per avvio finisce nel registro, altrimenti chi li manda potrebbe riempirlo.
-            if (Interlocked.Exchange(ref _dnsEventErrorReported, 1) == 0) Error?.Invoke("DNS (evento saltato)", ex);
+            if (Interlocked.Exchange(ref _dnsEventErrorReported, 1) == 0) Error?.Invoke(L.T("network-etw-listener.dns-event-skipped"), ex);
         }
     }
 

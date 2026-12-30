@@ -1,0 +1,9 @@
+{
+  "startup-models.registry-user": "Registro (utente)",
+  "startup-models.registry-all-users": "Registro (tutti gli utenti)",
+  "startup-models.registry-all-users-32-bit": "Registro (tutti, 32 bit)",
+  "startup-models.startup-folder": "Cartella Esecuzione automatica",
+  "startup-models.startup-folder-all-users": "Cartella Esecuzione automatica (tutti)",
+  "startup-models.store-app": "App dello Store",
+  "startup-models.scheduled-task": "Attività pianificata"
+}

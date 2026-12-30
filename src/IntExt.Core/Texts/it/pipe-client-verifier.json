@@ -1,0 +1,8 @@
+{
+  "pipe-client-verifier.programs-path-cant-be-read": "percorso dell'eseguibile non leggibile",
+  "pipe-client-verifier.folder": "la cartella {0}",
+  "pipe-client-verifier.file": "il file {0}",
+  "pipe-client-verifier.installations-permissions-cant-be-read": "permessi dell'installazione non leggibili ({0})",
+  "pipe-client-verifier.belongs-to-standard-user": "{0} appartiene a un utente normale ({1})",
+  "pipe-client-verifier.can-be-changed-by": "{0} è modificabile da {1}"
+}

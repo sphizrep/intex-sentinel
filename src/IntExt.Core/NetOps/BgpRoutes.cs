@@ -177,14 +177,14 @@ public static class BgpRoutes
     public static string Detail(BgpSnapshot s, BgpPathGroup g)
     {
         var pad = new string(' ', Math.Max(s.Prefix.Length, 1) + 3);
-        var place = g.SampleRrc is { } rrc ? rrc + (s.Collectors.GetValueOrDefault(rrc) is { } p ? ", " + p : "") : "collettore sconosciuto";
+        var place = g.SampleRrc is { } rrc ? rrc + (s.Collectors.GetValueOrDefault(rrc) is { } p ? ", " + p : "") : L.T("bgp-routes.unknown-collector");
         var lines = new List<string>
         {
-            $"{s.Prefix}   da {g.SamplePeer ?? "?"} ({place})" + (g.SampleNextHop is { Length: > 0 } nh ? $"   next-hop {nh}" : ""),
-            $"{pad}AS-path {string.Join(' ', g.Path)}" + (g.SampleOrigin is { Length: > 0 } o ? $"   origine {o}" : ""),
+            L.T("bgp-routes.from", s.Prefix, g.SamplePeer ?? "?", place, g.SampleNextHop is { Length: > 0 } nh ? $"   next-hop {nh}" : ""),
+            $"{pad}AS-path {string.Join(' ', g.Path)}" + (g.SampleOrigin is { Length: > 0 } o ? L.T("bgp-routes.origin", o) : ""),
         };
         if (g.SampleCommunities.Count > 0) lines.Add($"{pad}community {string.Join(' ', g.SampleCommunities)}");
-        if (g.LastChange is { } t) lines.Add($"{pad}ultimo cambio {t.LocalDateTime.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
+        if (g.LastChange is { } t) lines.Add(L.T("bgp-routes.last-change", pad, t.LocalDateTime.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)));
         return string.Join('\n', lines);
     }
 }

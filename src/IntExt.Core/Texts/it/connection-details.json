@@ -1,0 +1,9 @@
+{
+  "connection-details.connection-has-been-closed-chart-no": "La connessione è stata chiusa: il grafico non si aggiorna più.",
+  "connection-details.program-pid-remote-local-sent-received": "Programma: {0} (PID {1}){2}\nRemoto: {3}{4}\nLocale: {5} · {6} {7}\nInviati {8} · Ricevuti {9}{10}",
+  "connection-details.reported-by": "\nSegnalato da: {0}",
+  "connection-details.sent": "Inviati",
+  "connection-details.received": "Ricevuti",
+  "connection-details.last-5-minutes-at-most": "Al massimo gli ultimi 5 minuti.",
+  "connection-details.bytes-not-available-service-isnt-running": "Byte non disponibili: il servizio non è attivo o non ha i privilegi."
+}

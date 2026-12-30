@@ -1,0 +1,20 @@
+{
+  "service-models.stopped": "Arrestato",
+  "service-models.starting": "Avvio in corso",
+  "service-models.stopping": "Arresto in corso",
+  "service-models.running": "In esecuzione",
+  "service-models.resuming": "Ripresa in corso",
+  "service-models.pausing": "Sospensione in corso",
+  "service-models.paused": "Sospeso",
+  "service-models.unknown": "Sconosciuto",
+  "service-models.automatic": "Automatico",
+  "service-models.automatic-delayed": "Automatico (ritardato)",
+  "service-models.manual": "Manuale",
+  "service-models.disabled": "Disabilitato",
+  "service-models.boot-driver": "Avvio del sistema (driver)",
+  "service-models.system-driver": "Sistema (driver)",
+  "service-models.start": "avviare",
+  "service-models.stop": "arrestare",
+  "service-models.restart": "riavviare",
+  "service-models.startup-type-not-allowed": "Tipo di avvio non consentito."
+}

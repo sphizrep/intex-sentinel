@@ -78,32 +78,32 @@ public static class ProgramRules
     /// <param name="ownExecutable">Percorso di IntExtMonitor.exe.</param>
     public static string? Refusal(string? path, string windowsDirectory, string? ownExecutable)
     {
-        if (string.IsNullOrWhiteSpace(path)) return "Programma non indicato.";
+        if (string.IsNullOrWhiteSpace(path)) return L.T("program-blocks.no-program-given");
         // Per bloccare un programma il servizio ne apre il file: su un altro computer si presenterebbe con le credenziali del PC.
-        if (LocalPath.IsNetwork(path)) return "Il programma sta su un altro computer (percorso di rete): si possono bloccare solo quelli sui dischi di questo PC.";
+        if (LocalPath.IsNetwork(path)) return L.T("program-blocks.program-is-on-another-computer-network");
         var p = Normalize(path);
         if (p.Length < 4 || p[1] != ':' || p[2] != '\\')
-            return "Serve il percorso completo del programma (per esempio C:\\Programmi\\…\\programma.exe).";
+            return L.T("program-blocks.programs-full-path-is-needed-for");
         if (p.Contains("..", StringComparison.Ordinal) || p.IndexOfAny(['*', '?', '"', '<', '>', '|', ',']) >= 0)
-            return "Percorso del programma non valido.";
+            return L.T("program-blocks.program-path-not-valid");
         if (!p.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            return "Si possono bloccare solo programmi (file .exe).";
+            return L.T("program-blocks.only-programs-exe-files-can-be");
         if (ownExecutable is not null && string.Equals(Key(p), Key(ownExecutable), StringComparison.Ordinal))
-            return "È InteX Sentinel stesso: non si blocca (servirebbe a scaricare le blacklist).";
+            return L.T("program-blocks.this-is-intex-sentinel-itself-it");
         var name = FileName(p);
         var windows = windowsDirectory.TrimEnd('\\') + "\\";
         if (p.StartsWith(windows, StringComparison.OrdinalIgnoreCase) && SystemNetworkNames.Contains(name))
-            return $"{name} è un componente di Windows che serve a molti servizi (rete, aggiornamenti, sicurezza): bloccarlo lascerebbe il PC senza rete o senza aggiornamenti.";
+            return L.T("program-blocks.is-windows-component-many-services-rely", name);
         if (Processes.ProtectedProcesses.SecurityNames.Contains(name))
-            return $"{name} fa parte dell'antivirus o della sicurezza di Windows: bloccarlo gli impedirebbe di aggiornarsi.";
+            return L.T("program-blocks.is-part-your-antivirus-or-windows", name);
         return null;
     }
 
     public static string Describe(BlockDirection direction) => direction switch
     {
-        BlockDirection.Both => "Uscita ed entrata",
-        BlockDirection.Outbound => "Uscita",
-        BlockDirection.Inbound => "Entrata",
+        BlockDirection.Both => L.T("program-blocks.outgoing-and-incoming"),
+        BlockDirection.Outbound => L.T("program-blocks.outgoing"),
+        BlockDirection.Inbound => L.T("program-blocks.incoming"),
         _ => "—",
     };
 }

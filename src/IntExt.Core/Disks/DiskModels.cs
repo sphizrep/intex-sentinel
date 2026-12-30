@@ -13,11 +13,16 @@ public sealed record VolumeDto(
     long FreeBytes,
     IReadOnlyList<int> DiskNumbers)
 {
+    /// <summary>DriveType di un disco interno e di uno rimovibile: nomi fissi, non cambiano con la lingua.</summary>
+    public const string Local = "Locale", Removable = "Rimovibile";
+
+    public string DriveLabel => DriveType == Removable ? L.T("disk-models.removable") : L.T("disk-models.local");
+
     public long UsedBytes => Math.Max(0, TotalBytes - FreeBytes);
     public double UsedFraction => TotalBytes > 0 ? (double)UsedBytes / TotalBytes : 0;
 }
 
-/// <summary>Un attributo SMART di un disco SATA, con il nome in italiano e se è uno di quelli che contano per la salute.</summary>
+/// <summary>Un attributo SMART di un disco SATA, con il nome nella lingua del servizio e se è uno di quelli che contano per la salute.</summary>
 public sealed record SmartAttributeDto(int Id, string Name, int Value, int Worst, int Threshold, long Raw, bool Important)
 {
     /// <summary>Il disco stesso dichiara l'attributo sotto la soglia del produttore (guasto previsto).</summary>
@@ -67,6 +72,12 @@ public sealed record SmartData
 /// <summary>Un disco fisico con i suoi dati di salute.</summary>
 public sealed record PhysicalDiskDto(int Number, string Model, string? Serial, string Bus, bool IsSsd, bool Removable, long SizeBytes)
 {
+    /// <summary>Modello di un disco che non lo dichiara: fa parte della chiave salvata, non cambia con la lingua.</summary>
+    public const string UnknownModel = "Disco";
+
+    /// <summary>Il modello da mostrare.</summary>
+    public string Name => Model == UnknownModel ? L.T("disk-models.disk") : Model;
+
     /// <summary>Null se i dati SMART non sono leggibili (es. dischi USB), con il motivo in SmartProblem.</summary>
     public SmartData? Smart { get; init; }
     public string? SmartProblem { get; init; }

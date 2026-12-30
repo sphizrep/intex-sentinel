@@ -1,0 +1,15 @@
+{
+  "net-probes.no-name-registered-for-this-address": "No name registered for this address.",
+  "net-probes.name-exists-but-has-no-addresses": "The name exists but has no addresses.",
+  "net-probes.name-or-address-not-found": "Name or address not found.",
+  "net-probes.port-scans-are-only-allowed-on": "Port scans are only allowed on devices in your home network.",
+  "net-probes.mac-not-valid": "MAC not valid.",
+  "net-probes.pc-isnt-connected-to-home-network": "The PC isn't connected to a home network.",
+  "net-probes.answer": "answer",
+  "net-probes.no-answer": "no answer",
+  "net-probes.device-unreachable": "device unreachable",
+  "net-probes.network-unreachable": "network unreachable",
+  "net-probes.too-many-hops": "too many hops",
+  "net-probes.packet-too-large": "packet too large",
+  "net-probes.router-has-no-home-network-address": "The router has no home network address."
+}

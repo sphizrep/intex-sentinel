@@ -1,0 +1,10 @@
+{
+  "wfp-blocker.not-started": "non avviato",
+  "wfp-blocker.couldnt-open-firewall-engine-error-0x": "impossibile aprire il motore del firewall (errore 0x{0:X8})",
+  "wfp-blocker.couldnt-create-filter-sublayer-error-0x": "impossibile creare il sottolivello dei filtri (errore 0x{0:X8})",
+  "wfp-blocker.blocks-by-windows-removes-them-when": "Blocchi di {0}: tolti da Windows quando il servizio si ferma.",
+  "wfp-blocker.filter-not-removed-error-0x": "filtro \"{0}\" non tolto (errore 0x{1:X8})",
+  "wfp-blocker.created-by-direct-block-twin-windows": "Creato da {0} (blocco diretto, gemello della regola del Firewall di Windows con lo stesso nome).",
+  "wfp-blocker.filter-not-created-error-0x": "filtro \"{0}\" non creato (errore 0x{1:X8})",
+  "wfp-blocker.stopped": "fermato"
+}

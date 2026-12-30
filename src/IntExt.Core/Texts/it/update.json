@@ -1,0 +1,22 @@
+{
+  "update.open-release-page": "Apri la pagina della release",
+  "update.show-downloaded-installer": "Mostra l'installer scaricato",
+  "update.check-for-updates": "Cerca aggiornamenti",
+  "update.installed-version-app-only-contacts-github": "Versione installata: {0}. L'app contatta solo github.com/{1}/{2} e installa un file solo se il suo hash SHA-256 coincide con quello pubblicato nella release.",
+  "update.updates": "Aggiornamenti",
+  "update.checking-published-versions": "Controllo le versioni pubblicate…",
+  "update.no-version-with-verifiable-installer-was": "Nessuna versione con installer verificabile trovata nella pagina Releases.",
+  "update.you-already-have-latest-version": "Hai già la versione più recente ({0}).",
+  "update.version-is-available-update-installs-over": "È disponibile la versione {0} ({1}).\nL'aggiornamento si installa sopra quella attuale: impostazioni, Vagliate e regole restano.",
+  "update.please-note-smart-app-control-is": "\nAttenzione: su questo PC Smart App Control è attivo e probabilmente bloccherà l'installer (firmato con un certificato personale, non riconosciuto da Microsoft). Spegnerlo per aggiornare è una tua scelta e toglie una protezione di Windows.",
+  "update.download-and-install": "Scarica e installa la {0}",
+  "update.check-failed": "Controllo non riuscito: {0}",
+  "update.downloaded-installer": "l'installer scaricato",
+  "update.downloading": "Scarico {0}…",
+  "update.installer-has-been-downloaded-and-verified": "L'installer è scaricato e verificato, ma il servizio di InteX Sentinel non l'ha potuto preparare nella cartella protetta{0}. Chiudi InteX Sentinel con «Esci», riaprilo e riprova. Se continua, con «Mostra l'installer scaricato» puoi avviarlo a mano con un doppio clic.",
+  "update.not-responding": " (non risponde)",
+  "update.starting-installer-windows-will-ask-for": "{0} Avvio l'installer: Windows chiederà il permesso di amministratore, poi l'app si chiude e riparte aggiornata.",
+  "update.sha-256-hash-and-digital-signature": "Hash SHA-256 e firma digitale verificati.",
+  "update.sha-256-hash-verified": "Hash SHA-256 verificato.",
+  "update.update-failed": "Aggiornamento non riuscito: {0}"
+}

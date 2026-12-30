@@ -19,7 +19,7 @@ public static class HistorySpans
 {
     public static readonly HistorySpan[] All = [HistorySpan.Day, HistorySpan.Week, HistorySpan.TwoWeeks, HistorySpan.Month, HistorySpan.ThreeMonths];
 
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
 
     /// <summary>
     /// True (predefinito) = intervalli reali (ultimi 7 giorni…); false = periodi di calendario (settimana da lunedì…).
@@ -29,11 +29,11 @@ public static class HistorySpans
 
     public static string Label(HistorySpan span) => span switch
     {
-        HistorySpan.Day => "1 giorno",
-        HistorySpan.Week => "1 settimana",
-        HistorySpan.TwoWeeks => "2 settimane",
-        HistorySpan.Month => "1 mese",
-        _ => "3 mesi",
+        HistorySpan.Day => L.T("history-spans.1-day"),
+        HistorySpan.Week => L.T("history-spans.1-week"),
+        HistorySpan.TwoWeeks => L.T("history-spans.2-weeks"),
+        HistorySpan.Month => L.T("history-spans.1-month"),
+        _ => L.T("history-spans.3-months"),
     };
 
     /// <summary>Chiave salvata nelle impostazioni ("day", "week", "2weeks", "month", "3months").</summary>
@@ -118,10 +118,10 @@ public static class HistorySpans
     public static string SinceLabel(HistorySpan span, DateTimeOffset now) => SinceLabel(span, now, Rolling);
 
     public static string SinceLabel(HistorySpan span, DateTimeOffset now, bool rolling) =>
-        rolling ? RollingLabel(span) : span == HistorySpan.Day ? "oggi" : "da " + Since(span, now, false).ToLocalTime().ToString("dddd d MMMM", It);
+        rolling ? RollingLabel(span) : span == HistorySpan.Day ? L.T("history-spans.today") : L.T("history-spans.from", Since(span, now, false).ToLocalTime().ToString("dddd d MMMM", It));
 
     /// <summary>"ultime 24 ore", "ultimi 7 giorni", "ultimi 14 giorni", "ultimi 30 giorni", "ultimi 90 giorni".</summary>
-    public static string RollingLabel(HistorySpan span) => span == HistorySpan.Day ? "ultime 24 ore" : $"ultimi {Days(span)} giorni";
+    public static string RollingLabel(HistorySpan span) => span == HistorySpan.Day ? L.T("history-spans.last-24-hours") : L.T("history-spans.last-days", Days(span));
 
     /// <summary>Il giorno scelto spostato di un periodo intero avanti (step 1) o indietro (step -1).</summary>
     public static DateTime Move(HistorySpan span, DateTime anchor, int step) => Move(span, anchor, step, Rolling, DateTime.Today);
@@ -157,7 +157,7 @@ public static class HistorySpans
         {
             var toNow = end > now.AddMinutes(-2);
             return toNow
-                ? $"{RollingLabel(span)} · da {start.ToString("ddd d MMM HH:mm", It)}"
+                ? L.T("history-spans.from-2", RollingLabel(span), start.ToString("ddd d MMM HH:mm", It))
                 : $"{start.ToString("ddd d MMM HH:mm", It)} – {end.ToString("ddd d MMM HH:mm", It)}";
         }
         return span switch

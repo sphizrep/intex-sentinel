@@ -1,0 +1,19 @@
+{
+  "column-filter-button.show-only-exclude-or-highlight-rows": "Show only, exclude or highlight rows with certain values",
+  "column-filter-button.1-active": ": 1 active",
+  "column-filter-button.active": ": {0} active",
+  "column-filter-button.column-filters-show-only-exclude-or": "Column filters{0}\nShow only, exclude or highlight rows with certain values in a column",
+  "column-filter-button.column-filters": "Column filters{0}",
+  "column-filter-button.column-filters-2": "Column filters{0}",
+  "column-filter-button.column": "Column",
+  "column-filter-button.show-only": "Show only",
+  "column-filter-button.only-rows-with-one-these-values": "Only rows with one of these values are kept",
+  "column-filter-button.exclude": "Exclude",
+  "column-filter-button.rows-with-one-these-values-disappear": "Rows with one of these values disappear",
+  "column-filter-button.highlight": "Highlight",
+  "column-filter-button.rows-with-one-these-values-are": "Rows with one of these values are coloured, the others stay",
+  "column-filter-button.separate-several-values-with-commas-with": "Separate several values with commas. With an asterisk: 192.168.* (starts with), *.exe (ends with).",
+  "column-filter-button.clear-all-filters": "Clear all filters",
+  "column-filter-button.close": "Close",
+  "column-filter-button.column-filters-3": "Column filters"
+}

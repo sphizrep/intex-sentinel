@@ -12,11 +12,11 @@ public partial class MainWindow
     private void SetupCardMoving()
     {
         _trafficCards = new CardBoard(_settings, "NavTraffic", TrafficBoardHost, 3,
-            ("total", "Traffico totale", CardOf(TotalChart)),
-            ("programs", "Per programma", CardOf(ProgramsChart)),
-            ("top", "Totale per programma", CardOf(TopChart)),
-            ("connections", "Connessioni attive", CardOf(ConnCountChart)),
-            ("blocked", "Tentativi bloccati", CardOf(BlockedChart)));
+            ("total", L.T("main.total-traffic"), CardOf(TotalChart)),
+            ("programs", L.T("main.by-program"), CardOf(ProgramsChart)),
+            ("top", L.T("main.total-by-program"), CardOf(TopChart)),
+            ("connections", L.T("main.active-connections"), CardOf(ConnCountChart)),
+            ("blocked", L.T("main.blocked-attempts"), CardOf(BlockedChart)));
     }
 
     /// <summary>Rete · Grafici: connessioni attive e tentativi bloccati nell'intervallo scelto per il traffico.</summary>
@@ -27,28 +27,28 @@ public partial class MainWindow
 
         var active = history.ActiveConnections.Range(_trafficRange);
         ConnCountChart.Capacity = active.Capacity;
-        ConnCountChart.TimeSpanLabel = $"{span} fa";
+        ConnCountChart.TimeSpanLabel = L.T("common.ago", span);
         ConnCountChart.RangeSeconds = _trafficRange;
         ConnCountChart.StepSeconds = active.StepSeconds;
         ConnCountChart.Format = v => v.ToString("0");
-        ConnCountChart.Series = [ChartSeries.From("Connessioni", active, ThemeManager.ColorOf(Metric.Cpu))];
+        ConnCountChart.Series = [ChartSeries.From(L.T("main.connections"), active, ThemeManager.ColorOf(Metric.Cpu))];
         ConnCountChart.InvalidateVisual();
         ConnCountCaption.Text = history.ActiveConnections.Stats(_trafficRange) is { } stats
-            ? $"adesso {history.ActiveConnections.Last:0} · picco {stats.Max:0} · escluse le porte solo in ascolto"
+            ? L.T("main.now-peak", history.ActiveConnections.Last, stats.Max)
             : "";
 
         var blocked = history.BlockedInRange(_trafficRange);
         var count = blocked.Values.Length == 0 ? 0 : blocked.Values[^1];
         BlockedChart.Capacity = blocked.Capacity;
-        BlockedChart.TimeSpanLabel = $"{span} fa";
+        BlockedChart.TimeSpanLabel = L.T("common.ago", span);
         BlockedChart.RangeSeconds = _trafficRange;
         BlockedChart.StepSeconds = blocked.StepSeconds;
         BlockedChart.Format = v => v.ToString("0");
-        BlockedChart.Series = [new ChartSeries("Tentativi", blocked.Values, Color.FromRgb(0xE0, 0x3E, 0x3E))];
+        BlockedChart.Series = [new ChartSeries(L.T("main.attempts"), blocked.Values, Color.FromRgb(0xE0, 0x3E, 0x3E))];
         BlockedChart.InvalidateVisual();
         BlockedCaption.Text = _model.Last?.BlockCounterProblem is { } problem
-            ? $"conteggio non attivo: {problem}"
-            : $"{count:N0} negli ultimi {span} · fermati dal firewall";
+            ? L.T("main.not-counting", problem)
+            : L.T("main.in-last", count, span);
     }
 
     // ---------- Sezioni in alto (0.23.0: La mia pagina · Rete · Rete di casa · Sistema · Strumenti) ----------
@@ -210,8 +210,8 @@ public partial class MainWindow
         var traffic = IntExt.Core.Alerts.Unseen.Count(app.TrafficAlerts?.Recent, _trafficSeen);
         var sensors = IntExt.Core.Alerts.Unseen.Count(app.Sensors?.Recent, _sensorsSeen);
         SetBadge(NetBadge, NetBadgeText, pending + traffic,
-            $"{pending} da vagliare · {IntExt.Core.Counted.Of(traffic, "avviso di traffico nuovo", "avvisi di traffico nuovi")}");
-        SetBadge(SysBadge, SysBadgeText, sensors, IntExt.Core.Counted.Of(sensors, "avviso dei sensori nuovo", "avvisi dei sensori nuovi"));
+            L.T("main.to-review", pending, L.N("main.new-traffic-alert", traffic)));
+        SetBadge(SysBadge, SysBadgeText, sensors, L.N("main.new-sensor-alert", sensors));
         UpdateAlertsButton(pending);
     }
 
@@ -227,7 +227,7 @@ public partial class MainWindow
             _settings.Save();
         }
         var fresh = AlertLog.Shared.CountSince(_settings.AlertsSeenAt);
-        AlertsButtonText.Text = pending > 0 ? $"Avvisi · {pending} da vagliare" : fresh > 0 ? $"Avvisi · {(fresh > 99 ? "99+" : fresh)} {IntExt.Core.Counted.Word(fresh, "nuovo", "nuovi")}" : "Avvisi";
+        AlertsButtonText.Text = pending > 0 ? L.T("main.alerts-to-review", pending) : fresh > 0 ? L.T("main.alerts", fresh > 99 ? "99+" : fresh, L.N("main.new", fresh)) : L.T("main.alerts-2");
         System.Windows.Automation.AutomationProperties.SetName(AlertsButton, AlertsButtonText.Text); // anche quando resta solo l'icona
         if (pending > 0)
         {
@@ -239,9 +239,7 @@ public partial class MainWindow
             AlertsButton.ClearValue(BackgroundProperty);
             AlertsButtonIcon.ClearValue(TextBlock.ForegroundProperty);
         }
-        AlertsButton.ToolTip = (pending > 0 ? $"{IntExt.Core.Counted.Of(pending, "destinazione in blacklist aspetta", "destinazioni in blacklist aspettano")} Blocca o Consenti.\n" : "") +
-                               (fresh > 0 ? $"{IntExt.Core.Counted.Of(fresh, "avviso arrivato", "avvisi arrivati")} dall'ultima volta che hai aperto il centro avvisi.\n" : "") +
-                               "Centro avvisi: blacklist, traffico, quote, sensori, dischi, rete di casa e Wi-Fi, salvati sul PC per 90 giorni.";
+        AlertsButton.ToolTip = L.T("main.alert-centre-blacklists-traffic-data-limits", pending > 0 ? L.T("main.block-or-allow", L.N("main.blacklisted-destination-is-waiting", pending)) : "", fresh > 0 ? L.T("main.since-you-last-opened-alert-centre", L.N("main.new-alert", fresh)) : "");
     }
 
     private static void SetBadge(FrameworkElement badge, TextBlock text, int count, string toolTip)

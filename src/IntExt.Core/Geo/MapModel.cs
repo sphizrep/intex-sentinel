@@ -1,5 +1,6 @@
 using System.Net;
 using IntExt.Core.Blacklists;
+using IntExt.Core.Ipc;
 
 namespace IntExt.Core.Geo;
 
@@ -12,8 +13,8 @@ public sealed record MapFlow(string Address, string? Host, string? Program, long
     /// <summary>Liste che segnalano l'indirizzo (vuoto se pulito).</summary>
     public IReadOnlyList<string> Lists { get; init; } = [];
 
-    /// <summary>Decisione presa (Vagliate): "Bloccata", "Consentita", "Da vagliare" o null se non è mai stata in blacklist.</summary>
-    public string? Decision { get; init; }
+    /// <summary>Decisione presa (Vagliate): bloccata, consentita, da vagliare, o null se non è mai stata in blacklist.</summary>
+    public VettedStatus? Decision { get; init; }
 
     /// <summary>Porta remota e PID della connessione principale (solo "Adesso").</summary>
     public int Port { get; init; }
@@ -162,7 +163,7 @@ public static class MapAggregator
         foreach (var b in byAddress.Values.Where(b => !present.Contains(b.Address) && b.LastSeen >= from).OrderByDescending(b => b.LastSeen))
             result.Add(new MapFlow(b.Address, b.Host, b.Program, 0, 0, 0)
             {
-                Lists = b.Lists, Decision = "Bloccata", BlockedThreat = true, BlockedAttempts = b.Attempts, LastBlocked = b.LastAttempt,
+                Lists = b.Lists, Decision = VettedStatus.Blocked, BlockedThreat = true, BlockedAttempts = b.Attempts, LastBlocked = b.LastAttempt,
             });
         return result;
     }
@@ -192,7 +193,7 @@ public static class MapLabels
     public static string? Program(string? name, string? path, string? ownPath)
     {
         if (path is { Length: > 0 } && ownPath is { Length: > 0 } && string.Equals(path, ownPath, StringComparison.OrdinalIgnoreCase))
-            return AppIdentity.DisplayName + " (questa app)";
+            return L.T("map-model.this-app", AppIdentity.DisplayName);
         return string.IsNullOrWhiteSpace(name) ? null : name;
     }
 }

@@ -190,7 +190,7 @@ internal static class ChartShapes
 internal static class ChartText
 {
     public static FormattedText Make(Visual v, string text, double size, Brush brush, bool bold = false) =>
-        new(text, CultureInfo.GetCultureInfo("it-IT"), FlowDirection.LeftToRight,
+        new(text, L.Culture, FlowDirection.LeftToRight,
             new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal,
                 bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
             size, brush, VisualTreeHelper.GetDpi(v).PixelsPerDip);
@@ -263,7 +263,7 @@ public sealed class LineChart : FrameworkElement
     public bool ShowLegend { get; set; } = true;
 
     /// <summary>Etichetta del bordo destro dell'asse del tempo (con <see cref="FaintAxes"/>).</summary>
-    public string NowLabel { get; set; } = "adesso";
+    public string NowLabel { get; set; } = L.T("charts.now");
 
     /// <summary>Colore effettivo di una serie: quello scelto col tasto destro, altrimenti quello della pagina.</summary>
     private Color ColorOf(ChartSeries s) =>
@@ -281,7 +281,7 @@ public sealed class LineChart : FrameworkElement
     /// <summary>Numero di punti dell'asse orizzontale (es. 150 campioni da 2 s = 5 minuti).</summary>
     public int Capacity { get; set; } = 150;
 
-    public string TimeSpanLabel { get; set; } = "5 min fa";
+    public string TimeSpanLabel { get; set; } = L.T("common.ago", "5 min");
 
     /// <summary>
     /// Serie allineate a sinistra invece che sull'istante attuale: ogni serie parte dal suo primo campione (secondo 1),
@@ -290,7 +290,7 @@ public sealed class LineChart : FrameworkElement
     public bool AlignStart { get; set; }
 
     /// <summary>Etichetta del bordo destro dell'asse del tempo (assi classici); con <see cref="AlignStart"/> di solito la durata.</summary>
-    public string EndLabel { get; set; } = "adesso";
+    public string EndLabel { get; set; } = L.T("charts.now");
 
     /// <summary>Durata dell'asse in secondi, per scrivere "12 s fa" nel dettaglio; 0 = non indicata.</summary>
     public int RangeSeconds { get; set; }
@@ -307,7 +307,7 @@ public sealed class LineChart : FrameworkElement
     public double Maximum { get; set; }
 
     /// <summary>Testo mostrato quando non c'è nulla da disegnare.</summary>
-    public string EmptyText { get; set; } = "Nessun traffico nel periodo";
+    public string EmptyText { get; set; } = L.T("charts.no-traffic-in-this-period");
 
     /// <summary>
     /// Linee, aree o colonne (come in Storico). Null = comportamento classico: linee, con l'area sfumata solo
@@ -420,7 +420,7 @@ public sealed class LineChart : FrameworkElement
         // della legenda se c'è posto, altrimenti in uno spazio suo sopra il grafico. Fino alla 1.3.0 era scritta dentro, in
         // alto a sinistra, e le linee le passavano sopra.
         var scale = Compact && !faint
-            ? ChartText.Make(this, _axisMin > 0 ? $"scala {Format(_axisMin)}–{Format(max)}" : "scala " + Format(max), 10.5, fg)
+            ? ChartText.Make(this, _axisMin > 0 ? L.T("charts.scale", Format(_axisMin), Format(max)) : L.T("charts.scale-2", Format(max)), 10.5, fg)
             : null;
         var scaleOnLegend = scale is not null && !noLegend && lx + scale.Width + 4 <= w;
         var scaleRoom = scale is null || scaleOnLegend ? 0 : ScaleRoom;
@@ -630,8 +630,8 @@ public sealed class LineChart : FrameworkElement
         const int most = 8;
         var lines = (found.Count > most ? found.OrderByDescending(l => l.Value).Take(most) : found)
             .Select(l => ((Color?)l.Color, l.Text)).ToList();
-        if (found.Count > most) lines.Add((null, $"e altre {found.Count - most}"));
-        if (lines.Count == 0) lines.Add((null, "nessun dato"));
+        if (found.Count > most) lines.Add((null, L.T("charts.and-more", found.Count - most)));
+        if (lines.Count == 0) lines.Add((null, L.T("charts.no-data")));
         // Ogni colonna è una media: l'intestazione dice di quanto tempo.
         var header = "";
         if (AlignStart)
@@ -639,13 +639,13 @@ public sealed class LineChart : FrameworkElement
             var capacity = Math.Max(1, Math.Max(Capacity, _shown.Select(s => s.Values.Length).DefaultIfEmpty(0).Max()));
             var from = (int)Math.Ceiling((double)j * capacity / count) + 1;
             var to = Math.Max(from, (int)Math.Ceiling((double)(j + 1) * capacity / count));
-            header = from == to ? $"secondo {from}" : $"media dei secondi {from}–{to}";
+            header = from == to ? L.T("charts.second", from) : L.T("charts.average-seconds", from, to);
         }
         else if (RangeSeconds > 0)
         {
             var from = (1 - (double)j / count) * RangeSeconds;
             var to = (1 - (double)(j + 1) / count) * RangeSeconds;
-            header = $"media da {MetricChart.Ago(from)} a {MetricChart.Ago(to)}";
+            header = L.T("charts.average-from-to", MetricChart.Ago(from), MetricChart.Ago(to));
         }
         ChartHover.DrawBox(this, dc, plot.Left + (j + 0.5) * slot, plot, header, lines);
     }
@@ -695,17 +695,17 @@ public sealed class LineChart : FrameworkElement
             dc.DrawEllipse(ChartShapes.Solid(s.Color), ring,
                 new Point(x0 + i * step, plot.Bottom - Frac(v) * plot.Height), 4, 4);
             var note = s.Note?.Invoke(i);
-            found.Add((s.Color, (s.HasBand ? $"{s.Name}  {Format(v)}  (picco {Format(s.Max![i])})" : $"{s.Name}  {Format(v)}") + (note is null ? "" : "  " + note), v));
+            found.Add((s.Color, (s.HasBand ? L.T("charts.peak", s.Name, Format(v), Format(s.Max![i])) : $"{s.Name}  {Format(v)}") + (note is null ? "" : "  " + note), v));
         }
         // Con molte serie (es. dieci programmi) si mostrano le più alte, per non coprire tutto il grafico.
         const int most = 8;
         var lines = (found.Count > most ? found.OrderByDescending(l => l.Value).Take(most) : found)
             .Select(l => ((Color?)l.Color, l.Text)).ToList();
-        if (found.Count > most) lines.Add((null, $"e altre {found.Count - most}"));
-        if (lines.Count == 0) lines.Add((null, "nessun dato"));
-        var header = AlignStart ? $"secondo {(int)Math.Round(f * Math.Max(1, Capacity - 1)) + 1}"
+        if (found.Count > most) lines.Add((null, L.T("charts.and-more", found.Count - most)));
+        if (lines.Count == 0) lines.Add((null, L.T("charts.no-data")));
+        var header = AlignStart ? L.T("charts.second", (int)Math.Round(f * Math.Max(1, Capacity - 1)) + 1)
             : RangeSeconds > 0 ? MetricChart.Ago((1 - f) * RangeSeconds) : "";
-        if (StepSeconds > 1 && header.Length > 0) header = $"media di {IntExt.Core.SampleSteps.Label(StepSeconds)} · {header}";
+        if (StepSeconds > 1 && header.Length > 0) header = L.T("charts.average", IntExt.Core.SampleSteps.Label(StepSeconds), header);
         ChartHover.DrawBox(this, dc, x, plot, header, lines);
     }
 }
@@ -728,7 +728,9 @@ public sealed class BarChart : FrameworkElement
     /// <summary>Chiave per la personalizzazione col tasto destro (colori, inviati/ricevuti, legenda, valori).</summary>
     public string? LookKey { get; set; }
 
-    private const string SentName = "Inviati", ReceivedName = "Ricevuti";
+    private static string SentName => L.T("charts.sent");
+
+    private static string ReceivedName => L.T("charts.received");
 
     private Color SentColor => ChartLooks.ColorOf(LookKey, SentName, ChartPalette.Sent);
     private Color ReceivedColor => ChartLooks.ColorOf(LookKey, ReceivedName, ChartPalette.Received);
@@ -803,7 +805,7 @@ public sealed class BarChart : FrameworkElement
 
         if (Items.Count == 0)
         {
-            var empty = ChartText.Make(this, "Nessun traffico registrato", 13, fg);
+            var empty = ChartText.Make(this, L.T("charts.no-traffic-recorded"), 13, fg);
             dc.DrawText(empty, new Point((w - empty.Width) / 2, h / 2 - empty.Height / 2));
             return;
         }
@@ -850,9 +852,9 @@ public sealed class BarChart : FrameworkElement
             if (h - y < 70) area = new Rect(labelW, Math.Max(0, top + _hover * rowH - 72), Math.Max(10, w - labelW), 70);
             ChartHover.DrawBox(this, dc, labelW + 20, area, it.Label,
             [
-                (sentColor, "Inviati  " + ByteFormat.Format((long)it.Sent)),
-                (receivedColor, "Ricevuti  " + ByteFormat.Format((long)it.Received)),
-                (null, "Totale  " + ByteFormat.Format((long)(it.Sent + it.Received))),
+                (sentColor, L.T("charts.sent-2", ByteFormat.Format((long)it.Sent))),
+                (receivedColor, L.T("charts.received-2", ByteFormat.Format((long)it.Received))),
+                (null, L.T("charts.total", ByteFormat.Format((long)(it.Sent + it.Received)))),
             ]);
         }
     }

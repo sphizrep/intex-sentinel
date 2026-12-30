@@ -36,7 +36,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     private int _plugTicks;
 
     private readonly StackPanel _crumbs = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _status = Caption("", wrap: true), _empty = Caption("Lettura dei dischi in corso…", wrap: true);
+    private readonly TextBlock _status = Caption("", wrap: true), _empty = Caption(L.T("disk-map.reading-disks"), wrap: true);
     private readonly Border _panel;
     private readonly TextBlock _name = Title(""), _why = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
     private readonly System.Windows.Controls.Primitives.UniformGrid _facts = new() { Columns = 2, Margin = new Thickness(0, 12, 0, 0) };
@@ -47,7 +47,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     private readonly Button _newColor;
     private Color _color = DiskMapLabel.Start;
 
-    string IPageStyles.StylesTitle => "Stile della mappa";
+    string IPageStyles.StylesTitle => L.T("disk-map.map-style");
 
     IReadOnlyList<(string Id, string Name)> IPageStyles.Styles => DiskMapStyles.All;
 
@@ -64,23 +64,23 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _settings = settings;
         LoadPlaces();
 
-        _enter = Button("Entra", () => { if (_scene.Selected is { } s) EnterItem(s); }, accent: true);
-        _analyze = Button("Analizza e mostra le cartelle", async () => await StartScanAsync());
-        _analyze.ToolTip = "Conta cartelle e file del volume per mostrare cosa occupa spazio. Legge solo nomi e dimensioni.";
-        _stop = Button("Ferma l'analisi", async () => await _monitor.SendAsync(new IpcRequest(IpcRequestKind.CancelDiskScan)));
+        _enter = Button(L.T("disk-map.open"), () => { if (_scene.Selected is { } s) EnterItem(s); }, accent: true);
+        _analyze = Button(L.T("disk-map.analyse-and-show-folders"), async () => await StartScanAsync());
+        _analyze.ToolTip = L.T("disk-map.counts-folders-and-files-to-show");
+        _stop = Button(L.T("disk-map.stop-analysis"), async () => await _monitor.SendAsync(new IpcRequest(IpcRequestKind.CancelDiskScan)));
         foreach (var b in new[] { _enter, _analyze, _stop })
         {
             b.Margin = new Thickness(0, 8, 0, 0);
             b.HorizontalAlignment = HorizontalAlignment.Stretch;
         }
-        _newColor = ColorButton(() => _color, c => _color = c, "Colore della nuova etichetta");
+        _newColor = ColorButton(() => _color, c => _color = c, L.T("disk-map.colour-new-label"));
         _panel = BuildPanel();
 
         var tools = new StackPanel { Orientation = Orientation.Horizontal };
-        var tidy = _tidy = Button("Riordina", Tidy);
-        tidy.ToolTip = "Rimette dischi e sfere nella disposizione di partenza. Le etichette restano.";
-        var windows = Button("Apri Gestione disco di Windows", OpenDiskManagement);
-        windows.ToolTip = "Per creare, formattare o ridimensionare le partizioni. È uno strumento di Windows: può chiederti la conferma di amministratore.";
+        var tidy = _tidy = Button(L.T("disk-map.rearrange"), Tidy);
+        tidy.ToolTip = L.T("disk-map.puts-disks-and-spheres-back-in");
+        var windows = Button(L.T("disk-map.open-windows-disk-management"), OpenDiskManagement);
+        windows.ToolTip = L.T("disk-map.windows-tool-for-partitions-it-may");
         tools.Children.Add(tidy);
         tools.Children.Add(windows);
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
@@ -91,14 +91,14 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         var zoom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(Edge) };
         var plus = Button("+", () => _scene.ZoomBy(1.5));
         var minus = Button("−", () => _scene.ZoomBy(1 / 1.5));
-        AutomationProperties.SetName(plus, "Ingrandisci");
-        AutomationProperties.SetName(minus, "Riduci");
-        plus.ToolTip = "Ingrandisci (rotellina)";
-        minus.ToolTip = "Riduci (rotellina)";
+        AutomationProperties.SetName(plus, L.T("disk-map.zoom-in"));
+        AutomationProperties.SetName(minus, L.T("disk-map.zoom-out"));
+        plus.ToolTip = L.T("disk-map.zoom-in");
+        minus.ToolTip = L.T("disk-map.zoom-out");
         plus.Margin = new Thickness(0);
         zoom.Children.Add(plus);
         zoom.Children.Add(minus);
-        zoom.Children.Add(Button("Vedi tutto", _scene.Home));
+        zoom.Children.Add(Button(L.T("disk-map.view-all"), _scene.Home));
 
         _empty.HorizontalAlignment = HorizontalAlignment.Center;
         _empty.VerticalAlignment = VerticalAlignment.Center;
@@ -116,8 +116,8 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             _scene.RightInset = _panel.Width + Edge;
         };
         _scene.RightInset = PanelWidth + Edge;
-        AutomationProperties.SetName(_scene, "Mappa dei dischi");
-        AutomationProperties.SetHelpText(_scene, "Frecce per scegliere una sfera, Invio per entrare, Esc per tornare indietro, più e meno per lo zoom, Maiusc e frecce per spostare.");
+        AutomationProperties.SetName(_scene, L.T("disk-map.disk-map"));
+        AutomationProperties.SetHelpText(_scene, L.T("disk-map.arrow-keys-to-choose-sphere-enter"));
 
         _status.Margin = new Thickness(0, 8, 0, 4);
         DockPanel.SetDock(top, Dock.Top);
@@ -126,7 +126,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         page.Children.Add(top);
         page.Children.Add(_status);
         page.Children.Add(stage);
-        Content = page.CardId("map", "Mappa dei dischi");
+        Content = page.CardId("map", L.T("disk-map.disk-map"));
 
         _scene.SelectionChanged += () => { ShowDetails(); ShowLabels(); };
         _scene.OpenChanged += async () =>
@@ -158,10 +158,9 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     {
         var data = _monitor.Latest;
         var map = data is null ? [] : DiskMap.Build(data);
-        _empty.Text = map.Count > 0 ? "" : _monitor.Error is { } error ? "I dati dei dischi non sono arrivati: " + error : data is null ? "Lettura dei dischi in corso…" : "Nessun disco leggibile.";
+        _empty.Text = map.Count > 0 ? "" : _monitor.Error is { } error ? L.T("disk-map.disk-data-didnt-arrive", error) : data is null ? L.T("disk-map.reading-disks") : L.T("disk-map.no-readable-disk");
         _panel.Visibility = map.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _status.Text = "Trascina per spostare, rotellina per ingrandire, doppio clic per entrare. I dischi sono sempre più grandi dei volumi. La mappa non modifica nulla." +
-                       (data is null ? "" : $" Dischi letti alle {data.Time.ToLocalTime():HH:mm}.") + (map.Count > 0 && _monitor.Error is { } e ? " Il servizio adesso non risponde: " + e : "");
+        _status.Text = (data is null ? "" : L.T("disk-map.disks-read-at", data.Time.ToLocalTime())) + (map.Count > 0 && _monitor.Error is { } e ? L.T("disk-map.latest-reading-failed", e) : "");
         if (data is null) return;
         foreach (var (key, at) in DiskMap.Arrange(map, _places)) _places[key] = at;
         _scene.SetDisks(map, _places, _places);
@@ -215,7 +214,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         catch (Win32Exception ex)
         {
             if (ex.NativeErrorCode == 1223) return; // conferma di amministratore annullata dall'utente
-            _status.Text = "Gestione disco non si è aperta: " + ex.Message;
+            _status.Text = L.T("disk-map.disk-management-didnt-open", ex.Message);
         }
     }
 
@@ -269,7 +268,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         var response = await _monitor.SendAsync(new IpcRequest(IpcRequestKind.StartDiskScan, Text: volume.Part!.Partition.Root));
         if (response is not { Ok: true })
         {
-            _scanNote.Text = response?.Error ?? "Il servizio di InteX Sentinel non risponde.";
+            _scanNote.Text = response?.Error ?? L.T("disk-map.intex-sentinel-service-isnt-responding");
             _scanNote.Visibility = Visibility.Visible;
             return;
         }
@@ -344,7 +343,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         var chain = new List<DiskMapItem>();
         for (var i = _scene.Open; i is { IsDisk: false }; i = i.Parent) chain.Insert(0, i);
         _crumbs.Children.Clear();
-        Add("Tutti i dischi", _scene.Home, chain.Count == 0);
+        Add(L.T("disk-map.all-disks"), _scene.Home, chain.Count == 0);
         foreach (var item in chain)
         {
             var arrow = Caption("›");
@@ -369,15 +368,15 @@ internal sealed class DiskMapView : UserControl, IPageStyles
 
     private Border BuildPanel()
     {
-        AutomationProperties.SetName(_newLabel, "Nuova etichetta");
-        _newLabel.ToolTip = "Scrivi un'etichetta breve e premi Invio";
+        AutomationProperties.SetName(_newLabel, L.T("disk-map.new-label"));
+        _newLabel.ToolTip = L.T("disk-map.type-short-label-and-press-enter");
         _newLabel.KeyDown += (_, e) =>
         {
             if (e.Key != Key.Enter) return;
             AddLabel();
             e.Handled = true;
         };
-        var add = Button("Aggiungi", AddLabel);
+        var add = Button(L.T("disk-map.add"), AddLabel);
         var row = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         DockPanel.SetDock(_newColor, Dock.Left);
         DockPanel.SetDock(add, Dock.Right);
@@ -385,7 +384,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         row.Children.Add(add);
         row.Children.Add(_newLabel);
 
-        var labelsTitle = Caption("Le tue etichette");
+        var labelsTitle = Caption(L.T("disk-map.your-labels"));
         labelsTitle.Margin = new Thickness(0, 16, 0, 0);
         _scanNote.Margin = new Thickness(0, 10, 0, 0);
         var stack = new StackPanel { Margin = new Thickness(16, 14, 16, 16) };
@@ -396,7 +395,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Width = PanelWidth, Visibility = Visibility.Collapsed,
             Child = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false },
         };
-        AutomationProperties.SetName(panel, "Dettagli della sfera scelta");
+        AutomationProperties.SetName(panel, L.T("disk-map.details-selected-sphere"));
         return panel;
     }
 
@@ -420,45 +419,45 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         {
             var free = disk.Parts.Where(p => p.Partition.Kind == PartitionKind.Unallocated).Sum(p => p.Partition.SizeBytes);
             var count = disk.Parts.Count(p => p.Partition.Kind != PartitionKind.Unallocated);
-            _why.Text = disk.Disk.Model;
-            Fact("Capacità", ByteFormat.Format(item.Size));
-            Fact("Collegamento", disk.Disk.Bus + (disk.Disk.IsSsd ? " · SSD" : ""));
-            Fact("Partizioni", $"{count}");
-            Fact("Non assegnato", free > 0 ? ByteFormat.Format(free) : "Niente");
+            _why.Text = disk.Disk.Name;
+            Fact(L.T("disk-map.capacity"), ByteFormat.Format(item.Size));
+            Fact(L.T("disk-map.connection"), disk.Disk.Bus + (disk.Disk.IsSsd ? " · SSD" : ""));
+            Fact(L.T("disk-map.partitions"), $"{count}");
+            Fact(L.T("disk-map.unallocated"), free > 0 ? ByteFormat.Format(free) : L.T("disk-map.none"));
         }
         else if (item.Part?.Partition is { } p)
         {
             _why.Text = DiskMapText.Explain(p, IsRoot(item, Path.GetPathRoot(Environment.SystemDirectory)));
-            Fact("Dimensione", ByteFormat.Format(p.SizeBytes));
-            if (p.Kind is not (PartitionKind.Unallocated or PartitionKind.Reserved)) Fact("File system", p.FileSystem ?? "Non letto");
+            Fact(L.T("disk-map.size"), ByteFormat.Format(p.SizeBytes));
+            if (p.Kind is not (PartitionKind.Unallocated or PartitionKind.Reserved)) Fact(L.T("disk-map.file-system"), p.FileSystem ?? L.T("disk-map.not-read"));
             if (p is { TotalBytes: { } total, FreeBytes: { } free })
             {
-                Fact(p.Spanned ? "Usato, in tutto" : "Usato", ByteFormat.Format(total - free));
-                Fact(p.Spanned ? "Libero, in tutto" : "Libero", ByteFormat.Format(free));
+                Fact(p.Spanned ? L.T("disk-map.used-in-total") : L.T("disk-map.used"), ByteFormat.Format(total - free));
+                Fact(p.Spanned ? L.T("disk-map.free-in-total") : L.T("disk-map.free"), ByteFormat.Format(free));
             }
-            Fact("Posizione", $"{item.Parent!.Children.IndexOf(item) + 1}ª di {item.Parent.Children.Count} sul disco {item.Parent.Disk!.Disk.Number}");
+            Fact(L.T("disk-map.position"), L.T("disk-map.on-disk", item.Parent!.Children.IndexOf(item) + 1, item.Parent.Children.Count, item.Parent.Disk!.Disk.Number));
         }
         else if (item is { Folder: { } folder, Volume: { } volume })
         {
             var inside = item.Parent == volume ? volume.Name : $"{item.Parent!.Name}, {volume.Name}";
-            _why.Text = folder.IsFilesHere ? $"Raggruppati, in {inside}." : $"Cartella in {inside}.";
-            Fact("Dimensione", ByteFormat.Format(folder.Bytes));
-            Fact("File", folder.Files.ToString("N0"));
-            if (volume.Part!.Partition.TotalBytes is > 0 and var all) Fact("Quota del volume", $"{(double)folder.Bytes / all:P0}");
+            _why.Text = folder.IsFilesHere ? L.T("disk-map.grouped-in", inside) : L.T("disk-map.folder-in", inside);
+            Fact(L.T("disk-map.size"), ByteFormat.Format(folder.Bytes));
+            Fact(L.T("common.file-count"), folder.Files.ToString("N0"));
+            if (volume.Part!.Partition.TotalBytes is > 0 and var all) Fact(L.T("disk-map.share-volume"), $"{(double)folder.Bytes / all:P0}");
         }
 
         var scanned = _scan is { } s && item.Volume is { } v && IsRoot(v, s.Root) ? _scan : null;
         var running = scanned?.State == DiskScanState.Running;
         _enter.Visibility = Show(item.Children.Count > 0 && !item.IsDisk && item != _scene.Open);
         _analyze.Visibility = Show(item.IsPart && CanScan(item) && !running);
-        _analyze.Content = item.Children.Count > 0 ? "Analizza di nuovo" : "Analizza e mostra le cartelle";
+        _analyze.Content = item.Children.Count > 0 ? L.T("disk-map.analyse-again") : L.T("disk-map.analyse-and-show-folders");
         _stop.Visibility = Show(running && item.IsPart);
         _scanNote.Text = scanned is null || !item.IsPart ? "" : scanned.State switch
         {
-            DiskScanState.Running => $"Analisi in corso: {scanned.Files:N0} file, {ByteFormat.Format(scanned.Bytes)}. Le cartelle crescono mentre procede.",
-            DiskScanState.Done => $"Cartelle lette {DiskMapText.ReadAt((scanned.FinishedAt ?? scanned.StartedAt).LocalDateTime, DateTime.Now)}.",
-            DiskScanState.Cancelled => "Analisi fermata: le cartelle mostrano solo la parte già contata.",
-            _ => "Analisi non riuscita: " + scanned.Error,
+            DiskScanState.Running => L.T("disk-map.analysing", L.N("common.files", scanned.Files), ByteFormat.Format(scanned.Bytes)),
+            DiskScanState.Done => L.T("disk-map.folders-read", DiskMapText.ReadAt((scanned.FinishedAt ?? scanned.StartedAt).LocalDateTime, DateTime.Now)),
+            DiskScanState.Cancelled => L.T("disk-map.analysis-stopped-folders-only-show-part"),
+            _ => L.T("disk-map.analysis-failed", scanned.Error),
         };
         _scanNote.Visibility = Show(_scanNote.Text.Length > 0);
 
@@ -489,7 +488,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         foreach (var label in LabelsOf(item).ToList())
         {
             var box = new TextBox { Text = label.Text, MaxLength = DiskMapLabel.MaxLength };
-            AutomationProperties.SetName(box, "Testo dell'etichetta");
+            AutomationProperties.SetName(box, L.T("disk-map.label-text"));
             box.TextChanged += (_, _) =>
             {
                 label.Text = box.Text;
@@ -505,10 +504,10 @@ internal sealed class DiskMapView : UserControl, IPageStyles
                 label.Color = ColorMenu.ToHex(c);
                 _settings.Save();
                 _scene.InvalidateVisual();
-            }, "Colore dell'etichetta");
+            }, L.T("disk-map.label-colour"));
             var remove = Button("×", () => Remove(item, label));
-            remove.ToolTip = "Togli l'etichetta";
-            AutomationProperties.SetName(remove, $"Togli l'etichetta {label.Text}");
+            remove.ToolTip = L.T("disk-map.remove-label");
+            AutomationProperties.SetName(remove, L.T("disk-map.remove-label-2", label.Text));
             var row = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
             DockPanel.SetDock(color, Dock.Left);
             DockPanel.SetDock(remove, Dock.Right);
@@ -558,7 +557,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
                      {
                          set(c ?? DiskMapLabel.Start);
                          button.Content = ColorMenu.Swatch(get());
-                     }, "Colore di partenza")) menu.Items.Add(item);
+                     }, L.T("disk-map.original-colour"))) menu.Items.Add(item);
             menu.IsOpen = true;
         };
         return button;

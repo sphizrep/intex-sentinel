@@ -39,16 +39,15 @@ public static class ProtectedProcesses
     public static string? Reason(int processId, string name, string? path, string systemDirectory, IReadOnlyCollection<int> ownProcessIds,
         bool protectedByWindows = false, IReadOnlyList<string>? trustedDirectories = null)
     {
-        if (processId is 0 or 4) return $"{name} è un processo del kernel di Windows: non si può chiudere né modificare.";
+        if (processId is 0 or 4) return L.T("protected-processes.is-windows-kernel-process-it-cant", name);
         if (ownProcessIds.Contains(processId))
-            return "È InteX Sentinel stesso: per chiuderlo usa «Esci» dal menu dell'icona.";
+            return L.T("protected-processes.this-is-intex-sentinel-itself-to");
         if (CriticalNames.Contains(name) && (path is null || IsDirectlyIn(path, systemDirectory)))
-            return $"{name} è un processo critico di Windows: chiuderlo o cambiarne la priorità può bloccare o riavviare il PC.";
+            return L.T("protected-processes.is-critical-windows-process-closing-it", name);
         if (SecurityNames.Contains(name) && (path is null || (trustedDirectories ?? [systemDirectory]).Any(d => IsUnder(path, d))))
-            return $"{name} fa parte dell'antivirus o della sicurezza di Windows: l'app non lo chiude e non lo modifica, " +
-                   "così nessun programma può usarla per spegnere le difese del PC.";
+            return L.T("protected-processes.is-part-your-antivirus-or-windows", name);
         if (protectedByWindows)
-            return $"{name} è un processo protetto da Windows (come antivirus e componenti di sicurezza): non si può chiudere né modificare.";
+            return L.T("protected-processes.is-protected-by-windows-like-antivirus", name);
         return null;
     }
 

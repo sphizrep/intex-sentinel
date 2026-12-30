@@ -1,0 +1,10 @@
+{
+  "tray.choose-what-this-panel-shows": "Scegli cosa mostrare in questo pannello",
+  "tray.choose-what-to-show": "Scegli cosa mostrare",
+  "tray.open-dashboard": "Apri dashboard",
+  "tray.alerts": "Avvisi",
+  "tray.what-to-show-up-to-first": "Cosa mostrare (fino a {0}; le prime tre come riquadri)",
+  "tray.items-at-most-remove-one-first": "Al massimo {0} voci: togline prima una",
+  "tray.at-least-one-has-to-stay": "Deve restarne almeno una",
+  "tray.restore-default-items": "Rimetti le voci di partenza"
+}

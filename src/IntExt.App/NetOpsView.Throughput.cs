@@ -22,24 +22,24 @@ public sealed partial class NetOpsView
     private const string FirewallExplainedKey = "throughput.firewallExplained";
 
     private readonly ComboBox _tpProto = Choice(("TCP", 0), ("UDP", 1));
-    private readonly ComboBox _tpDir = Choice(("Invio (questo PC → server)", 0), ("Ricezione (server → questo PC)", 1));
+    private readonly ComboBox _tpDir = Choice((L.T("net-ops.sending-this-pc-server"), 0), (L.T("net-ops.receiving-server-this-pc"), 1));
     private readonly ComboBox _tpSeconds = Choice(("5 s", 5), ("10 s", 10), ("30 s", 30), ("60 s", 60));
-    private readonly ComboBox _tpStreams = Choice(("1 flusso", 1), ("2 flussi", 2), ("4 flussi", 4), ("8 flussi", 8));
+    private readonly ComboBox _tpStreams = Choice((L.T("net-ops.1-stream"), 1), (L.T("net-ops.2-streams"), 2), (L.T("net-ops.4-streams"), 4), (L.T("net-ops.8-streams"), 8));
     private readonly ComboBox _tpRate = Choice(("10 Mbit/s", 10), ("50 Mbit/s", 50), ("100 Mbit/s", 100), ("300 Mbit/s", 300), ("500 Mbit/s", 500), ("1000 Mbit/s", 1000));
     private readonly TextBox _tpPort = new() { Text = IperfWire.DefaultPort.ToString(System.Globalization.CultureInfo.InvariantCulture), Width = 70, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly TextBox _tpCode = new() { Width = 90, MaxLength = 7, VerticalContentAlignment = VerticalAlignment.Center, FontSize = 15 };
     private readonly TextBox _tpLabel = new() { MinWidth = 180, MaxLength = 60, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly ComboBox _tpFound = new() { MinWidth = 240, VerticalAlignment = VerticalAlignment.Center, IsEnabled = false };
     private readonly TextBlock _tpFoundNote = Caption("", wrap: true);
-    private readonly LineChart _tpChart = new() { LookKey = "netops.throughput", ByteScale = false, EmptyText = "Premi «Avvia» per misurare", MinHeight = 190, ShowLegend = false };
+    private readonly LineChart _tpChart = new() { LookKey = "netops.throughput", ByteScale = false, EmptyText = L.T("net-ops.press-start-to-measure"), MinHeight = 190, ShowLegend = false };
     private readonly TextBlock _tpResult = Caption("", wrap: true), _tpChartCaption = Caption(CompareCaption);
     private readonly List<double> _tpSamples = new();
-    private string _tpSampleTitle = "Velocità";
+    private string _tpSampleTitle = L.T("net-ops.speed");
     private int _tpCapacity = 10;
-    private string _tpTimeLabel = "10 s fa";
+    private string _tpTimeLabel = L.T("common.ago", "10 s");
 
     // ---- Confronto di più test sul grafico (1.1.x) ----
-    private const string CompareCaption = "una barra al secondo, misurata su questo PC";
+    private static string CompareCaption => L.T("net-ops.one-bar-per-second-measured-on");
     private readonly List<CompareItem> _compare = new();
     private NetOpsEntry? _tpShownEntry;
     private Button _tpClearCompare = null!;
@@ -50,16 +50,15 @@ public sealed partial class NetOpsView
 
     // ---- Ricevi test ----
     private readonly Button _rxButton;
-    private readonly CheckBox _rxPlain = new() { Content = "Accetta anche iperf3 normali (senza codice)", Margin = new Thickness(0, 8, 0, 0),
-        ToolTip = "Spenta: solo un InteX che scrive il codice di 6 cifre può fare la prova verso questo PC.\n" +
-                  "Accesa: anche un «iperf3 -c» qualunque della rete di casa (che il codice non lo conosce)." };
+    private readonly CheckBox _rxPlain = new() { Content = L.T("net-ops.accept-plain-iperf3-too-no-code"), Margin = new Thickness(0, 8, 0, 0),
+        ToolTip = L.T("net-ops.on-also-accepts-iperf3-c-from") };
     private readonly TextBlock _rxCode = new() { FontSize = 34, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0) };
     private readonly TextBlock _rxStatus = Caption("", wrap: true), _rxIdle = Caption("");
     private readonly System.Windows.Threading.DispatcherTimer _rxTimer = UiScope.Track(new() { Interval = TimeSpan.FromSeconds(1) });
 
     // ---- Storico dei risultati del bersaglio ----
     private readonly TimePointChart _tpHistory = new() { LookKey = "netops.throughputHistory", AxisUnit = "Mbit/s", ShowTrend = true,
-        EmptyText = "Nessun test verso questo indirizzo nel periodo", MinHeight = 170 };
+        EmptyText = L.T("net-ops.no-tests-to-this-address-in"), MinHeight = 170 };
     private readonly HistorySpanBar _tpSpan = new("throughputRange", HistorySpan.Month, tabStyle: true);
     private readonly TextBlock _tpHistoryCaption = Caption("", wrap: true);
     private readonly ObservableCollection<ThroughputRow> _tpRows = new();
@@ -73,52 +72,50 @@ public sealed partial class NetOpsView
         _tpRate.SelectedIndex = 2;
         _tpRate.IsEnabled = false;
         _tpProto.SelectionChanged += (_, _) => _tpRate.IsEnabled = _tpProto.SelectedIndex == 1;
-        _tpProto.ToolTip = "TCP: la velocità massima, come un download o una copia di file.\nUDP: manda alla velocità scelta e misura jitter e pacchetti persi (chiamate, giochi, streaming).";
-        _tpDir.ToolTip = "Invio: questo PC manda, l'altro riceve (iperf3 normale).\nRicezione: l'altro PC manda e questo riceve (iperf3 -R). Su Wi-Fi le due direzioni possono essere molto diverse.";
-        _tpStreams.ToolTip = "Più flussi insieme (iperf3 -P): aiutano a riempire una linea veloce, soprattutto su Wi-Fi.";
-        _tpRate.ToolTip = "Velocità a cui mandare in UDP (totale di tutti i flussi). Se è più di quanto la rete regge, aumentano i pacchetti persi.";
+        _tpProto.ToolTip = L.T("net-ops.tcp-top-speed-udp-speed-you");
+        _tpDir.ToolTip = L.T("net-ops.sending-this-pc-transmits-receiving-other");
+        _tpStreams.ToolTip = L.T("net-ops.several-streams-together-iperf3-p-fill");
+        _tpRate.ToolTip = L.T("net-ops.speed-to-send-at-with-udp");
         _tpChart.Format = v => IperfWire.FormatMbps(v);
         _tpChart.ChartStyle = HistoryChartStyle.Bars;
         _tpHistory.Format = v => IperfWire.FormatMbps(v);
-        _tpCode.ToolTip = "Le 6 cifre che mostra l'altro PC in «Ricevi test». Vuoto verso un iperf3 normale.";
-        _tpLabel.ToolTip = "Facoltativa: dove sei o come sei collegato (es. «camera, Wi-Fi 5 GHz»). Finisce nel Registro e nello storico.";
-        _tpPort.ToolTip = "Porta del server: 5201 se non l'hai cambiata (iperf3 -p).";
+        _tpCode.ToolTip = L.T("net-ops.6-digits-shown-by-other-pc");
+        _tpLabel.ToolTip = L.T("net-ops.optional-where-you-are-or-how");
+        _tpPort.ToolTip = L.T("net-ops.servers-port-5201-unless-you-changed");
 
         // ---- Con chi ----
-        var find = Button("Cerca InteX in casa", () => _ = FindReceiversAsync());
+        var find = Button(L.T("net-ops.find-intex-at-home"), () => _ = FindReceiversAsync());
         find.Margin = new Thickness(0, 0, 8, 0);
-        find.ToolTip = "Chiede alla rete di casa (broadcast, porta 5201 UDP) quali PC hanno InteX in «Ricevi test». Niente esce di casa.";
+        find.ToolTip = L.T("net-ops.asks-home-network-which-pcs-have");
         _tpFound.SelectionChanged += (_, _) =>
         {
             if (_tpFound.SelectedItem is not ComboBoxItem { Tag: DiscoveredReceiver r }) return;
             _target.Text = r.Address.ToString();
             _tpPort.Text = r.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (r.NeedsCode) { _tpCode.Focus(); _tpFoundNote.Text = $"Scrivi il codice di 6 cifre che vedi su {r.Name}."; }
-            else { _tpCode.Text = ""; _tpFoundNote.Text = $"{r.Name} accetta prove senza codice."; }
+            if (r.NeedsCode) { _tpCode.Focus(); _tpFoundNote.Text = L.T("net-ops.type-6-digit-code-you-see", r.Name); }
+            else { _tpCode.Text = ""; _tpFoundNote.Text = L.T("net-ops.accepts-tests-without-code", r.Name); }
         };
         // Otto punti sotto il titolo: prima il pulsante gli stava attaccato, diversamente dal riquadro «Ricevi test».
         var row1 = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
         row1.Children.Add(find);
         row1.Children.Add(_tpFound);
         var row2 = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
-        row2.Children.Add(Labeled("Codice", _tpCode));
-        row2.Children.Add(Labeled("Porta", _tpPort));
-        row2.Children.Add(Labeled("Etichetta", _tpLabel));
+        row2.Children.Add(Labeled(L.T("net-ops.code"), _tpCode));
+        row2.Children.Add(Labeled(L.T("net-ops.port"), _tpPort));
+        row2.Children.Add(Labeled(L.T("net-ops.label"), _tpLabel));
         _tpFoundNote.Margin = new Thickness(0, 6, 0, 0);
-        var help = Caption("Sull'altro PC: InteX › Strumenti › Throughput › Rete di casa › «Ricevi test» (lo trovi con «Cerca InteX in casa»), oppure «iperf3 -s» " +
-                           "da un terminale. Il test misura la rete tra i due PC: router, cavi e Wi-Fi di casa, non la linea Internet (per quella c'è la scheda «Internet»).", wrap: true);
+        var help = Caption(L.T("net-ops.on-other-pc-receive-tests-in"), wrap: true);
         help.Margin = new Thickness(0, 8, 0, 0);
-        var peerCard = Card(Stack(new StackPanel { Children = { row1, row2, _tpFoundNote, help } }, Header("Con chi"))).CardId("speed.peer");
+        var peerCard = Card(Stack(new StackPanel { Children = { row1, row2, _tpFoundNote, help } }, Header(L.T("net-ops.who-with")))).CardId("speed.peer");
 
         // ---- Ricevi test ----
         var rxButton = _rxButton;
         rxButton.MinWidth = 120;
         _rxCode.SetResourceReference(TextBlock.ForegroundProperty, "AppAccentBrush");
         _rxStatus.Margin = new Thickness(0, 6, 0, 0);
-        var rxNote = Caption("Questo PC fa da server per un altro InteX o per «iperf3 -c»: ascolta sulla porta 5201 (TCP e UDP) solo finché resta acceso, " +
-                             "solo dalla rete di casa, una prova alla volta. Si spegne da solo dopo la prova o dopo 5 minuti.", wrap: true);
+        var rxNote = Caption(L.T("net-ops.listens-on-port-5201-only-from"), wrap: true);
         rxNote.Margin = new Thickness(0, 4, 0, 0);
-        var rxCard = Card(Stack(new StackPanel { Children = { rxNote, _rxCode, _rxStatus, _rxIdle, _rxPlain } }, Header("Ricevi test", null, rxButton))).CardId("speed.receive");
+        var rxCard = Card(Stack(new StackPanel { Children = { rxNote, _rxCode, _rxStatus, _rxIdle, _rxPlain } }, Header(L.T("net-ops.receive-tests"), null, rxButton))).CardId("speed.receive");
         _rxTimer.Tick += (_, _) => UpdateReceiver();
         IsVisibleChanged += (_, _) =>
         {
@@ -140,15 +137,15 @@ public sealed partial class NetOpsView
 
         // ---- Prova in corso ----
         _tpResult.Margin = new Thickness(0, 4, 0, 0);
-        _tpClearCompare = Button("Svuota confronto", ClearCompare);
+        _tpClearCompare = Button(L.T("net-ops.clear-comparison"), ClearCompare);
         _tpClearCompare.Visibility = Visibility.Collapsed;
-        _tpClearCompare.ToolTip = "Toglie tutti i test dal confronto: il grafico torna a mostrare solo la prova in corso o l'ultimo test aperto.";
-        var chartCard = Card(Stack(_tpChart, Header("Velocità durante la prova", _tpChartCaption, _tpClearCompare), _tpResult)).CardId("speed.chart");
+        _tpClearCompare.ToolTip = L.T("net-ops.removes-every-test-from-comparison");
+        var chartCard = Card(Stack(_tpChart, Header(L.T("net-ops.speed-during-test"), _tpChartCaption, _tpClearCompare), _tpResult)).CardId("speed.chart");
 
         // ---- Storico ----
         _tpSpan.Changed += _ => ReloadThroughputHistory();
         var historyTop = new StackPanel();
-        historyTop.Children.Add(Header("Storico dei test verso questo indirizzo", null));
+        historyTop.Children.Add(Header(L.T("net-ops.history-tests-to-this-address"), null));
         _tpSpan.Margin = new Thickness(0, 4, 0, 6);
         historyTop.Children.Add(_tpSpan);
         // Il grafico riempie il riquadro (1.1.1): allungando il riquadro in «Personalizza», il grafico cresce.
@@ -159,24 +156,24 @@ public sealed partial class NetOpsView
         historyBody.Children.Add(_tpHistoryCaption);
         historyBody.Children.Add(_tpHistory);
         var historyCard = Card(historyBody).CardId("speed.history");
-        Note(historyCard, "Un punto per test verso l'indirizzo scritto in alto (linea: media; fascia: dal secondo più lento al più veloce).");
+        Note(historyCard, L.T("net-ops.one-point-per-test-line-average"));
 
         _tpGrid.Columns.Add(CompareColumn());
-        _tpGrid.Columns.Add(TableCells.Text("Quando", nameof(ThroughputRow.TimeText), nameof(ThroughputRow.Time), new DataGridLength(120)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.when"), nameof(ThroughputRow.TimeText), nameof(ThroughputRow.Time), new DataGridLength(120)));
         // 1.1.4: «Dispositivo» e «Altro PC» dicevano tutti e due il nome dell'altro capo e sembrava che uno fosse questo PC.
         // Ora: l'indirizzo che l'altro dispositivo aveva in quella prova, il suo nome, e in fondo con che programma rispondeva.
-        _tpGrid.Columns.Add(TableCells.Text("Indirizzo", nameof(ThroughputRow.Address), nameof(ThroughputRow.AddressOrder), new DataGridLength(120)));
-        _tpGrid.Columns.Add(TableCells.Text("Altro dispositivo", nameof(ThroughputRow.Device), nameof(ThroughputRow.Device), new DataGridLength(140)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.address"), nameof(ThroughputRow.Address), nameof(ThroughputRow.AddressOrder), new DataGridLength(120)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.other-device"), nameof(ThroughputRow.Device), nameof(ThroughputRow.Device), new DataGridLength(140)));
         // 1.2.1: i due nomi insieme, così si vede anche quello di questo PC e chi mandava i dati a chi.
-        _tpGrid.Columns.Add(TableCells.Text("Direzione", nameof(ThroughputRow.Direction), nameof(ThroughputRow.Direction), new DataGridLength(210)));
-        _tpGrid.Columns.Add(TableCells.Text("Etichetta", nameof(ThroughputRow.Label), nameof(ThroughputRow.Label), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _tpGrid.Columns.Add(TableCells.Text("Opzioni", nameof(ThroughputRow.Options), nameof(ThroughputRow.Options), new DataGridLength(1.3, DataGridLengthUnitType.Star)));
-        _tpGrid.Columns.Add(TableCells.Text("Velocità", nameof(ThroughputRow.MbpsText), nameof(ThroughputRow.Mbps), new DataGridLength(100)));
-        _tpGrid.Columns.Add(TableCells.Text("Picco", nameof(ThroughputRow.PeakText), nameof(ThroughputRow.Peak), new DataGridLength(95)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.direction"), nameof(ThroughputRow.Direction), nameof(ThroughputRow.Direction), new DataGridLength(210)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.label"), nameof(ThroughputRow.Label), nameof(ThroughputRow.Label), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.options"), nameof(ThroughputRow.Options), nameof(ThroughputRow.Options), new DataGridLength(1.3, DataGridLengthUnitType.Star)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.speed"), nameof(ThroughputRow.MbpsText), nameof(ThroughputRow.Mbps), new DataGridLength(100)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.peak"), nameof(ThroughputRow.PeakText), nameof(ThroughputRow.Peak), new DataGridLength(95)));
         _tpGrid.Columns.Add(TableCells.Text("Jitter", nameof(ThroughputRow.JitterText), nameof(ThroughputRow.Jitter), new DataGridLength(80)));
-        _tpGrid.Columns.Add(TableCells.Text("Persi", nameof(ThroughputRow.LossText), nameof(ThroughputRow.Loss), new DataGridLength(70)));
-        _tpGrid.Columns.Add(TableCells.Text("Programma", nameof(ThroughputRow.Peer), nameof(ThroughputRow.Peer), new DataGridLength(90)));
-        _tpSetup = new TableSetup(_tpGrid, _tpRows, null, nameof(ThroughputRow.Time), ListSortDirection.Descending).Remember("netops-throughput").StartWith("Avvia")
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.lost"), nameof(ThroughputRow.LossText), nameof(ThroughputRow.Loss), new DataGridLength(70)));
+        _tpGrid.Columns.Add(TableCells.Text(L.T("net-ops.program"), nameof(ThroughputRow.Peer), nameof(ThroughputRow.Peer), new DataGridLength(90)));
+        _tpSetup = new TableSetup(_tpGrid, _tpRows, null, nameof(ThroughputRow.Time), ListSortDirection.Descending).Remember("netops-throughput").StartWith(L.T("net-ops.start"))
             .AllowMultiSelect();
         TableSetup.StyleRows(_tpGrid, nameof(ThroughputRow.Hint), nameof(ThroughputRow.Bad), WarnBrush);
         _tpGrid.Margin = new Thickness(0, 10, 0, 0);
@@ -195,11 +192,11 @@ public sealed partial class NetOpsView
             items.Clear();
             if (single)
             {
-                var compare = MenuGrammar.Check("Confronta", IsCompared(row.Entry), on => SetCompared([row.Entry], on));
+                var compare = MenuGrammar.Check(L.T("net-ops.compare"), IsCompared(row.Entry), on => SetCompared([row.Entry], on));
                 compare.IsEnabled = HasSeconds(row.Entry) || IsCompared(row.Entry);
                 compare.ToolTip = compare.IsEnabled
-                    ? "Sovrappone i secondi di questo test agli altri spuntati, ognuno col suo colore. Puoi confrontarne quanti vuoi."
-                    : "Questo test non ha i secondi salvati (non riuscito, o fatto con una versione vecchia): non si può confrontare.";
+                    ? L.T("net-ops.overlays-this-tests-seconds-on-other")
+                    : L.T("net-ops.this-test-has-no-saved-seconds");
                 ToolTipService.SetShowOnDisabled(compare, true);
                 items.Add(compare);
             }
@@ -208,20 +205,20 @@ public sealed partial class NetOpsView
                 var usable = selected.Where(r => HasSeconds(r.Entry)).Select(r => r.Entry).ToList();
                 var inCompare = selected.Where(r => IsCompared(r.Entry)).Select(r => r.Entry).ToList();
                 items.Add(MenuGrammar.Plain(usable.Count == selected.Count
-                        ? $"Confronta {IntExt.Core.Counted.The(usable.Count)} {usable.Count} test selezionati"
-                        : $"Confronta {IntExt.Core.Counted.The(usable.Count)} {usable.Count} test selezionati con i secondi salvati",
+                        ? L.T("net-ops.compare-selected-tests", IntExt.Core.Counted.The(usable.Count), usable.Count)
+                        : L.T("net-ops.compare-selected-tests-with-saved-seconds", IntExt.Core.Counted.The(usable.Count), usable.Count),
                     () => SetCompared(usable, true), usable.Count > 0));
-                items.Add(MenuGrammar.Plain("Togli i selezionati dal confronto", () => SetCompared(inCompare, false), inCompare.Count > 0));
+                items.Add(MenuGrammar.Plain(L.T("net-ops.remove-selected-ones-from-comparison"), () => SetCompared(inCompare, false), inCompare.Count > 0));
             }
-            items.Add(MenuGrammar.Plain(_compare.Count > 0 ? $"Svuota il confronto ({_compare.Count} test)" : "Svuota il confronto", ClearCompare, _compare.Count > 0));
+            items.Add(MenuGrammar.Plain(_compare.Count > 0 ? L.T("net-ops.clear-comparison-tests", _compare.Count) : L.T("net-ops.clear-comparison-2"), ClearCompare, _compare.Count > 0));
             items.Add(new Separator());
-            items.Add(MenuGrammar.Plain("Mostra i secondi nel grafico", () => ShowThroughputSamples(row.Entry), single && HasSeconds(row.Entry)));
-            items.Add(MenuGrammar.Plain("Ripeti con le stesse opzioni", () => Repeat(row.Entry), single));
-            items.Add(MenuGrammar.Plain("Apri la finestra del bersaglio", () => OpenTargetWindow(row.Entry.Target), single));
+            items.Add(MenuGrammar.Plain(L.T("net-ops.show-seconds-in-chart"), () => ShowThroughputSamples(row.Entry), single && HasSeconds(row.Entry)));
+            items.Add(MenuGrammar.Plain(L.T("net-ops.repeat-with-same-options"), () => Repeat(row.Entry), single));
+            items.Add(MenuGrammar.Plain(L.T("net-ops.open-targets-window"), () => OpenTargetWindow(row.Entry.Target), single));
             items.Add(_tpSetup.SelectAllMenuItem());
         };
-        var tableCard = Card(Stack(_tpGrid, Header("Test verso questo indirizzo",
-            Caption("doppio clic: i secondi di quel test nel grafico · tasto destro › Confronta: più test insieme (Ctrl+clic per sceglierne tanti)")))).CardId("speed.tests");
+        var tableCard = Card(Stack(_tpGrid, Header(L.T("net-ops.tests-to-this-address"),
+            Caption("")))).CardId("speed.tests");
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
@@ -257,9 +254,8 @@ public sealed partial class NetOpsView
 
     private void ShowThroughputTool()
     {
-        _toolTitle.Text = "Test di throughput";
-        _toolNote.Text = "Quanti dati passano davvero tra questo PC e un altro PC di casa (iperf3): via cavo, Wi-Fi e router. " +
-                         "L'altro PC fa da server con «Ricevi test» di InteX o con «iperf3 -s». Solo nella rete di casa, solo quando premi «Avvia».";
+        _toolTitle.Text = L.T("net-ops.throughput-test");
+        _toolNote.Text = L.T("net-ops.how-much-data-really-gets-through");
         _options.Children.Add(_tpProto);
         _options.Children.Add(_tpDir);
         _options.Children.Add(_tpSeconds);
@@ -285,34 +281,34 @@ public sealed partial class NetOpsView
         if (await ResolveAsync(target, stop) is not { } ip) return;
         if (!IperfWire.IsAllowedPeer(ip))
         {
-            _status.Text = $"{target.Text} ({ip}) non è un dispositivo della rete di casa: il test di throughput è permesso solo nella rete locale.";
+            _status.Text = L.T("net-ops.isnt-device-on-your-home-network-2", target.Text, ip);
             return;
         }
         if (!int.TryParse(_tpPort.Text.Trim(), out var port) || port is < 1 or > 65535)
         {
-            _status.Text = "La porta va da 1 a 65535 (di solito 5201).";
+            _status.Text = L.T("net-ops.port-goes-from-1-to-65535");
             return;
         }
         var codeText = _tpCode.Text.Trim();
         if (codeText.Length > 0 && !IperfWire.IsValidCode(codeText))
         {
-            _status.Text = "Il codice di abbinamento ha 6 cifre: lo mostra l'altro PC in «Ricevi test».";
+            _status.Text = L.T("net-ops.pairing-code-has-6-digits-other");
             return;
         }
         var found = _found.FirstOrDefault(f => f.Address.Equals(ip));
         if (found is { NeedsCode: true } && codeText.Length == 0)
         {
-            _status.Text = $"{found.Name} chiede il codice di 6 cifre che vedi sul suo schermo.";
+            _status.Text = L.T("net-ops.is-asking-for-6-digit-code", found.Name);
             _tpCode.Focus();
             return;
         }
         var request = new ThroughputRequest(ip, port, _tpProto.SelectedIndex == 1, _tpDir.SelectedIndex == 1, TagOf(_tpSeconds), TagOf(_tpStreams),
             TagOf(_tpRate) * 1_000_000L, codeText.Length > 0 ? IperfWire.NormalizeCode(codeText) : null);
         _tpSamples.Clear();
-        _tpSampleTitle = "Velocità";
+        _tpSampleTitle = L.T("net-ops.speed");
         _tpShownEntry = null;
         _tpCapacity = request.Seconds;
-        _tpTimeLabel = $"{request.Seconds} s fa";
+        _tpTimeLabel = L.T("common.ago", request.Seconds + " s");
         UpdateThroughputChart();
         _tpResult.Text = "";
         _progress.IsIndeterminate = false;
@@ -334,7 +330,7 @@ public sealed partial class NetOpsView
             result.Peer = found is not null ? $"InteX · {found.Name}" : request.PairingCode is not null ? "InteX" : "iperf3";
             RecordThroughput(target.Text, result, ok: result.Mbps > 0);
             _tpResult.Text = ThroughputText(result);
-            _status.Text = (stop.IsCancellationRequested ? "Fermato prima della fine. " : "Finito. ") + $"{target.Text}: {result.Summary}.";
+            _status.Text = (stop.IsCancellationRequested ? L.T("net-ops.stopped-before-end") : L.T("net-ops.done")) + $"{target.Text}: {result.Summary}.";
         }
         catch (ThroughputException ex)
         {
@@ -369,15 +365,14 @@ public sealed partial class NetOpsView
     /// <summary>Esito in parole: velocità, quanto è stato trasferito e, per UDP, jitter e persi.</summary>
     private static string ThroughputText(ThroughputResult r)
     {
-        var text = $"Media {IperfWire.FormatMbps(r.Mbps)} misurata da chi riceveva, in {r.DurationSeconds:0.#} s ({ByteFormat.Format(r.Bytes)})";
-        if (r.PerSecond.Length > 0) text += $" · secondo più lento {IperfWire.FormatMbps(r.MinMbps)}, più veloce {IperfWire.FormatMbps(r.PeakMbps)}";
+        var text = L.T("net-ops.average-measured-by-receiving-side-over", IperfWire.FormatMbps(r.Mbps), r.DurationSeconds, ByteFormat.Format(r.Bytes));
+        if (r.PerSecond.Length > 0) text += L.T("net-ops.slowest-second-fastest", IperfWire.FormatMbps(r.MinMbps), IperfWire.FormatMbps(r.PeakMbps));
         if (r.Udp)
-            text += $" · jitter {(r.JitterMs is { } j ? j.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("it-IT")) + " ms" : "—")}" +
-                    $" · persi {r.LostPackets ?? 0} su {r.Packets ?? 0} ({r.LossPercent ?? 0:0.##}%)";
+            text += L.T("net-ops.jitter-lost", r.JitterMs is { } j ? j.ToString("0.00", L.Culture) + " ms" : "—", r.LostPackets ?? 0, r.Packets ?? 0, r.LossPercent ?? 0);
         text += ".";
-        if (!r.Udp && r.Mbps is > 850 and < 1000) text += " È il massimo pratico di un collegamento a 1 Gbit/s.";
-        else if (!r.Udp && r.Mbps is > 85 and < 100) text += " Sembra il limite di un collegamento a 100 Mbit/s (cavo o porta vecchi?).";
-        if (r.Udp && r.LossPercent is > 1) text += " Molti persi: prova una velocità UDP più bassa, o la rete in quel punto è disturbata.";
+        if (!r.Udp && r.Mbps is > 850 and < 1000) text += L.T("net-ops.thats-practical-maximum-1-gbit-s");
+        else if (!r.Udp && r.Mbps is > 85 and < 100) text += L.T("net-ops.that-looks-like-limit-100-mbit");
+        if (r.Udp && r.LossPercent is > 1) text += L.T("net-ops.heavy-loss-try-lower-udp-speed");
         return text;
     }
 
@@ -391,7 +386,7 @@ public sealed partial class NetOpsView
             _tpChart.ChartStyle = HistoryChartStyle.Bars;
             _tpChart.Capacity = _tpCapacity;
             _tpChart.TimeSpanLabel = _tpTimeLabel;
-            _tpChart.EndLabel = "adesso";
+            _tpChart.EndLabel = L.T("net-ops.now");
             _tpChartCaption.Text = CompareCaption;
             _tpChart.Series = current is null ? [] : [current];
             return;
@@ -405,9 +400,9 @@ public sealed partial class NetOpsView
         _tpChart.ShowLegend = true;
         _tpChart.ChartStyle = HistoryChartStyle.Line;
         _tpChart.Capacity = Math.Max(2, length);
-        _tpChart.TimeSpanLabel = "secondo 1";
-        _tpChart.EndLabel = $"secondo {Math.Max(2, length)}";
-        _tpChartCaption.Text = _compare.Count == 1 ? "confronto: 1 test, dal primo secondo" : $"confronto: {_compare.Count} test sovrapposti, dal primo secondo";
+        _tpChart.TimeSpanLabel = L.T("net-ops.second-1");
+        _tpChart.EndLabel = L.T("net-ops.second", Math.Max(2, length));
+        _tpChartCaption.Text = _compare.Count == 1 ? L.T("net-ops.comparison-1-test-from-first-second") : L.T("net-ops.comparison-tests-overlaid-from-first-second", _compare.Count);
         _tpChart.Series = series;
         _tpChart.InvalidateVisual();
     }
@@ -441,7 +436,7 @@ public sealed partial class NetOpsView
     }
 
     private static string CompareName(NetOpsEntry e) =>
-        $"{e.Time.ToLocalTime():dd/MM HH:mm}" + (e.Throughput?.Label is { Length: > 0 } l ? " · " + l : "") + (e.Throughput?.Received == true ? " · ricevuta" : "");
+        $"{e.Time.ToLocalTime():dd/MM HH:mm}" + (e.Throughput?.Label is { Length: > 0 } l ? " · " + l : "") + (e.Throughput?.Received == true ? L.T("net-ops.received") : "");
 
     private string UniqueName(string name)
     {
@@ -487,8 +482,7 @@ public sealed partial class NetOpsView
         _tpResult.Text = _compare.Count == 0 ? "" : string.Join("\n", _compare.Select(c =>
         {
             var r = c.Entry.Throughput!;
-            return $"{c.Name} · {c.Entry.Target} · {r.OptionsText}: media {IperfWire.FormatMbps(r.Mbps)}, " +
-                   $"più lento {IperfWire.FormatMbps(r.MinMbps)}, più veloce {IperfWire.FormatMbps(r.PeakMbps)}";
+            return L.T("net-ops.average-slowest-fastest", c.Name, c.Entry.Target, r.OptionsText, IperfWire.FormatMbps(r.Mbps), IperfWire.FormatMbps(r.MinMbps), IperfWire.FormatMbps(r.PeakMbps));
         }));
     }
 
@@ -503,7 +497,7 @@ public sealed partial class NetOpsView
         dot.SetBinding(System.Windows.Shapes.Shape.FillProperty, new System.Windows.Data.Binding(nameof(ThroughputRow.CompareBrush)));
         return new DataGridTemplateColumn
         {
-            Header = "Confronto", SortMemberPath = nameof(ThroughputRow.Compared), Width = new DataGridLength(84),
+            Header = L.T("net-ops.comparison"), SortMemberPath = nameof(ThroughputRow.Compared), Width = new DataGridLength(84),
             ClipboardContentBinding = new System.Windows.Data.Binding(nameof(ThroughputRow.ComparedText)),
             CellTemplate = new DataTemplate { VisualTree = dot },
         };
@@ -516,11 +510,11 @@ public sealed partial class NetOpsView
         _tpSamples.Clear();
         _tpSamples.AddRange(r.PerSecond);
         _tpShownEntry = entry;
-        _tpSampleTitle = $"Test del {entry.Time.ToLocalTime():dd/MM HH:mm}";
+        _tpSampleTitle = L.T("net-ops.test-4", entry.Time.ToLocalTime());
         _tpCapacity = Math.Max(2, r.PerSecond.Length);
         _tpTimeLabel = $"{r.PerSecond.Length} s";
         UpdateThroughputChart();
-        _tpResult.Text = $"Test del {entry.Time.ToLocalTime():dd/MM/yyyy HH:mm} verso {(_log.ThroughputBook().NameOf(entry) is { } device ? $"{device} ({entry.Target})" : entry.Target)}" + (r.Label is { } l ? $" ({l})" : "") + ": " + ThroughputText(r);
+        _tpResult.Text = L.T("net-ops.test-to", entry.Time.ToLocalTime(), _log.ThroughputBook().NameOf(entry) is { } device ? $"{device} ({entry.Target})" : entry.Target, r.Label is { } l ? $" ({l})" : "", ThroughputText(r));
     }
 
     private void ReloadThroughputHistory()
@@ -532,14 +526,13 @@ public sealed partial class NetOpsView
         var ok = points.Where(e => e.Ok).ToList();
         _tpHistory.Show(ok.Select(e => e.Time).ToArray(), ok.Count == 0 ? [] :
         [
-            new TimePointChart.Series("Velocità media", ThemeManager.ColorOf(Metric.Upload), ok.Select(e => (double?)e.Throughput!.Mbps).ToArray(),
+            new TimePointChart.Series(L.T("net-ops.average-speed"), ThemeManager.ColorOf(Metric.Upload), ok.Select(e => (double?)e.Throughput!.Mbps).ToArray(),
                 ok.Select(e => (double?)(e.Throughput!.PerSecond.Length > 0 ? e.Throughput.MinMbps : e.Throughput.Mbps)).ToArray(),
                 ok.Select(e => (double?)(e.Throughput!.PerSecond.Length > 0 ? e.Throughput.PeakMbps : e.Throughput.Mbps)).ToArray()),
         ], since, now);
-        _tpHistoryCaption.Text = target.Length == 0 ? "Scrivi in alto l'indirizzo dell'altro PC."
-            : ok.Count == 0 ? $"{target} · {HistorySpans.SinceLabel(_tpSpan.Value, now)} · nessun test riuscito"
-            : $"{target} · {HistorySpans.SinceLabel(_tpSpan.Value, now)} · {ok.Count} test · media {IperfWire.FormatMbps(ok.Average(e => e.Throughput!.Mbps))}, " +
-              $"migliore {IperfWire.FormatMbps(ok.Max(e => e.Throughput!.Mbps))}, peggiore {IperfWire.FormatMbps(ok.Min(e => e.Throughput!.Mbps))}";
+        _tpHistoryCaption.Text = target.Length == 0 ? L.T("net-ops.type-other-pcs-address-above")
+            : ok.Count == 0 ? L.T("net-ops.no-successful-tests", target, HistorySpans.SinceLabel(_tpSpan.Value, now))
+            : L.T("net-ops.tests-average-best-worst", target, HistorySpans.SinceLabel(_tpSpan.Value, now), ok.Count, IperfWire.FormatMbps(ok.Average(e => e.Throughput!.Mbps)), IperfWire.FormatMbps(ok.Max(e => e.Throughput!.Mbps)), IperfWire.FormatMbps(ok.Min(e => e.Throughput!.Mbps)));
         _tpRows.Clear();
         var book = _log.ThroughputBook();
         foreach (var e in points) _tpRows.Add(new ThroughputRow(e, book.NameOf(e)) { CompareBrush = CompareBrushOf(e) });
@@ -562,8 +555,8 @@ public sealed partial class NetOpsView
                 // Il codice cambia a ogni «Ricevi test»: si prepara la prova e si chiede il nuovo codice.
                 Launch(NetTool.Throughput, entry.Target, start: false);
                 _status.Text = r.Received
-                    ? "Questa prova l'aveva lanciata l'altro PC verso questo: per ripeterla da qui, sull'altro PC accendi «Ricevi test»."
-                    : "Sull'altro PC accendi «Ricevi test» e scrivi qui il suo nuovo codice di 6 cifre, poi premi «Avvia».";
+                    ? L.T("net-ops.this-test-was-started-by-other")
+                    : L.T("net-ops.turn-on-receive-tests-on-other");
                 _tpCode.Text = "";
                 return;
             }
@@ -575,7 +568,7 @@ public sealed partial class NetOpsView
 
     private async Task FindReceiversAsync()
     {
-        _tpFoundNote.Text = "Ricerca nella rete di casa…";
+        _tpFoundNote.Text = L.T("net-ops.searching-home-network");
         _tpFound.IsEnabled = false;
         try
         {
@@ -583,7 +576,7 @@ public sealed partial class NetOpsView
         }
         catch (Exception ex) when (ex is System.Net.Sockets.SocketException or InvalidOperationException)
         {
-            _tpFoundNote.Text = "Ricerca non riuscita: " + ex.Message;
+            _tpFoundNote.Text = L.T("net-ops.search-failed-2", ex.Message);
             return;
         }
         _tpFound.Items.Clear();
@@ -591,10 +584,9 @@ public sealed partial class NetOpsView
         _tpFound.IsEnabled = _found.Count > 0;
         _tpFoundNote.Text = _found.Count switch
         {
-            0 => "Nessun InteX in «Ricevi test» trovato. Sull'altro PC accendilo e riprova; se ancora niente, il suo firewall può bloccare la porta 5201 " +
-                 "(scrivi a mano il suo indirizzo, lo trovi in Rete di casa › Dispositivi).",
-            1 => "Trovato 1 PC: sceglilo dall'elenco.",
-            var n => $"Trovati {n} PC: sceglilo dall'elenco.",
+            0 => L.T("net-ops.no-intex-in-receive-tests-found"),
+            1 => L.T("net-ops.found-1-pc-choose-it-from"),
+            var n => L.T("net-ops.found-pcs-choose-one-from-list", n),
         };
         if (_found.Count == 1) _tpFound.SelectedIndex = 0;
     }
@@ -622,16 +614,8 @@ public sealed partial class NetOpsView
     {
         if (UiSettings.Current is { } s && s.Toggles.TryGetValue(FirewallExplainedKey, out var seen) && seen) return true;
         var answer = MessageBox.Show(Window.GetWindow(this)!,
-            "«Ricevi test» fa da server per il test di throughput: per tutto il tempo in cui resta acceso, accetta connessioni dagli altri PC " +
-            "della rete di casa sulla porta 5201 (TCP e UDP).\n\n" +
-            "La prima volta Windows (o il tuo antivirus, per esempio ESET) può chiedere se permettere a InteX Sentinel di comunicare, " +
-            "a volte con la conferma di amministratore. Scegli solo «Reti private», non «Reti pubbliche».\n\n" +
-            "InteX non crea e non cambia regole del firewall: il permesso, se lo dai, lo registra Windows e puoi toglierlo quando vuoi da " +
-            "Sicurezza di Windows › Firewall e protezione rete › Consenti app attraverso il firewall. Se lo neghi, gli altri PC non possono fare la prova " +
-            "verso questo; nient'altro cambia.\n\n" +
-            "Protezioni: solo indirizzi della rete di casa, una prova alla volta, codice di 6 cifre da scrivere sull'altro PC (dopo 5 codici sbagliati si spegne), " +
-            "spegnimento automatico dopo la prova o dopo 5 minuti senza prove.\n\nAccendere «Ricevi test»?",
-            "InteX Sentinel · Ricevi test", MessageBoxButton.OKCancel, MessageBoxImage.Information);
+            L.T("net-ops.receive-tests-acts-as-server-for"),
+            L.T("net-ops.intex-sentinel-receive-tests"), MessageBoxButton.OKCancel, MessageBoxImage.Information);
         if (answer != MessageBoxResult.OK) return false;
         if (UiSettings.Current is { } settings)
         {
@@ -644,16 +628,16 @@ public sealed partial class NetOpsView
     private void UpdateReceiver()
     {
         var on = ThroughputReceiver.Running;
-        _rxButton.Content = on ? "Spegni" : "Ricevi test";
+        _rxButton.Content = on ? L.T("net-ops.turn-off") : L.T("net-ops.receive-tests");
         _rxPlain.IsEnabled = !on;
         _rxCode.Visibility = on && ThroughputReceiver.Code is not null ? Visibility.Visible : Visibility.Collapsed;
         _rxCode.Text = ThroughputReceiver.Code is { } code ? IperfWire.ShowCode(code) : "";
-        _rxCode.ToolTip = "Codice di abbinamento: scrivilo sull'altro PC (InteX › Strumenti › Throughput › Rete di casa › Codice).";
+        _rxCode.ToolTip = L.T("net-ops.pairing-code-type-it-on-other");
         _rxStatus.Text = on
-            ? $"Acceso come «{Environment.MachineName}». " + (ThroughputReceiver.LastStatus is { Length: > 0 } st ? st : "")
-            : ThroughputReceiver.LastStatus is { Length: > 0 } last ? last : "Spento.";
+            ? L.T("net-ops.on-as", Environment.MachineName, ThroughputReceiver.LastStatus is { Length: > 0 } st ? st : "")
+            : ThroughputReceiver.LastStatus is { Length: > 0 } last ? last : L.T("net-ops.off-2");
         _rxIdle.Text = on && !ThroughputReceiver.Busy && ThroughputReceiver.IdleLeft is { } left && left > TimeSpan.Zero
-            ? $"Si spegne da solo tra {(int)left.TotalMinutes}:{left.Seconds:00} se non arriva nessuna prova."
+            ? L.T("net-ops.it-turns-off-by-itself-in", (int)left.TotalMinutes, left.Seconds)
             : "";
     }
 
@@ -663,7 +647,7 @@ public sealed partial class NetOpsView
         if (_running is not null) return;
         if (s.Second == 1) { _tpSamples.Clear(); _tpCapacity = 10; _tpShownEntry = null; }
         if (_tpSamples.Count >= _tpCapacity) _tpCapacity = _tpSamples.Count + 10;
-        _tpSampleTitle = "Prova ricevuta";
+        _tpSampleTitle = L.T("net-ops.test-received");
         _tpSamples.Add(s.BitsPerSecond / 1e6);
         _tpTimeLabel = $"{_tpSamples.Count} s";
         UpdateThroughputChart();
@@ -680,11 +664,11 @@ public sealed class ThroughputRow(NetOpsEntry e, string? deviceName = null) : Li
     public string Label => R.Label ?? "";
     public string Options => Entry.Options ?? "";
     public double Mbps => Entry.Ok ? R.Mbps : -1;
-    public string MbpsText => Entry.Ok ? IperfWire.FormatMbps(R.Mbps) : "non riuscito";
+    public string MbpsText => Entry.Ok ? IperfWire.FormatMbps(R.Mbps) : L.T("net-ops.failed");
     public double Peak => R.PeakMbps;
     public string PeakText => Entry.Ok && R.PerSecond.Length > 0 && !R.Udp ? IperfWire.FormatMbps(R.PeakMbps) : "";
     public double Jitter => R.JitterMs ?? -1;
-    public string JitterText => R.JitterMs is { } j ? j.ToString(j < 10 ? "0.00" : "0.0", System.Globalization.CultureInfo.GetCultureInfo("it-IT")) + " ms" : "";
+    public string JitterText => R.JitterMs is { } j ? j.ToString(j < 10 ? "0.00" : "0.0", L.Culture) + " ms" : "";
     public double Loss => R.LossPercent ?? -1;
     public string LossText => R.LossPercent is { } l ? $"{l:0.##}%" : "";
     /// <summary>Con che programma rispondeva l'altro capo: «InteX» o «iperf3» (il nome sta nella colonna del dispositivo); «ricevuta» se la prova è partita dall'altro PC.</summary>
@@ -719,7 +703,7 @@ public sealed class ThroughputRow(NetOpsEntry e, string? deviceName = null) : Li
     }
 
     public bool Compared => _compareBrush is not null;
-    public string ComparedText => Compared ? "sì" : "";
-    public string Hint => Entry.Ok ? Entry.Summary : "Non riuscito: " + Entry.Summary;
+    public string ComparedText => Compared ? L.T("net-ops.yes") : "";
+    public string Hint => Entry.Ok ? Entry.Summary : L.T("net-ops.failed-2", Entry.Summary);
     public string SearchText => $"{TimeText} {Label} {Options} {MbpsText} {JitterText} {LossText} {Peer} {Device} {Direction} {Entry.Target} {R.DeviceMac}";
 }

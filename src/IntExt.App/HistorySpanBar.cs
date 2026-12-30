@@ -38,7 +38,7 @@ public sealed class HistorySpanBar : StackPanel
                 Content = HistorySpans.Label(span),
                 GroupName = group,
                 IsChecked = span == Value,
-                ToolTip = $"Storico di {HistorySpans.Label(span)}",
+                ToolTip = L.T("history-span-bar.history-for", HistorySpans.Label(span)),
                 Margin = tabStyle ? new Thickness(0, 0, 4, 0) : new Thickness(0),
             };
             b.SetResourceReference(StyleProperty, tabStyle ? "Tab" : "Segment");

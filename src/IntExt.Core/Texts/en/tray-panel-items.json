@@ -1,0 +1,20 @@
+{
+  "tray-panel-items.processor-use": "processor use",
+  "tray-panel-items.memory": "Memory",
+  "tray-panel-items.ram-in-use": "RAM in use",
+  "tray-panel-items.highest-temperature-read-by-sensors": "the highest temperature read by the sensors",
+  "tray-panel-items.disk": "Disk",
+  "tray-panel-items.disk-active-time": "disk active time",
+  "tray-panel-items.power": "Power",
+  "tray-panel-items.estimated-power-processor-and-graphics-card": "estimated power of processor and graphics card",
+  "tray-panel-items.network-now": "Network now",
+  "tray-panel-items.data-being-received-and-sent-right": "data being received and sent right now",
+  "tray-panel-items.stopped-in-24-hours": "Stopped in 24 hours",
+  "tray-panel-items.attempts-to-reach-blocked-destinations-in": "attempts to reach blocked destinations in the last 24 hours",
+  "tray-panel-items.to-review": "To review",
+  "tray-panel-items.blacklisted-destinations-waiting-for-block-or": "blacklisted destinations waiting for Block or Allow",
+  "tray-panel-items.unread-alerts": "Unread alerts",
+  "tray-panel-items.alerts-since-you-last-opened-alert": "alerts since you last opened the alert centre",
+  "tray-panel-items.active-connections": "Active connections",
+  "tray-panel-items.connections-open-right-now": "connections open right now"
+}

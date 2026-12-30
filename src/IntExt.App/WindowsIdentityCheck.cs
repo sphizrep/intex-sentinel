@@ -12,7 +12,7 @@ namespace IntExt.App;
 /// </summary>
 public static class WindowsIdentityCheck
 {
-    public const string Reason = "Conferma la tua identità per reimpostare il PIN di InteX Sentinel.";
+    public static string Reason => L.T("windows-identity-check.confirm-its-you-to-reset-intex");
 
     public static async Task<bool> VerifyAsync(Window owner)
     {

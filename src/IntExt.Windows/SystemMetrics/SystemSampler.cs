@@ -156,7 +156,7 @@ public sealed partial class SystemSampler : IDisposable
 
     private static void Check(uint status)
     {
-        if (status != 0) throw new InvalidOperationException($"Contatori di prestazioni non disponibili (PDH 0x{status:X8}).");
+        if (status != 0) throw new InvalidOperationException(L.T("system-sampler.performance-counters-not-available-pdh-0x", status));
     }
 
     public void Dispose() => _ = PdhCloseQuery(_query);

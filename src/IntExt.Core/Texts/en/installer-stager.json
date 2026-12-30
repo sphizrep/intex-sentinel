@@ -1,0 +1,7 @@
+{
+  "installer-stager.no-installer-or-fingerprint-given": "no installer or fingerprint given",
+  "installer-stager.file-is-link": "the file is a link",
+  "installer-stager.file-changed-after-it-was-checked": "the file changed after it was checked",
+  "installer-stager.couldnt-copy-installer": "couldn't copy the installer: {0}",
+  "installer-stager.file-is-too-large-to-be": "the file is too large to be an installer"
+}

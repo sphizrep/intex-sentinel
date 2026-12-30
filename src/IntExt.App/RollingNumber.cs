@@ -14,7 +14,7 @@ namespace IntExt.App;
 /// </summary>
 internal static partial class RollingNumber
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private static readonly TimeSpan Duration = TimeSpan.FromMilliseconds(400);
 
     [GeneratedRegex(@"^(-?\d{1,3}(?:\.\d{3})*|-?\d+)(?:,(\d+))?(.*)$")]

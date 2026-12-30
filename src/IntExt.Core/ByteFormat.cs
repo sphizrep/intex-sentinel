@@ -22,7 +22,7 @@ public static class ByteFormat
     public static string Format(long bytes, CultureInfo? culture = null)
     {
         if (bytes < 0) return "—";
-        culture ??= CultureInfo.GetCultureInfo("it-IT");
+        culture ??= L.Culture;
         var (step, names) = Units switch
         {
             ByteUnits.Decimal => (1000.0, DecimalUnits),
@@ -56,7 +56,7 @@ public static class ByteFormat
         var bytes = Math.Max(0, bytesPerSecond);
         if (!RatesInBits) return Format((long)bytes) + "/s";
         var bits = Math.Round(bytes * 8);
-        return Scaled(bits, 1000, BitUnits, CultureInfo.GetCultureInfo("it-IT"), $"{bits:0} bit/s");
+        return Scaled(bits, 1000, BitUnits, L.Culture, $"{bits:0} bit/s");
     }
 
     public const double MB = 1024 * 1024;

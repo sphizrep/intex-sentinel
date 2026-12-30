@@ -81,12 +81,12 @@ public sealed class ProgramWatchService : BackgroundService
                 _netControl.Engine.Flush(now); // anche il traffico dell'ultimo minuto, ancora in memoria
                 sightings.AddRange(history.ProgramsFirstSeen().Select(p => new ProgramSighting(p.Path, p.Program, p.FirstHour)));
             }
-            else Problem = "storico del traffico non disponibile: l'elenco è partito solo dai programmi in rete in quel momento";
+            else Problem = L.T("program-watch-service.traffic-history-not-available-list-started");
         }
         catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException or IOException or InvalidOperationException)
         {
             _logger.LogError(ex, "Programmi nuovi in rete: lettura dello storico non riuscita");
-            Problem = $"storico non leggibile ({ex.Message}): l'elenco è partito solo dai programmi in rete in quel momento";
+            Problem = L.T("program-watch-service.history-cant-be-read-list-started", ex.Message);
         }
         sightings.AddRange(_tracker.Current.Where(c => c.ProcessPath is not null)
             .Select(c => new ProgramSighting(c.ProcessPath!, c.ProcessName, now)));
@@ -146,7 +146,7 @@ public sealed class ProgramWatchService : BackgroundService
         if (LocalPath.IsNetwork(path))
         {
             // Il file sta su un altro computer: il servizio non lo apre (si presenterebbe là con le credenziali del PC), ma avvisa.
-            Observe(c, new SignatureInfo(SignatureState.Unknown, null, DateTimeOffset.Now) { Note = "il programma sta su un altro computer: firma non controllata" });
+            Observe(c, new SignatureInfo(SignatureState.Unknown, null, DateTimeOffset.Now) { Note = L.T("program-watch-service.program-is-on-another-computer-signature") });
             return;
         }
 

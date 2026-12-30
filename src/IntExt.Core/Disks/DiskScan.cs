@@ -3,9 +3,22 @@ namespace IntExt.Core.Disks;
 public enum DiskScanState { Running, Done, Cancelled, Failed }
 
 /// <summary>Una cartella (o la voce "file in questa cartella") nell'analisi dello spazio.</summary>
-public sealed record FolderEntryDto(string Name, long Bytes, long Files, bool IsFilesHere = false, bool HasChildren = false);
+public sealed record FolderEntryDto(string Name, long Bytes, long Files, bool IsFilesHere = false, bool HasChildren = false)
+{
+    /// <summary>Nome fisso della voce con i file sciolti di una cartella (<see cref="IsFilesHere"/>): non cambia con la lingua.</summary>
+    public const string FilesHere = "(file in questa cartella)";
 
-public sealed record ExtensionDto(string Extension, long Bytes, long Files);
+    /// <summary>Il nome da mostrare.</summary>
+    public string Label => Name == FilesHere ? L.T("disk-scan.files-in-this-folder") : Name;
+}
+
+public sealed record ExtensionDto(string Extension, long Bytes, long Files)
+{
+    /// <summary>Nome fisso dei file senza estensione: non cambia con la lingua.</summary>
+    public const string None = "(senza estensione)";
+
+    public string Label => Extension == None ? L.T("disk-scan.no-extension") : Extension;
+}
 
 public sealed record LargeFileDto(string Path, long Bytes, DateTime LastWriteUtc);
 
@@ -143,7 +156,7 @@ public sealed class DiskScanner
     private void AddFile(string path, FsEntry e)
     {
         var ext = System.IO.Path.GetExtension(e.Name);
-        if (string.IsNullOrEmpty(ext) || ext.Length > 12) ext = "(senza estensione)";
+        if (string.IsNullOrEmpty(ext) || ext.Length > 12) ext = ExtensionDto.None;
         lock (_lock)
         {
             var (bytes, files) = _extensions.GetValueOrDefault(ext);
@@ -186,7 +199,7 @@ public sealed class DiskScanner
                 .ToList();
             if (node.OwnFiles > 0)
             {
-                children.Add(new FolderEntryDto("(file in questa cartella)", node.OwnBytes, node.OwnFiles, IsFilesHere: true));
+                children.Add(new FolderEntryDto(FolderEntryDto.FilesHere, node.OwnBytes, node.OwnFiles, IsFilesHere: true));
                 children.Sort((a, b) => b.Bytes.CompareTo(a.Bytes));
             }
 

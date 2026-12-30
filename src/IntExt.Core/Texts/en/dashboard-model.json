@@ -1,0 +1,14 @@
+{
+  "dashboard-model.service-isnt-running-decision-cant-be": "The service isn't running: the decision can't be applied.",
+  "dashboard-model.that-didnt-work": "That didn't work.",
+  "dashboard-model.update-error": "Update error: {0}",
+  "dashboard-model.updated-at": "updated at {0:HH:mm:ss}",
+  "dashboard-model.warning-another-program-has-taken-services": "{0} · WARNING: another program has taken the service's place ({1}); the app won't connect to it: no blacklists, bytes or host names. Restart the PC and, if it happens again, check which programs were started recently · {2}",
+  "dashboard-model.connection": "{0:N0} connection|{0:N0} connections",
+  "dashboard-model.service-not-running-no-blacklists-bytes": "{0} · service not running: no blacklists, bytes or host names · {1}",
+  "dashboard-model.no-lists": "no lists",
+  "dashboard-model.not-downloaded": "not downloaded",
+  "dashboard-model.bytes-active-network-events-which-udp": "bytes active (network events: {0:N0}, of which UDP {1:N0}; raw {2:N0}; source {3}{4})",
+  "dashboard-model.bytes-not-available-service-without-privileges": "bytes not available (service without privileges)",
+  "dashboard-model.service-running-lists": "{0} · service running, {1} · lists: {2} · {3}"
+}

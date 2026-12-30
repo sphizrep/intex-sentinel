@@ -40,7 +40,7 @@ public static class DnsMessage
             foreach (var label in name.TrimEnd('.').Split('.'))
             {
                 var bytes = Encoding.UTF8.GetBytes(label);
-                if (bytes.Length is 0 or > 63) throw new ArgumentException("Nome DNS non valido: " + name, nameof(names));
+                if (bytes.Length is 0 or > 63) throw new ArgumentException(L.T("dns-message.dns-name-not-valid", name), nameof(names));
                 packet.Add((byte)bytes.Length);
                 packet.AddRange(bytes);
             }
@@ -132,18 +132,18 @@ public static class DnsMessage
             var len = data[position];
             if ((len & 0xC0) == 0xC0)
             {
-                if (++jumps > 32) throw new FormatException("Troppi salti nel nome DNS");
+                if (++jumps > 32) throw new FormatException(L.T("dns-message.too-many-jumps-in-dns-name"));
                 var target = (len & 0x3F) << 8 | data[position + 1];
                 if (!jumped) offset = position + 2;
                 jumped = true;
                 position = target;
                 continue;
             }
-            if ((len & 0xC0) != 0) throw new FormatException("Etichetta DNS non valida");
+            if ((len & 0xC0) != 0) throw new FormatException(L.T("dns-message.dns-label-not-valid"));
             position++;
             if (len == 0) break;
             length += len + 1;
-            if (length > 255) throw new FormatException("Nome DNS troppo lungo");
+            if (length > 255) throw new FormatException(L.T("dns-message.dns-name-too-long"));
             parts.Add(Encoding.UTF8.GetString(data.Slice(position, len)));
             position += len;
         }

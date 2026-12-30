@@ -15,7 +15,7 @@ namespace IntExt.App;
 /// </summary>
 public sealed class AppHistoryWindow : Window
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
 
     private readonly DashboardModel _model;
     private readonly string _app;
@@ -38,7 +38,7 @@ public sealed class AppHistoryWindow : Window
             Owner = owner;
             Icon = owner.Icon;
         }
-        Title = $"{name} · storico delle risorse";
+        Title = L.T("app-history.resource-history", name);
         SetResourceReference(BackgroundProperty, "AppPageBrush");
         Width = 1000; // periodi e «◀ periodo ▶ Oggi» sulla prima riga, la vista dei grafici sulla seconda
         Height = 720;
@@ -61,7 +61,7 @@ public sealed class AppHistoryWindow : Window
             Button("◀", async () => { _anchor.Move(_span.Value, -1); _view.Reset(quiet: true); await LoadAsync(); }),
             _period,
             Button("▶", async () => { _anchor.Move(_span.Value, 1); _view.Reset(quiet: true); await LoadAsync(); }),
-            Button("Oggi", async () => { _anchor.Today(); _view.Reset(quiet: true); await LoadAsync(); })));
+            Button(L.T("app-history.today"), async () => { _anchor.Today(); _view.Reset(quiet: true); await LoadAsync(); })));
         bar.Children.Add(_view.Bar());
         foreach (var c in new[] { _cpu, _memory, _disk, _net }) _view.Attach(c);
         _view.Changed += async () => await LoadAsync();
@@ -77,9 +77,9 @@ public sealed class AppHistoryWindow : Window
         charts.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
         charts.RowDefinitions.Add(new RowDefinition());
         charts.Children.Add(At(ChartCard("CPU", _cpuCaption, _cpu), 0, 0));
-        charts.Children.Add(At(ChartCard("Memoria", _memoryCaption, _memory), 0, 2));
-        charts.Children.Add(At(ChartCard("Disco", _diskCaption, _disk), 2, 0));
-        charts.Children.Add(At(ChartCard("Rete", _netCaption, _net), 2, 2));
+        charts.Children.Add(At(ChartCard(L.T("app-history.memory"), _memoryCaption, _memory), 0, 2));
+        charts.Children.Add(At(ChartCard(L.T("app-history.disk"), _diskCaption, _disk), 2, 0));
+        charts.Children.Add(At(ChartCard(L.T("app-history.network"), _netCaption, _net), 2, 2));
 
         var root = new DockPanel { Margin = new Thickness(20) };
         DockPanel.SetDock(header, Dock.Top);
@@ -122,12 +122,12 @@ public sealed class AppHistoryWindow : Window
             });
             if (response is not { Ok: true, ResourceHistory: { } r })
             {
-                _status.Text = response?.Error is { } error ? $"Storico non disponibile: {error}" : "Il servizio di InteX Sentinel non risponde: storico non disponibile.";
+                _status.Text = response?.Error is { } error ? L.T("app-history.history-not-available", error) : L.T("app-history.intex-sentinel-service-isnt-responding-history");
                 return;
             }
             var (charts, chartSpan) = await _view.ChartsAsync(_model, r, _app, from, to);
             Show(r, charts, chartSpan);
-            _status.Text = "Ogni minuto il servizio salva le app più pesanti: dove l'app non era tra quelle il valore è zero.";
+            _status.Text = L.T("app-history.where-app-wasnt-among-heaviest-value");
         }
         finally
         {
@@ -149,26 +149,24 @@ public sealed class AppHistoryWindow : Window
         var up = ThemeManager.ColorOf(Metric.Upload);
 
         _cpu.Format = Pct;
-        _cpu.Show(starts, has, b, [new("CPU dell'app", ThemeManager.ColorOf(Metric.Cpu), Values(p => p.Cpu))], span);
+        _cpu.Show(starts, has, b, [new(L.T("app-history.app-cpu"), ThemeManager.ColorOf(Metric.Cpu), Values(p => p.Cpu))], span);
         _memory.Format = v => ByteFormat.Format((long)v);
         _memory.Bytes = true;
-        _memory.Show(starts, has, b, [new("Memoria privata", ThemeManager.ColorOf(Metric.Memory), Values(p => p.Memory))], span);
+        _memory.Show(starts, has, b, [new(L.T("app-history.private-memory"), ThemeManager.ColorOf(Metric.Memory), Values(p => p.Memory))], span);
         _disk.Format = Rate;
         _disk.Bytes = true;
-        _disk.Show(starts, has, b, [new("Lettura", down, Values(p => p.ReadPerSecond)), new("Scrittura", up, Values(p => p.WritePerSecond))], span);
+        _disk.Show(starts, has, b, [new(L.T("app-history.read"), down, Values(p => p.ReadPerSecond)), new(L.T("app-history.write"), up, Values(p => p.WritePerSecond))], span);
         _net.Format = Rate;
         _net.Bytes = true;
-        _net.Show(starts, has, b, [new("Rete (inviati + ricevuti)", down, Values(p => p.NetPerSecond))], span);
-        _cpuCaption.Text = "% di tutto il PC";
-        _memoryCaption.Text = "memoria privata media";
-        _diskCaption.Text = "letture e scritture al secondo";
-        _netCaption.Text = "byte al secondo";
+        _net.Show(starts, has, b, [new(L.T("app-history.network-sent-received"), down, Values(p => p.NetPerSecond))], span);
+        _cpuCaption.Text = L.T("app-history.whole-pc");
+        _memoryCaption.Text = L.T("app-history.average-private-memory");
+        _diskCaption.Text = L.T("app-history.reads-and-writes-per-second");
+        _netCaption.Text = L.T("app-history.bytes-per-second");
 
         var app = r.Apps.FirstOrDefault(a => a.Key == _app);
         _summary.Text = app is null
-            ? "Nessun dato dell'app nel periodo: non è stata tra le app più pesanti."
-            : $"CPU media {Pct(app.CpuAvg)} (picco {Pct(app.CpuPeak)}) · memoria media {ByteFormat.Format((long)app.MemoryAvg)} " +
-              $"(picco {ByteFormat.Format((long)app.MemoryPeak)}) · disco {ByteFormat.Format(app.ReadBytes)} letti, {ByteFormat.Format(app.WriteBytes)} scritti · " +
-              $"rete {ByteFormat.Format(app.NetBytes)}";
+            ? L.T("app-history.no-data-for-this-app-in")
+            : L.T("app-history.average-cpu-peak-average-memory-peak", Pct(app.CpuAvg), Pct(app.CpuPeak), ByteFormat.Format((long)app.MemoryAvg), ByteFormat.Format((long)app.MemoryPeak), ByteFormat.Format(app.ReadBytes), ByteFormat.Format(app.WriteBytes), ByteFormat.Format(app.NetBytes));
     }
 }

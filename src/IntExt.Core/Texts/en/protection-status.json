@@ -1,0 +1,8 @@
+{
+  "protection-status.waiting-for-service": "Waiting for the service",
+  "protection-status.service-not-running": "Service not running",
+  "protection-status.blocks-not-working": "Blocks not working",
+  "protection-status.service-without-privileges": "Service without privileges",
+  "protection-status.lists-not-downloaded": "Lists not downloaded",
+  "protection-status.protection-on": "Protection on"
+}

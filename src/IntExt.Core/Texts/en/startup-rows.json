@@ -1,0 +1,17 @@
+{
+  "startup-rows.enabled": "Enabled",
+  "startup-rows.disabled": "Disabled",
+  "startup-rows.at-sign-in": "at sign-in",
+  "startup-rows.file-not-found": "{0} (file not found)",
+  "startup-rows.publisher": "Publisher: {0}",
+  "startup-rows.starts": "Starts {0}",
+  "startup-rows.state-stored-in": "State stored in: {0}",
+  "startup-rows.disabled-on": "Disabled on {0:dd/MM/yyyy HH:mm}",
+  "startup-rows.protected": "Protected: {0}",
+  "startup-rows.start": "{0} · {1} start{2}",
+  "startup-rows.program": "Program: {0}",
+  "startup-rows.services-that-depend-on-it": "Services that depend on it: {0}{1}",
+  "startup-rows.local-system": "Local System",
+  "startup-rows.local-service": "Local Service",
+  "startup-rows.network-service": "Network Service"
+}

@@ -7,7 +7,7 @@ namespace IntExt.Core.Blacklists;
 public readonly record struct IpRange(IPAddress First, IPAddress Last)
 {
     public static IpRange Parse(string text) =>
-        TryParse(text, out var r) ? r : throw new FormatException($"Intervallo IP non valido: '{text}'");
+        TryParse(text, out var r) ? r : throw new FormatException(L.T("ip-range.ip-range-not-valid", text));
 
     public static bool TryParse(string text, out IpRange range)
     {

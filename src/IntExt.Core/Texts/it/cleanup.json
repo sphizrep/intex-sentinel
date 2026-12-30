@@ -1,0 +1,19 @@
+{
+  "cleanup.user-temporary-files": "File temporanei dell'utente",
+  "cleanup.program-crash-dumps": "Dump di arresto dei programmi",
+  "cleanup.recycle-bin": "Cestino",
+  "cleanup.windows-temporary-files": "File temporanei di Windows",
+  "cleanup.windows-update-downloads": "Download di Windows Update",
+  "cleanup.delivery-optimization-cache": "Cache di Ottimizzazione recapito",
+  "cleanup.windows-error-reports": "Rapporti errori di Windows",
+  "cleanup.your-users-temp-folder-temp-files": "Cartella Temp del tuo utente (%TEMP%): file lasciati da installazioni e programmi. Solo file più vecchi di 24 ore.",
+  "cleanup.copies-memory-saved-when-program-crashes": "Copie della memoria salvate quando un programma si blocca (%LOCALAPPDATA%\\CrashDumps). Servono solo per analizzare il blocco.",
+  "cleanup.empties-your-users-recycle-bin-on": "Svuota il Cestino del tuo utente su tutte le unità. I file nel Cestino non si possono più recuperare.",
+  "cleanup.c-windows-temp-temporary-files-from": "C:\\Windows\\Temp: file temporanei di servizi e installazioni di sistema. Solo file più vecchi di 24 ore. Serve l'amministratore.",
+  "cleanup.c-windows-softwaredistribution-download-update-packages": "C:\\Windows\\SoftwareDistribution\\Download: pacchetti di aggiornamento già scaricati. Se servono ancora, Windows li riscarica. Solo file più vecchi di 24 ore. Serve l'amministratore.",
+  "cleanup.update-files-kept-to-share-with": "File di aggiornamento tenuti per condividerli con altri PC. Windows li ricrea se servono. Solo file più vecchi di 24 ore. Serve l'amministratore.",
+  "cleanup.c-programdata-microsoft-windows-wer-archived": "C:\\ProgramData\\Microsoft\\Windows\\WER: rapporti di errore archiviati e in coda. Solo file più vecchi di 24 ore. Serve l'amministratore.",
+  "cleanup.preview-is-no-longer-valid-run": "L'anteprima non è più valida: rifai l'anteprima e conferma di nuovo.",
+  "cleanup.preview-has-expired-more-than-15": "L'anteprima è scaduta (più di 15 minuti): rifai l'anteprima e conferma di nuovo.",
+  "cleanup.no-category-chosen": "Nessuna categoria scelta."
+}

@@ -14,8 +14,8 @@ namespace IntExt.App;
 /// </summary>
 public partial class MainWindow
 {
-    internal const string CustomizeHeader = "Personalizza questa pagina";
-    private const string CustomizeDone = "Fine della personalizzazione";
+    internal static string CustomizeHeader => L.T("main.customise-this-page");
+    private static string CustomizeDone => L.T("main.finish-customising");
 
     private void SetupMenuGrammar()
     {
@@ -57,7 +57,7 @@ public partial class MainWindow
         {
             var menu = tab.ContextMenu;
             menu.Items.Clear();
-            menu.Items.Add(MenuGrammar.Item($"Apri {label}", () => tab.IsChecked = true, bold: true));
+            menu.Items.Add(MenuGrammar.Item(L.T("main.open", label), () => tab.IsChecked = true, bold: true));
             menu.Items.Add(StartPageChoice.Item(_settings, name));
             AddTabCustomItems(menu, tab, name, label);
             MenuGrammar.Normalize(menu);

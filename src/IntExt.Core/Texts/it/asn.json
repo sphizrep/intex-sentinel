@@ -1,0 +1,19 @@
+{
+  "asn.asn-lookup": "Ricerca ASN",
+  "asn.traceroute-shows-network-asn-owner-and": "Il traceroute mostra rete (ASN), titolare e Paese di ogni passaggio.",
+  "asn.update-asn-database": "Aggiorna database ASN",
+  "asn.downloads-files-from-iptoasn-com-ripe": "Scarica i file di iptoasn.com, RIPE e dei 5 registri: circa 20 MB.",
+  "asn.delete-database": "Elimina database",
+  "asn.delete-asn-database-from-this-pc": "Eliminare il database ASN dal PC? Si può riscaricare con «Aggiorna database ASN».",
+  "asn.sources-iptoasn-com-public-domain-ripe": "Fonti: iptoasn.com (pubblico dominio), RIPE NCC asn.txt e i file «delegated» dei 5 registri.",
+  "asn.network-names-in-traceroute": "nomi delle reti nel traceroute",
+  "asn.last-updated": "Ultimo aggiornamento",
+  "asn.never": "mai",
+  "asn.downloading": "Download in corso: {0}…",
+  "asn.asn-lookup-off-database-isnt-read": " · Ricerca ASN spenta: il database non viene letto",
+  "asn.database-isnt-on-this-pc-about": "Il database non è sul PC (circa 20 MB).",
+  "asn.networks-asn-address-blocks-mb-on": "{0:N0} reti (ASN) · {1:N0} blocchi di indirizzi · {2:0.#} MB su disco",
+  "asn.database-is-more-than-7-days": "Il database ha più di 7 giorni.",
+  "asn.updating": "Aggiornamento in corso…",
+  "asn.asn-database": "Database ASN"
+}

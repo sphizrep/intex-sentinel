@@ -52,7 +52,7 @@ public sealed class ConnectionDetailsWindow : Window
         var dto = s.Connections.FirstOrDefault(c => ConnectionRow.KeyOf(c) == _key);
         if (dto is null)
         {
-            _note.Text = "La connessione è stata chiusa: il grafico non si aggiorna più.";
+            _note.Text = L.T("connection-details.connection-has-been-closed-chart-no");
             return;
         }
         Display(dto);
@@ -61,20 +61,16 @@ public sealed class ConnectionDetailsWindow : Window
     private void Display(ConnectionDto d)
     {
         _info.Text =
-            $"Programma: {d.ProcessName} (PID {d.ProcessId}){(d.ProcessPath is null ? "" : $"\n{d.ProcessPath}")}\n" +
-            $"Remoto: {IntExt.Core.Connections.EndpointText.Of(d.RemoteAddress, d.RemotePort)}{(d.Host is null ? "" : $" · {d.Host}")}\n" +
-            $"Locale: {IntExt.Core.Connections.EndpointText.Of(d.LocalAddress, d.LocalPort)} · {d.Protocol} {d.State}\n" +
-            $"Inviati {ByteFormat.Format(d.BytesSent)} · Ricevuti {ByteFormat.Format(d.BytesReceived)}" +
-            (d.Blacklists.Count == 0 ? "" : $"\nSegnalato da: {string.Join(", ", d.Blacklists)}");
+            L.T("connection-details.program-pid-remote-local-sent-received", d.ProcessName, d.ProcessId, d.ProcessPath is null ? "" : $"\n{d.ProcessPath}", IntExt.Core.Connections.EndpointText.Of(d.RemoteAddress, d.RemotePort), d.Host is null ? "" : $" · {d.Host}", IntExt.Core.Connections.EndpointText.Of(d.LocalAddress, d.LocalPort), d.Protocol, d.State, ByteFormat.Format(d.BytesSent), ByteFormat.Format(d.BytesReceived), d.Blacklists.Count == 0 ? "" : L.T("connection-details.reported-by", string.Join(", ", d.Blacklists)));
 
         var (sent, received) = _model.Rates.ConnectionHistory(_key);
         _chart.Series =
         [
-            new ChartSeries("Inviati", sent, ChartPalette.Sent),
-            new ChartSeries("Ricevuti", received, ChartPalette.Received),
+            new ChartSeries(L.T("connection-details.sent"), sent, ChartPalette.Sent),
+            new ChartSeries(L.T("connection-details.received"), received, ChartPalette.Received),
         ];
         _note.Text = _model.Last?.TrafficCountersAvailable == true
-            ? "Velocità da quando la dashboard ha visto la connessione, al massimo gli ultimi 5 minuti."
-            : "Byte non disponibili: il servizio non è attivo o non ha i privilegi.";
+            ? L.T("connection-details.last-5-minutes-at-most")
+            : L.T("connection-details.bytes-not-available-service-isnt-running");
     }
 }

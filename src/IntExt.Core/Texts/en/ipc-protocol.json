@@ -1,0 +1,5 @@
+{
+  "ipc-protocol.empty-message": "Empty message.",
+  "ipc-protocol.message-too-long": "Message too long.",
+  "ipc-protocol.service-couldnt-do-that-details-are": "The service couldn't do that ({0}). Details are in the Windows event log."
+}

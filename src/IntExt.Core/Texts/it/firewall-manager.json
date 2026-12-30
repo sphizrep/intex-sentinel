@@ -1,0 +1,8 @@
+{
+  "firewall-manager.created-by-to-remove-it-unblock": "Creata da {0}. Si rimuove sbloccando l'indirizzo dalla lista Vagliate.",
+  "firewall-manager.created-by-blocks-to-remove-it": "Creata da {0}: blocca {1} di {2}. Si rimuove con Sblocca nella scheda Rete · Regole e quote.",
+  "firewall-manager.outgoing-connections": "le connessioni in uscita",
+  "firewall-manager.incoming-connections": "le connessioni in entrata",
+  "firewall-manager.created-by-preventive-blocking-for-list": "Creata da {0}: blocco preventivo della lista {1}. Si rimuove spegnendo \"Blocco preventivo\" nella pagina Blacklist.",
+  "firewall-manager.windows-didnt-remove-block-on-try": "Windows non ha tolto il blocco di {0} ({1}). Riprova tra qualche secondo; se continua, riavvia il PC."
+}

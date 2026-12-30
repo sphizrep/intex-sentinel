@@ -1,0 +1,11 @@
+{
+  "update-launch-error.installer-has-already-been-downloaded-and": " The installer has already been downloaded and checked: use “Show downloaded installer” to run it yourself with a double-click.",
+  "update-launch-error.windows-blocked-installer-because-smart-app": "Windows blocked the installer because Smart App Control is on: it only accepts programs signed with a certificate Microsoft recognises, and InteX Sentinel is signed with a personal one. There's nothing wrong with the file (its hash and signature have been checked). The update only starts with Smart App Control off (Windows Security › App & browser control), but turning it off is up to you: it removes a Windows protection against unknown programs. With recent Windows 11 updates you can turn it back on from the same settings; on older versions you may have to reset the PC.",
+  "update-launch-error.installation-cancelled-windows-request-for-administrator": "Installation cancelled: the Windows request for administrator permission was answered “No” (or the window was closed). You can try again whenever you like.",
+  "update-launch-error.your-antivirus-blocked-installer": "Your antivirus blocked the installer.",
+  "update-launch-error.windows-policy-smart-app-control-for": "A Windows policy (Smart App Control, for example) blocked the installer.",
+  "update-launch-error.windows-refused-to-start-installer-access": "Windows refused to start the installer (access denied): it's often the antivirus.",
+  "update-launch-error.another-program-is-using-installer-often": "Another program is using the installer (often the antivirus scanning it): try again in a few seconds.",
+  "update-launch-error.windows-didnt-start-installer": "Windows didn't start the installer.",
+  "update-launch-error.code": " (code {0}: {1})."
+}

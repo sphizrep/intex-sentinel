@@ -1,0 +1,13 @@
+{
+  "update-client.file-with-hash-published-in-release": "Il file con l'hash pubblicato nella release è troppo grande.",
+  "update-client.file-with-hash-published-in-release-2": "Il file con l'hash pubblicato nella release non è leggibile.",
+  "update-client.published-installer-is-too-large-download": "L'installer pubblicato è troppo grande: download rifiutato.",
+  "update-client.download-is-larger-than-installer-can": "Il download supera la dimensione massima di un installer: interrotto.",
+  "update-client.downloaded-file-doesnt-match-hash-published": "Il file scaricato non corrisponde all'hash pubblicato nella release: è stato eliminato.",
+  "update-client.update-refused-file-has-been-deleted": "Aggiornamento rifiutato: {0}. Il file è stato eliminato.",
+  "update-client.not-official-download-address": "Indirizzo di download non ufficiale: {0}",
+  "update-client.redirect-to-site-that-isnt-github": "Reindirizzamento verso un sito non di GitHub rifiutato: {0}",
+  "update-client.too-many-redirects-during-download": "Troppi reindirizzamenti durante il download.",
+  "update-client.updates-page-cant-be-reached-github": "La pagina degli aggiornamenti non è raggiungibile: GitHub risponde 404.",
+  "update-client.github-refused-request-usually-because-too": "GitHub ha rifiutato la richiesta ({0}), di solito per troppe ricerche dalla stessa rete: riprova tra un'ora."
+}

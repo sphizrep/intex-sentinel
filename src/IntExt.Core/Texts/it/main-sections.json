@@ -1,0 +1,13 @@
+{
+  "main-sections.system": "Sistema",
+  "main-sections.how-pc-is-doing-processor-and": "Come sta il PC: uso di processore e memoria, temperature, dischi, programmi in esecuzione e all'avvio.",
+  "main-sections.for-everyone": "Per tutti",
+  "main-sections.network": "Rete",
+  "main-sections.who-your-pc-talks-to-map": "Con chi comunica il PC: mappa, connessioni attive, traffico per programma, destinazioni bloccate e storico.",
+  "main-sections.for-curious": "Per chi è curioso",
+  "main-sections.home-network": "Rete di casa",
+  "main-sections.devices-on-your-network-router-wi": "I dispositivi collegati alla tua rete, il router, il Wi-Fi e la qualità del collegamento.",
+  "main-sections.tools": "Strumenti",
+  "main-sections.ping-traceroute-dns-port-scan-rir": "Ping, traceroute, DNS, analisi delle porte, RiR Query e test di velocità tra due PC.",
+  "main-sections.for-those-who-know-their-way": "Per chi se ne intende"
+}

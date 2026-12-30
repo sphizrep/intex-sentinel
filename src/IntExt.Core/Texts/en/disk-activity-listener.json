@@ -1,0 +1,4 @@
+{
+  "disk-activity-listener.disk-event": "disk event: {0} {1}",
+  "disk-activity-listener.file-name-event": "file name event: {0} {1}"
+}

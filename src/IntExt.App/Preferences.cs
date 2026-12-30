@@ -14,28 +14,28 @@ public static class Preferences
     /// <summary>Schede che si possono aprire all'avvio: nome del pulsante e testo mostrato.</summary>
     public static readonly (string Name, string Label)[] Pages =
     [
-        ("NavMyPage", "La mia pagina"), ("NavAlerts", "Avvisi"),
-        ("NavNetOverview", "Rete · Panoramica"), ("NavConnections", "Rete · Connessioni · Tabella"), ("NavTraffic", "Rete · Connessioni · Grafici"),
-        ("NavVetted", "Rete · Protezione · Destinazioni vagliate"), ("NavBlacklist", "Rete · Protezione · Liste"),
-        ("NavNetwork", "Rete · Protezione · Firewall e soglie"), ("NavNetControl", "Rete · Protezione · Programmi e quote"),
-        ("NavHistory", "Rete · Storico"),
-        ("NavLan", "Rete di casa · Dispositivi"), ("NavHomeRouter", "Rete di casa · Sentinella e router"),
-        ("NavOpsWifi", "Rete di casa · Collegamento"),
-        ("NavSysOverview", "Sistema · Panoramica"), ("NavSystem", "Sistema · Risorse"), ("NavCpu", "Sistema · Risorse · Processore"),
-        ("NavGpu", "Sistema · Risorse · GPU"), ("NavProcesses", "Sistema · Processi"), ("NavApps", "Sistema · Processi · Raggruppati per programma"),
-        ("NavDisks", "Sistema · Dischi · Salute e spazio"), ("NavDiskMap", "Sistema · Dischi · Mappa"),
-        ("NavStartup", "Sistema · Avvio e servizi"), ("NavSensors", "Sistema · Sensori"),
-        ("NavSysHistory", "Sistema · Storico"),
-        ("NavOpsPing", "Strumenti · Ping e percorso"), ("NavOpsPorts", "Strumenti · Porte"), ("NavOpsSpeed", "Strumenti · Throughput · Rete di casa"),
-        ("NavNetSpeed", "Strumenti · Throughput · Internet"), ("NavOpsRir", "Strumenti · RiR, BGP e DNS"),
-        ("NavOpsLog", "Strumenti · Registro"),
+        ("NavMyPage", L.T("preferences.my-page")), ("NavAlerts", L.T("preferences.alerts")),
+        ("NavNetOverview", L.T("preferences.network-overview")), ("NavConnections", L.T("preferences.network-connections-table")), ("NavTraffic", L.T("preferences.network-connections-charts")),
+        ("NavVetted", L.T("preferences.network-protection-reviewed-destinations")), ("NavBlacklist", L.T("preferences.network-protection-lists")),
+        ("NavNetwork", L.T("preferences.network-protection-firewall-and-thresholds")), ("NavNetControl", L.T("preferences.network-protection-programs-and-data-limits")),
+        ("NavHistory", L.T("preferences.network-history")),
+        ("NavLan", L.T("preferences.home-network-devices")), ("NavHomeRouter", L.T("preferences.home-network-sentinel-and-router")),
+        ("NavOpsWifi", L.T("preferences.home-network-link")),
+        ("NavSysOverview", L.T("preferences.system-overview")), ("NavSystem", L.T("preferences.system-resources")), ("NavCpu", L.T("preferences.system-resources-processor")),
+        ("NavGpu", L.T("preferences.system-resources-gpu")), ("NavProcesses", L.T("preferences.system-processes")), ("NavApps", L.T("preferences.system-processes-grouped-by-program")),
+        ("NavDisks", L.T("preferences.system-disks-health-and-space")), ("NavDiskMap", L.T("preferences.system-disks-map")),
+        ("NavStartup", L.T("preferences.system-startup-and-services")), ("NavSensors", L.T("preferences.system-sensors")),
+        ("NavSysHistory", L.T("preferences.system-history")),
+        ("NavOpsPing", L.T("preferences.tools-ping-and-route")), ("NavOpsPorts", L.T("preferences.tools-ports")), ("NavOpsSpeed", L.T("preferences.tools-throughput-home-network")),
+        ("NavNetSpeed", L.T("preferences.tools-throughput-internet")), ("NavOpsRir", L.T("preferences.tools-rir-bgp-and-dns")),
+        ("NavOpsLog", L.T("preferences.tools-log")),
     ];
 
     /// <summary>Proprietà mai esportate né importate: PIN, stato e mappa dei dischi, dati interni.</summary>
     private static readonly string[] Private =
         [nameof(UiSettings.Pin), nameof(UiSettings.DiskWatch), nameof(UiSettings.DiskMap), nameof(UiSettings.Exclusions), nameof(UiSettings.UdpFilterMigrated),
          nameof(UiSettings.WindowWidth), nameof(UiSettings.WindowHeight),
-         nameof(UiSettings.LastUpdateCheckServiceStart), nameof(UiSettings.AvailableVersion), nameof(UiSettings.SkippedVersion), // riguardano l'app installata su questo PC
+         nameof(UiSettings.LastUpdateCheckServiceStart), nameof(UiSettings.AvailableVersion), nameof(UiSettings.SkippedVersion), nameof(UiSettings.Language), // riguardano l'app installata su questo PC
          nameof(UiSettings.AlertsSeenAt)]; // un «già visti fino al» di un altro PC nasconderebbe avvisi nuovi
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
@@ -57,18 +57,18 @@ public static class Preferences
     {
         try
         {
-            if (new FileInfo(file).Length > PreferencesImport.MaxBytes) return (null, "Il file è troppo grande per essere un file di impostazioni.");
+            if (new FileInfo(file).Length > PreferencesImport.MaxBytes) return (null, L.T("preferences.file-is-too-big-to-be"));
             if (JsonNode.Parse(File.ReadAllText(file)) is not JsonObject json || json["ExportedBy"] is null)
-                return (null, "Il file non è un file di impostazioni di InteX Sentinel.");
+                return (null, L.T("preferences.this-isnt-intex-sentinel-settings-file"));
             if (SettingsMigration.IsNewer(json))
-                return (null, "Il file è stato salvato con una versione più recente di InteX Sentinel: aggiorna l'app su questo PC e riprova.");
+                return (null, L.T("preferences.file-was-saved-with-newer-version"));
             SettingsMigration.Apply(json);
             _ = json.Deserialize<UiSettings>() ?? throw new JsonException(); // valori del tipo sbagliato: meglio saperlo prima di chiedere
             return (json, null);
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            return (null, "Non riesco a leggere il file: " + ex.Message);
+            return (null, L.T("preferences.couldnt-read-file", ex.Message));
         }
     }
 

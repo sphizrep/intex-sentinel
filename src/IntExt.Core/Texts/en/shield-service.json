@@ -1,0 +1,14 @@
+{
+  "shield-service.unknown-list": "Unknown list.",
+  "shield-service.no-behaviour-given": "No behaviour given.",
+  "shield-service.address-blocked-by-shield": "Address blocked by the Shield",
+  "shield-service.more-addresses-domain-blocked-by-shield": "More addresses of a domain blocked by the Shield",
+  "shield-service.list": "{0}{1}, list {2}",
+  "shield-service.blocks-arent-working-and-apps-direct": "Blocks aren't working: {0} and the app's direct blocking isn't active ({1}). Destinations marked Blocked can still be reached.",
+  "shield-service.reached-at-even-though-its-blocked": "{0} reached {1} at {2:HH:mm} even though it's blocked: the block didn't stop it.",
+  "shield-service.windows-firewall-rules-are-still-listed": "{0}{1}: the Windows Firewall rules are still listed but have no effect. The app applies the blocks itself with its own filters (Windows Filtering Platform) while the service is running.",
+  "shield-service.automatic-block-expired-address-unblocked": "Automatic block expired: address unblocked",
+  "shield-service.dns-resolution": "DNS resolution",
+  "shield-service.list-not-downloaded-yet-rules-arrive": "list not downloaded yet: the rules arrive with the first download",
+  "shield-service.rules-not-applied": "rules not applied: {0}"
+}

@@ -1,0 +1,5 @@
+{
+  "program-watch-service.traffic-history-not-available-list-started": "storico del traffico non disponibile: l'elenco è partito solo dai programmi in rete in quel momento",
+  "program-watch-service.history-cant-be-read-list-started": "storico non leggibile ({0}): l'elenco è partito solo dai programmi in rete in quel momento",
+  "program-watch-service.program-is-on-another-computer-signature": "il programma sta su un altro computer: firma non controllata"
+}

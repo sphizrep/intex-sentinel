@@ -121,8 +121,8 @@ public sealed class ShieldService(
     public string? SetPolicy(string? listId, ListMode? mode, bool preventive)
     {
         if (string.IsNullOrWhiteSpace(listId) || (listId != ManualBlacklist.Id && sources.All(s => s.Id != listId)))
-            return "Lista sconosciuta.";
-        if (mode is not { } m || !Enum.IsDefined(m)) return "Comportamento non indicato.";
+            return L.T("shield-service.unknown-list");
+        if (mode is not { } m || !Enum.IsDefined(m)) return L.T("shield-service.no-behaviour-given");
         var policy = Settings.Set(listId, m, preventive);
         logger.LogInformation("Scudo: {List} → {Mode}, blocco preventivo {Preventive}", NameOf(listId), policy.Mode, policy.Preventive ? "acceso" : "spento");
         _ = Task.Run(() => SyncPreventiveAsync(listId), CancellationToken.None);
@@ -214,7 +214,7 @@ public sealed class ShieldService(
             logger.LogWarning("BLOCCO {Kind}: destinazione segnalata da {Lists}, {Closed} connessioni chiuse. Dettagli negli Avvisi di InteX Sentinel.",
                 kind, string.Join(", ", lists), closed);
             if (alert is not null)
-                actions.RecordAutomatic(IntExt.Core.Security.ActionOrigin.Shield, "Indirizzo bloccato dallo Scudo", ShieldTarget(address, domain, lists));
+                actions.RecordAutomatic(IntExt.Core.Security.ActionOrigin.Shield, L.T("shield-service.address-blocked-by-shield"), ShieldTarget(address, domain, lists));
             if (alert is null) logger.LogInformation("{Address} era già vagliata: decisione invariata", address);
         }
         catch (Exception ex)
@@ -262,12 +262,12 @@ public sealed class ShieldService(
         if (blocked.Count > 0)
         {
             logger.LogWarning("BLOCCO di un dominio segnalato: bloccati anche altri {Count} suoi indirizzi.", blocked.Count);
-            actions.RecordAutomatic(IntExt.Core.Security.ActionOrigin.Shield, "Altri indirizzi di un dominio bloccati dallo Scudo", ShieldTarget(string.Join(", ", blocked), domain, lists));
+            actions.RecordAutomatic(IntExt.Core.Security.ActionOrigin.Shield, L.T("shield-service.more-addresses-domain-blocked-by-shield"), ShieldTarget(string.Join(", ", blocked), domain, lists));
         }
     }
 
     private static string ShieldTarget(string addresses, string? domain, IReadOnlyList<string> lists) =>
-        $"{addresses}{(domain is null ? "" : $" ({domain})")}, lista {string.Join(", ", lists)}";
+        L.T("shield-service.list", addresses, domain is null ? "" : $" ({domain})", string.Join(", ", lists));
 
     private static bool Covers(string domain, string? host)
     {
@@ -294,10 +294,9 @@ public sealed class ShieldService(
         get
         {
             if (BlockingIneffective)
-                return $"I blocchi non hanno effetto: {_firewallProblem} e il blocco diretto dell'app non è attivo " +
-                       $"({firewall.DirectBlockProblem}). Le destinazioni segnate Bloccata possono ancora essere raggiunte.";
+                return L.T("shield-service.blocks-arent-working-and-apps-direct", _firewallProblem, firewall.DirectBlockProblem);
             if (_leak is { } leak && DateTimeOffset.Now - leak.Time < LeakWarningFor)
-                return $"{leak.Process} ha raggiunto {leak.Address} alle {leak.Time:HH:mm} anche se è bloccata: il blocco non l'ha fermata.";
+                return L.T("shield-service.reached-at-even-though-its-blocked", leak.Process, leak.Address, leak.Time);
             return null;
         }
     }
@@ -313,8 +312,7 @@ public sealed class ShieldService(
     /// filtri. Null se il Firewall di Windows è in vigore.
     /// </summary>
     public string? FirewallNote => _firewallProblem is { } problem && firewall.DirectBlockProblem is null
-        ? $"{char.ToUpperInvariant(problem[0])}{problem[1..]}: le regole del Firewall di Windows restano nell'elenco ma non sono in vigore. " +
-          "I blocchi li applica direttamente l'app con i suoi filtri (Windows Filtering Platform), finché il servizio è acceso."
+        ? L.T("shield-service.windows-firewall-rules-are-still-listed", char.ToUpperInvariant(problem[0]), problem[1..])
         : null;
 
     private async Task WatchFirewallAsync(CancellationToken ct)
@@ -361,7 +359,7 @@ public sealed class ShieldService(
                     continue;
                 }
                 if (v.Domain is { } domain) _autoDomains.TryRemove(domain, out _);
-                actions.RecordAutomatic(IntExt.Core.Security.ActionOrigin.Shield, "Blocco automatico scaduto: indirizzo sbloccato",
+                actions.RecordAutomatic(IntExt.Core.Security.ActionOrigin.Shield, L.T("shield-service.automatic-block-expired-address-unblocked"),
                     ShieldTarget(v.Address, v.Domain, v.Blacklists));
             }
     }
@@ -422,7 +420,7 @@ public sealed class ShieldService(
             if (hit.Domain is { } d && Settings.For(hit.Id).Mode == ListMode.AutoBlock && _autoDomains.TryGetValue(d, out var autoLists))
             {
                 var list = addresses.ToList();
-                _ = Task.Run(() => BlockSiblings(d, "", "Risoluzione DNS", autoLists, list), CancellationToken.None);
+                _ = Task.Run(() => BlockSiblings(d, "", L.T("shield-service.dns-resolution"), autoLists, list), CancellationToken.None);
                 break;
             }
         var preventive = hits.Where(h => h.Mode != ListMode.Off && Settings.For(h.Id).Preventive).ToList();
@@ -435,7 +433,7 @@ public sealed class ShieldService(
         _ = Task.Run(() =>
         {
             foreach (var ip in targets)
-                BlockNow(ip, ip.ToString(), 0, "Risoluzione DNS", null, host, lists, domain, preventive, AlertKind.PreventiveBlocked, connected: false);
+                BlockNow(ip, ip.ToString(), 0, L.T("shield-service.dns-resolution"), null, host, lists, domain, preventive, AlertKind.PreventiveBlocked, connected: false);
         }, CancellationToken.None);
     }
 
@@ -522,7 +520,7 @@ public sealed class ShieldService(
                     }
                     if (matcher.RangesOf(id) is not { Count: > 0 } set)
                     {
-                        _preventiveProblem[id] = "lista non ancora scaricata: le regole arrivano con il primo download";
+                        _preventiveProblem[id] = L.T("shield-service.list-not-downloaded-yet-rules-arrive");
                         continue;
                     }
                     // La lista scritta a mano è una scelta dell'utente: vale anche per i servizi essenziali.
@@ -541,7 +539,7 @@ public sealed class ShieldService(
                 }
                 catch (Exception ex)
                 {
-                    _preventiveProblem[id] = $"regole non applicate: {ex.Message}";
+                    _preventiveProblem[id] = L.T("shield-service.rules-not-applied", ex.Message);
                     logger.LogError(ex, "Blocco preventivo {List} non applicato", name);
                 }
             }

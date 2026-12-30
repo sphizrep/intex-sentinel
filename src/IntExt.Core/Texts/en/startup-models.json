@@ -1,0 +1,9 @@
+{
+  "startup-models.registry-user": "Registry (user)",
+  "startup-models.registry-all-users": "Registry (all users)",
+  "startup-models.registry-all-users-32-bit": "Registry (all users, 32-bit)",
+  "startup-models.startup-folder": "Startup folder",
+  "startup-models.startup-folder-all-users": "Startup folder (all users)",
+  "startup-models.store-app": "Store app",
+  "startup-models.scheduled-task": "Scheduled task"
+}

@@ -1,0 +1,10 @@
+{
+  "net-target.type-ip-address-or-name": "Type an IP address or a name.",
+  "net-target.name-is-too-long": "The name is too long.",
+  "net-target.this-address-doesnt-identify-device": "This address doesn't identify a device.",
+  "net-target.not-valid-ip-address-or-name": "Not a valid IP address or name (examples: 192.168.1.1, 8.8.8.8, example.com).",
+  "net-target.this-pc": "this PC",
+  "net-target.home-network": "home network",
+  "net-target.provider-network": "provider network",
+  "net-target.reserved": "reserved"
+}

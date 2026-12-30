@@ -81,9 +81,9 @@ public sealed class NetControlEngine
     {
         var refusal = ProgramRules.Refusal(path, _windowsDirectory, _ownExecutable);
         if (refusal is not null) return refusal;
-        if (direction == BlockDirection.None) return "Scegli almeno una direzione (uscita o entrata).";
+        if (direction == BlockDirection.None) return L.T("net-control-engine.choose-at-least-one-direction-outgoing");
         var p = ProgramRules.Normalize(path!);
-        if (!_fileExists(p)) return $"Il programma {p} non esiste.";
+        if (!_fileExists(p)) return L.T("net-control-engine.program-doesnt-exist", p);
         lock (_lock)
         {
             _firewall.Block(p, direction);
@@ -112,13 +112,13 @@ public sealed class NetControlEngine
     /// <summary>Crea o modifica una quota. Null se riuscito, altrimenti il motivo.</summary>
     public string? SaveQuota(QuotaDto? quota, DateTimeOffset now)
     {
-        if (quota is null) return "Quota non indicata.";
-        if (quota.LimitBytes <= 0) return "Il limite deve essere maggiore di zero.";
-        if (quota.LimitBytes > 1L << 50) return "Limite troppo grande.";
+        if (quota is null) return L.T("net-control-engine.no-data-limit-given");
+        if (quota.LimitBytes <= 0) return L.T("net-control-engine.limit-must-be-greater-than-zero");
+        if (quota.LimitBytes > 1L << 50) return L.T("net-control-engine.limit-is-too-large");
         var path = quota.ProgramPath is { } raw && !string.IsNullOrWhiteSpace(raw) ? ProgramRules.Normalize(raw) : null;
         if (quota.BlockWhenExceeded)
         {
-            if (path is null) return "Il blocco al superamento si può scegliere solo per la quota di un programma, non per tutto il traffico.";
+            if (path is null) return L.T("net-control-engine.blocking-when-limit-is-exceeded-is");
             if (ProgramRules.Refusal(path, _windowsDirectory, _ownExecutable) is { } refusal) return refusal;
         }
         var id = string.IsNullOrWhiteSpace(quota.Id) ? Guid.NewGuid().ToString("N")[..12] : quota.Id;
@@ -126,7 +126,7 @@ public sealed class NetControlEngine
         lock (_lock)
         {
             var index = _quotas.FindIndex(x => x.Id == id);
-            if (index < 0 && _quotas.Count >= MaxQuotas) return "Troppe quote.";
+            if (index < 0 && _quotas.Count >= MaxQuotas) return L.T("net-control-engine.too-many-data-limits");
             if (index >= 0) _quotas[index] = q; else _quotas.Add(q);
             // Dopo una modifica la quota si rivaluta da capo; un blocco che aveva creato si toglie e torna se serve ancora.
             _evaluator.Reset(id);
@@ -184,7 +184,7 @@ public sealed class NetControlEngine
                 catch (InvalidOperationException) { continue; } // ancora bloccato: resta nell'elenco e si riprova al prossimo giro
                 _blocks.Remove(b);
                 QuotaChangedProgram?.Invoke(false, b.Path);
-                AddEvent(now, b.QuotaId ?? "", $"Sbloccato: {b.FileName}", "È iniziato un nuovo periodo della quota: il blocco è stato tolto.", false);
+                AddEvent(now, b.QuotaId ?? "", L.T("net-control-engine.unblocked", b.FileName), L.T("net-control-engine.new-data-limit-period-has-started"), false);
             }
             Save();
         }
@@ -204,7 +204,7 @@ public sealed class NetControlEngine
                     var path = o.Quota.ProgramPath!;
                     if (_blocks.Any(b => SamePath(b.Path, path)))
                     {
-                        note = " Il programma era già bloccato.";
+                        note = L.T("net-control-engine.program-was-already-blocked");
                     }
                     else
                     {
@@ -217,11 +217,11 @@ public sealed class NetControlEngine
                         }
                         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or UnauthorizedAccessException or InvalidOperationException)
                         {
-                            note = $" Blocco non riuscito: {ex.Message}";
+                            note = L.T("net-control-engine.couldnt-block-it", ex.Message);
                         }
                     }
                 }
-                AddEvent(now, o.Quota.Id, o.Title, blocked || !o.ShouldBlock ? o.Text + note : $"{ByteFormat.Format(o.Used)} su {ByteFormat.Format(o.Quota.LimitBytes)}.{note}", blocked);
+                AddEvent(now, o.Quota.Id, o.Title, blocked || !o.ShouldBlock ? o.Text + note : L.T("net-control-engine.text", ByteFormat.Format(o.Used), ByteFormat.Format(o.Quota.LimitBytes), note), blocked);
             }
             if (outcomes.Count > 0) Save();
         }

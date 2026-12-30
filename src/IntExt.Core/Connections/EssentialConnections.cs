@@ -66,9 +66,9 @@ public enum SafetyLevel { Clean, Decided, Flagged }
 /// </summary>
 public static class EssentialConnections
 {
-    public const string SystemName = "Windows (servizi di sistema)";
-    public const string UnknownOwner = "Indirizzo sconosciuto";
-    public const string HomeOwner = "Rete di casa";
+    public static string SystemName => L.T("essential-connections.windows-system-services");
+    public static string UnknownOwner => L.T("essential-connections.unknown-address");
+    public static string HomeOwner => L.T("essential-connections.home-network");
 
     /// <summary>Le connessioni aperte, una voce per programma, la più pesante prima. Esclude ascolti e collegamenti interni al PC.</summary>
     public static List<EssentialProgram> Build(
@@ -138,7 +138,7 @@ public static class EssentialConnections
     /// </summary>
     public static string ProgramName(string processName, string? fileDescription = null)
     {
-        if (UnattributedTraffic.Is(processName)) return UnattributedTraffic.Name;
+        if (UnattributedTraffic.Is(processName)) return UnattributedTraffic.Label;
         var bare = processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? processName[..^4] : processName;
         if (bare.Length == 0) return processName;
         if (SystemProcesses.Contains(bare)) return SystemName;
@@ -253,9 +253,9 @@ public static class EssentialConnections
         {
             0 => "",
             1 => owners[0],
-            2 => $"{owners[0]} e {owners[1]}",
-            3 => $"{owners[0]}, {owners[1]} e un altro sito",
-            _ => $"{owners[0]}, {owners[1]} e altri {owners.Count - 2} siti",
+            2 => L.T("common.and", owners[0], owners[1]),
+            3 => L.T("essential-connections.and-one-other-site", owners[0], owners[1]),
+            _ => L.T("essential-connections.and-other-sites", owners[0], owners[1], owners.Count - 2),
         };
         var countries = destinations.Where(d => d.Country.Length > 0).GroupBy(d => d.Country)
             .OrderByDescending(g => g.Sum(d => d.BytesTotal)).Select(g => g.Key).ToList();
@@ -263,8 +263,8 @@ public static class EssentialConnections
         {
             0 => "",
             1 => countries[0],
-            2 => $"{countries[0]} e {countries[1]}",
-            _ => $"{countries[0]} e altri {countries.Count - 1} Paesi",
+            2 => L.T("common.and", countries[0], countries[1]),
+            _ => L.T("essential-connections.and-other-countries", countries[0], countries.Count - 1),
         };
         return where.Length == 0 ? sites : $"{sites} · {where}";
     }
@@ -272,11 +272,11 @@ public static class EssentialConnections
     public static string SafetyText(IReadOnlyList<EssentialDestination> destinations)
     {
         var flagged = destinations.Count(d => d.IsFlagged);
-        if (flagged == 1) return "1 indirizzo segnalato";
-        if (flagged > 1) return $"{flagged} indirizzi segnalati";
+        if (flagged == 1) return L.T("essential-connections.1-reported-address");
+        if (flagged > 1) return L.T("essential-connections.reported-addresses", flagged);
         var decided = destinations.Where(d => d.Blacklists.Count > 0).ToList();
-        if (decided.Count == 0) return "Nessuna segnalazione";
-        return decided.All(d => d.Status == VettedStatus.Blocked) ? "Segnalato, bloccato da te" : "Segnalato, consentito da te";
+        if (decided.Count == 0) return L.T("essential-connections.nothing-reported");
+        return decided.All(d => d.Status == VettedStatus.Blocked) ? L.T("essential-connections.reported-blocked-by-you") : L.T("essential-connections.reported-allowed-by-you");
     }
 
     /// <summary>La frase in cima alla pagina, nei due livelli.</summary>
@@ -284,17 +284,17 @@ public static class EssentialConnections
     {
         if (full)
         {
-            var names = programs.Count == 1 ? "1 programma" : $"{programs.Count} programmi";
-            return connections == 1 ? $"1 connessione attiva di {names}." : $"{connections} connessioni attive di {names}.";
+            var names = programs.Count == 1 ? L.T("essential-connections.1-program") : L.T("essential-connections.programs", programs.Count);
+            return connections == 1 ? L.T("essential-connections.1-active-connection", names) : L.T("essential-connections.active-connections", connections, names);
         }
-        if (programs.Count == 0) return "In questo momento nessun programma sta usando Internet.";
-        var who = programs.Count == 1 ? "1 programma sta usando Internet." : $"{programs.Count} programmi stanno usando Internet.";
+        if (programs.Count == 0) return L.T("essential-connections.no-program-is-using-internet-right");
+        var who = programs.Count == 1 ? L.T("essential-connections.1-program-is-using-internet") : L.T("essential-connections.programs-are-using-internet", programs.Count);
         var flagged = programs.Count(p => p.IsFlagged);
         return flagged switch
         {
-            0 => who + " Nessuno si è collegato a indirizzi segnalati.",
-            1 => who + " Uno si è collegato a un indirizzo segnalato: guarda il riquadro giallo.",
-            _ => who + $" {flagged} si sono collegati a indirizzi segnalati: guarda i riquadri gialli.",
+            0 => L.T("essential-connections.none-them-has-connected-to-reported", who),
+            1 => L.T("essential-connections.one-them-has-connected-to-reported", who),
+            _ => L.T("essential-connections.them-have-connected-to-reported-addresses", who, flagged),
         };
     }
 
@@ -304,7 +304,7 @@ public static class EssentialConnections
         var flagged = program.Flagged.ToList();
         var lists = string.Join(", ", flagged.SelectMany(d => d.Blacklists).Distinct(StringComparer.OrdinalIgnoreCase));
         return flagged.Count == 1
-            ? $"Questo programma si è collegato a un indirizzo ({flagged[0].Shown}) che compare in un elenco di indirizzi pericolosi ({lists})."
-            : $"Questo programma si è collegato a {flagged.Count} indirizzi che compaiono in elenchi di indirizzi pericolosi ({lists}).";
+            ? L.T("essential-connections.this-program-has-connected-to-address", flagged[0].Shown, lists)
+            : L.T("essential-connections.this-program-has-connected-to-addresses", flagged.Count, lists);
     }
 }

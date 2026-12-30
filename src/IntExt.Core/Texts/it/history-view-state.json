@@ -1,0 +1,9 @@
+{
+  "history-view-state.drag-on-chart-to-zoom-in": "trascina su un grafico per ingrandire",
+  "history-view-state.fit-to-data": "Sui dati",
+  "history-view-state.axis-from-first-data-in-period": "Asse dal primo dato del periodo fino ad adesso",
+  "history-view-state.whole-period": "Periodo intero",
+  "history-view-state.axis-over-whole-chosen-period-even": "Asse su tutto il periodo scelto, anche senza dati",
+  "history-view-state.normal-view": "Vista normale",
+  "history-view-state.clears-zoom-double-clicking-chart-does": "Toglie lo zoom (anche con un doppio clic su un grafico)"
+}

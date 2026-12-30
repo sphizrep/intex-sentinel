@@ -1,0 +1,15 @@
+{
+  "ping-repeat.only-with-button": "Solo col pulsante",
+  "ping-repeat.every-5-minutes": "Ogni 5 minuti",
+  "ping-repeat.every-15-minutes": "Ogni 15 minuti",
+  "ping-repeat.every-60-minutes": "Ogni 60 minuti",
+  "ping-repeat.repeats-test-while-dashboard-window-is": "Ripete la prova mentre la finestra della dashboard è aperta.",
+  "ping-repeat.no-reply": "nessuna risposta",
+  "ping-repeat.average-lost": "{0} medi, {1:0.#}% persi",
+  "ping-repeat.every-min": "{0} ogni {1} min, {2}",
+  "ping-repeat.running": "in corso…",
+  "ping-repeat.next-at": "prossimo alle {0:HH:mm}",
+  "ping-repeat.name-doesnt-resolve-to-address": "il nome {0} non si traduce in un indirizzo",
+  "ping-repeat.repeated-ping-every-min": "ping ripetuto (ogni {0} min)",
+  "ping-repeat.ping-every-min": "{0} ping (ogni {1} min)"
+}

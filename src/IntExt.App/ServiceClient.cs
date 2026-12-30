@@ -129,7 +129,7 @@ public sealed class ServiceClient : IDisposable
         {
             Interlocked.Exchange(ref _downUntilTicks, (DateTime.UtcNow + DownPause).Ticks);
             await pipe.DisposeAsync();
-            throw new IOException($"Servizio non riconosciuto: {refusal}.");
+            throw new IOException(L.T("service-client.service-not-recognised", refusal));
         }
         _pipe = pipe;
         Interlocked.Exchange(ref _downUntilTicks, 0);

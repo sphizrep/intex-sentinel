@@ -1,0 +1,5 @@
+{
+  "disk-activity-monitor.disk-watch-stopped": "ascolto dei dischi fermo",
+  "disk-activity-monitor.disk-watch-couldnt-start": "ascolto dei dischi non avviabile: {0}",
+  "disk-activity-monitor.disk-watch-couldnt-start-2": "Ascolto dei dischi non avviabile: {0}"
+}

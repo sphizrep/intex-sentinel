@@ -1,0 +1,8 @@
+{
+  "iperf-wire.receiving-pc-refused-pairing-code-check": "il PC che riceve ha rifiutato il codice di abbinamento. Controlla le 6 cifre e che tutti e due i PC abbiano InteX 1.2.8 o successivo",
+  "iperf-wire.duration-not-accepted-by-server": "durata non accettata dal server",
+  "iperf-wire.too-many-parallel-streams-for-server": "troppi flussi paralleli per il server",
+  "iperf-wire.packet-size-not-accepted-by-server": "dimensione dei pacchetti non accettata dal server",
+  "iperf-wire.server-doesnt-support-this-mode": "il server non supporta questa modalità",
+  "iperf-wire.server-answered-with-iperf3-error-no": "il server ha risposto con l'errore iperf3 n. {0}"
+}

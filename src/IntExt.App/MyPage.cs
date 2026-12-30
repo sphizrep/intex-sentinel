@@ -62,8 +62,12 @@ public sealed class MyWidget
 /// <summary>Una pagina personale con nome e riquadri (es. "Lavoro", "Gioco", "2° monitor").</summary>
 public sealed class MyPageSet
 {
-    public string Name { get; set; } = "La mia pagina";
+    public string Name { get; set; } = L.T("my-page.my-page");
     public List<MyWidget> Widgets { get; set; } = new();
+
+    /// <summary>Il nome a schermo: quello iniziale segue la lingua dell'app, uno scelto resta com'è.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Title => L.IsText(Name, "my-page.my-page") ? L.T("my-page.my-page") : Name;
 
     /// <summary>Scelta con «Rendi pagina iniziale»: si apre lei quando l'app parte da La mia pagina (al massimo una).</summary>
     public bool OpenAtStart { get; set; }
@@ -93,7 +97,7 @@ public static class MyPage
         if (settings.MyPages.Count == 0)
         {
             // Prima volta: i valori scelti nella versione precedente restano, sotto le mini-panoramiche.
-            var first = new MyPageSet { Name = "La mia pagina", Widgets = DefaultWidgets() };
+            var first = new MyPageSet { Name = L.T("my-page.my-page"), Widgets = DefaultWidgets() };
             first.Widgets.AddRange(settings.Pins.Select(p => new MyWidget { Kind = "value", Ref = p, Size = "S" }));
             settings.Pins.Clear();
             settings.MyPages.Add(first);
@@ -124,7 +128,7 @@ public static class MyPage
     /// </summary>
     public static readonly IReadOnlyList<Template> Templates =
     [
-        new("pc", "Solo il PC", "Uso, temperature e dischi. Niente rete.", () =>
+        new("pc", L.T("my-page.just-pc"), L.T("my-page.usage-temperatures-and-disks-no-network"), () =>
         [
             new() { Kind = "overview", Ref = "sys", Size = "L" },
             new() { Kind = "chart", Ref = string.Join(",", TemperatureKeys()), Size = "L", Style = "Line" },
@@ -134,7 +138,7 @@ public static class MyPage
             new() { Kind = "value", Ref = "sys.power", Size = "S" },
             new() { Kind = "chart", Ref = "sys.cpu,sys.memory,sys.disk", Size = "XL", Style = "Line" },
         ]),
-        new("security", "Sicurezza", "Stato della protezione, destinazioni da vagliare, ultimo avviso e connessioni.", () =>
+        new("security", L.T("my-page.security"), L.T("my-page.protection-status-destinations-to-review-latest"), () =>
         [
             new() { Kind = "overview", Ref = "net", Size = "XL" },
             new() { Kind = "value", Ref = "net.pending", Size = "L" },
@@ -142,7 +146,7 @@ public static class MyPage
             new() { Kind = "chart", Ref = "net.connections", Size = "L" },
             new() { Kind = "chart", Ref = "sys.down,sys.up", Size = "L" },
         ]),
-        new("all", "Tutto", "Un riassunto di ogni sezione, per chi vuole vedere ogni cosa.", () =>
+        new("all", L.T("my-page.everything"), L.T("my-page.summary-every-section-for-those-who"), () =>
         [
             new() { Kind = "overview", Ref = "net" },
             new() { Kind = "overview", Ref = "sys" },
@@ -177,12 +181,12 @@ public static class MyPage
     {
         "overview" => w.Ref switch
         {
-            "net" => "Rete", "sys" => "Sistema", "sentinel" => "Sentinella", "lan" => "Rete di casa", "wifi" => "Wi-Fi", _ => w.Ref,
+            "net" => L.T("my-page.network"), "sys" => L.T("my-page.system"), "sentinel" => L.T("my-page.sentinel"), "lan" => L.T("my-page.home-network"), "wifi" => "Wi-Fi", _ => w.Ref,
         },
         "ping" => "Ping",
-        "chart" when w.Ref.StartsWith("sensor:", StringComparison.Ordinal) => "Temperature",
-        "chart" when w.Ref == "sys.down,sys.up" => "Traffico",
-        "chart" when w.Ref.Contains(',') => "CPU, memoria, disco",
+        "chart" when w.Ref.StartsWith("sensor:", StringComparison.Ordinal) => L.T("my-page.temperatures"),
+        "chart" when w.Ref == "sys.down,sys.up" => L.T("my-page.traffic"),
+        "chart" when w.Ref.Contains(',') => L.T("my-page.cpu-memory-disk"),
         "chart" => Series(w.Ref)?.Name ?? w.Ref,
         _ => Resolve(w.Ref)?.Name ?? w.Ref,
     };
@@ -313,12 +317,12 @@ public static class MyPage
         if (Active?.Widgets.FirstOrDefault(w => w.Kind == "value" && w.Ref == id) is { } w) Remove(w);
     }
 
-    private static string PageName => Active?.Name ?? "La mia pagina";
+    private static string PageName => Active?.Title ?? L.T("my-page.my-page");
 
     /// <summary>Voce "Aggiungi a La mia pagina" (o "Togli da…") per un menu del tasto destro.</summary>
     public static MenuItem MenuItemFor(string id, string name) => IsPinned(id)
-        ? MenuGrammar.Item($"Togli «{name}» da {PageName}", () => Unpin(id), MenuBand.Page)
-        : MenuGrammar.Item($"Aggiungi «{name}» a {PageName}", () => Pin(id), MenuBand.Page);
+        ? MenuGrammar.Item(L.T("my-page.remove-from", name, PageName), () => Unpin(id), MenuBand.Page)
+        : MenuGrammar.Item(L.T("my-page.add-to", name, PageName), () => Pin(id), MenuBand.Page);
 
     // ---------------- Valori ----------------
 
@@ -335,64 +339,64 @@ public static class MyPage
         switch (id)
         {
             case "sys.cpu":
-                return new(id, "Sistema · Risorse", "CPU", "NavSystem",
-                    () => new PinValue(Percent(sys.Cpu.Last), "processore", Trend(sys.Cpu), ThemeManager.ColorOf(Metric.Cpu)));
+                return new(id, L.T("my-page.system-resources"), "CPU", "NavSystem",
+                    () => new PinValue(Percent(sys.Cpu.Last), L.T("my-page.processor"), Trend(sys.Cpu), ThemeManager.ColorOf(Metric.Cpu)));
             case "sys.memory":
-                return new(id, "Sistema · Risorse", "Memoria", "NavSystem", () =>
+                return new(id, L.T("my-page.system-resources"), L.T("my-page.memory"), "NavSystem", () =>
                 {
-                    var detail = sys.Last is { } s ? $"{ByteFormat.Format((long)s.MemoryUsedBytes)} di {ByteFormat.Format((long)s.MemoryTotalBytes)}" : "RAM in uso";
+                    var detail = sys.Last is { } s ? L.T("my-page.text", ByteFormat.Format((long)s.MemoryUsedBytes), ByteFormat.Format((long)s.MemoryTotalBytes)) : L.T("my-page.ram-in-use");
                     return new PinValue(Percent(sys.Memory.Last), detail, Trend(sys.Memory), ThemeManager.ColorOf(Metric.Memory));
                 });
             case "sys.disk":
-                return new(id, "Sistema · Risorse", "Disco", "NavSystem", () =>
+                return new(id, L.T("my-page.system-resources"), L.T("my-page.disk"), "NavSystem", () =>
                 {
-                    var detail = sys.Last is { } s ? $"↓ {ByteFormat.Rate(s.DiskReadBytesPerSec)}  ↑ {ByteFormat.Rate(s.DiskWriteBytesPerSec)}" : "tempo di attività";
+                    var detail = sys.Last is { } s ? $"↓ {ByteFormat.Rate(s.DiskReadBytesPerSec)}  ↑ {ByteFormat.Rate(s.DiskWriteBytesPerSec)}" : L.T("my-page.active-time");
                     return new PinValue(Percent(sys.Disk.Last), detail, Trend(sys.Disk), ThemeManager.ColorOf(Metric.Disk));
                 });
             case "sys.down":
-                return new(id, "Sistema · Risorse", "Rete ↓ ricevuti", "NavSystem",
-                    () => new PinValue(ByteFormat.Rate(sys.NetReceived.Last), "tutte le schede di rete", Trend(sys.NetReceived), ThemeManager.ColorOf(Metric.Download)));
+                return new(id, L.T("my-page.system-resources"), L.T("my-page.network-received"), "NavSystem",
+                    () => new PinValue(ByteFormat.Rate(sys.NetReceived.Last), L.T("my-page.all-network-adapters"), Trend(sys.NetReceived), ThemeManager.ColorOf(Metric.Download)));
             case "sys.up":
-                return new(id, "Sistema · Risorse", "Rete ↑ inviati", "NavSystem",
-                    () => new PinValue(ByteFormat.Rate(sys.NetSent.Last), "tutte le schede di rete", Trend(sys.NetSent), ThemeManager.ColorOf(Metric.Upload)));
+                return new(id, L.T("my-page.system-resources"), L.T("my-page.network-sent"), "NavSystem",
+                    () => new PinValue(ByteFormat.Rate(sys.NetSent.Last), L.T("my-page.all-network-adapters"), Trend(sys.NetSent), ThemeManager.ColorOf(Metric.Upload)));
             case "sys.power":
-                return new(id, "Sistema · Risorse", "Consumo stimato", "NavSystem", () => CurrentApp?.Sensors is { HasPower: true } sensors
-                    ? new PinValue($"{sensors.Power.Last:0} W", "processore e scheda video", Trend(sensors.Power), UiParts.WarnColor)
-                    : new PinValue("—", "nessun sensore di potenza", null, UiParts.WarnColor));
+                return new(id, L.T("my-page.system-resources"), L.T("my-page.estimated-power"), "NavSystem", () => CurrentApp?.Sensors is { HasPower: true } sensors
+                    ? new PinValue($"{sensors.Power.Last:0} W", L.T("my-page.processor-and-graphics-card"), Trend(sensors.Power), UiParts.WarnColor)
+                    : new PinValue("—", L.T("my-page.no-power-sensors"), null, UiParts.WarnColor));
             case "sys.temp":
-                return new(id, "Sistema · Sensori", "Temperatura più alta", "NavSensors", () => HottestSensor() is { } hot
+                return new(id, L.T("my-page.system-sensors"), L.T("my-page.highest-temperature"), "NavSensors", () => HottestSensor() is { } hot
                     ? new PinValue(DisplayUnits.Temp(hot.Value), hot.Name, null,
                         hot.Value >= 85 ? UiParts.AlertColor : hot.Value >= 70 ? UiParts.WarnColor : UiParts.GoodColor)
-                    : new PinValue("—", "sensori non ancora letti", null, UiParts.WarnColor));
+                    : new PinValue("—", L.T("my-page.sensors-not-read-yet"), null, UiParts.WarnColor));
             case "net.connections":
-                return new(id, "Rete · Connessioni · Grafici", "Connessioni attive", "NavTraffic", () =>
+                return new(id, L.T("my-page.network-connections-charts"), L.T("my-page.active-connections"), "NavTraffic", () =>
                 {
                     var h = CurrentApp?.NetworkHistory.ActiveConnections;
-                    return new PinValue(h is null ? "—" : $"{h.Last:0}", "escluse le porte solo in ascolto", h is null ? null : Trend(h), ThemeManager.ColorOf(Metric.Cpu));
+                    return new PinValue(h is null ? "—" : $"{h.Last:0}", "", h is null ? null : Trend(h), ThemeManager.ColorOf(Metric.Cpu));
                 });
             case "net.pending":
-                return new(id, "Rete · Protezione", "Da vagliare", "NavVetted", () =>
+                return new(id, L.T("my-page.network-protection"), L.T("my-page.to-review"), "NavVetted", () =>
                 {
                     var n = _model?.Last?.Alerts.Count(a => a.Status == IntExt.Core.Ipc.VettedStatus.Pending) ?? 0;
-                    return new PinValue(n.ToString(), n == 0 ? "nessuna destinazione in attesa" : "destinazioni in blacklist in attesa", null,
+                    return new PinValue(n.ToString(), n == 0 ? L.T("my-page.no-destinations-waiting") : L.T("my-page.blacklisted-destinations-waiting"), null,
                         n == 0 ? UiParts.GoodColor : UiParts.AlertColor);
                 });
             case "net.lastalert":
-                return new(id, "Rete · Protezione", "Ultimo alert", "NavVetted", () =>
+                return new(id, L.T("my-page.network-protection"), L.T("my-page.latest-alert"), "NavVetted", () =>
                 {
                     var last = _model?.Last?.Alerts.MaxBy(a => a.Time);
                     return last is null
-                        ? new PinValue("—", "nessun alert", null, UiParts.GoodColor)
+                        ? new PinValue("—", L.T("my-page.no-alerts"), null, UiParts.GoodColor)
                         : new PinValue(last.Time.LocalDateTime.ToString("HH:mm"), $"{last.ProcessName} → {last.Host ?? last.RemoteAddress}", null, UiParts.AlertColor);
                 });
         }
         if (id.StartsWith("program:", StringComparison.Ordinal))
         {
             var program = id["program:".Length..];
-            return new(id, "Rete · Traffico per programma", program, "NavConnections", () =>
+            return new(id, L.T("my-page.network-traffic-by-program"), program, "NavConnections", () =>
             {
                 var rates = _model?.Rates.ProgramRange(program, 120, 60);
-                if (rates is not { } r) return new PinValue("—", "nessun traffico da quando l'app è aperta", null, ThemeManager.ColorOf(Metric.Download));
+                if (rates is not { } r) return new PinValue("—", L.T("my-page.no-traffic-since-app-was-opened"), null, ThemeManager.ColorOf(Metric.Download));
                 var sent = r.Sent.Values.Length > 0 ? r.Sent.Values[^1] : 0;
                 var received = r.Received.Values.Length > 0 ? r.Received.Values[^1] : 0;
                 var trend = r.Sent.Values.Zip(r.Received.Values, (a, b) => a + b).ToArray();
@@ -405,10 +409,10 @@ public static class MyPage
             var parts = key.Split('|');
             var name = parts.Length >= 2 ? $"{parts[1]}" : key;
             var kind = parts.Length >= 3 ? parts[2] : "";
-            return new(id, "Sistema · Sensori" + (parts.Length >= 1 ? $" · {parts[0]}" : ""), name, "NavSensors", () =>
+            return new(id, L.T("my-page.system-sensors-2", parts.Length >= 1 ? $" · {parts[0]}" : ""), name, "NavSensors", () =>
             {
                 var history = CurrentApp?.Sensors?.History(key);
-                if (history is null) return new PinValue("—", "sensore non letto", null, UiParts.WarnColor);
+                if (history is null) return new PinValue("—", L.T("my-page.sensor-not-read"), null, UiParts.WarnColor);
                 var unit = SensorGroups.Unit(kind);
                 // Un margine alto è una buona notizia: i colori delle temperature lì direbbero il contrario.
                 var color = kind == SensorGroups.Temperature && !SensorGroups.IsMarginKey(key)
@@ -431,15 +435,15 @@ public static class MyPage
         switch (id)
         {
             case "sys.cpu": return new(id, "CPU", SeriesUnit.Percent, ThemeManager.ColorOf(Metric.Cpu), "NavSystem", s => Of(sys.Cpu, s));
-            case "sys.memory": return new(id, "Memoria", SeriesUnit.Percent, ThemeManager.ColorOf(Metric.Memory), "NavSystem", s => Of(sys.Memory, s));
-            case "sys.disk": return new(id, "Disco", SeriesUnit.Percent, ThemeManager.ColorOf(Metric.Disk), "NavSystem", s => Of(sys.Disk, s));
-            case "sys.down": return new(id, "↓ ricevuti", SeriesUnit.Rate, ThemeManager.ColorOf(Metric.Download), "NavSystem", s => Of(sys.NetReceived, s));
-            case "sys.up": return new(id, "↑ inviati", SeriesUnit.Rate, ThemeManager.ColorOf(Metric.Upload), "NavSystem", s => Of(sys.NetSent, s));
+            case "sys.memory": return new(id, L.T("my-page.memory"), SeriesUnit.Percent, ThemeManager.ColorOf(Metric.Memory), "NavSystem", s => Of(sys.Memory, s));
+            case "sys.disk": return new(id, L.T("my-page.disk"), SeriesUnit.Percent, ThemeManager.ColorOf(Metric.Disk), "NavSystem", s => Of(sys.Disk, s));
+            case "sys.down": return new(id, L.T("my-page.received"), SeriesUnit.Rate, ThemeManager.ColorOf(Metric.Download), "NavSystem", s => Of(sys.NetReceived, s));
+            case "sys.up": return new(id, L.T("my-page.sent"), SeriesUnit.Rate, ThemeManager.ColorOf(Metric.Upload), "NavSystem", s => Of(sys.NetSent, s));
             case "sys.power":
-                return new(id, "Consumo stimato", SeriesUnit.Watt, UiParts.WarnColor, "NavSystem",
+                return new(id, L.T("my-page.estimated-power"), SeriesUnit.Watt, UiParts.WarnColor, "NavSystem",
                     s => CurrentApp?.Sensors is { HasPower: true } sensors ? Of(sensors.Power, s) : null);
             case "net.connections":
-                return new(id, "Connessioni attive", SeriesUnit.Count, ThemeManager.ColorOf(Metric.Cpu), "NavTraffic",
+                return new(id, L.T("my-page.active-connections"), SeriesUnit.Count, ThemeManager.ColorOf(Metric.Cpu), "NavTraffic",
                     s => CurrentApp?.NetworkHistory.ActiveConnections is { } h ? Of(h, s) : null);
         }
         if (id.StartsWith("program:", StringComparison.Ordinal))
@@ -521,47 +525,47 @@ public static class MyPage
             return item;
         }
 
-        var overviews = new MenuItem { Header = "Mini-panoramiche" };
+        var overviews = new MenuItem { Header = L.T("my-page.mini-overviews") };
         foreach (var (key, name, tip) in new[]
                  {
-                     ("net", "Rete", "↓ e ↑, connessioni, da vagliare, programma più pesante"),
-                     ("sys", "Sistema", "CPU, memoria, disco, temperatura più alta, consumo"),
-                     ("sentinel", "Rete di casa · Sentinella", "router, DNS, DHCP, collegamento, porte UPnP, ultimo evento"),
-                     ("lan", "Rete di casa", "dispositivi accesi, nuovi oggi, da riconoscere"),
-                     ("wifi", "Wi-Fi", "rete, segnale con l'ultima ora, banda e canale, protezione, ultimo evento"),
+                     ("net", L.T("my-page.network"), L.T("my-page.and-connections-to-review-heaviest-program")),
+                     ("sys", L.T("my-page.system"), L.T("my-page.cpu-memory-disk-highest-temperature-power")),
+                     ("sentinel", L.T("my-page.home-network-sentinel"), L.T("my-page.router-dns-dhcp-link-upnp-ports")),
+                     ("lan", L.T("my-page.home-network"), L.T("my-page.devices-online-new-today-to-recognise")),
+                     ("wifi", "Wi-Fi", L.T("my-page.network-signal-over-last-hour-band")),
                  })
             overviews.Items.Add(Item(name, () => Add(new MyWidget { Kind = "overview", Ref = key }), tip));
         menu.Items.Add(overviews);
 
-        var charts = new MenuItem { Header = "Grafici" };
+        var charts = new MenuItem { Header = L.T("my-page.charts") };
         void Chart(ItemsControl parent, string header, string refs, string style = "Area") =>
             parent.Items.Add(Item(header, () => Add(new MyWidget { Kind = "chart", Ref = refs, Style = style })));
-        Chart(charts, "Traffico totale (↓ e ↑)", "sys.down,sys.up");
+        Chart(charts, L.T("my-page.total-traffic-and"), "sys.down,sys.up");
         Chart(charts, "CPU", "sys.cpu");
-        Chart(charts, "Memoria", "sys.memory");
-        Chart(charts, "Disco", "sys.disk");
-        Chart(charts, "CPU, memoria e disco insieme", "sys.cpu,sys.memory,sys.disk", "Line");
-        Chart(charts, "Connessioni attive", "net.connections");
-        Chart(charts, "Consumo stimato", "sys.power");
-        charts.Items.Add(Item("Temperature di processore e scheda video",
+        Chart(charts, L.T("my-page.memory"), "sys.memory");
+        Chart(charts, L.T("my-page.disk"), "sys.disk");
+        Chart(charts, L.T("my-page.cpu-memory-and-disk-together"), "sys.cpu,sys.memory,sys.disk", "Line");
+        Chart(charts, L.T("my-page.active-connections"), "net.connections");
+        Chart(charts, L.T("my-page.estimated-power"), "sys.power");
+        charts.Items.Add(Item(L.T("my-page.processor-and-graphics-card-temperatures"),
             () => Add(new MyWidget { Kind = "chart", Ref = string.Join(",", TemperatureKeys()), Style = "Line" })));
-        var programs = new MenuItem { Header = "Traffico di un programma" };
+        var programs = new MenuItem { Header = L.T("my-page.one-programs-traffic") };
         foreach (var p in _model?.Rates.TopPrograms(15, 3600) ?? []) Chart(programs, p, "program:" + p);
-        if (programs.Items.Count == 0) programs.Items.Add(new MenuItem { Header = "nessun programma ha ancora fatto traffico", IsEnabled = false });
+        if (programs.Items.Count == 0) programs.Items.Add(new MenuItem { Header = L.T("my-page.no-program-has-had-any-traffic"), IsEnabled = false });
         charts.Items.Add(programs);
-        var sensors = new MenuItem { Header = "Un sensore" };
+        var sensors = new MenuItem { Header = L.T("my-page.one-sensor") };
         foreach (var s in SeriesCatalog(null).Where(s => s.Id.StartsWith("sensor:", StringComparison.Ordinal)))
             Chart(sensors, s.Name, s.Id, "Line");
-        if (sensors.Items.Count == 0) sensors.Items.Add(new MenuItem { Header = "sensori non ancora letti", IsEnabled = false });
+        if (sensors.Items.Count == 0) sensors.Items.Add(new MenuItem { Header = L.T("my-page.sensors-not-read-yet"), IsEnabled = false });
         charts.Items.Add(sensors);
         menu.Items.Add(charts);
 
-        var tools = new MenuItem { Header = "Strumenti" };
-        tools.Items.Add(Item("Ping rapido", () => Add(new MyWidget { Kind = "ping" }),
-            "Indirizzo, preferiti, risultati; parte col pulsante o, se lo accendi, ogni 5, 15 o 60 minuti"));
+        var tools = new MenuItem { Header = L.T("my-page.tools") };
+        tools.Items.Add(Item(L.T("my-page.quick-ping"), () => Add(new MyWidget { Kind = "ping" }),
+            L.T("my-page.address-favourites-results-starts-with-button")));
         menu.Items.Add(tools);
 
-        var values = new MenuItem { Header = "Valori singoli" };
+        var values = new MenuItem { Header = L.T("my-page.single-values") };
         void Value(ItemsControl parent, string id)
         {
             if (Resolve(id) is not { } source) return;
@@ -571,16 +575,16 @@ public static class MyPage
         }
         foreach (var id in new[] { "sys.cpu", "sys.memory", "sys.disk", "sys.temp", "sys.down", "sys.up", "sys.power", "net.connections", "net.pending", "net.lastalert" })
             Value(values, id);
-        var valuePrograms = new MenuItem { Header = "Traffico di un programma" };
+        var valuePrograms = new MenuItem { Header = L.T("my-page.one-programs-traffic") };
         foreach (var p in _model?.Rates.TopPrograms(15, 3600) ?? []) Value(valuePrograms, "program:" + p);
         if (valuePrograms.Items.Count > 0) values.Items.Add(valuePrograms);
-        var valueSensors = new MenuItem { Header = "Sensori" };
+        var valueSensors = new MenuItem { Header = L.T("my-page.sensors") };
         if (CurrentApp?.Sensors?.Latest is { } latest)
             foreach (var group in SensorGroups.UniqueKeys(latest.Sensors)
                          .Where(s => SensorGroups.HasHistory(s.Sensor) && s.Sensor.Kind is SensorGroups.Temperature or SensorGroups.Fan)
                          .GroupBy(s => SensorGroups.ComponentOf(s.Sensor)))
             {
-                var sub = new MenuItem { Header = group.Key };
+                var sub = new MenuItem { Header = SensorGroups.Label(group.Key) };
                 foreach (var (_, key) in group) Value(sub, "sensor:" + key);
                 valueSensors.Items.Add(sub);
             }

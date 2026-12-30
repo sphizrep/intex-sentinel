@@ -147,6 +147,25 @@ jobs:
             for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Host $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
             Write-Host "SHOT-END"
           }
+      - name: Foto delle pagine e dei tutorial in inglese (solo build di prova, fuori da main)
+        if: github.ref != 'refs/heads/main'
+        shell: pwsh
+        timeout-minutes: 14
+        continue-on-error: true
+        run: |
+          foreach ($test in 'layout', 'tutorials') {
+            $dir = Join-Path $env:RUNNER_TEMP "$test-shots-en"
+            $out = Join-Path $env:RUNNER_TEMP "$test-test-en.txt"
+            $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList "--self-test-$test", "`"$dir`"", 'en' -PassThru -NoNewWindow -RedirectStandardOutput $out
+            if (-not $p.WaitForExit(360000)) { Write-Host "::warning::Foto in inglese ($test): l'app non ha finito in 6 minuti."; Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
+            Get-Content $out -ErrorAction SilentlyContinue | Write-Host
+            Get-ChildItem $dir -Filter *.jpg -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {
+              Write-Host "SHOT-BEGIN en-$($_.Name)"
+              $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+              for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Host $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
+              Write-Host "SHOT-END"
+            }
+          }
       - name: Tutorial guidati, ogni passo ha il suo elemento a schermo (foto solo fuori da main)
         shell: pwsh
         timeout-minutes: 12
@@ -239,7 +258,7 @@ jobs:
           $stable = ([version]$version).Major -ge 1
           $tag = if ($stable) { "v$version" } else { "v$version-beta" }
           $title = if ($stable) { "InteX Sentinel $version" } else { "InteX Sentinel $version (beta)" }
-          $notes = if ($stable) { "Installer di InteX Sentinel $version. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo." } else { "Installer della beta. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo." }
+          $notes = if ($stable) { "Installer di InteX Sentinel $version. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo.`n`nInteX Sentinel $version installer. Download the .exe file below and open it: the guide explains each step." } else { "Installer della beta. Scarica il file .exe qui sotto e aprilo: la guida spiega ogni passo.`n`nBeta installer. Download the .exe file below and open it: the guide explains each step." }
           $pre = if ($stable) { 'false' } else { 'true' }
           $setup = Get-ChildItem installer-output/*.exe | Select-Object -First 1
           # Hash SHA-256 dell'installer, verificato dall'app prima di installare un aggiornamento.

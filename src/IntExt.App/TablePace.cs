@@ -76,7 +76,7 @@ public sealed class TablePaceBar : StackPanel
 {
     private readonly Button _pause = new() { Padding = new Thickness(10, 4, 10, 4), VerticalAlignment = VerticalAlignment.Center };
     private readonly ComboBox _interval = new() { Margin = new Thickness(6, 0, 0, 0), MinWidth = 150, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _now = new() { Content = "Aggiorna ora", Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _now = new() { Content = L.T("table-pace.refresh-now"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _state = new() { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold };
     private bool _syncing;
 
@@ -86,9 +86,8 @@ public sealed class TablePaceBar : StackPanel
         VerticalAlignment = VerticalAlignment.Center;
         foreach (var seconds in RefreshPacing.Choices)
             _interval.Items.Add(new ComboBoxItem { Content = RefreshPacing.Label(seconds), Tag = seconds });
-        _interval.ToolTip = "Ogni quanto le tabelle di connessioni, programmi e processi prendono i dati nuovi.\n" +
-                            "Avvisi, blocchi e grafici restano sempre in tempo reale.";
-        _now.ToolTip = "Mostra subito i dati più recenti, senza far ripartire l'aggiornamento automatico";
+        _interval.ToolTip = L.T("table-pace.how-often-tables-pick-up-new");
+        _now.ToolTip = L.T("table-pace.shows-latest-data-right-away-without");
         _state.Foreground = UiParts.WarnBrush;
 
         _pause.Click += (_, _) => TablePace.SetPaused(!TablePace.Paused);
@@ -129,15 +128,15 @@ public sealed class TablePaceBar : StackPanel
         }
 
         var manual = TablePace.Seconds == 0;
-        _pause.Content = TablePace.Paused ? "Riprendi" : "Pausa";
+        _pause.Content = TablePace.Paused ? L.T("table-pace.resume") : L.T("table-pace.pause");
         _pause.ToolTip = TablePace.Paused
-            ? "Fa ripartire l'aggiornamento delle tabelle"
-            : "Ferma le tabelle così come sono, per leggerle con calma. Il monitoraggio continua.";
+            ? L.T("table-pace.starts-refreshing-tables-again")
+            : L.T("table-pace.freezes-tables-as-they-are-so");
         _pause.Visibility = manual ? Visibility.Collapsed : Visibility.Visible;
         _now.Visibility = TablePace.Paused || manual ? Visibility.Visible : Visibility.Collapsed;
         _state.Text = TablePace.Paused
-            ? $"In pausa: dati delle {TablePace.PausedAt:HH:mm:ss}"
-            : manual ? "Ferma finché non premi «Aggiorna ora»" : "";
+            ? L.T("table-pace.paused-data-from", TablePace.PausedAt)
+            : manual ? L.T("table-pace.frozen-until-you-press-refresh-now") : "";
         _state.Visibility = _state.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 }

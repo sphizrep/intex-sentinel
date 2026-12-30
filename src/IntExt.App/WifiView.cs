@@ -20,7 +20,7 @@ namespace IntExt.App;
 /// </summary>
 public sealed class WifiView : UserControl
 {
-    private static readonly (string Label, int Seconds)[] Ranges = [("5 min", 300), ("15 min", 900), ("1 ora", 3600), ("24 ore", 86400), ("7 giorni", 7 * 86400), ("30 giorni", 30 * 86400)];
+    private static readonly (string Label, int Seconds)[] Ranges = [("5 min", 300), ("15 min", 900), (L.T("wifi.1-hour"), 3600), (L.T("wifi.24-hours"), 86400), (L.T("wifi.7-days"), 7 * 86400), (L.T("wifi.30-days"), 30 * 86400)];
 
     private readonly WifiMonitor _wifi;
     private readonly WiredLinkPanel _wired = new();
@@ -28,7 +28,7 @@ public sealed class WifiView : UserControl
     private readonly SignalRing _ring = new() { Width = 150, Height = 150 };
     private readonly Button _measure;
     private readonly TextBlock _measureState = Caption("");
-    private readonly TextBlock _caption = Caption("Rete Wi-Fi collegata");
+    private readonly TextBlock _caption = Caption(L.T("wifi.connected-wi-fi-network"));
     private readonly TextBlock _ssid = new() { FontSize = 30, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly WrapPanel _pills = new() { Margin = new Thickness(0, 6, 0, 6) };
     private readonly TextBlock _adapter = Caption("", wrap: true);
@@ -39,7 +39,7 @@ public sealed class WifiView : UserControl
     {
         // Il segnale si disegna in percentuale, sulla scala dell'app (WifiSignal): i dBm restano nel riquadro sotto il mouse.
         // Chiave nuova rispetto al grafico in dBm (era "wifi.signal"): un asse scelto a mano lì era in un'altra unità.
-        LookKey = "wifi.percent", Height = 210, ByteScale = false, Maximum = 100, EmptyText = "Nessun dato del segnale nel periodo",
+        LookKey = "wifi.percent", Height = 210, ByteScale = false, Maximum = 100, EmptyText = L.T("wifi.no-signal-data-in-this-period"),
         Format = v => $"{v:0}%",
     };
     private readonly TextBlock _chartCaption = Caption("");
@@ -57,7 +57,7 @@ public sealed class WifiView : UserControl
     private bool _allEvents;
     private readonly StackPanel _networks = new();
     // Il riquadro del permesso si ricostruisce a ogni lettura: per «Personalizza» il riquadro è il suo posto, che resta.
-    private readonly ContentControl _consentHost = new ContentControl { Focusable = false }.CardId("consent", "Permesso «Posizione» di Windows");
+    private readonly ContentControl _consentHost = new ContentControl { Focusable = false }.CardId("consent", L.T("wifi.windows-location-permission"));
     // Con il Wi-Fi collegato: in cima l'anello del segnale e i valori, che restano fermi; sotto, fra gli altri riquadri
     // della pagina, lo storico e gli access point.
     private readonly FrameworkElement _connectedTop;
@@ -86,9 +86,8 @@ public sealed class WifiView : UserControl
         who.Children.Add(_adapter);
         // «Misura ora»: misura fresca su richiesta (la scheda rinnova il segnale da sola anche solo ogni minuto).
         var measureRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        _measure = Button("Misura ora", () => _ = MeasureAsync());
-        _measure.ToolTip = "Chiede alla scheda Wi-Fi una misura nuova del segnale invece di aspettare la sua (anche più di un minuto). " +
-                           "La misura dura 1-3 secondi e nel frattempo la connessione rallenta. Nulla esce dal PC.";
+        _measure = Button(L.T("wifi.measure-now"), () => _ = MeasureAsync());
+        _measure.ToolTip = L.T("wifi.fresh-signal-measurement-it-takes-1");
         _measureState.VerticalAlignment = VerticalAlignment.Center;
         _measureState.Margin = new Thickness(10, 0, 0, 0);
         measureRow.Children.Add(_measure);
@@ -102,18 +101,18 @@ public sealed class WifiView : UserControl
 
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
         for (var i = 0; i < 6; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        kpis.Children.Add(At(Kpi("Banda", _band, _bandDetail, motifMetric: Metric.Download,
-            toolTip: "2,4 GHz arriva più lontano ma è più affollata e lenta; 5 e 6 GHz sono più veloci ma passano peggio i muri."), 0, 0));
-        kpis.Children.Add(At(Kpi("Canale", _channel, _channelDetail, motifMetric: Metric.Cpu,
-            toolTip: "Canale radio usato dall'access point e larghezza (20, 40, 80, 160 MHz): più larga = più veloce, ma più disturbi."), 0, 1));
-        kpis.Children.Add(At(Kpi("Protezione", _security, _securityDetail, motifColor: GoodColor,
-            toolTip: "WPA3 è la protezione attuale; WPA2 va ancora bene con una password lunga; WEP e reti aperte non proteggono il traffico."), 0, 2));
-        kpis.Children.Add(At(Kpi("Velocità", _speed, _speedDetail, motifMetric: Metric.Memory,
-            toolTip: "Velocità del collegamento radio tra PC e access point (non quella di Internet): ricezione e invio."), 0, 3));
+        kpis.Children.Add(At(Kpi(L.T("wifi.band"), _band, _bandDetail, motifMetric: Metric.Download,
+            toolTip: L.T("wifi.2-4-ghz-reaches-further-but")), 0, 0));
+        kpis.Children.Add(At(Kpi(L.T("wifi.channel"), _channel, _channelDetail, motifMetric: Metric.Cpu,
+            toolTip: L.T("wifi.radio-channel-used-by-access-point")), 0, 1));
+        kpis.Children.Add(At(Kpi(L.T("wifi.security"), _security, _securityDetail, motifColor: GoodColor,
+            toolTip: L.T("wifi.wpa3-is-current-standard-wpa2-is")), 0, 2));
+        kpis.Children.Add(At(Kpi(L.T("wifi.speed"), _speed, _speedDetail, motifMetric: Metric.Memory,
+            toolTip: L.T("wifi.speed-radio-link-between-pc-and")), 0, 3));
         kpis.Children.Add(At(Kpi("Standard", _standard, _standardDetail, motifMetric: Metric.Disk,
-            toolTip: "Generazione del Wi-Fi usata dal collegamento (Wi-Fi 4 = 802.11n, 5 = ac, 6 = ax, 7 = be)."), 0, 4));
+            toolTip: L.T("wifi.wi-fi-generation-used-by-link")), 0, 4));
         kpis.Children.Add(At(Kpi("Access point", _bssid, _bssidDetail, last: true, motifColor: Color.FromRgb(0xC4, 0x9B, 0xFF),
-            toolTip: "Indirizzo (BSSID) dell'antenna a cui è collegato il PC e il suo produttore. Con ripetitori o mesh cambia spostandosi in casa."), 0, 5));
+            toolTip: L.T("wifi.address-bssid-antenna-pc-is-connected")), 0, 5));
         _bssid.FontFamily = new FontFamily("Cascadia Mono, Consolas");
 
         // ---- Storico del segnale ----
@@ -126,16 +125,16 @@ public sealed class WifiView : UserControl
             b.Checked += (_, _) => { _range = s; ReloadChart(); };
             ranges.Children.Add(b);
         }
-        _chart.NowLabel = "ora";
+        _chart.NowLabel = L.T("wifi.now");
         _stats.Margin = new Thickness(0, 6, 0, 0);
-        _chartCard = Card(Stack(_chart, Header("Storico del segnale", _chartCaption, ranges), _stats)).CardId("signal");
+        _chartCard = Card(Stack(_chart, Header(L.T("wifi.signal-history"), _chartCaption, ranges), _stats)).CardId("signal");
         DockPanel.SetDock(_stats, Dock.Bottom);
         _chartCard.Margin = new Thickness(0, 0, 0, 12);
         _chartCard.ShowCard(false); // finché la prima lettura non dice che il Wi-Fi è collegato
 
         // ---- Access point della rete ----
         _apCard = Card(Stack(new ScrollViewer { Content = _apList, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 220 },
-            Header("Access point visti su questa rete", _apCaption))).CardId("accessPoints");
+            Header(L.T("wifi.access-points-seen-on-this-network"), _apCaption))).CardId("accessPoints");
         _apCard.ShowCard(false);
 
         var top = new StackPanel { Visibility = Visibility.Collapsed };
@@ -158,14 +157,10 @@ public sealed class WifiView : UserControl
 
         // ---- Colonna destra: eventi, reti conosciute, opzioni ----
         var right = new StackPanel();
-        right.Children.Add(Card(Stack(_events, Header("Eventi del Wi-Fi"))).CardId("events"));
-        var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute", Caption("tasto destro: dimentica, avvisi")))).CardId("networks");
+        right.Children.Add(Card(Stack(_events, Header(L.T("wifi.wi-fi-events")))).CardId("events"));
+        var networksCard = Card(Stack(_networks, Header(L.T("wifi.known-wi-fi-networks")))).CardId("networks");
         networksCard.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(networksCard);
-        var privacy = Caption("Tutto viene letto dalla scheda Wi-Fi del PC tramite Windows. Nessuna informazione esce dal PC, " +
-                              "nessuna scansione attiva, nessuna domanda al router, nessun permesso di amministratore.", wrap: true);
-        privacy.Margin = new Thickness(0, 12, 0, 0);
-        privacy.Foreground = GoodBrush;
         var options = OptionsCard();
         options.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(options);
@@ -190,7 +185,6 @@ public sealed class WifiView : UserControl
         var body = new StackPanel();
         body.Children.Add(_connectedTop);
         body.Children.Add(cards);
-        body.Children.Add(privacy);
 
         // A destra il posto della barra di scorrimento della pagina: copriva la fine delle righe delle reti conosciute.
         Content = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, ScrollBarRoom, 0) };
@@ -236,7 +230,7 @@ public sealed class WifiView : UserControl
     {
         _measuring = true;
         _measure.IsEnabled = false;
-        _measureState.Text = "Misura in corso…";
+        _measureState.Text = L.T("wifi.measuring");
         var ok = await _wifi.MeasureNowAsync();
         _measuring = false;
         _measure.IsEnabled = true;
@@ -254,15 +248,15 @@ public sealed class WifiView : UserControl
         // Un rifiuto della scheda resta in vista finché non arriva una misura riuscita dopo di lui.
         if (_refusedAt is { } refused && !(_wifi.LastScanAt > refused))
         {
-            _measureState.Text = "La scheda Wi-Fi non ha accettato la misura: riprova tra qualche secondo";
+            _measureState.Text = L.T("wifi.wi-fi-adapter-didnt-accept-measurement");
             return;
         }
         _refusedAt = null;
         var periodic = WifiMonitor.PeriodicScanOn;
         var text = _wifi.LastScanAt is { } at
-            ? $"Ultima misura alle {at:HH:mm:ss} ({(_wifi.LastScanPeriodic ? "periodica" : "con «Misura ora»")})"
+            ? L.T("wifi.last-measured-at", at, _wifi.LastScanPeriodic ? L.T("wifi.periodic") : L.T("wifi.with-measure-now"))
             : "";
-        if (periodic) text = text.Length > 0 ? text + " · misura periodica attiva, ogni 10 secondi" : "Misura periodica attiva, ogni 10 secondi: la prima arriva a momenti";
+        if (periodic) text = text.Length > 0 ? L.T("wifi.periodic-measurement-on-every-10-seconds", text) : L.T("wifi.periodic-measurement-on-every-10-seconds-2");
         if (_measureState.Text != text) _measureState.Text = text;
     }
 
@@ -283,26 +277,25 @@ public sealed class WifiView : UserControl
         ShowEmptyState();
         if (!enabled)
         {
-            _emptyTitle.Text = "Sorveglianza del Wi-Fi spenta";
-            _emptyText.Text = "L'interruttore «Sorveglia il Wi-Fi», nel riquadro «Dettagli del Wi-Fi», è spento: la scheda Wi-Fi non viene letta.";
+            _emptyTitle.Text = L.T("wifi.wi-fi-monitoring-is-off");
+            _emptyText.Text = L.T("wifi.monitor-wi-fi-switch-in-wi");
         }
         else if (r is null)
         {
-            _emptyTitle.Text = "Lettura del Wi-Fi in corso…";
+            _emptyTitle.Text = L.T("wifi.reading-wi-fi");
             _emptyText.Text = "";
         }
         else if (!r.HasAdapter)
         {
-            _emptyTitle.Text = "Nessuna scheda Wi-Fi in questo PC";
-            _emptyText.Text = "Il PC usa solo il cavo (Ethernet). Su un portatile con il Wi-Fi qui compaiono segnale, rete e avvisi.";
+            _emptyTitle.Text = L.T("wifi.this-pc-has-no-wi-fi");
+            _emptyText.Text = L.T("wifi.pc-only-uses-cable-ethernet");
         }
         else if (!r.Connected)
         {
             var cable = (Application.Current as App)?.Lan?.Sentinel.Link.Kind == LinkKind.Ethernet;
-            _emptyTitle.Text = cable ? "Stai usando il cavo (Ethernet)" : "Il Wi-Fi non è collegato";
-            _emptyText.Text = "La scheda Wi-Fi non è collegata a una rete. Restano gli eventi e l'elenco delle reti Wi-Fi conosciute." +
-                              (watch.Data.LastSsid is { } last && watch.Data.LastConnectedAt is { } at
-                                  ? $"\nUltima rete: {last} · {at.LocalDateTime:dd/MM HH:mm}" : "");
+            _emptyTitle.Text = cable ? L.T("wifi.youre-using-cable-ethernet") : L.T("wifi.wi-fi-isnt-connected");
+            _emptyText.Text = L.T("wifi.wi-fi-adapter-isnt-connected-to", watch.Data.LastSsid is { } last && watch.Data.LastConnectedAt is { } at
+                                  ? L.T("wifi.last-network", last, at.LocalDateTime) : "");
         }
         ReloadConsent(r);
         if (connected) ReloadConnected(r!);
@@ -330,39 +323,39 @@ public sealed class WifiView : UserControl
         // La percentuale è quella dell'app, calcolata dai dBm. Quella di Windows resta qui, con una riga sul perché è diversa.
         _ring.ToolTip = pct is null ? null : string.Join("\n", new[]
         {
-            "Percentuale calcolata dai dBm: 100% da -45 dBm in su, 0% a -90 dBm.",
+            L.T("wifi.percentage-worked-out-from-dbm-100"),
             r.Quality is { } quality && quality != pct
-                ? $"Windows indica {quality}%: è la qualità dichiarata dalla scheda, su una scala più generosa, per questo può essere più alta."
+                ? L.T("wifi.windows-says-thats-quality-reported-by", quality)
                 : null,
             r.RssiEstimated
-                ? "dBm stimati dalla qualità: la scheda rinnova il valore misurato solo ogni tanto (a ogni scansione; «Misura ora» lo rinnova subito)."
+                ? L.T("wifi.dbm-estimated-from-quality-adapter-only")
                 : null,
         }.Where(x => x is not null));
         _ring.InvalidateVisual();
         var detailed = r.Detailed;
-        _caption.Text = "Rete Wi-Fi collegata";
-        _ssid.Text = detailed ? r.Ssid : "Rete Wi-Fi";
+        _caption.Text = L.T("wifi.connected-wi-fi-network");
+        _ssid.Text = detailed ? r.Ssid : L.T("wifi.wi-fi-network");
         _ssid.Opacity = detailed ? 1 : 0.7;
         var net = _wifi.Watch.Network(r.Ssid);
         _pills.Children.Clear();
-        if (!detailed) AddPill("nome nascosto da Windows", Color.FromRgb(0x8A, 0x95, 0xB8));
-        if (net?.Home == true) AddPill("Rete di casa confermata", GoodColor);
-        if (r.Security == WifiSecurity.Open) AddPill("Rete aperta", AlertColor);
-        var word = dbm is not null || pct is not null ? WifiWatch.SignalWord(dbm) : r.Bars is { } b ? $"{b} tacche su 5" : null;
+        if (!detailed) AddPill(L.T("wifi.name-hidden-by-windows"), Color.FromRgb(0x8A, 0x95, 0xB8));
+        if (net?.Home == true) AddPill(L.T("wifi.confirmed-home-network"), GoodColor);
+        if (r.Security == WifiSecurity.Open) AddPill(L.T("wifi.open-network"), AlertColor);
+        var word = dbm is not null || pct is not null ? WifiWatch.SignalWord(dbm) : r.Bars is { } b ? L.T("wifi.bars-out-5", b) : null;
         if (word is not null) AddPill(word, dbm is < -75 ? WarnColor : Color.FromRgb(0x7F, 0xB0, 0xFF));
-        if (_wifi.ConnectedSince is { } since) AddPill("Collegato da " + Since(DateTimeOffset.Now - since), Color.FromRgb(0xAE, 0xB8, 0xD8));
+        if (_wifi.ConnectedSince is { } since) AddPill(L.T("wifi.connected-for", Since(DateTimeOffset.Now - since)), Color.FromRgb(0xAE, 0xB8, 0xD8));
         var apVendor = r.Bssid is { } bssid ? OuiDatabase.Shared.Lookup(bssid) : null;
         _adapter.Text = string.Join(" · ", new[]
         {
-            r.Adapter is { } a ? "Scheda " + a : null,
+            r.Adapter is { } a ? L.T("wifi.adapter", a) : null,
             apVendor is not null ? "access point " + apVendor : null,
-            net?.Home == true ? "stesso router di una rete di casa confermata in Rete di casa" : null,
+            net?.Home == true ? L.T("wifi.same-router-as-home-network-confirmed") : null,
         }.Where(x => x is not null));
 
-        _band.Text = detailed || r.FrequencyMhz is not null || r.Channel is not null ? WifiWatch.BandName(r.FrequencyMhz, r.Channel).Replace("banda sconosciuta", "—") : "—";
-        _bandDetail.Text = r.FrequencyMhz is { } f ? $"{f:N0} MHz" : detailed ? "" : "serve il permesso Posizione";
+        _band.Text = detailed || r.FrequencyMhz is not null || r.Channel is not null ? WifiWatch.BandName(r.FrequencyMhz, r.Channel).Replace(L.T("wifi.unknown-band"), "—") : "—";
+        _bandDetail.Text = r.FrequencyMhz is { } f ? $"{f:N0} MHz" : detailed ? "" : L.T("wifi.needs-location-permission");
         _channel.Text = r.Channel?.ToString(CultureInfo.InvariantCulture) ?? "—";
-        _channelDetail.Text = r.ChannelWidthMhz is { } w ? $"larghezza {w} MHz" : r.Channel is not null ? "larghezza non dichiarata" : "";
+        _channelDetail.Text = r.ChannelWidthMhz is { } w ? L.T("wifi.mhz-wide", w) : r.Channel is not null ? L.T("wifi.width-not-reported") : "";
         _security.Text = detailed ? WifiWatch.SecurityShort(r.Security) : "—";
         _security.Foreground = r.Security switch
         {
@@ -385,8 +378,8 @@ public sealed class WifiView : UserControl
         var changesToday = _wifi.Watch.Data.Events.Count(e => e.Kind == WifiEventKind.ApChanged && e.At.LocalDateTime.Date == DateTime.Today && e.Ssid == r.Ssid);
         _bssidDetail.Text = string.Join(" · ", new[]
         {
-            apVendor ?? (r.Bssid is { } m && MacAddresses.IsRandomized(m) ? "indirizzo locale (mesh o rete ospiti)" : null),
-            changesToday == 0 ? null : changesToday == 1 ? "1 cambio oggi" : $"{changesToday} cambi oggi",
+            apVendor ?? (r.Bssid is { } m && MacAddresses.IsRandomized(m) ? L.T("wifi.local-address-mesh-or-guest-network") : null),
+            changesToday == 0 ? null : changesToday == 1 ? L.T("wifi.1-change-today") : L.T("wifi.changes-today", changesToday),
         }.Where(x => x is not null));
     }
 
@@ -406,23 +399,23 @@ public sealed class WifiView : UserControl
         _chart.Capacity = all.Length;
         _chart.RangeSeconds = _range;
         _chart.StepSeconds = step;
-        _chart.TimeSpanLabel = Ranges.First(x => x.Seconds == _range).Label + " fa";
+        _chart.TimeSpanLabel = L.T("common.ago", Ranges.First(x => x.Seconds == _range).Label);
         _chart.Series = avg.Any(v => !double.IsNaN(v))
-            ? [new ChartSeries("Segnale", percent, ThemeManager.ColorOf(Metric.Download))
+            ? [new ChartSeries(L.T("wifi.signal"), percent, ThemeManager.ColorOf(Metric.Download))
                    { Note = i => i >= 0 && i < avg.Length && !double.IsNaN(avg[i]) ? $"({WifiSignal.DbmText(avg[i])})" : null },
-               new ChartSeries($"Soglia segnale debole {WifiSignal.Text(weakDbm)}", threshold, WarnColor, Dashed: true)]
+               new ChartSeries(L.T("wifi.weak-signal-threshold", WifiSignal.Text(weakDbm)), threshold, WarnColor, Dashed: true)]
             : [];
-        var weakStep = _wifi.Last is { Rssi: null, Quality: null } ? " · senza permesso: stimato dalle tacche" : "";
-        var every = step < 60 ? $"{step} s" : step < 3600 ? step / 60 + " min" : "ora";
-        _chartCaption.Text = (step < 60 ? "percentuale dai dBm letti" : "percentuale dai dBm medi") + $" · un punto ogni {every}{weakStep}";
+        var weakStep = _wifi.Last is { Rssi: null, Quality: null } ? L.T("wifi.without-permission-estimated-from-bars") : "";
+        var every = step < 60 ? $"{step} s" : step < 3600 ? step / 60 + " min" : L.T("wifi.now");
+        _chartCaption.Text = L.T("wifi.one-point-every", step < 60 ? L.T("wifi.percentage-from-dbm-read") : L.T("wifi.percentage-from-average-dbm"), every, weakStep);
         var (mean, min, minAt, weak, drops) = _wifi.Watch.Stats(_range, now);
         _stats.Text = mean is null ? "" : string.Join("   ", new[]
         {
-            $"Media {WifiSignal.Text(mean.Value)}",
-            min is { } m ? $"Minimo {WifiSignal.Text(m)}" + (minAt is { } t ? $" alle {t.LocalDateTime:HH:mm}" + (t.LocalDateTime.Date != DateTime.Today ? $" del {t.LocalDateTime:dd/MM}" : "") : "") : null,
-            $"Sotto soglia {(weak < 60 ? weak + " min" : $"{weak / 60} h {weak % 60} min")}",
-            $"Disconnessioni {drops}",
-            "Cambi di access point " + _wifi.Watch.Data.Events.Count(e => e.Kind == WifiEventKind.ApChanged && e.At > now - TimeSpan.FromSeconds(_range)),
+            L.T("wifi.average", WifiSignal.Text(mean.Value)),
+            min is { } m ? L.T("wifi.lowest", WifiSignal.Text(m), minAt is { } t ? L.T("wifi.at", t.LocalDateTime, t.LocalDateTime.Date != DateTime.Today ? L.T("wifi.on", t.LocalDateTime) : "") : "") : null,
+            L.T("wifi.below-threshold", weak < 60 ? weak + " min" : $"{weak / 60} h {weak % 60} min"),
+            L.T("wifi.disconnections", drops),
+            L.T("wifi.access-point-changes", _wifi.Watch.Data.Events.Count(e => e.Kind == WifiEventKind.ApChanged && e.At > now - TimeSpan.FromSeconds(_range))),
         }.Where(x => x is not null));
     }
 
@@ -434,10 +427,10 @@ public sealed class WifiView : UserControl
         {
             _apCaption.Text = "";
             _apList.Children.Add(Caption(r is { Connected: true, Detailed: false }
-                ? "Gli access point compaiono con il permesso Posizione." : "Nessuna rete Wi-Fi ancora vista.", wrap: true));
+                ? L.T("wifi.access-points-appear-once-location-permission") : L.T("wifi.no-wi-fi-networks-seen-yet"), wrap: true));
             return;
         }
-        _apCaption.Text = $"{net.Ssid} · stesso nome di rete, antenne diverse (router, ripetitori, mesh) · tasto destro: rinomina, conferma";
+        _apCaption.Text = L.T("wifi.same-network-name-different-antennas", net.Ssid);
         _apList.Children.Add(ApRow(null, net));
         foreach (var ap in net.AccessPoints.OrderByDescending(a => a.Bssid == r?.Bssid).ThenByDescending(a => a.LastSeen))
             _apList.Children.Add(ApRow(ap, net, ap.Bssid == r?.Bssid && r.Connected));
@@ -451,11 +444,11 @@ public sealed class WifiView : UserControl
         var grid = new Grid { Margin = new Thickness(0, 0, 0, 2) };
         foreach (var c in ApColumns) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = c });
         string[] cells = ap is null
-            ? ["BSSID", "PRODUTTORE", "BANDA", "CANALE", "PROTEZIONE", "ULTIMA VOLTA"]
-            : [ap.Bssid, OuiDatabase.Shared.Lookup(ap.Bssid) ?? (MacAddresses.IsRandomized(ap.Bssid) ? "locale" : "—"),
-               WifiWatch.BandName(ap.FrequencyMhz, ap.Channel).Replace("banda sconosciuta", "—"),
+            ? ["BSSID", L.T("wifi.manufacturer"), L.T("wifi.band-2"), L.T("wifi.channel-2"), L.T("wifi.security-2"), L.T("wifi.last-seen")]
+            : [ap.Bssid, OuiDatabase.Shared.Lookup(ap.Bssid) ?? (MacAddresses.IsRandomized(ap.Bssid) ? L.T("wifi.random-mac") : "—"),
+               WifiWatch.BandName(ap.FrequencyMhz, ap.Channel).Replace(L.T("wifi.unknown-band"), "—"),
                ap.Channel?.ToString(CultureInfo.InvariantCulture) ?? "—", WifiWatch.SecurityShort(ap.Security),
-               (current ? "adesso" : When(ap.LastSeen)) + (ap.Name is { } n ? " · " + n : "") + (ap.Known ? "" : " · da confermare")];
+               (current ? L.T("wifi.now-2") : When(ap.LastSeen)) + (ap.Name is { } n ? " · " + n : "") + (ap.Known ? "" : L.T("wifi.to-confirm"))];
         for (var i = 0; i < cells.Length; i++)
         {
             var t = Caption(cells[i]);
@@ -498,18 +491,18 @@ public sealed class WifiView : UserControl
             row.BorderBrush = ChartShapes.Solid(Color.FromRgb(0x7F, 0xB0, 0xFF));
         }
         var menu = new ContextMenu();
-        menu.Items.Add(MenuGrammar.Plain("Rinomina…", () =>
+        menu.Items.Add(MenuGrammar.Plain(L.T("wifi.rename"), () =>
         {
             if (Window.GetWindow(this) is { } owner &&
-                TextPrompt.Ask(owner, "Nome dell'access point", $"Nome per {ap.Bssid} (es. soggiorno, studio)", ap.Name ?? "", out _) is { } name)
+                TextPrompt.Ask(owner, L.T("wifi.access-point-name"), L.T("wifi.name-for-e-g-living-room", ap.Bssid), ap.Name ?? "", out _) is { } name)
             {
                 _wifi.Watch.RenameAccessPoint(net.Ssid, ap.Bssid, name);
                 _wifi.Changed();
             }
         }));
         if (!ap.Known)
-            menu.Items.Add(MenuGrammar.Plain("È il mio access point", () => { _wifi.Watch.AcceptAccessPoint(net.Ssid, ap.Bssid); _wifi.Changed(); }));
-        menu.Items.Add(MenuGrammar.Plain($"Copia {ap.Bssid}", () => Clipboard.SetText(ap.Bssid)));
+            menu.Items.Add(MenuGrammar.Plain(L.T("wifi.its-my-access-point"), () => { _wifi.Watch.AcceptAccessPoint(net.Ssid, ap.Bssid); _wifi.Changed(); }));
+        menu.Items.Add(MenuGrammar.Plain(L.T("wifi.copy", ap.Bssid), () => Clipboard.SetText(ap.Bssid)));
         row.ContextMenu = menu;
         return row;
     }
@@ -521,7 +514,7 @@ public sealed class WifiView : UserControl
         var list = _allEvents ? recent : recent.Take(EventsShort).ToList();
         if (list.Count == 0)
         {
-            _events.Children.Add(Caption("Nessun evento ancora: cambi di rete o di access point, segnale debole e avvisi compaiono qui.", wrap: true));
+            _events.Children.Add(Caption(L.T("wifi.no-events-yet"), wrap: true));
             return;
         }
         foreach (var e in list)
@@ -550,14 +543,14 @@ public sealed class WifiView : UserControl
         }
         if (recent.Count <= EventsShort) return;
         // Il numero sta fra parentesi: «tutti i 11 eventi» e «tutti i 8 eventi» erano sbagliati (gli 11, gli 8).
-        var more = Button(_allEvents ? $"Mostra solo gli ultimi {EventsShort}" : $"Mostra tutti gli eventi ({recent.Count})", () =>
+        var more = Button(_allEvents ? L.T("wifi.show-only-last", EventsShort) : L.T("wifi.show-all-events", recent.Count), () =>
         {
             _allEvents = !_allEvents;
             ReloadEvents();
         });
         more.Margin = new Thickness(0, 0, 0, 2);
         more.HorizontalAlignment = HorizontalAlignment.Left;
-        more.ToolTip = $"L'elenco tiene gli ultimi {EventsMost} eventi.";
+        more.ToolTip = L.T("wifi.list-keeps-last-events", EventsMost);
         _events.Children.Add(more);
     }
 
@@ -567,14 +560,14 @@ public sealed class WifiView : UserControl
         var list = _wifi.Watch.Data.Networks.OrderByDescending(n => n.LastSeen).Take(15).ToList();
         if (list.Count == 0)
         {
-            _networks.Children.Add(Caption("Le reti compaiono dopo il primo collegamento (serve il permesso Posizione).", wrap: true));
+            _networks.Children.Add(Caption(L.T("wifi.networks-appear-after-first-connection-location"), wrap: true));
             return;
         }
         foreach (var n in list)
         {
             var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6), Background = Brushes.Transparent };
             var sec = n.AccessPoints.Select(a => a.Security).DefaultIfEmpty(WifiSecurity.Unknown).Max();
-            var right = Caption($"{WifiWatch.SecurityShort(sec)} · {n.AccessPoints.Count} AP" + (n.Home ? " · casa" : ""));
+            var right = Caption($"{WifiWatch.SecurityShort(sec)} · {n.AccessPoints.Count} AP" + (n.Home ? L.T("wifi.home") : ""));
             right.Foreground = sec switch
             {
                 WifiSecurity.Open or WifiSecurity.Wep => AlertBrush,
@@ -583,11 +576,11 @@ public sealed class WifiView : UserControl
             };
             DockPanel.SetDock(right, Dock.Right);
             row.Children.Add(right);
-            row.Children.Add(new TextBlock { Text = n.Ssid, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = $"Vista la prima volta il {n.FirstSeen.LocalDateTime:dd/MM/yyyy}, l'ultima {When(n.LastSeen)}" });
+            row.Children.Add(new TextBlock { Text = n.Ssid, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = L.T("wifi.first-seen-on-last", n.FirstSeen.LocalDateTime, When(n.LastSeen)) });
             var menu = new ContextMenu();
             if (n.OpenQuiet)
-                menu.Items.Add(MenuGrammar.Plain("Avvisami di nuovo se è aperta", () => { _wifi.Watch.SetOpenQuiet(n.Ssid, false); _wifi.Changed(); }));
-            menu.Items.Add(MenuGrammar.Plain("Dimentica questa rete (access point e protezione abituale)", () => { _wifi.Watch.Forget(n.Ssid); _wifi.Changed(); }));
+                menu.Items.Add(MenuGrammar.Plain(L.T("wifi.tell-me-again-if-its-open"), () => { _wifi.Watch.SetOpenQuiet(n.Ssid, false); _wifi.Changed(); }));
+            menu.Items.Add(MenuGrammar.Plain(L.T("wifi.forget-this-network-access-points-and"), () => { _wifi.Watch.Forget(n.Ssid); _wifi.Changed(); }));
             row.ContextMenu = menu;
             _networks.Children.Add(row);
         }
@@ -599,9 +592,9 @@ public sealed class WifiView : UserControl
     {
         _consentState.Text = WifiMonitor.Consent switch
         {
-            LocationConsent.Granted => "Permesso Posizione: concesso (Windows dà i dettagli del Wi-Fi)",
-            LocationConsent.Denied => "Permesso Posizione: negato o spento in Impostazioni",
-            _ => "Permesso Posizione: si saprà al primo collegamento Wi-Fi",
+            LocationConsent.Granted => L.T("wifi.location-permission-granted-windows-provides-wi"),
+            LocationConsent.Denied => L.T("wifi.location-permission-denied-or-turned-off"),
+            _ => L.T("wifi.location-permission-well-know-at-first"),
         };
         var needs = WifiMonitor.Enabled && r is { Connected: true, Detailed: false } && WifiMonitor.Consent != LocationConsent.Granted;
         _consentHost.ShowCard(needs);
@@ -617,16 +610,12 @@ public sealed class WifiView : UserControl
     private Border ExplainCard()
     {
         var body = new StackPanel();
-        body.Children.Add(Header("Serve il permesso «Posizione» di Windows"));
-        body.Children.Add(Caption("Da Windows 11 24H2 il nome della rete Wi-Fi (SSID), l'access point (BSSID), il canale e la protezione si leggono " +
-                                  "solo se le app desktop possono usare la posizione. Windows li tratta così perché, con il nome delle reti vicine, " +
-                                  "qualcuno potrebbe capire dove ti trovi.", wrap: true));
+        body.Children.Add(Header(L.T("wifi.windows-location-permission-is-needed")));
+        body.Children.Add(Caption(L.T("wifi.since-windows-11-24h2-network-name"), wrap: true));
         foreach (var (mark, text, warn) in new[]
                  {
-                     ("✓", "InteX Sentinel non legge il GPS e non calcola dove sei.", false),
-                     ("✓", "Nessun dato esce dal PC: tutto resta in %LOCALAPPDATA%\\IntExtMonitor.", false),
-                     ("✓", "Non servono permessi di amministratore e il firewall non viene toccato.", false),
-                     ("!", "Il permesso vale per tutte le app desktop, non solo per questa: lo decide Windows.", true),
+                     ("✓", L.T("wifi.intex-sentinel-doesnt-read-gps-or"), false),
+                     ("!", L.T("wifi.permission-applies-to-all-desktop-apps"), true),
                  })
         {
             var line = Caption(mark + "  " + text, wrap: true);
@@ -634,15 +623,14 @@ public sealed class WifiView : UserControl
             if (warn) line.Foreground = WarnBrush;
             body.Children.Add(line);
         }
-        var ask = Button("Chiedi a Windows", () => _ = AskAsync(), accent: true);
-        var later = Button("Non ora", () => { WifiMonitor.ConsentLater = true; Reload(); });
+        var ask = Button(L.T("wifi.ask-windows"), () => _ = AskAsync(), accent: true);
+        var later = Button(L.T("wifi.not-now"), () => { WifiMonitor.ConsentLater = true; Reload(); });
         later.Margin = new Thickness(8, 0, 0, 0);
         var buttons = Inline(ask, later);
         buttons.Margin = new Thickness(0, 10, 0, 4);
         ask.IsEnabled = !_asking;
         body.Children.Add(buttons);
-        body.Children.Add(Caption("«Chiedi a Windows» mostra la finestra di sistema. «Non ora»: la scheda funziona lo stesso con meno dettagli " +
-                                  "(tacche e velocità) e non lo richiede più finché non premi il pulsante.", wrap: true));
+        body.Children.Add(Caption(L.T("wifi.not-now-you-still-get-bars"), wrap: true));
         var card = Card(body);
         card.Margin = new Thickness(0, 0, 0, 12);
         return card;
@@ -650,9 +638,9 @@ public sealed class WifiView : UserControl
 
     private DockPanel LaterBar()
     {
-        var text = Caption("Dettagli nascosti da Windows: manca il permesso Posizione (nome della rete, access point, canale, protezione).", wrap: true);
+        var text = Caption(L.T("wifi.details-hidden-by-windows-location-permission"), wrap: true);
         text.VerticalAlignment = VerticalAlignment.Center;
-        var ask = Button("Chiedi a Windows", () => _ = AskAsync());
+        var ask = Button(L.T("wifi.ask-windows"), () => _ = AskAsync());
         ask.Margin = new Thickness(10, 0, 0, 0);
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
         DockPanel.SetDock(ask, Dock.Right);
@@ -664,17 +652,15 @@ public sealed class WifiView : UserControl
     private Border DeniedCard()
     {
         var body = new StackPanel();
-        body.Children.Add(Header("Hai negato il permesso, oppure è spento in Impostazioni di Windows"));
-        body.Children.Add(Caption("Restano segnale in tacche, velocità e scheda. Gli avvisi «rete aperta», «protezione declassata» e «cambio di access point» " +
-                                  "restano spenti finché manca il permesso; «segnale debole» funziona con le tacche.", wrap: true));
-        var open = Button("Apri Impostazioni › Privacy › Posizione", WifiMonitor.OpenLocationSettings, accent: true);
-        var retry = Button("Riprova", () => _ = AskAsync());
+        body.Children.Add(Header(L.T("wifi.you-denied-permission-or-its-turned")));
+        body.Children.Add(Caption(L.T("wifi.you-still-get-bars-speed-and"), wrap: true));
+        var open = Button(L.T("wifi.open-settings-privacy-location"), WifiMonitor.OpenLocationSettings, accent: true);
+        var retry = Button(L.T("wifi.try-again"), () => _ = AskAsync());
         retry.Margin = new Thickness(8, 0, 0, 0);
         var buttons = Inline(open, retry);
         buttons.Margin = new Thickness(0, 10, 0, 4);
         body.Children.Add(buttons);
-        body.Children.Add(Caption("Devono essere attivi «Servizi di localizzazione» e «Consenti alle app desktop di accedere alla posizione». " +
-                                  "L'app se ne accorge da sola alla lettura successiva.", wrap: true));
+        body.Children.Add(Caption(L.T("wifi.turn-on-location-services-and-let"), wrap: true));
         var card = Card(body);
         card.Margin = new Thickness(0, 0, 0, 12);
         card.BorderBrush = WarnBrush;
@@ -702,42 +688,40 @@ public sealed class WifiView : UserControl
     private Border OptionsCard()
     {
         var body = new StackPanel();
-        body.Children.Add(Header("Dettagli del Wi-Fi", Caption("opzioni e avvisi")));
+        body.Children.Add(Header(L.T("wifi.wi-fi-details"), Caption(L.T("wifi.options-and-alerts"))));
         var state = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-        var settings = Button("Impostazioni di Windows", WifiMonitor.OpenLocationSettings);
-        settings.ToolTip = "Apre Impostazioni › Privacy e sicurezza › Posizione.";
+        var settings = Button(L.T("wifi.windows-settings"), WifiMonitor.OpenLocationSettings);
+        settings.ToolTip = L.T("wifi.opens-settings-privacy-security-location");
         DockPanel.SetDock(settings, Dock.Right);
         _consentState.TextWrapping = TextWrapping.Wrap;
         _consentState.VerticalAlignment = VerticalAlignment.Center;
         state.Children.Add(settings);
         state.Children.Add(_consentState);
         body.Children.Add(state);
-        body.Children.Add(Toggle(WifiMonitor.EnabledKey, true, "Sorveglia il Wi-Fi (lettura ogni 10 secondi, ogni 2 con questa scheda aperta; salvataggio al minuto)",
-            "Spento: la scheda Wi-Fi non viene letta e non ci sono avvisi del Wi-Fi.", () => _ = _wifi.RefreshAsync()));
-        body.Children.Add(Toggle(WifiMonitor.FastScanKey, false, "Misura periodica del segnale con questa scheda aperta (ogni 10 secondi)",
-            "Come premere «Misura ora» ogni 10 secondi, solo finché questa scheda è in vista: utile spostandosi col portatile. " +
-            "Ogni misura dura 1-3 secondi e nel frattempo la connessione rallenta (possibili scatti in videochiamate o giochi). Nulla esce dal PC.",
+        body.Children.Add(Toggle(WifiMonitor.EnabledKey, true, L.T("wifi.monitor-wi-fi-read-every-10"),
+            L.T("wifi.off-wi-fi-adapter-isnt-read"), () => _ = _wifi.RefreshAsync()));
+        body.Children.Add(Toggle(WifiMonitor.FastScanKey, false, L.T("wifi.periodic-signal-measurement-with-this-tab"),
+            L.T("wifi.each-measurement-takes-1-3-seconds"),
             () => _ = _wifi.RefreshAsync()));
-        body.Children.Add(Toggle(WifiMonitor.OpenKey, true, "Avviso rete aperta", "Una volta per rete, quando ti colleghi a una rete senza password."));
-        body.Children.Add(Toggle(WifiMonitor.DowngradeKey, true, "Avviso protezione declassata o access point sospetto su rete nota",
-            "Una rete già vista usa una protezione più debole del solito, di solito da un access point mai visto."));
-        body.Children.Add(Toggle(WifiMonitor.WeakKey, true, "Avviso segnale debole", "Quando il segnale resta sotto la soglia per il tempo scelto."));
+        body.Children.Add(Toggle(WifiMonitor.OpenKey, true, L.T("wifi.open-network-alert"), L.T("wifi.once-per-network-when-you-connect")));
+        body.Children.Add(Toggle(WifiMonitor.DowngradeKey, true, L.T("wifi.alert-for-weaker-security-or-suspicious"),
+            L.T("wifi.network-already-seen-uses-weaker-security")));
+        body.Children.Add(Toggle(WifiMonitor.WeakKey, true, L.T("wifi.weak-signal-alert"), L.T("wifi.when-signal-stays-below-threshold-for")));
         var threshold = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(28, 0, 0, 6) };
-        threshold.Children.Add(Caption("sotto "));
+        threshold.Children.Add(Caption(L.T("wifi.below")));
         // La soglia si sceglie in dBm, la misura vera; accanto c'è la percentuale che le corrisponde sulla scala dell'app.
         var thresholdPercent = Caption("");
-        void ShowThresholdPercent() => thresholdPercent.Text = $" ({WifiSignal.Percent(_wifi.Watch.Data.WeakDbm)}%)  per ";
+        void ShowThresholdPercent() => thresholdPercent.Text = L.T("wifi.for", WifiSignal.Percent(_wifi.Watch.Data.WeakDbm));
         threshold.Children.Add(NumberBox(_wifi.Watch.Data.WeakDbm, -95, -50, v => { _wifi.Watch.Data.WeakDbm = v; ShowThresholdPercent(); }, " dBm"));
         ShowThresholdPercent();
         threshold.Children.Add(thresholdPercent);
         threshold.Children.Add(NumberBox(_wifi.Watch.Data.WeakSeconds, 10, 600, v => _wifi.Watch.Data.WeakSeconds = v, " s"));
         body.Children.Add(threshold);
-        body.Children.Add(Toggle(WifiMonitor.ApChangeKey, false, "Notifica anche i cambi di access point (spento: solo negli eventi)",
-            "Con ripetitori o mesh il PC cambia antenna spostandosi in casa: è normale."));
-        body.Children.Add(Toggle(WifiMonitor.AnyNetworkKey, false, "Avvisa del declassamento anche sulle reti non di casa (spento: solo sulle reti di casa confermate)",
-            "Le reti di casa sono quelle confermate con «Scansiona ora» in Rete di casa."));
-        var note = Caption("La prima lettura di ogni rete è silenziosa per gli access point e la protezione abituale; ogni situazione avvisa una volta; " +
-                           "gli interruttori spengono solo le notifiche (gli eventi restano registrati).", wrap: true);
+        body.Children.Add(Toggle(WifiMonitor.ApChangeKey, false, L.T("wifi.also-notify-access-point-changes-off"),
+            L.T("wifi.with-repeaters-or-mesh-pc-switches")));
+        body.Children.Add(Toggle(WifiMonitor.AnyNetworkKey, false, L.T("wifi.warn-about-weaker-security-on-networks"),
+            L.T("wifi.home-networks-are-ones-confirmed-with")));
+        var note = Caption(L.T("wifi.each-situation-is-reported-once-these"), wrap: true);
         note.Margin = new Thickness(0, 6, 0, 0);
         body.Children.Add(note);
         return Card(body).CardId("options");
@@ -785,12 +769,12 @@ public sealed class WifiView : UserControl
     private static string When(DateTimeOffset at)
     {
         var local = at.LocalDateTime;
-        return local.Date == DateTime.Today ? "oggi " + local.ToString("HH:mm", CultureInfo.InvariantCulture)
-            : local.Date == DateTime.Today.AddDays(-1) ? "ieri " + local.ToString("HH:mm", CultureInfo.InvariantCulture)
+        return local.Date == DateTime.Today ? L.T("wifi.today", local.ToString("HH:mm", CultureInfo.InvariantCulture))
+            : local.Date == DateTime.Today.AddDays(-1) ? L.T("wifi.yesterday", local.ToString("HH:mm", CultureInfo.InvariantCulture))
             : local.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
     }
 
-    private static string Since(TimeSpan t) => t.TotalMinutes < 1 ? "pochi secondi"
+    private static string Since(TimeSpan t) => t.TotalMinutes < 1 ? L.T("wifi.few-seconds")
         : t.TotalHours < 1 ? $"{(int)t.TotalMinutes} min" : $"{(int)t.TotalHours} h {t.Minutes} min";
 }
 

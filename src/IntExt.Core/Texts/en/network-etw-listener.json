@@ -1,0 +1,10 @@
+{
+  "network-etw-listener.none": "none",
+  "network-etw-listener.etw-sessions-need-administrator-privileges": "ETW sessions need administrator privileges.",
+  "network-etw-listener.traffic": "traffic",
+  "network-etw-listener.event": "event {0}: {1} {2}",
+  "network-etw-listener.tried": "tried: {0}",
+  "network-etw-listener.error": "error: {0}",
+  "network-etw-listener.kernel-session": "kernel session",
+  "network-etw-listener.dns-event-skipped": "DNS (event skipped)"
+}

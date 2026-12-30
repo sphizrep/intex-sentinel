@@ -42,7 +42,7 @@ public static class ListSanity
     /// <summary>La lista copre troppo di Internet: non si usa mai. Null se va bene.</summary>
     public static string? TooWide(ListSize size) =>
         Math.Max(size.ShareV4, size.ShareV6) is var share && share > MaxShare
-            ? $"la lista scaricata coprirebbe il {Math.Min(share, 1) * 100:0.#}% di Internet, quasi certamente è un errore"
+            ? L.T("list-sanity.downloaded-list-would-cover-internet-which", Math.Min(share, 1) * 100)
             : null;
 
     /// <summary>La lista è cambiata troppo dalla copia precedente. Null se va bene o se non c'è una copia con cui confrontarla.</summary>
@@ -50,12 +50,12 @@ public static class ListSanity
     {
         if (previous is not { Entries: > 0 } old) return null;
         if (old.Entries >= SmallList && size.Entries < old.Entries / MaxChange)
-            return $"la lista scaricata ha solo {size.Entries:N0} voci, prima erano {old.Entries:N0}";
+            return L.T("list-sanity.downloaded-list-only-has-entries-down", size.Entries, old.Entries);
         if (size.Entries >= SmallList && old.Entries >= SmallList && size.Entries > (long)old.Entries * MaxChange)
-            return $"la lista scaricata ha {size.Entries:N0} voci, prima erano {old.Entries:N0}";
+            return L.T("list-sanity.downloaded-list-has-entries-up-from", size.Entries, old.Entries);
         // Poche voci larghissime: il numero di voci non cambia, la parte di Internet coperta sì.
         if (size.ShareV4 > MaxShare / 4 && size.ShareV4 > old.ShareV4 * MaxChange)
-            return $"la lista scaricata copre molti più indirizzi di prima ({size.ShareV4 * 100:0.##}% di Internet invece di {old.ShareV4 * 100:0.##}%)";
+            return L.T("list-sanity.downloaded-list-covers-far-more-addresses", size.ShareV4 * 100, old.ShareV4 * 100);
         return null;
     }
 

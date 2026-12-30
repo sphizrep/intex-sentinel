@@ -29,7 +29,7 @@ public sealed class RouterPanel
     private readonly TextBlock _lineDetail = Caption(""), _ipDetail = Caption(""), _trafficDetail = Caption(""), _portsDetail = Caption(""), _modelDetail = Caption("");
     private readonly TextBlock _status = Caption("", wrap: true);
     private readonly TextBlock _chartCaption = Caption("");
-    private readonly LineChart _chart = new() { LookKey = "router.traffic", Height = 200, EmptyText = "Nessun dato del traffico di casa nel periodo" };
+    private readonly LineChart _chart = new() { LookKey = "router.traffic", Height = 200, EmptyText = L.T("router.no-home-traffic-data-in-this") };
     private HistorySpan _rangeSpan = HistorySpan.Day;
 
     private readonly RowSync<RouterPort, RouterPortRow> _portRows;
@@ -37,7 +37,7 @@ public sealed class RouterPanel
     private readonly SearchField _portSearch = new() { MaxWidth = 180 };
     private readonly TextBlock _portCount = Caption("");
     private readonly TableSetup _portTable;
-    private readonly CheckBox _closed = Check("Anche chiuse", "Mostra anche le porte che erano aperte e ora non ci sono più.");
+    private readonly CheckBox _closed = Check(L.T("router.closed-too"), L.T("router.also-shows-ports-that-used-to"));
 
     private readonly RowSync<RouterEvent, RouterEventRow> _eventRows;
     private readonly DataGrid _eventGrid = new();
@@ -55,11 +55,8 @@ public sealed class RouterPanel
     private readonly string _upnpNote;
     private bool? _upnp;
 
-    private const string NoUpnpNote =
-        "Il router non risponde a UPnP: tenerlo spento è la scelta più prudente (con UPnP acceso ogni dispositivo di casa può aprire porte verso Internet). " +
-        "Senza UPnP il router non dice IP pubblico, stato della linea, traffico di casa e porte aperte: qui resta quello che il PC sa da solo. " +
-        "Il tempo di risposta si misura con un ping al router solo quando premi «Aggiorna ora»; la linea si deduce dal traffico del PC, senza prove verso Internet; " +
-        "l'IP pubblico si legge solo con «Leggi IP pubblico» (una richiesta HTTPS a Cloudflare 1.1.1.1, nessun dato del PC inviato).";
+    private static string NoUpnpNote =>
+        L.T("router.router-doesnt-reply-to-upnp-what");
     private readonly Button _readIp;
 
     public Border Card { get; }
@@ -71,16 +68,16 @@ public sealed class RouterPanel
 
         // ---- Porte aperte verso Internet ----
         _portRows = new RowSync<RouterPort, RouterPortRow>(p => p.Key, p => new RouterPortRow(p, DeviceName), (r, p) => r.Update(p));
-        _portGrid.Columns.Add(TableCells.PillColumn("Stato", nameof(RouterPortRow.StatusText), nameof(RouterPortRow.StatusTone), nameof(RouterPortRow.StatusOrder), new DataGridLength(110)));
-        _portGrid.Columns.Add(TableCells.Text("Protocollo", nameof(RouterPortRow.Protocol), nameof(RouterPortRow.Protocol), new DataGridLength(80)));
-        _portGrid.Columns.Add(TableCells.Text("Porta esterna", nameof(RouterPortRow.ExternalPort), nameof(RouterPortRow.ExternalPort), new DataGridLength(95)));
-        _portGrid.Columns.Add(TableCells.Named("Dispositivo", nameof(RouterPortRow.Device), new DataGridLength(1.3, DataGridLengthUnitType.Star)));
-        _portGrid.Columns.Add(TableCells.Text("Verso", nameof(RouterPortRow.Target), nameof(RouterPortRow.Target), new DataGridLength(140)));
-        _portGrid.Columns.Add(TableCells.Text("Descrizione", nameof(RouterPortRow.Description), nameof(RouterPortRow.Description), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _portGrid.Columns.Add(TableCells.Text("Prima volta", nameof(RouterPortRow.FirstSeenText), nameof(RouterPortRow.FirstSeen), new DataGridLength(120)));
+        _portGrid.Columns.Add(TableCells.PillColumn(L.T("router.status"), nameof(RouterPortRow.StatusText), nameof(RouterPortRow.StatusTone), nameof(RouterPortRow.StatusOrder), new DataGridLength(110)));
+        _portGrid.Columns.Add(TableCells.Text(L.T("router.protocol"), nameof(RouterPortRow.Protocol), nameof(RouterPortRow.Protocol), new DataGridLength(80)));
+        _portGrid.Columns.Add(TableCells.Text(L.T("router.external-port"), nameof(RouterPortRow.ExternalPort), nameof(RouterPortRow.ExternalPort), new DataGridLength(95)));
+        _portGrid.Columns.Add(TableCells.Named(L.T("router.device"), nameof(RouterPortRow.Device), new DataGridLength(1.3, DataGridLengthUnitType.Star)));
+        _portGrid.Columns.Add(TableCells.Text(L.T("router.to"), nameof(RouterPortRow.Target), nameof(RouterPortRow.Target), new DataGridLength(140)));
+        _portGrid.Columns.Add(TableCells.Text(L.T("router.description"), nameof(RouterPortRow.Description), nameof(RouterPortRow.Description), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _portGrid.Columns.Add(TableCells.Text(L.T("router.first-seen"), nameof(RouterPortRow.FirstSeenText), nameof(RouterPortRow.FirstSeen), new DataGridLength(120)));
         _portTable = new TableSetup(_portGrid, _portRows.Rows, _portSearch, nameof(RouterPortRow.StatusOrder), ListSortDirection.Ascending).AllowMultiSelect().Remember("router-ports");
         _portTable.SetExtraFilter(o => _closed.IsChecked == true || o is RouterPortRow { Port.Present: true }, nameof(RouterPortRow.StatusOrder));
-        _portTable.CountChanged += () => _portCount.Text = _portTable.Counted("porta", "porte") + _portTable.Note;
+        _portTable.CountChanged += () => _portTable.ShowCount(_portCount, _portTable.Counted(L.T("router.port"), L.T("router.ports")));
         TableSetup.StyleRows(_portGrid, nameof(RouterPortRow.ToolTipText), nameof(RouterPortRow.IsToReview), WarnBrush);
         _portGrid.ContextMenu = new ContextMenu();
         _portGrid.ContextMenuOpening += OnPortMenu;
@@ -91,16 +88,16 @@ public sealed class RouterPanel
         portRight.Children.Add(_closed);
         portRight.Children.Add(new ColumnFilterButton(_portTable, "router-ports") { Margin = new Thickness(0, 0, 8, 0) });
         portRight.Children.Add(_portSearch);
-        var portCard = UiParts.Card(Stack(_portGrid, Header("Porte aperte verso Internet", _portCount, portRight)));
+        var portCard = UiParts.Card(Stack(_portGrid, Header(L.T("router.ports-open-to-internet"), _portCount, portRight)));
 
         // ---- Storico ----
         _eventRows = new RowSync<RouterEvent, RouterEventRow>(e => e.Id.ToString(CultureInfo.InvariantCulture), e => new RouterEventRow(e), (r, e) => r.Update(e));
-        _eventGrid.Columns.Add(TableCells.Text("Quando", nameof(RouterEventRow.WhenText), nameof(RouterEventRow.At), new DataGridLength(120)));
-        _eventGrid.Columns.Add(TableCells.Glyph("Tipo", nameof(RouterEventRow.Glyph), nameof(RouterEventRow.KindText), new DataGridLength(130)));
-        _eventGrid.Columns.Add(TableCells.Named("Che cosa", nameof(RouterEventRow.Title), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
-        _eventGrid.Columns.Add(TableCells.Text("Dettaglio", nameof(RouterEventRow.Text), nameof(RouterEventRow.Text), new DataGridLength(1.6, DataGridLengthUnitType.Star)));
+        _eventGrid.Columns.Add(TableCells.Text(L.T("router.when"), nameof(RouterEventRow.WhenText), nameof(RouterEventRow.At), new DataGridLength(120)));
+        _eventGrid.Columns.Add(TableCells.Glyph(L.T("router.type"), nameof(RouterEventRow.Glyph), nameof(RouterEventRow.KindText), new DataGridLength(130)));
+        _eventGrid.Columns.Add(TableCells.Named(L.T("router.what"), nameof(RouterEventRow.Title), new DataGridLength(1.2, DataGridLengthUnitType.Star)));
+        _eventGrid.Columns.Add(TableCells.Text(L.T("router.detail"), nameof(RouterEventRow.Text), nameof(RouterEventRow.Text), new DataGridLength(1.6, DataGridLengthUnitType.Star)));
         _eventTable = new TableSetup(_eventGrid, _eventRows.Rows, _eventSearch, nameof(RouterEventRow.At), ListSortDirection.Descending).AllowMultiSelect().Remember("router-log");
-        _eventTable.CountChanged += () => _eventCount.Text = _eventTable.Counted("voce", "voci") + _eventTable.Note;
+        _eventTable.CountChanged += () => _eventTable.ShowCount(_eventCount, _eventTable.Counted(L.T("router.entry"), L.T("router.entries")));
         TableSetup.StyleRows(_eventGrid, nameof(RouterEventRow.ToolTipText), nameof(RouterEventRow.IsToReview), WarnBrush);
         _eventGrid.ContextMenu = new ContextMenu();
         _eventGrid.ContextMenuOpening += OnEventMenu;
@@ -108,7 +105,7 @@ public sealed class RouterPanel
         var eventRight = new StackPanel { Orientation = Orientation.Horizontal };
         eventRight.Children.Add(new ColumnFilterButton(_eventTable, "router-log") { Margin = new Thickness(0, 0, 8, 0) });
         eventRight.Children.Add(_eventSearch);
-        var eventCard = UiParts.Card(Stack(_eventGrid, Header("Storico: IP pubblico, linea, porte", _eventCount, eventRight)));
+        var eventCard = UiParts.Card(Stack(_eventGrid, Header(L.T("router.history-public-ip-internet-connection-ports"), _eventCount, eventRight)));
 
         var tables = new Grid { Margin = new Thickness(0, 12, 0, 0) };
         tables.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
@@ -123,7 +120,7 @@ public sealed class RouterPanel
         ranges.Changed += span => { _rangeSpan = span; ReloadChart(); };
         // Intervalli reali (ultimi 7 giorni) o calendario (da lunedì): Impostazioni › Generale.
         HistoryPeriods.Changed += ReloadChart;
-        var chartCard = UiParts.Card(Stack(_chart, Header("Traffico di tutta la casa", _chartCaption, ranges)));
+        var chartCard = UiParts.Card(Stack(_chart, Header(L.T("router.whole-home-traffic"), _chartCaption, ranges)));
         chartCard.Margin = new Thickness(0, 12, 0, 0);
         _chartCard = chartCard;
         _upnpTables = tables;
@@ -131,35 +128,27 @@ public sealed class RouterPanel
         // ---- Riepilogo e opzioni ----
         var kpis = _fullKpis;
         for (var i = 0; i < 5; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        kpis.Children.Add(At(Kpi("Linea Internet", _line, _lineDetail, motifColor: GoodColor,
-            toolTip: "Stato della linea dichiarato dal router e da quanto tempo è collegata. Una caduta compare nello storico."), 0, 0));
-        kpis.Children.Add(At(Kpi("IP pubblico", _ip, _ipDetail, motifMetric: Metric.Memory,
-            toolTip: "L'indirizzo con cui la casa esce su Internet, come lo dichiara il router.\n" +
-                     "Tuo: raggiungibile dall'esterno. Condiviso (CGNAT, 100.64.0.0/10): lo usano anche altri clienti dell'operatore, " +
-                     "da fuori non si arriva a casa. Privato: c'è un altro router prima di questo (router in cascata)."), 0, 1));
-        kpis.Children.Add(At(Kpi("Traffico di casa", _traffic, _trafficDetail, motifMetric: Metric.Download,
-            toolTip: "Velocità attuale di tutta la casa (tutti i dispositivi), dai contatori del router: ultimo minuto.\n" +
-                     "Molti router contano fino a 4 GB e poi ripartono: l'app ne tiene conto."), 0, 2));
-        kpis.Children.Add(At(Kpi("Porte aperte", _ports, _portsDetail, motifColor: WarnColor,
-            toolTip: "Porte del router aperte verso Internet con UPnP da un dispositivo di casa (console, NAS, programmi di condivisione…).\n" +
-                     "L'app le elenca e avvisa quando ne compare una nuova; per chiuderle usa il pannello del router."), 0, 3));
+        kpis.Children.Add(At(Kpi(L.T("router.internet-connection"), _line, _lineDetail, motifColor: GoodColor,
+            toolTip: L.T("router.connection-status-reported-by-router-and")), 0, 0));
+        kpis.Children.Add(At(Kpi(L.T("router.public-ip"), _ip, _ipDetail, motifMetric: Metric.Memory,
+            toolTip: L.T("router.address-your-home-uses-on-internet")), 0, 1));
+        kpis.Children.Add(At(Kpi(L.T("router.home-traffic"), _traffic, _trafficDetail, motifMetric: Metric.Download,
+            toolTip: L.T("router.speed-whole-home-over-last-minute")), 0, 2));
+        kpis.Children.Add(At(Kpi(L.T("router.open-ports"), _ports, _portsDetail, motifColor: WarnColor,
+            toolTip: L.T("router.router-ports-opened-to-internet-via")), 0, 3));
         kpis.Children.Add(At(Kpi("Router", _model, _modelDetail, last: true, motifColor: GoodColor,
-            toolTip: "Nome e modello che il router dichiara via UPnP."), 0, 4));
+            toolTip: L.T("router.name-and-model-router-reports-via")), 0, 4));
 
         // Vista ridotta: quello che si sa senza UPnP.
         for (var i = 0; i < 4; i++) _smallKpis.ColumnDefinitions.Add(new ColumnDefinition());
         _smallKpis.Children.Add(At(Kpi("Router", _reach, _reachDetail, motifColor: GoodColor,
-            toolTip: "Se il router è presente nella rete di casa (dalla tabella dei vicini di Windows, nessuna prova in più) e la sua marca,\n" +
-                     "ricavata dalla prima parte del suo indirizzo fisico (MAC)."), 0, 0));
-        _smallKpis.Children.Add(At(Kpi("Tempo di risposta", _rtt, _rttDetail, motifMetric: Metric.Download,
-            toolTip: "Quanto ci mette il router a rispondere a un ping, misurato solo quando premi «Aggiorna ora» (un pacchetto, resta in casa)."), 0, 1));
-        _smallKpis.Children.Add(At(Kpi("Linea Internet", _lineGuess, _lineGuessDetail, motifColor: GoodColor,
-            toolTip: "Dedotta dal traffico del PC: se arrivano byte da indirizzi di Internet, la linea funziona. Nessuna prova verso l'esterno.\n" +
-                     "«Da» conta da quando il traffico è continuo, al massimo da quando l'app è aperta. Il router senza UPnP non dice da quanto è collegato."), 0, 2));
-        var ipKpi = Kpi("IP pubblico", _ipManual, _ipManualDetail, last: true, motifMetric: Metric.Memory,
-            toolTip: "L'indirizzo con cui la casa esce su Internet. Il router senza UPnP non lo dice: lo legge, solo quando premi «Leggi IP pubblico»,\n" +
-                     "una richiesta HTTPS a Cloudflare (1.1.1.1). Nessun dato del PC viene inviato.\n" +
-                     "Doppio clic: le letture precedenti (solo quelle fatte a mano, ultimi 90 giorni), anche in Strumenti › Registro.");
+            toolTip: L.T("router.whether-router-is-on-network-and")), 0, 0));
+        _smallKpis.Children.Add(At(Kpi(L.T("router.response-time"), _rtt, _rttDetail, motifMetric: Metric.Download,
+            toolTip: L.T("router.how-long-router-takes-to-answer")), 0, 1));
+        _smallKpis.Children.Add(At(Kpi(L.T("router.internet-connection"), _lineGuess, _lineGuessDetail, motifColor: GoodColor,
+            toolTip: L.T("router.inferred-from-pcs-traffic-if-bytes")), 0, 2));
+        var ipKpi = Kpi(L.T("router.public-ip"), _ipManual, _ipManualDetail, last: true, motifMetric: Metric.Memory,
+            toolTip: L.T("router.read-with-read-public-ip-one"));
         // Doppio clic: mini finestra con l'archivio delle letture manuali.
         ipKpi.MouseLeftButtonDown += (_, e) =>
         {
@@ -171,38 +160,32 @@ public sealed class RouterPanel
 
         var data = router.Watch.Data;
         var options = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        options.Children.Add(Option("Sorveglia il router",
-            "Una lettura UPnP al minuto (porte ogni 5 minuti), solo domande di lettura, solo verso il router e solo sulle reti confermate come di casa.\n" +
-            "Se il router non risponde a UPnP non si riprova al minuto: solo all'avvio dell'app, se cambia la rete o con «Aggiorna ora».\n" +
-            "Spenta: nessuna domanda UPnP al router.",
+        options.Children.Add(Option(L.T("router.monitor-router"),
+            L.T("router.one-upnp-reading-minute-ports-every"),
             () => data.Enabled, v => { data.Enabled = v; if (v) _ = _router.RefreshAsync(); }));
         var upnpOnly = new WrapPanel();
-        upnpOnly.Children.Add(Option("Avvisami delle porte nuove", "Un dispositivo di casa apre una porta del router verso Internet (UPnP).",
+        upnpOnly.Children.Add(Option(L.T("router.tell-me-about-new-ports"), L.T("router.device-at-home-opens-router-port"),
             () => data.NotifyPorts, v => data.NotifyPorts = v));
-        upnpOnly.Children.Add(Option("Avvisami se cambia l'IP pubblico", "Il router dichiara un IP pubblico diverso, o il tipo cambia (tuo, CGNAT, router in cascata).",
+        upnpOnly.Children.Add(Option(L.T("router.tell-me-if-public-ip-changes"), L.T("router.router-reports-different-public-ip-or"),
             () => data.NotifyIp, v => data.NotifyIp = v));
-        upnpOnly.Children.Add(Option("Avvisami delle cadute della linea", "La linea Internet cade, torna o si ricollega tra due letture (anche un riavvio del router).",
+        upnpOnly.Children.Add(Option(L.T("router.tell-me-when-connection-drops"), L.T("router.internet-connection-drops-comes-back-or"),
             () => data.NotifyLine, v => data.NotifyLine = v));
         _upnpOnly = upnpOnly;
         options.Children.Add(upnpOnly);
-        _refresh = Button("Aggiorna ora", async () => await _router.RefreshAsync(), accent: true);
+        _refresh = Button(L.T("router.refresh-now"), async () => await _router.RefreshAsync(), accent: true);
         options.Children.Add(_refresh);
-        _readIp = Button("Leggi IP pubblico", async () => await _router.ReadPublicIpAsync());
-        _readIp.ToolTip = "Solo quando lo premi: una richiesta HTTPS a Cloudflare (" + PublicIpTrace.Url + "), con certificato verificato.\n" +
-                          "Non invia nessun dato del PC; si accetta solo una risposta con un indirizzo IP pubblico valido.\n" +
-                          "È l'unico servizio esterno dell'app oltre al download delle blacklist, e solo su richiesta.";
+        _readIp = Button(L.T("router.read-public-ip"), async () => await _router.ReadPublicIpAsync());
+        _readIp.ToolTip = L.T("router.one-https-request-to-cloudflare-only", PublicIpTrace.Url);
         options.Children.Add(_readIp);
 
         _note = Caption("", wrap: true);
         var note = _note;
-        var upnpNote = ("Il router si interroga con UPnP, solo domande di lettura e solo verso il suo indirizzo nella rete di casa: nessun dato fuori dal PC, " +
-                           "nessun permesso di amministratore, nulla viene cambiato nel router. Le porte aperte si segnalano soltanto: per chiuderle usa il " +
-                           "pannello del router o spegni UPnP sul dispositivo. Tasto destro su una porta → «È normale, non avvisarmi più».");
+        var upnpNote = ("");
         _upnpNote = upnpNote;
         note.Margin = new Thickness(0, 6, 0, 0);
 
         var top = new StackPanel();
-        top.Children.Add(Header("Router della rete di casa", null, null));
+        top.Children.Add(Header(L.T("router.home-network-router"), null, null));
         top.Children.Add(kpis);
         top.Children.Add(_smallKpis);
         top.Children.Add(options);
@@ -223,6 +206,7 @@ public sealed class RouterPanel
         _fullKpis.Visibility = _upnpOnly.Visibility = _upnpTables.Visibility = _chartCard.Visibility = full;
         _smallKpis.Visibility = small;
         _note.Text = upnp ? _upnpNote : NoUpnpNote;
+        _note.Visibility = string.IsNullOrEmpty(_note.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ReloadSmall(RouterNetwork? net)
@@ -234,26 +218,26 @@ public sealed class RouterPanel
         var vendor = gateway is null ? null : LanMonitor.VendorOf(gateway);
         if (gatewayIp is null)
         {
-            _reach.Text = "Nessun router";
-            _reachDetail.Text = "il PC non è in una rete di casa";
+            _reach.Text = L.T("router.no-router");
+            _reachDetail.Text = L.T("router.pc-isnt-on-home-network");
         }
         else
         {
             var online = gateway is not null && _lan.Book.IsOnline(gateway, now);
-            _reach.Text = online ? "Raggiungibile" : gateway is null ? "Non ancora visto" : "Non visto";
-            _reachDetail.Text = string.Join(" · ", new[] { gatewayIp, vendor ?? (gateway is null ? null : "marca sconosciuta") }.Where(x => x is not null));
+            _reach.Text = online ? L.T("router.reachable") : gateway is null ? L.T("router.not-seen-yet") : L.T("router.not-seen");
+            _reachDetail.Text = string.Join(" · ", new[] { gatewayIp, vendor ?? (gateway is null ? null : L.T("router.unknown-make")) }.Where(x => x is not null));
             if (gateway is not null && !online) _reach.Foreground = WarnBrush; else _reach.ClearValue(TextBlock.ForegroundProperty);
         }
 
         if (_router.PingAt is { } at)
         {
-            _rtt.Text = _router.PingFailed ? "Nessuna risposta" : NetTarget.Ms(_router.PingMs);
-            _rttDetail.Text = "alle " + at.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture) + (_router.PingFailed ? " · il router può ignorare i ping" : "");
+            _rtt.Text = _router.PingFailed ? L.T("router.no-reply") : NetTarget.Ms(_router.PingMs);
+            _rttDetail.Text = L.T("router.at", at.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture), _router.PingFailed ? L.T("router.router-may-ignore-pings") : "");
         }
         else
         {
             _rtt.Text = "—";
-            _rttDetail.Text = "premi «Aggiorna ora» per misurarlo";
+            _rttDetail.Text = L.T("router.press-refresh-now-to-measure-it");
         }
 
         var activity = _router.Activity;
@@ -261,30 +245,30 @@ public sealed class RouterPanel
         {
             case null:
                 _lineGuess.Text = "—";
-                _lineGuessDetail.Text = "in attesa del traffico del PC";
+                _lineGuessDetail.Text = L.T("router.waiting-for-traffic-from-pc");
                 _lineGuess.ClearValue(TextBlock.ForegroundProperty);
                 break;
             case true:
-                _lineGuess.Text = "Funziona";
+                _lineGuess.Text = L.T("router.working");
                 _lineGuessDetail.Text = activity.Since is { } since
-                    ? (since <= activity.WatchingSince ? "da almeno " : "da ") + RouterWatch.Duration(now - since) + " · dal traffico del PC"
-                    : "dal traffico del PC";
+                    ? L.T("router.from-pcs-traffic", since <= activity.WatchingSince ? L.T("router.for-at-least") : L.T("router.for"), RouterWatch.Duration(now - since))
+                    : L.T("router.from-pcs-traffic-2");
                 _lineGuess.ClearValue(TextBlock.ForegroundProperty);
                 break;
             default:
-                _lineGuess.Text = "Nessun traffico";
+                _lineGuess.Text = L.T("router.no-traffic");
                 _lineGuessDetail.Text = activity.LastSeen is { } last
-                    ? "ultimo dato da Internet alle " + last.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)
-                    : "nessun dato da Internet da quando l'app è aperta";
+                    ? L.T("router.last-data-from-internet-at", last.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture))
+                    : L.T("router.no-data-from-internet-since-app");
                 _lineGuess.Foreground = WarnBrush;
                 break;
         }
 
         var manual = net?.ManualIp is { } ip ? (ip, net.ManualIpAt) : _router.LastPublicIp is { } l ? (l.Ip, (DateTimeOffset?)l.At) : (null, null);
-        _ipManual.Text = _router.ReadingPublicIp ? "Lettura…" : manual.Item1 ?? "—";
+        _ipManual.Text = _router.ReadingPublicIp ? L.T("router.reading") : manual.Item1 ?? "—";
         _ipManualDetail.Text = _router.PublicIpError ?? (manual.Item2 is { } readAt
-            ? "letto il " + readAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.CurrentCulture) + " da Cloudflare 1.1.1.1"
-            : "premi «Leggi IP pubblico» (solo su richiesta)");
+            ? L.T("router.read-on-from-cloudflare-1-1", readAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.CurrentCulture))
+            : L.T("router.press-read-public-ip-only-when"));
     }
 
     private static CheckBox Check(string text, string tip) =>
@@ -313,7 +297,7 @@ public sealed class RouterPanel
         var net = _router.Current;
         var last = _router.Last;
         _refresh.IsEnabled = !_router.Reading && _router.Watch.Data.Enabled;
-        _refresh.Content = _router.Reading ? "Lettura in corso…" : "Aggiorna ora";
+        _refresh.Content = _router.Reading ? L.T("router.reading-2") : L.T("router.refresh-now");
         _status.Text = _router.Status;
         _readIp.IsEnabled = !_router.ReadingPublicIp;
         // Ridotta quando il router non risponde a UPnP (o non ha mai risposto); completa prima della prima lettura se c'è storia.
@@ -324,55 +308,55 @@ public sealed class RouterPanel
         {
             _line.Text = _ip.Text = _traffic.Text = _ports.Text = _model.Text = "—";
             _lineDetail.Text = _ipDetail.Text = _trafficDetail.Text = _portsDetail.Text = "";
-            _modelDetail.Text = last is { UpnpFound: false } ? "UPnP non risponde" : "nessuna lettura";
+            _modelDetail.Text = last is { UpnpFound: false } ? L.T("router.no-reply-to-upnp") : L.T("router.no-readings");
         }
         else
         {
             var stale = last is { UpnpFound: false } || net.UpnpLost;
-            _line.Text = net.Connected switch { true => "Collegata", false => "Caduta", _ => "Non dichiarata" };
+            _line.Text = net.Connected switch { true => L.T("router.connected"), false => L.T("router.down"), _ => L.T("router.not-reported") };
             _lineDetail.Text = net.Connected == false
-                ? net.DownSince is { } since ? "dalle " + since.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture) : ""
+                ? net.DownSince is { } since ? L.T("router.since", since.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)) : ""
                 : string.Join(" · ", new[]
                 {
-                    net.UptimeSeconds is { } up ? "da " + RouterWatch.Duration(TimeSpan.FromSeconds(up)) : null,
+                    net.UptimeSeconds is { } up ? L.T("router.for-2", RouterWatch.Duration(TimeSpan.FromSeconds(up))) : null,
                     last?.AccessType,
                     last?.MaxDownBps is { } d ? "↓ " + LinkClassifier.Speed(d) : null,
                     last?.MaxUpBps is { } u ? "↑ " + LinkClassifier.Speed(u) : null,
                 }.Where(s => !string.IsNullOrEmpty(s)));
-            if (stale) _lineDetail.Text = "ultima lettura " + net.LastOkAt.Value.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.CurrentCulture);
+            if (stale) _lineDetail.Text = L.T("router.last-read", net.LastOkAt.Value.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.CurrentCulture));
             if (net.Connected == false) _line.Foreground = WarnBrush; else _line.ClearValue(TextBlock.ForegroundProperty);
 
-            _ip.Text = net.ExternalIp ?? "Non dichiarato";
+            _ip.Text = net.ExternalIp ?? L.T("router.not-reported-2");
             _ipDetail.Text = net.ExternalScope switch
             {
-                TargetScope.Carrier => "condiviso dell'operatore (CGNAT)",
-                TargetScope.Local => "privato: router in cascata",
-                TargetScope.Public => "tuo, raggiungibile da Internet",
-                _ => "il router non lo dice",
+                TargetScope.Carrier => L.T("router.shared-by-your-isp-cgnat"),
+                TargetScope.Local => L.T("router.private-cascaded-router"),
+                TargetScope.Public => L.T("router.yours-reachable-from-internet"),
+                _ => L.T("router.router-doesnt-say"),
             };
 
             var minute = net.Minutes.Count > 0 && DateTimeOffset.Now - net.Minutes[^1].Time < TimeSpan.FromMinutes(3) ? net.Minutes[^1] : null;
-            _traffic.Text = minute is null ? (net.BytesReceived is null ? "Non dichiarato" : "—") : "↓ " + ByteFormat.Format((long)minute.Down) + "/s";
-            _trafficDetail.Text = minute is not null ? "↑ " + ByteFormat.Format((long)minute.Up) + "/s · ultimo minuto"
-                : net.BytesReceived is null ? "il router non dà i contatori" : "in attesa della seconda lettura";
+            _traffic.Text = minute is null ? (net.BytesReceived is null ? L.T("router.not-reported-2") : "—") : "↓ " + ByteFormat.Format((long)minute.Down) + "/s";
+            _trafficDetail.Text = minute is not null ? L.T("router.s-last-minute", ByteFormat.Format((long)minute.Up))
+                : net.BytesReceived is null ? L.T("router.router-doesnt-provide-its-counters") : L.T("router.waiting-for-second-reading");
 
             var present = net.Ports.Where(p => p.Present).ToList();
             var review = present.Count(p => p.Status == RouterEventStatus.ToReview);
-            _ports.Text = net.MappingsReadable ? present.Count.ToString(CultureInfo.CurrentCulture) : "Non leggibili";
-            _portsDetail.Text = !net.MappingsReadable ? "il router non dà l'elenco" : review > 0 ? $"{review} da vagliare" : present.Count == 0 ? "nessuna" : "tutte vagliate";
+            _ports.Text = net.MappingsReadable ? present.Count.ToString(CultureInfo.CurrentCulture) : L.T("router.not-readable");
+            _portsDetail.Text = !net.MappingsReadable ? L.T("router.router-doesnt-provide-list") : review > 0 ? L.T("router.to-review", review) : present.Count == 0 ? L.T("router.none") : L.T("router.all-reviewed");
             if (review > 0) _ports.Foreground = WarnBrush; else _ports.ClearValue(TextBlock.ForegroundProperty);
 
-            _model.Text = net.Model ?? net.Name ?? "UPnP attivo";
+            _model.Text = net.Model ?? net.Name ?? L.T("router.upnp-on");
             _modelDetail.Text = (net.Model is not null && net.Name is not null && net.Name != net.Model ? net.Name + " · " : "") + (net.Gateway ?? "");
         }
 
         _portRows.Apply(net?.Ports.ToList() ?? [], force: true);
         _portTable.Refresh();
-        _portCount.Text = _portTable.Counted("porta", "porte") + _portTable.Note;
+        _portTable.ShowCount(_portCount, _portTable.Counted(L.T("router.port"), L.T("router.ports")));
         var events = _router.Watch.Data.Events.Where(e => net is null || e.NetworkId == net.Id).ToList();
         _eventRows.Apply(events, force: true);
         _eventTable.Refresh();
-        _eventCount.Text = _eventTable.Counted("voce", "voci") + _eventTable.Note;
+        _eventTable.ShowCount(_eventCount, _eventTable.Counted(L.T("router.entry"), L.T("router.entries")));
         ReloadChart();
     }
 
@@ -392,14 +376,14 @@ public sealed class RouterPanel
         _chart.RangeSeconds = range;
         _chart.StepSeconds = step;
         _chart.TimeSpanLabel = HistorySpans.Rolling
-            ? (range <= 86400 ? "24 ore fa" : $"{range / 86400} giorni fa")
+            ? (range <= 86400 ? L.T("router.24-hours-ago") : L.T("router.days-ago", range / 86400))
             : HistorySpans.SinceLabel(_rangeSpan, now);
         _chart.Series = down.Any(v => v > 0) || up.Any(v => v > 0)
-            ? [new ChartSeries("Ricevuti", down, ChartPalette.Received), new ChartSeries("Inviati", up, ChartPalette.Sent)]
+            ? [new ChartSeries(L.T("router.received"), down, ChartPalette.Received), new ChartSeries(L.T("router.sent"), up, ChartPalette.Sent)]
             : [];
         var totalDown = down.Sum() * step;
         var totalUp = up.Sum() * step;
-        _chartCaption.Text = $"tutti i dispositivi, dai contatori del router · nel periodo ↓ {ByteFormat.Format((long)totalDown)} · ↑ {ByteFormat.Format((long)totalUp)}";
+        _chartCaption.Text = L.T("router.in-this-period", ByteFormat.Format((long)totalDown), ByteFormat.Format((long)totalUp));
     }
 
     // ---------------- Menu ----------------
@@ -410,24 +394,24 @@ public sealed class RouterPanel
         if (selected.Count == 0 || _router.Current is not { } net) { e.Handled = true; return; }
         var menu = _portGrid.ContextMenu!;
         menu.Items.Clear();
-        if (selected.Count > 1) menu.Items.Add(MenuGrammar.Header($"{selected.Count} porte selezionate"));
+        if (selected.Count > 1) menu.Items.Add(MenuGrammar.Header(L.T("router.ports-selected", selected.Count)));
         var review = selected.Where(p => p.Status == RouterEventStatus.ToReview).ToList();
         var normal = selected.Where(p => p.Status == RouterEventStatus.Normal).ToList();
-        menu.Items.Add(MenuGrammar.Plain(review.Count > 1 ? $"È normale, non avvisarmi più ({review.Count})" : "È normale, non avvisarmi più", () =>
+        menu.Items.Add(MenuGrammar.Plain(review.Count > 1 ? L.T("router.this-is-normal-dont-tell-me", review.Count) : L.T("router.this-is-normal-dont-tell-me-2"), () =>
         {
             foreach (var p in review) _router.Watch.AcceptPort(net, p.Key);
             _router.Changed();
         }, review.Count > 0));
-        menu.Items.Add(MenuGrammar.Plain(normal.Count > 1 ? $"Torna da vagliare ({normal.Count})" : "Torna da vagliare", () =>
+        menu.Items.Add(MenuGrammar.Plain(normal.Count > 1 ? L.T("router.back-to-review", normal.Count) : L.T("router.back-to-review-2"), () =>
         {
             foreach (var p in normal) RouterWatch.UnacceptPort(net, p.Key);
             _router.Changed();
         }, normal.Count > 0));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain("Copia", () => QuickActions.Copy(string.Join(Environment.NewLine,
+        menu.Items.Add(MenuGrammar.Plain(L.T("router.copy"), () => QuickActions.Copy(string.Join(Environment.NewLine,
             selected.Select(p => $"{p.Protocol} {p.ExternalPort} → {p.InternalClient}:{p.InternalPort} {p.Description}".Trim())))).In(MenuBand.Copy));
         var closed = net.Ports.Count(p => !p.Present);
-        menu.Items.Add(MenuGrammar.Plain(closed > 0 ? $"Dimentica le porte chiuse ({closed})" : "Dimentica le porte chiuse", () =>
+        menu.Items.Add(MenuGrammar.Plain(closed > 0 ? L.T("router.forget-closed-ports", closed) : L.T("router.forget-closed-ports-2"), () =>
         {
             RouterWatch.ForgetClosed(net);
             _router.Changed();
@@ -442,16 +426,16 @@ public sealed class RouterPanel
         var menu = _eventGrid.ContextMenu!;
         menu.Items.Clear();
         var review = selected.Where(x => x.Status == RouterEventStatus.ToReview).ToList();
-        menu.Items.Add(MenuGrammar.Plain("È normale, non avvisarmi più", () =>
+        menu.Items.Add(MenuGrammar.Plain(L.T("router.this-is-normal-dont-tell-me-2"), () =>
         {
             foreach (var x in review) _router.Watch.Accept(x);
             _router.Changed();
         }, review.Count > 0));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain("Copia", () => QuickActions.Copy(string.Join(Environment.NewLine + Environment.NewLine,
+        menu.Items.Add(MenuGrammar.Plain(L.T("router.copy"), () => QuickActions.Copy(string.Join(Environment.NewLine + Environment.NewLine,
             selected.Select(x => $"{x.At.ToLocalTime():dd/MM/yyyy HH:mm} · {x.Title}\n{x.Text}")))).In(MenuBand.Copy));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain(selected.Count > 1 ? $"Togli dallo storico ({selected.Count})" : "Togli dallo storico", () =>
+        menu.Items.Add(MenuGrammar.Plain(selected.Count > 1 ? L.T("router.remove-from-history", selected.Count) : L.T("router.remove-from-history-2"), () =>
         {
             foreach (var x in selected) _router.Watch.Remove(x);
             _router.Changed();
@@ -473,7 +457,7 @@ public sealed class RouterPortRow(RouterPort port, Func<string, string?> deviceN
 
     public bool IsToReview => Port.Present && Port.Status == RouterEventStatus.ToReview;
 
-    public string StatusText => !Port.Present ? "CHIUSA" : Port.Status == RouterEventStatus.ToReview ? "DA VAGLIARE" : "NORMALE";
+    public string StatusText => !Port.Present ? L.T("router.closed") : Port.Status == RouterEventStatus.ToReview ? L.T("router.to-review-2") : L.T("router.normal");
 
     public Color StatusTone => !Port.Present ? Color.FromRgb(0x8A, 0x93, 0xA6) : IsToReview ? UiParts.WarnColor : UiParts.GoodColor;
 
@@ -481,20 +465,14 @@ public sealed class RouterPortRow(RouterPort port, Func<string, string?> deviceN
 
     public string Protocol => Port.Protocol;
     public int ExternalPort => Port.ExternalPort;
-    public string Device => deviceName(Port.InternalClient) ?? (Port.InternalClient.Length > 0 ? Port.InternalClient : "sconosciuto");
+    public string Device => deviceName(Port.InternalClient) ?? (Port.InternalClient.Length > 0 ? Port.InternalClient : L.T("router.unknown"));
     public string Target => $"{Port.InternalClient}:{Port.InternalPort}";
     public string Description => Port.Description.Length > 0 ? Port.Description : "—";
     public DateTimeOffset FirstSeen => Port.FirstSeen;
     public string FirstSeenText => Port.FirstSeen.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.CurrentCulture);
 
     public string ToolTipText =>
-        $"{Port.Protocol} {Port.ExternalPort} dal router verso {Target} ({Device})" +
-        (Port.Description.Length > 0 ? $"\n«{Port.Description}»" : "") +
-        (Port.Enabled ? "" : "\nMappatura disattivata nel router") +
-        $"\nVista la prima volta il {FirstSeenText}" + (Port.Baseline ? " (era già aperta alla prima lettura del router)" : "") +
-        (Port.Present ? "" : $"\nChiusa: non c'è più dal {Port.LastSeen.ToLocalTime():dd/MM/yyyy HH:mm}") +
-        (IsToReview ? "\nTasto destro → È normale, non avvisarmi più" : "") +
-        "\nPer chiuderla: pannello del router, oppure spegni UPnP sul dispositivo.";
+        L.T("router.from-router-to-first-seen-on", Port.Protocol, Port.ExternalPort, Target, Device, Port.Description.Length > 0 ? L.T("router.text", Port.Description) : "", Port.Enabled ? "" : L.T("router.mapping-disabled-in-router"), FirstSeenText, Port.Baseline ? L.T("router.it-was-already-open-at-first") : "", Port.Present ? "" : L.T("router.closed-gone-since", Port.LastSeen.ToLocalTime()));
 
     public string SearchText => $"{Port.Protocol} {Port.ExternalPort} {Port.InternalClient} {Port.InternalPort} {Port.Description} {Device} {StatusText}";
 }
@@ -516,9 +494,9 @@ public sealed class RouterEventRow(RouterEvent e) : LiveRow, ISearchable
 
     public string KindText => Event.Kind switch
     {
-        RouterEventKind.PublicIpChanged or RouterEventKind.AddressKindChanged => "IP pubblico",
-        RouterEventKind.LineDown or RouterEventKind.LineUp or RouterEventKind.LineRestarted => "Linea",
-        RouterEventKind.PortOpened or RouterEventKind.PortClosed => "Porta",
+        RouterEventKind.PublicIpChanged or RouterEventKind.AddressKindChanged => L.T("router.public-ip"),
+        RouterEventKind.LineDown or RouterEventKind.LineUp or RouterEventKind.LineRestarted => L.T("router.connection"),
+        RouterEventKind.PortOpened or RouterEventKind.PortClosed => L.T("router.port-2"),
         RouterEventKind.UpnpLost or RouterEventKind.UpnpBack => "UPnP",
         _ => "Router",
     };
@@ -537,7 +515,7 @@ public sealed class RouterEventRow(RouterEvent e) : LiveRow, ISearchable
     public string Text => Event.Text;
 
     public string ToolTipText => $"{Event.Title}\n{Event.Text}\n{WhenText}" +
-                                 (IsToReview ? "\nTasto destro → È normale, non avvisarmi più" : "");
+                                 "";
 
     public string SearchText => $"{Event.Title} {Event.Text} {KindText}";
 }

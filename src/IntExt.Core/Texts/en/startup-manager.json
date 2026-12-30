@@ -1,0 +1,20 @@
+{
+  "startup-manager.users-registry-branch-isnt-loaded-personal": "The user's registry branch isn't loaded: personal items are missing.",
+  "startup-manager.store-apps-that-run-at-startup": "Store apps that run at startup can't be read: {0}",
+  "startup-manager.scheduled-tasks-cant-be-read": "Scheduled tasks can't be read: {0}",
+  "startup-manager.startup-item-not-valid": "Startup item not valid.",
+  "startup-manager.startup-item-no-longer-exists-refresh": "The startup item no longer exists: refresh the list.",
+  "startup-manager.windows-didnt-save-change-try-again": "Windows didn't save the change: try again.",
+  "startup-manager.users-registry-branch-isnt-loaded": "The user's registry branch isn't loaded.",
+  "startup-manager.task-scheduler": "Task Scheduler: {0}",
+  "startup-manager.hkcu-software-classes-value-state": "HKCU\\Software\\Classes\\{0}\\{1} (value State)",
+  "startup-manager.value": "{0}\\{1}\\{2} (value {3})",
+  "startup-manager.store-app-task": "Store app {0}, task {1}",
+  "startup-manager.at-sign-in-store-app": "at sign-in (Store app)",
+  "startup-manager.windows-or-organisation-policy-decides-whether": "A Windows or organisation policy decides whether this app runs at startup.",
+  "startup-manager.when-any-user-signs-in": "when any user signs in",
+  "startup-manager.when-signs-in": "when {0} signs in",
+  "startup-manager.when-pc-starts": "when the PC starts",
+  "startup-manager.action-cant-be-run-directly-e": "(action can't be run directly, e.g. COM)",
+  "startup-manager.task-scheduler-not-available": "Task Scheduler not available."
+}

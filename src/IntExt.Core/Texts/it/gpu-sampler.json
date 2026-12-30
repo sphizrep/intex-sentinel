@@ -1,0 +1,5 @@
+{
+  "gpu-sampler.graphics-card-counters-not-available": "Contatori delle schede video non disponibili.",
+  "gpu-sampler.windows-doesnt-provide-graphics-card-counters": "Windows non espone i contatori delle schede video (serve un driver WDDM 2.0 o successivo).",
+  "gpu-sampler.graphics-card": "Scheda video"
+}

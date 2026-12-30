@@ -68,7 +68,7 @@ internal static class BgpLook
 
     public static IReadOnlyList<AsChip> Chips(IEnumerable<int> path, BgpSnapshot s, int? operatorAsn, bool names = false) =>
         path.Select(a => new AsChip(names ? s.Label(a) : $"AS{a}", Tone(a, s, operatorAsn), a,
-            s.Label(a) + (a == operatorAsn ? " · il tuo operatore" : "") + "\nDoppio clic: cerca subito questo ASN su RIPE Stat (come premere Cerca).")).ToList();
+            s.Label(a) + (a == operatorAsn ? L.T("bgp-views.your-isp") : "") + "")).ToList();
 
     public static string Ago(DateTimeOffset? time)
     {
@@ -77,14 +77,14 @@ internal static class BgpLook
         var days = (DateTime.Now.Date - local.Date).Days;
         return days switch
         {
-            <= 0 => $"oggi {local:HH:mm}",
-            1 => $"ieri {local:HH:mm}",
-            < 60 => $"{days} giorni fa",
+            <= 0 => L.T("bgp-views.today", local),
+            1 => L.T("bgp-views.yesterday", local),
+            < 60 => L.T("bgp-views.days-ago", days),
             _ => local.ToString("dd/MM/yyyy", CultureInfo.CurrentCulture),
         };
     }
 
-    public static string Routers(int n) => n == 1 ? "1 router" : $"{n:N0} router";
+    public static string Routers(int n) => L.N("bgp-views.router", n);
 
     public static TextBlock Notice(string text)
     {
@@ -141,7 +141,7 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
 {
     private readonly TextBlock _caption = Caption(""), _more = Caption("", wrap: true), _stats = Caption("", wrap: true);
     private readonly DataGrid _paths = MakeGrid(), _collectors = MakeGrid();
-    private readonly RadioButton _byPath = new() { Content = "percorsi uguali", IsChecked = true }, _byCollector = new() { Content = "per collettore" };
+    private readonly RadioButton _byPath = new() { Content = L.T("bgp-views.identical-paths"), IsChecked = true }, _byCollector = new() { Content = L.T("bgp-views.by-collector") };
     private readonly SearchField _search = new() { MaxWidth = 200 };
     private readonly TextBox _detail = new()
     {
@@ -165,22 +165,22 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
             b.SetResourceReference(StyleProperty, "Segment");
             b.Checked += (_, _) => ShowMode();
         }
-        _byPath.ToolTip = "Una riga per ogni percorso diverso, con quanti router lo vedono.";
-        _byCollector.ToolTip = "Una riga per ogni collettore RIPE RIS (un punto di osservazione in una città), con il percorso che vi si vede di più.";
+        _byPath.ToolTip = L.T("bgp-views.one-row-for-each-different-path");
+        _byCollector.ToolTip = L.T("bgp-views.one-row-for-each-ripe-ris");
         _search.Box.TextChanged += (_, _) => Filter();
-        _search.ToolTip = "Filtra per ASN, nome della rete o collettore (es. 1299, Arelion, rrc10, Milano).";
+        _search.ToolTip = L.T("bgp-views.filter-by-asn-network-name-or");
         _detail.SetResourceReference(FontFamilyProperty, "MonoFont");
 
-        _paths.Columns.Add(PathColumn("Percorso AS (da chi osserva all'origine)", nameof(PathLine.Chips), nameof(PathLine.Note), nameof(PathLine.PathText), 3.2));
-        _paths.Columns.Add(Col("Salti", nameof(PathLine.Hops), 0.5));
-        _paths.Columns.Add(BarColumn("Visto da", nameof(PathLine.PeersText), nameof(PathLine.Bar), nameof(PathLine.Peers), 1.1));
-        _paths.Columns.Add(Col("Collettori", nameof(PathLine.Collectors), 1.6, nameof(PathLine.CollectorCount)));
-        _paths.Columns.Add(Col("Ultimo cambio", nameof(PathLine.Change), 0.9, nameof(PathLine.ChangeOrder)));
-        _collectors.Columns.Add(Col("Collettore", nameof(CollectorLine.Rrc), 0.6));
-        _collectors.Columns.Add(Col("Luogo", nameof(CollectorLine.Place), 1));
+        _paths.Columns.Add(PathColumn(L.T("bgp-views.as-path-from-observer-to-origin"), nameof(PathLine.Chips), nameof(PathLine.Note), nameof(PathLine.PathText), 3.2));
+        _paths.Columns.Add(Col(L.T("bgp-views.hops"), nameof(PathLine.Hops), 0.5));
+        _paths.Columns.Add(BarColumn(L.T("bgp-views.seen-by"), nameof(PathLine.PeersText), nameof(PathLine.Bar), nameof(PathLine.Peers), 1.1));
+        _paths.Columns.Add(Col(L.T("bgp-views.collectors"), nameof(PathLine.Collectors), 1.6, nameof(PathLine.CollectorCount)));
+        _paths.Columns.Add(Col(L.T("bgp-views.last-change"), nameof(PathLine.Change), 0.9, nameof(PathLine.ChangeOrder)));
+        _collectors.Columns.Add(Col(L.T("bgp-views.collector"), nameof(CollectorLine.Rrc), 0.6));
+        _collectors.Columns.Add(Col(L.T("bgp-views.place"), nameof(CollectorLine.Place), 1));
         _collectors.Columns.Add(BarColumn("Router", nameof(CollectorLine.PeersText), nameof(CollectorLine.Bar), nameof(CollectorLine.Peers), 1));
-        _collectors.Columns.Add(Col("Percorsi diversi", nameof(CollectorLine.Paths), 0.7));
-        _collectors.Columns.Add(PathColumn("Percorso più visto da lì", nameof(CollectorLine.Chips), null, nameof(CollectorLine.PathText), 3));
+        _collectors.Columns.Add(Col(L.T("bgp-views.different-paths"), nameof(CollectorLine.Paths), 0.7));
+        _collectors.Columns.Add(PathColumn(L.T("bgp-views.path-seen-most-from-there"), nameof(CollectorLine.Chips), null, nameof(CollectorLine.PathText), 3));
         _collectors.Visibility = Visibility.Collapsed;
         _paths.SelectionChanged += (_, _) => ShowDetail((_paths.SelectedItem as PathLine)?.Group);
         _collectors.SelectionChanged += (_, _) => ShowDetail((_collectors.SelectedItem as CollectorLine)?.Group);
@@ -193,19 +193,19 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
                 menu.Items.Clear();
                 if (g is not null && _snapshot is { } s)
                 {
-                    menu.Items.Add(MenuGrammar.Plain("Copia il percorso", () => QuickActions.Copy(string.Join(' ', g.Path))));
-                    menu.Items.Add(MenuGrammar.Plain("Copia il dettaglio", () => QuickActions.Copy(BgpRoutes.Detail(s, g))));
+                    menu.Items.Add(MenuGrammar.Plain(L.T("bgp-views.copy-path"), () => QuickActions.Copy(string.Join(' ', g.Path))));
+                    menu.Items.Add(MenuGrammar.Plain(L.T("bgp-views.copy-details"), () => QuickActions.Copy(BgpRoutes.Detail(s, g))));
                     foreach (var asn in g.Hops().Take(8))
-                        menu.Items.Add(MenuGrammar.Plain($"Cerca {s.Label(asn)}", () => SearchAsn(asn)));
+                        menu.Items.Add(MenuGrammar.Plain(L.T("bgp-views.look-up", s.Label(asn)), () => SearchAsn(asn)));
                     menu.Items.Add(new Separator());
                 }
-                menu.Items.Add(MenuGrammar.Plain("Esporta CSV…", Export));
+                menu.Items.Add(MenuGrammar.Plain(L.T("bgp-views.export-csv"), Export));
             };
             grid.ContextMenu = new ContextMenu();
         }
 
         _caption.Margin = new Thickness(10, 0, 10, 0);
-        var controls = Inline(Caption("Raggruppa:"), _byPath, _byCollector, _search);
+        var controls = Inline(Caption(L.T("bgp-views.group")), _byPath, _byCollector, _search);
         var header = Header("Show route", _caption, controls);
         var detailStack = new StackPanel();
         detailStack.Children.Add(_detailTitle);
@@ -240,8 +240,8 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
             var hops = g.Hops();
             var repeats = g.Path.Length - hops.Length;
             var mine = local.OperatorAsn is { } op && hops.Contains(op);
-            var note = (mine ? "il tuo operatore" : "") + (mine && repeats > 0 ? " · " : "") +
-                       (repeats > 0 ? g.OriginRepeats() > 1 && g.OriginRepeats() - 1 == repeats ? $"origine ripetuta {g.OriginRepeats()} volte" : $"{IntExt.Core.Counted.Of(repeats, "ripetizione", "ripetizioni")} (prepending)" : "");
+            var note = (mine ? L.T("bgp-views.your-isp-2") : "") + (mine && repeats > 0 ? " · " : "") +
+                       (repeats > 0 ? g.OriginRepeats() > 1 && g.OriginRepeats() - 1 == repeats ? L.T("bgp-views.origin-repeated-times", g.OriginRepeats()) : $"{L.N("bgp-views.repetition", repeats)} (prepending)" : "");
             var collectors = string.Join(", ", g.Seen.Take(3).Select(x => s.Collectors.GetValueOrDefault(x.Rrc) ?? x.Rrc));
             return new PathLine(BgpLook.Chips(g.Path, s, local.OperatorAsn), string.Join(' ', g.Path), hops.Length, g.Peers, BgpLook.Routers(g.Peers),
                 6 + 70.0 * g.Peers / total, $"{g.Seen.Count} · {collectors}" + (g.Seen.Count > 3 ? "…" : ""), g.Seen.Count, BgpLook.Ago(g.LastChange),
@@ -254,16 +254,14 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
             BgpLook.Chips(c.Top.Path, s, local.OperatorAsn), string.Join(' ', c.Top.Path), c.Top,
             $"{c.Rrc} {c.Place} " + string.Join(' ', c.Top.Path.Distinct().Select(s.Label)))).ToList();
 
-        _caption.Text = $"{s.Prefix} · {IntExt.Core.Counted.Of(s.Peers, "percorso", "percorsi")}, {s.DistinctPaths:N0} {IntExt.Core.Counted.Word(s.DistinctPaths, "diverso", "diversi")} · {IntExt.Core.Counted.Of(s.Collectors.Count, "collettore", "collettori")}";
+        _caption.Text = $"{s.Prefix} · {L.N("bgp-views.path", s.Peers)}, {s.DistinctPaths:N0} {L.N("bgp-views.different", s.DistinctPaths)} · {L.N("bgp-views.collector-2", s.Collectors.Count)}";
         var kept = s.Paths.Sum(p => p.Peers);
         _more.Text = s.DistinctPaths > s.Paths.Count
-            ? $"Mostrati {IntExt.Core.Counted.The(s.Paths.Count)} {s.Paths.Count} percorsi più visti; altri {s.DistinctPaths - s.Paths.Count:N0} ({BgpLook.Routers(Math.Max(0, s.Peers - kept))}) non sono in elenco."
+            ? L.T("bgp-views.showing-most-seen-paths-more-arent", IntExt.Core.Counted.The(s.Paths.Count), s.Paths.Count, s.DistinctPaths - s.Paths.Count, BgpLook.Routers(Math.Max(0, s.Peers - kept)))
             : "";
         _more.Visibility = _more.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         var (shortest, average, transits) = BgpRoutes.Stats(s);
-        _stats.Text = $"Percorso più corto: {IntExt.Core.Counted.Of(shortest, "salto", "salti")} · lunghezza media: {average:0.0} salti · reti accanto all'origine: {transits}. " +
-                      "Doppio clic su un ASN: lo scrive nella ricerca. Tasto destro: copia ed esportazione CSV." +
-                      (local.OperatorAsn is null ? " Il tuo operatore non è evidenziato: serve un traceroute o una lettura dell'IP pubblico con «Ricerca ASN» accesa." : "");
+        _stats.Text = L.T("bgp-views.shortest-path-average-length-hops-networks", L.N("bgp-views.hop", shortest), average, transits, local.OperatorAsn is null ? L.T("bgp-views.your-isp-isnt-highlighted-that-takes") : "");
         _search.Box.Text = "";
         Filter();
         _paths.SelectedItem = _allPaths.FirstOrDefault(p => local.OperatorAsn is { } op && p.Group.Path.Length > 0 && p.Group.Path[0] == op) ?? _allPaths.FirstOrDefault();
@@ -288,7 +286,7 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
     {
         _detailBox.Visibility = g is null || _snapshot is null ? Visibility.Collapsed : Visibility.Visible;
         if (g is null || _snapshot is not { } s) return;
-        _detailTitle.Text = "Dettaglio della riga scelta: " + string.Join(" › ", g.Hops().Select(s.Label));
+        _detailTitle.Text = L.T("bgp-views.details-chosen-row", string.Join(" › ", g.Hops().Select(s.Label)));
         _detail.Text = BgpRoutes.Detail(s, g);
     }
 
@@ -301,7 +299,7 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         var sb = new StringBuilder();
-        sb.AppendLine("Prefisso;Percorso AS;Salti;Router;Collettori;Ultimo cambio;Esempio: router;Next-hop;Community");
+        sb.AppendLine(L.T("bgp-views.prefix-as-path-hops-routers-collectors"));
         foreach (var g in s.Paths)
             sb.AppendLine(string.Join(";", new[]
             {
@@ -315,7 +313,7 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(Window.GetWindow(this)!, "Salvataggio non riuscito: " + ex.Message, "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this)!, L.T("bgp-views.couldnt-save", ex.Message), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         static string Cell(string value)
@@ -406,9 +404,9 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
     private readonly Canvas _canvas = new() { ClipToBounds = true, MinHeight = 160 };
     private readonly Grid _headings = new() { Margin = new Thickness(0, 8, 0, 4) };
     private readonly TextBlock _caption = Caption(""), _hint = Caption("", wrap: true);
-    private readonly CheckBox _highlight = new() { Content = "Evidenzia il mio operatore", IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
-    private readonly RadioButton _two = new() { Content = "2 livelli", Tag = 2, IsChecked = true }, _three = new() { Content = "3 livelli", Tag = 3 },
-        _all = new() { Content = "tutti", Tag = 6 };
+    private readonly CheckBox _highlight = new() { Content = L.T("bgp-views.highlight-my-isp"), IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
+    private readonly RadioButton _two = new() { Content = L.T("bgp-views.2-levels"), Tag = 2, IsChecked = true }, _three = new() { Content = L.T("bgp-views.3-levels"), Tag = 3 },
+        _all = new() { Content = L.T("bgp-views.all"), Tag = 6 };
     private readonly StackPanel _compare = new();
     private readonly Border _compareCard;
     private readonly Dictionary<(int? Asn, int Level), Border> _nodes = new();
@@ -435,16 +433,16 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
             b.SetResourceReference(StyleProperty, "Segment");
             b.Checked += (_, _) => Rebuild();
         }
-        _all.ToolTip = "Fino a 6 reti di distanza dall'origine.";
+        _all.ToolTip = L.T("bgp-views.up-to-6-networks-away-from");
         _highlight.Checked += (_, _) => Rebuild();
         _highlight.Unchecked += (_, _) => Rebuild();
         _canvas.SizeChanged += (_, e) => { if (e.WidthChanged) Draw(); };
         _canvas.ContextMenu = new ContextMenu();
-        _canvas.ContextMenu.Items.Add(MenuGrammar.Plain("Salva immagine…", SaveImage));
+        _canvas.ContextMenu.Items.Add(MenuGrammar.Plain(L.T("bgp-views.save-image"), SaveImage));
         _canvas.Background = Brushes.Transparent; // così il tasto destro funziona anche fra i nodi
 
         _caption.Margin = new Thickness(10, 0, 10, 0);
-        var header = Header("Propagazione", _caption, Inline(_highlight, _two, _three, _all));
+        var header = Header(L.T("bgp-views.propagation"), _caption, Inline(_highlight, _two, _three, _all));
         _hint.Margin = new Thickness(0, 6, 0, 0);
         var body = new StackPanel();
         body.Children.Add(header);
@@ -453,7 +451,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         body.Children.Add(_hint);
         var graph = Card(body).CardId("rir.propagation");
 
-        _compareCard = Card(_compare).CardId("rir.compare", "Confronto");
+        _compareCard = Card(_compare).CardId("rir.compare", L.T("bgp-views.comparison"));
         var all = new StackPanel();
         all.Children.Add(graph);
         all.Children.Add(_compareCard);
@@ -473,8 +471,8 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         _traceTime = local.Trace?.Time;
         _highlight.IsEnabled = local.OperatorAsn is not null;
         _highlight.ToolTip = local.OperatorAsn is { } op
-            ? $"Il tuo operatore è {(local.OperatorName is { } n ? $"AS{op} {n}" : $"AS{op}")}: preso dai tuoi traceroute o dall'ultima lettura dell'IP pubblico, senza nuovi contatti."
-            : "Il tuo operatore non è noto: fai un traceroute o leggi l'IP pubblico con «Ricerca ASN» accesa.";
+            ? L.T("bgp-views.your-isp-is", local.OperatorName is { } n ? $"AS{op} {n}" : $"AS{op}")
+            : L.T("bgp-views.your-isp-isnt-known-run-traceroute");
         Rebuild();
         ShowComparison();
     }
@@ -489,12 +487,11 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         // traceroute che nessun collettore vede (1.2.2).
         _tree = BgpTreeBuilder.Build(s, levels, perLevel: 7, keep: Operator, trace: Operator is not null && _local.Trace is not null ? _local.TraceAsns : null);
         var kept = s.Paths.Sum(p => p.Peers);
-        _caption.Text = $"{s.Prefix} · lo spessore dei rami è il numero di router che vedono passare di lì il percorso";
+        _caption.Text = L.T("bgp-views.thickness-branches-is-number-routers-that", s.Prefix);
         var traced = _tree.Edges.Any(e => e.FromTrace);
-        _hint.Text = "Passa il mouse su una rete per vedere i suoi percorsi fino all'origine; un clic la scrive nella ricerca (parte solo se premi «Cerca»). " +
-                     "Tasto destro: Salva immagine." + (s.Peers > kept ? $" Calcolato {IntExt.Core.Counted.OnThe(s.Paths.Count)} {s.Paths.Count} percorsi più visti ({kept:N0} router su {s.Peers:N0})." : "") +
-                     (Operator is not null ? " In arancione il percorso che arriva al tuo operatore" + (traced
-                         ? ", che prosegue fino all'origine; tratteggiati i passaggi visti solo dal tuo traceroute (nessun punto di osservazione pubblico li ha in tabella: è normale, non un errore)."
+        _hint.Text = "" + (s.Peers > kept ? L.T("bgp-views.based-on-most-seen-paths-routers", IntExt.Core.Counted.OnThe(s.Paths.Count), s.Paths.Count, kept, s.Peers) : "") +
+                     (Operator is not null ? L.T("bgp-views.in-orange-path-that-reaches-your", traced
+                         ? L.T("bgp-views.which-continues-to-origin-dashed-lines")
                          : ".") : "");
         Draw();
     }
@@ -547,7 +544,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         for (var c = 0; c < columns; c++) _headings.ColumnDefinitions.Add(new ColumnDefinition());
         for (var level = 0; level <= tree.Levels; level++)
         {
-            var text = Caption(level switch { 0 => "Origine", 1 => "Reti accanto all'origine (transito o pari)", _ => $"A {level} salti dall'origine" });
+            var text = Caption(level switch { 0 => L.T("bgp-views.origin"), 1 => L.T("bgp-views.networks-next-to-origin-transit-or"), _ => L.T("bgp-views.hops-from-origin", level) });
             text.HorizontalAlignment = level == 0 ? HorizontalAlignment.Right : level == tree.Levels ? HorizontalAlignment.Left : HorizontalAlignment.Center;
             if (columns == 1) text.HorizontalAlignment = HorizontalAlignment.Left;
             Grid.SetColumn(text, tree.Levels - level);
@@ -604,9 +601,8 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
                 {
                     Data = shape.Data, Stroke = Brushes.Transparent, StrokeThickness = Math.Max(14, shape.StrokeThickness + 8),
                     ToolTip = edge.FromTrace
-                        ? $"{s.Label(ef)} → {s.Label(et)}\nPassaggio visto dal tuo traceroute. Nessun punto di osservazione pubblico (collettore RIPE) ha in tabella un " +
-                          "percorso che passa di qui verso questo prefisso, perciò è tratteggiato: è normale, i collettori vedono solo le reti che parlano con loro."
-                        : $"{s.Label(ef)} → {s.Label(et)}\nFa parte della strada dal tuo operatore all'origine: {BgpLook.Routers(edge.Peers)} dei collettori vedono passare di qui il percorso.",
+                        ? L.T("bgp-views.seen-only-by-your-traceroute-not", s.Label(ef), s.Label(et))
+                        : L.T("bgp-views.part-way-from-your-isp-to", s.Label(ef), s.Label(et), BgpLook.Routers(edge.Peers)),
                 });
         }
         foreach (var hit in hits) _canvas.Children.Add(hit);
@@ -616,17 +612,17 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         {
             var p = position[(node.Asn, node.Level)];
             var tone = node.Asn is { } asn ? BgpLook.Tone(asn, s, op) : BgpLook.OtherColor;
-            var count = new TextBlock { Text = node.FromTrace ? "traceroute" : node.Peers.ToString("N0", CultureInfo.CurrentCulture), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Opacity = 0.8 };
+            var count = new TextBlock { Text = node.FromTrace ? L.T("bgp-views.traceroute") : node.Peers.ToString("N0", CultureInfo.CurrentCulture), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Opacity = 0.8 };
             DockPanel.SetDock(count, Dock.Right);
             var label = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             if (node.Asn is { } a)
             {
                 label.Inlines.Add(new System.Windows.Documents.Run($"AS{a}") { FontWeight = FontWeights.SemiBold });
                 var name = s.Names.GetValueOrDefault(a);
-                if (a == op) label.Inlines.Add(new System.Windows.Documents.Run(name is { Length: > 0 } ? $" {name} · tu" : " · tu"));
+                if (a == op) label.Inlines.Add(new System.Windows.Documents.Run(L.T("bgp-views.you", name is { Length: > 0 } ? " " + name : "")));
                 else if (name is { Length: > 0 }) label.Inlines.Add(new System.Windows.Documents.Run(" " + name));
             }
-            else label.Text = node.Networks == 1 ? "Un'altra rete" : $"Altre {node.Networks:N0} reti";
+            else label.Text = node.Networks == 1 ? L.T("bgp-views.another-network") : L.T("bgp-views.more-networks", node.Networks);
             var dock = new DockPanel { LastChildFill = true };
             dock.Children.Add(count);
             dock.Children.Add(label);
@@ -688,15 +684,12 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
     private static string NodeTip(BgpTreeNode node, BgpSnapshot s)
     {
         if (node.Asn is not { } asn)
-            return $"{IntExt.Core.Counted.Of(node.Networks, "rete meno vista", "reti meno viste")} a {IntExt.Core.Counted.Of(node.Level, "salto", "salti")} dall'origine, insieme: {BgpLook.Routers(node.Peers)}.";
+            return L.T("bgp-views.at-from-origin-together", L.N("bgp-views.less-seen-network", node.Networks), L.N("bgp-views.hop", node.Level), BgpLook.Routers(node.Peers));
         if (node.FromTrace)
-            return $"{s.Label(asn)}\nVista dal tuo traceroute verso questo prefisso. Nessun punto di osservazione pubblico (collettore RIPE) ha in tabella " +
-                   "un percorso che passa da questa rete: è normale, i collettori vedono solo le reti che parlano con loro.\nClic: scrive l'ASN nella ricerca.";
+            return L.T("bgp-views.seen-only-by-your-traceroute-not-2", s.Label(asn));
         var through = s.Paths.Where(p => p.Path.Contains(asn)).OrderByDescending(p => p.Peers).ToList();
         var lines = through.Take(5).Select(p => $"  {string.Join(' ', p.Path)}   ({BgpLook.Routers(p.Peers)})");
-        return $"{s.Label(asn)}\n{BgpLook.Routers(node.Peers)} vedono passare di qui il percorso" +
-               (node.Level == 0 ? " (origine del prefisso)." : ".") + "\n" + string.Join('\n', lines) +
-               (through.Count > 5 ? $"\n  … e {IntExt.Core.Counted.Word(through.Count - 5, "un altro percorso", $"altri {through.Count - 5} percorsi")}" : "") + "\nClic: scrive l'ASN nella ricerca.";
+        return L.T("bgp-views.see-path-go-through-here-click", s.Label(asn), BgpLook.Routers(node.Peers), node.Level == 0 ? L.T("bgp-views.prefixs-origin") : ".", string.Join('\n', lines), through.Count > 5 ? $"\n  … {IntExt.Core.Counted.Word(through.Count - 5, L.T("bgp-views.another-path"), L.T("bgp-views.more-paths", through.Count - 5))}" : "");
     }
 
     // ---- Confronto con il traceroute ----
@@ -706,28 +699,26 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         _compare.Children.Clear();
         if (_snapshot is not { } s) return;
         var trace = _local.Trace;
-        var caption = Caption(trace is null ? "" : $"ultimo verso {trace.Target}: {BgpLook.Ago(trace.Time)}, {IntExt.Core.Counted.Of(trace.Hops ?? trace.HopDetails?.Count ?? 0, "passaggio", "passaggi")} (preso dal Registro, nessuna nuova prova)");
-        _compare.Children.Add(Header("Confronto con il tuo traceroute", caption));
+        var caption = Caption(trace is null ? "" : L.T("bgp-views.last-to-taken-from-log-no", trace.Target, BgpLook.Ago(trace.Time), L.N("bgp-views.hop-2", trace.Hops ?? trace.HopDetails?.Count ?? 0)));
+        _compare.Children.Add(Header(L.T("bgp-views.comparison-with-your-traceroute"), caption));
         if (trace is null)
         {
             var row = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
             if (OpenTrace is { } open)
             {
                 var target = FirstAddress(s.Prefix);
-                var button = Button("Apri Traceroute", () => open(target));
-                button.ToolTip = $"Apre Ping e percorso › Traceroute con {target} già scritto: la prova parte solo quando premi «Avvia».";
+                var button = Button(L.T("bgp-views.open-traceroute"), () => open(target));
+                button.ToolTip = L.T("bgp-views.opens-ping-and-route-traceroute-with", target);
                 DockPanel.SetDock(button, Dock.Right);
                 row.Children.Add(button);
             }
-            row.Children.Add(BgpLook.Notice($"Nel Registro non c'è un traceroute verso un indirizzo di {s.Prefix}. Fanne uno con «Ricerca ASN» accesa e torna qui: " +
-                                            "il confronto si aggiorna da solo, senza ripetere la ricerca, con le reti attraversate dai tuoi pacchetti accanto al percorso annunciato in BGP."));
+            row.Children.Add(BgpLook.Notice(L.T("bgp-views.log-has-no-traceroute-to-address", s.Prefix)));
             _compare.Children.Add(row);
             return;
         }
         if (_local.TraceWithoutNetworks)
         {
-            _compare.Children.Add(BgpLook.Notice("Il traceroute salvato non ha le reti dei passaggi: accendi «Ricerca ASN» (Ping e percorso › Traceroute) con il database ASN scaricato, " +
-                                                 "rifai il traceroute e torna qui: il confronto si aggiorna da solo."));
+            _compare.Children.Add(BgpLook.Notice(L.T("bgp-views.saved-traceroute-doesnt-have-networks-its")));
             return;
         }
         var reached = BgpCompare.Reached(trace);
@@ -744,22 +735,22 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
             t.Margin = new Thickness(0, 4, 16, 4);
             return t;
         }
-        grid.Children.Add(At(Label("Il tuo traceroute"), 0, 0));
+        grid.Children.Add(At(Label(L.T("bgp-views.your-traceroute")), 0, 0));
         grid.Children.Add(At(new AsPathPresenter { Chips = BgpLook.Chips(cmp.Trace, WithNames(s, cmp.Trace), op, names: true) }, 0, 1));
         if (cmp.Bgp is { } bgp)
         {
             var later = cmp.From is { } from && from != op;
             var through = !cmp.FromOperator && !later && cmp.From is not null;
-            grid.Children.Add(At(Label(cmp.FromOperator ? "Percorso BGP visto dal tuo operatore" : through ? "Percorso BGP che passa dal tuo operatore"
-                : later ? $"Percorso BGP che passa da AS{cmp.From}" : "Percorso BGP più visto"), 1, 0));
-            var since = later ? $" da AS{cmp.From} in poi" : "";
+            grid.Children.Add(At(Label(cmp.FromOperator ? L.T("bgp-views.bgp-path-seen-by-your-isp") : through ? L.T("bgp-views.bgp-path-that-goes-through-your")
+                : later ? L.T("bgp-views.bgp-path-that-goes-through-as", cmp.From) : L.T("bgp-views.most-seen-bgp-path")), 1, 0));
+            var since = later ? L.T("bgp-views.from-as-onwards", cmp.From) : "";
             var line = new WrapPanel();
             line.Children.Add(new AsPathPresenter { Chips = BgpLook.Chips(bgp.Hops(), s, op) });
             var verdict = new TextBlock
             {
                 Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold,
-                Text = cmp.Match switch { BgpMatch.Same => "Coincide" + since, BgpMatch.SameSoFar => $"Coincide{since} fin dove arriva il traceroute",
-                    BgpMatch.Partial => "Coincide in parte", BgpMatch.Different => "Diverso", _ => "" },
+                Text = cmp.Match switch { BgpMatch.Same => L.T("bgp-views.matches", since), BgpMatch.SameSoFar => L.T("bgp-views.matches-as-far-as-traceroute-goes", since),
+                    BgpMatch.Partial => L.T("bgp-views.partly-matches"), BgpMatch.Different => L.T("bgp-views.different-2"), _ => "" },
                 Foreground = cmp.Match switch { BgpMatch.Same or BgpMatch.SameSoFar => GoodBrush, BgpMatch.Partial => WarnBrush, _ => WarnBrush },
             };
             line.Children.Add(verdict);
@@ -767,13 +758,10 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         }
         _compare.Children.Add(grid);
         if (!reached)
-            _compare.Children.Add(BgpLook.Notice("La destinazione non ha risposto al traceroute: le reti sono quelle viste fino all'ultimo passaggio che ha risposto, " +
-                                                 "quindi l'ultimo tratto verso l'origine può mancare."));
+            _compare.Children.Add(BgpLook.Notice(L.T("bgp-views.destination-didnt-answer-traceroute-last-stretch")));
         _compare.Children.Add(BgpLook.Notice(
-            "Confronto indicativo: il traceroute mostra l'andata dei tuoi pacchetti, il BGP il percorso annunciato. Le reti dei passaggi vengono dal database ASN sul PC" +
-            (cmp.FromOperator ? "." : "; nessun router del tuo operatore parla con i collettori RIPE, quindi il confronto usa " +
-                                      (cmp.Bgp is { } b && cmp.Trace.Length > 0 && b.Path.Contains(cmp.Trace[0]) ? "il percorso che passa dalla tua rete e segue di più il tuo traceroute."
-                                          : cmp.From is { } f ? $"un percorso che passa da AS{f}, la prima rete del tuo traceroute che i collettori vedono." : "il percorso più visto in assoluto."))));
+            L.T("bgp-views.rough-comparison-traceroute-shows-packets-outward", cmp.FromOperator ? "." : L.T("bgp-views.none-your-isps-routers-talks-to", cmp.Bgp is { } b && cmp.Trace.Length > 0 && b.Path.Contains(cmp.Trace[0]) ? L.T("bgp-views.path-that-goes-through-your-network")
+                                          : cmp.From is { } f ? L.T("bgp-views.path-that-goes-through-as-first", f) : L.T("bgp-views.most-seen-path-overall")))));
     }
 
     /// <summary>Nomi delle reti del traceroute dal database sul PC, quando la ricerca salvata non li ha.</summary>
@@ -800,7 +788,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         if (_snapshot is not { } s || _canvas.ActualWidth < 1 || _canvas.ActualHeight < 1) return;
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            FileName = $"propagazione-{s.Prefix.Replace('/', '_').Replace(':', '-')}-{DateTime.Now:yyyyMMdd-HHmm}.png", Filter = "Immagine PNG (*.png)|*.png", DefaultExt = ".png",
+            FileName = L.T("bgp-views.propagation-png", s.Prefix.Replace('/', '_').Replace(':', '-'), DateTime.Now), Filter = L.T("bgp-views.png-image-png"), DefaultExt = ".png",
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         try
@@ -822,7 +810,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(Window.GetWindow(this)!, "Salvataggio non riuscito: " + ex.Message, "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this)!, L.T("bgp-views.couldnt-save", ex.Message), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

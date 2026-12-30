@@ -1,0 +1,8 @@
+{
+  "time-point-chart.double-click-back-to-view-before": "Doppio clic: torna alla vista di prima dello zoom",
+  "time-point-chart.no-tests-usually": "senza prove · di solito {0}",
+  "time-point-chart.trend-day": "tendenza {0}{1:0.#} {2}/giorno",
+  "time-point-chart.zoomed-double-click-to-go-back": "Zoom · doppio clic per tornare",
+  "time-point-chart.only-part-with-tests-right-click": "Solo il tratto con prove · tasto destro › Mostra › Periodo intero",
+  "time-point-chart.no-reply": "{0}  nessuna risposta"
+}

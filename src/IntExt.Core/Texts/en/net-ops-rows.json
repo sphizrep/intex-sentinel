@@ -1,0 +1,18 @@
+{
+  "net-ops-rows.lost": "lost",
+  "net-ops-rows.no-reply-within-2-seconds": "No reply within 2 seconds.",
+  "net-ops-rows.reply-from-in": "Reply from {0} in {1}.",
+  "net-ops-rows.no-reply": "* no reply",
+  "net-ops-rows.not-found": "not found",
+  "net-ops-rows.private-network": "private network",
+  "net-ops-rows.addresses-seen-at-this-hop-load": "Addresses seen at this hop (load-balanced route): {0}\n",
+  "net-ops-rows.no-reply-it-only-matters-if": "No reply: it only matters if the loss continues to the end.",
+  "net-ops-rows.destination": "The destination.",
+  "net-ops-rows.intermediate-router": "Intermediate router.",
+  "net-ops-rows.network-block-in-asn-database": "\nNetwork: {0}{1}{2}\nBlock in the ASN database: {3}",
+  "net-ops-rows.registry": " · registry {0}",
+  "net-ops-rows.blacklisted-by": "Blacklisted by: {0}",
+  "net-ops-rows.not-on-loaded-blacklists": "Not on the loaded blacklists.",
+  "net-ops-rows.best-turned-off-if-you-dont": "Best turned off if you don't use it: {0}",
+  "net-ops-rows.port-open": "Port {0} open."
+}

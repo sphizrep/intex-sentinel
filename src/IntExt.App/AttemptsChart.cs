@@ -21,7 +21,7 @@ public sealed class AttemptsChart : FrameworkElement
 
     private static readonly Color Bar = Color.FromRgb(0xE0, 0x3E, 0x3E);
 
-    private const string SeriesName = "Tentativi bloccati";
+    private static string SeriesName => L.T("attempts-chart.blocked-attempts");
 
     /// <summary>Chiave per la personalizzazione col tasto destro (colore, griglia, media e picco).</summary>
     public string? LookKey { get; set; }
@@ -95,7 +95,7 @@ public sealed class AttemptsChart : FrameworkElement
 
         if (buckets.All(b => b == 0))
         {
-            var empty = ChartText.Make(this, Daily ? "Nessun tentativo negli ultimi 30 giorni" : "Nessun tentativo nelle ultime 24 ore", 13, fg);
+            var empty = ChartText.Make(this, Daily ? L.T("attempts-chart.no-attempts-in-last-30-days") : L.T("attempts-chart.no-attempts-in-last-24-hours"), 13, fg);
             dc.DrawText(empty, new Point(plot.Left + (plot.Width - empty.Width) / 2, plot.Top + (plot.Height - empty.Height) / 2));
         }
     }

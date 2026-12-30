@@ -38,10 +38,10 @@ public sealed class ThresholdRule
 
     public string Describe() => Kind switch
     {
-        ThresholdKind.ProgramUpload => $"Un programma invia più di {ByteFormat.Rate(Value)} per oltre {Seconds} s",
-        ThresholdKind.ProgramDownload => $"Un programma riceve più di {ByteFormat.Rate(Value)} per oltre {Seconds} s",
-        ThresholdKind.TotalUpload => $"Upload totale oltre il {Value:0}% della linea per oltre {Seconds} s",
-        _ => $"Download totale oltre il {Value:0}% della linea per oltre {Seconds} s",
+        ThresholdKind.ProgramUpload => L.T("traffic-thresholds.program-sends-more-than-for-over", ByteFormat.Rate(Value), Seconds),
+        ThresholdKind.ProgramDownload => L.T("traffic-thresholds.program-receives-more-than-for-over", ByteFormat.Rate(Value), Seconds),
+        ThresholdKind.TotalUpload => L.T("traffic-thresholds.total-upload-above-connection-for-over", Value, Seconds),
+        _ => L.T("traffic-thresholds.total-download-above-connection-for-over", Value, Seconds),
     };
 }
 
@@ -58,15 +58,15 @@ public sealed record ThresholdAlert(ThresholdRule Rule, string? Program, double 
 {
     public string Title => Rule.Kind switch
     {
-        ThresholdKind.ProgramUpload => $"{Program} sta inviando molti dati",
-        ThresholdKind.ProgramDownload => $"{Program} sta ricevendo molti dati",
-        ThresholdKind.TotalUpload => "Upload della linea quasi saturo",
-        _ => "Download della linea quasi saturo",
+        ThresholdKind.ProgramUpload => L.T("traffic-thresholds.is-sending-lot-data", Program),
+        ThresholdKind.ProgramDownload => L.T("traffic-thresholds.is-receiving-lot-data", Program),
+        ThresholdKind.TotalUpload => L.T("traffic-thresholds.upload-almost-at-connections-limit"),
+        _ => L.T("traffic-thresholds.download-almost-at-connections-limit"),
     };
 
     public string Text => Rule.IsPercent
-        ? $"{ByteFormat.Rate(Rate)} da {(int)Math.Round((At - Since).TotalSeconds)} s (soglia {ByteFormat.Rate(Limit)}, {Rule.Value:0}% della linea)."
-        : $"{ByteFormat.Rate(Rate)} da oltre {Rule.Seconds} s (soglia {ByteFormat.Rate(Limit)}).";
+        ? L.T("traffic-thresholds.for-s-threshold-connection", ByteFormat.Rate(Rate), (int)Math.Round((At - Since).TotalSeconds), ByteFormat.Rate(Limit), Rule.Value)
+        : L.T("traffic-thresholds.for-over-s-threshold", ByteFormat.Rate(Rate), Rule.Seconds, ByteFormat.Rate(Limit));
 }
 
 /// <summary>

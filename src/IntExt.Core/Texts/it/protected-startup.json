@@ -1,0 +1,6 @@
+{
+  "protected-startup.this-is-what-starts-intex-sentinel": "È l'avvio di InteX Sentinel stesso: si toglie disinstallando l'app.",
+  "protected-startup.this-is-windows-security-app-microsoft": "È l'app Sicurezza di Windows (Microsoft Defender): l'app non ne cambia l'avvio.",
+  "protected-startup.this-is-windows-task-disabling-it": "È un'attività di Windows: disattivarla può impedire aggiornamenti, manutenzione o funzioni del sistema.",
+  "protected-startup.is-part-your-antivirus-or-windows": "{0} fa parte dell'antivirus o della sicurezza di Windows: l'app non ne disattiva l'avvio."
+}

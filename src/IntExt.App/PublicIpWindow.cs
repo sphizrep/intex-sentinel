@@ -43,7 +43,7 @@ public sealed class PublicIpWindow : Window
             Owner = owner;
             Icon = owner.Icon;
         }
-        Title = "IP pubblico · letture precedenti";
+        Title = L.T("public-ip.public-ip-previous-readings");
         SetResourceReference(BackgroundProperty, "AppPageBrush");
         Width = 620;
         Height = 520;
@@ -51,10 +51,10 @@ public sealed class PublicIpWindow : Window
         MinHeight = 320;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        _grid.Columns.Add(TableCells.Text("Quando", nameof(PublicIpRow.TimeText), nameof(PublicIpRow.Time), new DataGridLength(150)));
-        _grid.Columns.Add(TableCells.Text("Indirizzo", nameof(PublicIpRow.Ip), nameof(PublicIpRow.IpOrder), new DataGridLength(150)));
-        _grid.Columns.Add(TableCells.Text("Rete", nameof(PublicIpRow.Network), nameof(PublicIpRow.Network), new DataGridLength(110)));
-        _grid.Columns.Add(TableCells.Text("Rispetto alla lettura prima", nameof(PublicIpRow.Change), nameof(PublicIpRow.Change), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _grid.Columns.Add(TableCells.Text(L.T("public-ip.when"), nameof(PublicIpRow.TimeText), nameof(PublicIpRow.Time), new DataGridLength(150)));
+        _grid.Columns.Add(TableCells.Text(L.T("public-ip.address"), nameof(PublicIpRow.Ip), nameof(PublicIpRow.IpOrder), new DataGridLength(150)));
+        _grid.Columns.Add(TableCells.Text(L.T("public-ip.network"), nameof(PublicIpRow.Network), nameof(PublicIpRow.Network), new DataGridLength(110)));
+        _grid.Columns.Add(TableCells.Text(L.T("public-ip.compared-with-previous-one"), nameof(PublicIpRow.Change), nameof(PublicIpRow.Change), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _ = new TableSetup(_grid, _rows, null, nameof(PublicIpRow.Time), ListSortDirection.Descending, ownView: true);
         TableSetup.StyleRows(_grid, nameof(PublicIpRow.Hint), nameof(PublicIpRow.Changed), WarnBrush);
         _grid.ContextMenu = new ContextMenu();
@@ -62,15 +62,14 @@ public sealed class PublicIpWindow : Window
         {
             if (_grid.SelectedItem is not PublicIpRow row) { e.Handled = true; return; }
             _grid.ContextMenu.Items.Clear();
-            var copy = new MenuItem { Header = $"Copia {row.Ip}" };
+            var copy = new MenuItem { Header = L.T("public-ip.copy", row.Ip) };
             copy.Click += (_, _) => Clipboard.SetText(row.Ip);
             _grid.ContextMenu.Items.Add(copy);
         };
 
         var header = new StackPanel();
-        header.Children.Add(new TextBlock { Text = "IP pubblico", FontSize = 20, FontWeight = FontWeights.SemiBold });
-        header.Children.Add(Caption("Le letture fatte a mano con «Leggi IP pubblico» negli ultimi 90 giorni (una richiesta HTTPS a Cloudflare 1.1.1.1 " +
-                                    "solo quando premi il pulsante: nessuna lettura automatica). In arancione le letture in cui l'indirizzo era cambiato.", wrap: true));
+        header.Children.Add(new TextBlock { Text = L.T("public-ip.public-ip"), FontSize = 20, FontWeight = FontWeights.SemiBold });
+        header.Children.Add(Caption(L.T("public-ip.readings-from-last-90-days-taken"), wrap: true));
         _summary.Margin = new Thickness(0, 8, 0, 0);
         header.Children.Add(_summary);
 
@@ -100,10 +99,8 @@ public sealed class PublicIpWindow : Window
         var distinct = list.Select(r => r.Ip).Distinct().Count();
         var changes = _rows.Count(r => r.Changed);
         _summary.Text = list.Count == 0
-            ? "Nessuna lettura ancora: premi «Leggi IP pubblico» in Rete di casa › Sentinella e router."
-            : $"{list.Count} {(list.Count == 1 ? "lettura" : "letture")} · {distinct} {(distinct == 1 ? "indirizzo diverso" : "indirizzi diversi")} · " +
-              $"{(changes == 0 ? "mai cambiato fra due letture" : changes == 1 ? "cambiato 1 volta" : $"cambiato {changes} volte")} · " +
-              $"ultima {list[0].Time.ToLocalTime():dd/MM/yyyy HH:mm}: {list[0].Ip}";
+            ? L.T("public-ip.no-readings-yet")
+            : L.T("public-ip.last", list.Count, list.Count == 1 ? L.T("public-ip.reading") : L.T("public-ip.readings"), distinct, distinct == 1 ? L.T("public-ip.different-address") : L.T("public-ip.different-addresses"), changes == 0 ? L.T("public-ip.never-changed-between-two-readings") : changes == 1 ? L.T("public-ip.changed-once") : L.T("public-ip.changed-times", changes), list[0].Time.ToLocalTime(), list[0].Ip);
     }
 }
 
@@ -111,12 +108,12 @@ public sealed class PublicIpWindow : Window
 public sealed class PublicIpRow(PublicIpReading reading, PublicIpReading? previous) : LiveRow, ISearchable
 {
     public DateTimeOffset Time => reading.Time;
-    public string TimeText => reading.Time.ToLocalTime().ToString("ddd dd/MM/yyyy HH:mm", CultureInfo.GetCultureInfo("it-IT"));
+    public string TimeText => reading.Time.ToLocalTime().ToString("ddd dd/MM/yyyy HH:mm", L.Culture);
     public string Ip => reading.Ip;
     public string IpOrder => IntExt.Core.NetOps.NetTarget.PrefixKey(reading.Ip);
     public string Network => reading.Network ?? "";
     public bool Changed => previous is not null && previous.Ip != reading.Ip;
-    public string Change => previous is null ? "prima lettura archiviata" : Changed ? $"cambiato (prima {previous.Ip})" : "uguale";
-    public string Hint => Changed ? $"L'indirizzo è cambiato: alla lettura del {previous!.Time.ToLocalTime():dd/MM HH:mm} era {previous.Ip}." : "Tasto destro: copia l'indirizzo.";
+    public string Change => previous is null ? L.T("public-ip.first-reading-on-record") : Changed ? L.T("public-ip.changed-was", previous.Ip) : L.T("public-ip.same");
+    public string Hint => Changed ? L.T("public-ip.address-has-changed-at-reading-on", previous!.Time.ToLocalTime(), previous.Ip) : "";
     public string SearchText => $"{TimeText} {Ip} {Network} {Change}";
 }

@@ -1,0 +1,9 @@
+{
+  "lan-device-book.chosen-by-you": "scelto da te",
+  "lan-device-book.same-name-reported-by-device": "stesso nome dichiarato dal dispositivo ({0})",
+  "lan-device-book.same-last-bytes-mac": "stessi ultimi {0} byte del MAC ({1})",
+  "lan-device-book.same-ip": "stesso IP ({0})",
+  "lan-device-book.this-pc": "Questo PC",
+  "lan-device-book.device-with-random-mac": "Dispositivo con MAC casuale",
+  "lan-device-book.unknown-device": "Dispositivo sconosciuto"
+}

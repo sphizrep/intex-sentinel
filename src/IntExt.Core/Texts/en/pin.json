@@ -1,0 +1,17 @@
+{
+  "pin.repeat-pin": "Repeat the PIN",
+  "pin.ive-forgotten-pin": "I've forgotten the PIN",
+  "pin.cancel": "Cancel",
+  "pin.enter-your-pin": "Enter your PIN",
+  "pin.intex-sentinel-dashboard-is-protected": "The InteX Sentinel dashboard is protected.",
+  "pin.unlock": "Unlock",
+  "pin.new-pin": "New PIN",
+  "pin.to-digits-it-stops-someone-sitting": "{0} to {1} digits. It stops someone sitting at your PC, not a program that's already running.",
+  "pin.save-pin": "Save PIN",
+  "pin.wrong-pin": "Wrong PIN.",
+  "pin.pin-must-have-to-digits": "The PIN must have {0} to {1} digits.",
+  "pin.two-pins-dont-match": "The two PINs don't match.",
+  "pin.windows-identity-not-confirmed-pin-stays": "Windows identity not confirmed: the PIN stays the same.",
+  "pin.too-many-wrong-pins-wait-before": "Too many wrong PINs. Wait {0} before trying again.",
+  "pin.second": "{0:N0} second|{0:N0} seconds"
+}

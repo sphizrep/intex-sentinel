@@ -15,7 +15,7 @@ public sealed record GpuProcess(int Pid, string Name, double Usage);
 
 public sealed class GpuProcessRow(GpuProcess item) : LiveRow, ISearchable
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private GpuProcess _item = item;
 
     public string Name => _item.Name;
@@ -39,18 +39,18 @@ public sealed class GpuProcessRow(GpuProcess item) : LiveRow, ISearchable
 /// </summary>
 public sealed class GpuView : UserControl
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private readonly UiSettings _settings;
     private readonly SensorMonitor? _sensors;
     private readonly MetricCard _usage = new();
     private readonly MiniChartGrid _engines = new() { MinCellWidth = 150, FaintAxes = true };
     private readonly TextBlock _enginesCaption = Caption("");
-    private readonly LineChart _memory = new() { Compact = true, LookKey = "components.gpumem", FaintAxes = true, Format = v => ByteFormat.Format((long)v), EmptyText = "Nessun dato" };
+    private readonly LineChart _memory = new() { Compact = true, LookKey = "components.gpumem", FaintAxes = true, Format = v => ByteFormat.Format((long)v), EmptyText = L.T("gpu.no-data") };
     private readonly TextBlock _memoryCaption = Caption("");
     // L'asse è in gradi da subito: impostato solo all'arrivo dei sensori, senza servizio il grafico vuoto diceva «1 B/s».
     private readonly LineChart _sensorChart = new()
     {
-        ByteScale = false, Compact = true, LookKey = "components.gpusensors", FaintAxes = true, EmptyText = "Nessun sensore della scheda video",
+        ByteScale = false, Compact = true, LookKey = "components.gpusensors", FaintAxes = true, EmptyText = L.T("gpu.no-graphics-card-sensors"),
         Format = v => DisplayUnits.Temp(v),
     };
     private readonly TextBlock _sensorCaption = Caption("");
@@ -74,23 +74,21 @@ public sealed class GpuView : UserControl
         _usage.Setup("GPU", "", Metric.Gpu, "GPU", lookKey: "components.gpu");
         _usage.Chart.Percent = true;
         _usage.Chart.FaintAxes = true;
-        _usage.RingCaption = "in uso";
+        _usage.RingCaption = L.T("gpu.in-use");
 
-        _grid.Columns.Add(TableCells.Named("Programma", nameof(GpuProcessRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _grid.Columns.Add(TableCells.Named(L.T("gpu.program"), nameof(GpuProcessRow.Name), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _grid.Columns.Add(new DataGridTextColumn { Header = "PID", Binding = new System.Windows.Data.Binding(nameof(GpuProcessRow.Pid)), Width = new DataGridLength(70), SortMemberPath = nameof(GpuProcessRow.Pid) });
         _grid.Columns.Add(TableCells.Bar("GPU", nameof(GpuProcessRow.UsageText), nameof(GpuProcessRow.Usage), new DataGridLength(140), 100));
         _table = new TableSetup(_grid, _rows.Rows, null, nameof(GpuProcessRow.Usage), ListSortDirection.Descending).Remember("gpu-processes");
-        _table.CountChanged += () => _processCount.Text = _table.Counted("programma", "programmi");
+        _table.CountChanged += () => _processCount.Text = _table.Counted(L.T("gpu.program-2"), L.T("gpu.programs"));
 
-        var enginesCard = Card(Stack(_engines, Header("Motori", _enginesCaption)));
-        Note(enginesCard, "Ogni tipo di motore della scheda: 3D (giochi, interfaccia), Copia (trasferimenti di memoria), Decodifica e Codifica video " +
-                          "(film, streaming, registrazioni), Calcolo (IA e calcoli). Come la scheda GPU di Gestione attività.");
-        var memoryCard = Card(Stack(_memory, Header("Memoria della GPU", _memoryCaption)));
-        Note(memoryCard, "Dedicata: la memoria della scheda video (VRAM). Condivisa: memoria del PC prestata alla scheda quando la sua non basta, " +
-                         "o usata sempre dalle schede integrate.");
-        var sensorCard = Card(Stack(_sensorChart, Header("Temperature e ventole", _sensorCaption)));
-        var processCard = Card(Stack(_grid, Header("Programmi che la usano", _processCount),
-            Caption("Uso della GPU di ogni programma: il motore più occupato della scheda che usa di più (come Gestione attività).", wrap: true)));
+        var enginesCard = Card(Stack(_engines, Header(L.T("gpu.engines"), _enginesCaption)));
+        Note(enginesCard, L.T("gpu.3d-copy-video-decode-and-encode"));
+        var memoryCard = Card(Stack(_memory, Header(L.T("gpu.gpu-memory"), _memoryCaption)));
+        Note(memoryCard, L.T("gpu.dedicated-cards-own-memory-vram-shared"));
+        var sensorCard = Card(Stack(_sensorChart, Header(L.T("gpu.temperatures-and-fans"), _sensorCaption)));
+        var processCard = Card(Stack(_grid, Header(L.T("gpu.programs-using-it"), _processCount),
+            Caption(L.T("gpu.cards-busiest-engine-that-each-program"), wrap: true)));
 
         var rangeBar = new StackPanel { Orientation = Orientation.Horizontal };
         var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -106,10 +104,10 @@ public sealed class GpuView : UserControl
         var cards = new (string Key, string Title, FrameworkElement Card)[]
         {
             ("usage", "GPU", _usage),
-            ("engines", "Motori", enginesCard),
-            ("memory", "Memoria della GPU", memoryCard),
-            ("sensors", "Temperature e ventole", sensorCard),
-            ("processes", "Programmi che la usano", processCard),
+            ("engines", L.T("gpu.engines"), enginesCard),
+            ("memory", L.T("gpu.gpu-memory"), memoryCard),
+            ("sensors", L.T("gpu.temperatures-and-fans"), sensorCard),
+            ("processes", L.T("gpu.programs-using-it"), processCard),
         };
         Loaded += (_, _) =>
         {
@@ -151,7 +149,7 @@ public sealed class GpuView : UserControl
                 Content = SystemView.ShortGpu(gpu.Name),
                 GroupName = "gpuAdapter",
                 IsChecked = luid == _selected,
-                ToolTip = gpu.Name + (gpu.Integrated ? " · integrata nel processore" : " · scheda dedicata"),
+                ToolTip = gpu.Name + (gpu.Integrated ? L.T("gpu.built-into-processor") : L.T("gpu.dedicated-card")),
             };
             button.SetResourceReference(StyleProperty, "Segment");
             button.Checked += (_, _) =>
@@ -171,7 +169,7 @@ public sealed class GpuView : UserControl
         var gpu = gpus.FirstOrDefault(g => g.Luid == _selected);
         if (gpu is null)
         {
-            _usage.Detail = panel.Failure is { } f ? "Non disponibile: " + f : panel.Last is null ? "lettura delle schede video…" : "Nessuna scheda video rilevata";
+            _usage.Detail = panel.Failure is { } f ? L.T("gpu.not-available", f) : panel.Last is null ? L.T("gpu.reading-graphics-cards") : L.T("gpu.no-graphics-card-detected");
             _usage.SetPrimary("—", "%");
             _usage.RingValue = -1;
             return;
@@ -179,12 +177,12 @@ public sealed class GpuView : UserControl
         _usage.Model = gpu.Name;
         _usage.RingValue = gpu.Utilization;
         _usage.SetPrimary(gpu.Utilization.ToString("0", It), "%");
-        _usage.Detail = (gpu.Integrated ? "Integrata" : "Dedicata") + $" · ultimi {MetricChart.Span(_range)}" + SystemView.StepNote(_range);
+        _usage.Detail = L.T("gpu.last", gpu.Integrated ? L.T("gpu.integrated") : L.T("gpu.dedicated"), MetricChart.Span(_range), SystemView.StepNote(_range));
         if (panel.HistoryOf(gpu.Luid) is not { } h) return;
         _usage.Chart.Show(h.Utilization.Range(_range), _range);
         var stats = h.Utilization.Stats(_range);
-        _usage.SetStats(("Media", Percent(stats?.Average)), ("Picco", Percent(stats?.Max)),
-            ("Dedicata", SystemView.Memory(gpu.DedicatedUsed, gpu.DedicatedTotal)), ("Condivisa", SystemView.Memory(gpu.SharedUsed, gpu.SharedTotal)));
+        _usage.SetStats((L.T("common.average"), Percent(stats?.Average)), (L.T("gpu.peak"), Percent(stats?.Max)),
+            (L.T("gpu.dedicated"), SystemView.Memory(gpu.DedicatedUsed, gpu.DedicatedTotal)), (L.T("gpu.shared"), SystemView.Memory(gpu.SharedUsed, gpu.SharedTotal)));
 
         // Motori: uno per tipo, ultimo minuto al secondo (o l'intervallo scelto, a passi).
         var engines = h.Engines
@@ -195,22 +193,22 @@ public sealed class GpuView : UserControl
         _engines.Color = ThemeManager.ColorOf(Metric.Gpu);
         _engines.RangeSeconds = _range;
         _engines.Show(engines);
-        _enginesCaption.Text = engines.Count == 0 ? "nessun motore in uso finora" : $"{engines.Count} tipi di motore · ultimi {MetricChart.Span(_range)}";
+        _enginesCaption.Text = engines.Count == 0 ? L.T("gpu.no-engines-in-use-so-far") : L.T("gpu.engine-types-last", engines.Count, MetricChart.Span(_range));
 
         // Memoria: dedicata e condivisa in uso.
         var dedicated = h.DedicatedUsed.Range(_range);
         _memory.Capacity = dedicated.Capacity;
         _memory.RangeSeconds = _range;
         _memory.StepSeconds = dedicated.StepSeconds;
-        _memory.TimeSpanLabel = $"{MetricChart.Span(_range)} fa";
+        _memory.TimeSpanLabel = L.T("common.ago", MetricChart.Span(_range));
         _memory.Maximum = gpu.DedicatedTotal > 0 && !gpu.Integrated ? gpu.DedicatedTotal : 0;
         _memory.Series =
         [
-            ChartSeries.From("Dedicata", dedicated, ThemeManager.ColorOf(Metric.Gpu)),
-            ChartSeries.From("Condivisa", h.SharedUsed.Range(_range), ThemeManager.ColorOf(Metric.Memory)),
+            ChartSeries.From(L.T("gpu.dedicated"), dedicated, ThemeManager.ColorOf(Metric.Gpu)),
+            ChartSeries.From(L.T("gpu.shared"), h.SharedUsed.Range(_range), ThemeManager.ColorOf(Metric.Memory)),
         ];
         _memory.InvalidateVisual();
-        _memoryCaption.Text = $"dedicata {SystemView.Memory(gpu.DedicatedUsed, gpu.DedicatedTotal)} · condivisa {SystemView.Memory(gpu.SharedUsed, gpu.SharedTotal)}";
+        _memoryCaption.Text = L.T("gpu.dedicated-shared", SystemView.Memory(gpu.DedicatedUsed, gpu.DedicatedTotal), SystemView.Memory(gpu.SharedUsed, gpu.SharedTotal));
 
         RefreshProcesses(panel);
         RefreshSensors();
@@ -237,7 +235,7 @@ public sealed class GpuView : UserControl
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            name = pid == 0 ? "Sistema" : $"(terminato) {pid}";
+            name = pid == 0 ? L.T("gpu.system") : L.T("gpu.ended", pid);
         }
         return _names[pid] = name;
     }
@@ -246,11 +244,11 @@ public sealed class GpuView : UserControl
     private void RefreshSensors()
     {
         _sensorChart.RangeSeconds = _range;
-        _sensorChart.TimeSpanLabel = $"{MetricChart.Span(_range)} fa";
+        _sensorChart.TimeSpanLabel = L.T("common.ago", MetricChart.Span(_range));
         _sensorChart.StepSeconds = SampleSteps.For(_range);
         if (_sensors?.Latest is not { } latest)
         {
-            _sensorCaption.Text = _sensors is null ? "sensori non disponibili" : _sensors.Error ?? "lettura dei sensori…";
+            _sensorCaption.Text = _sensors is null ? L.T("gpu.sensors-not-available") : _sensors.Error ?? L.T("gpu.reading-sensors");
             return;
         }
         var name = GpuPanel.Shared.Gpus.FirstOrDefault(g => g.Luid == _selected)?.Name ?? "";
@@ -273,8 +271,8 @@ public sealed class GpuView : UserControl
         _sensorChart.InvalidateVisual();
         // Elenco di tuple (tipo valore): MaxBy su un elenco vuoto lancia un'eccezione invece di dare null.
         _sensorCaption.Text = series.Count == 0 || gpuSensors.Count == 0
-            ? "la scheda non espone temperature (le integrate spesso non lo fanno)"
-            : $"adesso {DisplayUnits.Temp(gpuSensors.Max(k => k.Sensor.Value))}" + (mine.Count == 0 ? " · tutte le schede video" : "");
+            ? L.T("gpu.card-doesnt-report-temperatures")
+            : L.T("gpu.now", DisplayUnits.Temp(gpuSensors.Max(k => k.Sensor.Value)), mine.Count == 0 ? L.T("gpu.all-graphics-cards") : "");
     }
 
     private static bool Matches(string hardware, string adapter)

@@ -1,0 +1,5 @@
+{
+  "ipc-protocol.empty-message": "Messaggio vuoto.",
+  "ipc-protocol.message-too-long": "Messaggio troppo lungo.",
+  "ipc-protocol.service-couldnt-do-that-details-are": "Operazione non riuscita nel servizio ({0}). Il dettaglio è nel registro eventi di Windows."
+}

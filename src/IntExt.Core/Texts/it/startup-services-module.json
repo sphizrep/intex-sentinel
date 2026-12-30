@@ -1,0 +1,6 @@
+{
+  "startup-services-module.no-startup-item-given": "Voce di avvio non indicata.",
+  "startup-services-module.no-startup-type-given": "Tipo di avvio non indicato.",
+  "startup-services-module.no-service-given": "Servizio non indicato.",
+  "startup-services-module.service-no-longer-exists-refresh-list": "Il servizio non esiste più: aggiorna l'elenco."
+}

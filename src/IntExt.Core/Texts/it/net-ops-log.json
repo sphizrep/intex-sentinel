@@ -1,0 +1,8 @@
+{
+  "net-ops-log.tcp-streams-s-each-way": "TCP · {0} flussi · {1} s per verso",
+  "net-ops-log.dns-lookup": "Ricerca DNS",
+  "net-ops-log.port-scan": "Analisi delle porte",
+  "net-ops-log.public-ip": "IP pubblico",
+  "net-ops-log.internet-speed": "Velocità di Internet",
+  "net-ops-log.router-test": "Prova del router"
+}

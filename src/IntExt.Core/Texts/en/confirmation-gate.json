@@ -1,0 +1,8 @@
+{
+  "confirmation-gate.confirmation-expired-try-again": "Confirmation expired: try again.",
+  "confirmation-gate.confirmation-not-valid-nothing-was-done": "Confirmation not valid: nothing was done.",
+  "confirmation-gate.command-list-missing-or-too-long": "Command list missing or too long.",
+  "confirmation-gate.key-missing": "key missing",
+  "confirmation-gate.unsuitable-key": "unsuitable key",
+  "confirmation-gate.key-cant-be-read": "key can't be read"
+}

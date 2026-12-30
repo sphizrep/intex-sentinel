@@ -1,0 +1,5 @@
+{
+  "code-signing.isnt-signed": "{0} isn't signed",
+  "code-signing.was-modified-after-it-was-signed": "{0} was modified after it was signed",
+  "code-signing.is-signed-with-different-certificate": "{0} is signed with a different certificate ({1})"
+}

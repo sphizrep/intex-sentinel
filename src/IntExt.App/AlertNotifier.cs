@@ -41,39 +41,39 @@ public sealed class AlertNotifier : IDisposable
             if (!_shown.Add(a.Id)) continue;
             var port = a.RemotePort > 0 ? $":{a.RemotePort}" : "";
             var destination = a.Host is null ? $"{a.RemoteAddress}{port}" : $"{a.Host} ({a.RemoteAddress}{port})";
-            var lists = $"Segnalato da: {string.Join(", ", a.Blacklists)}" + (a.Domain is { } d && d != a.Host ? $" · dominio {d}" : "");
+            var lists = L.T("alert-notifier.reported-by", string.Join(", ", a.Blacklists), a.Domain is { } d && d != a.Host ? L.T("alert-notifier.domain", d) : "");
             AlertLog.Add(IntExt.Core.Alerts.AlertCategory.Blacklist,
-                automatic ? (a.Kind == AlertKind.PreventiveBlocked ? "Bloccata in anticipo" : "Bloccata in automatico") : "Da vagliare",
+                automatic ? (a.Kind == AlertKind.PreventiveBlocked ? L.T("alert-notifier.blocked-in-advance") : L.T("alert-notifier.blocked-automatically")) : L.T("alert-notifier.to-review"),
                 $"{a.ProcessName} → {destination} · {lists}", key: $"alert-{a.Id}", address: a.RemoteAddress, time: a.Time);
             if (automatic)
             {
                 var toast = new ToastContentBuilder()
                     .AddArgument(ActionKey, "open")
                     .AddText(ineffective
-                        ? "Blocco automatico SENZA EFFETTO: il firewall non applica le regole (vedi Rete › Protezione)"
-                        : a.Kind == AlertKind.PreventiveBlocked ? "Destinazione bloccata in anticipo" : "Destinazione bloccata in automatico")
+                        ? L.T("alert-notifier.automatic-blocking-is-not-working-firewall")
+                        : a.Kind == AlertKind.PreventiveBlocked ? L.T("alert-notifier.destination-blocked-in-advance") : L.T("alert-notifier.destination-blocked-automatically"))
                     .AddText($"{a.ProcessName} → {destination}")
                     .AddAttributionText(lists)
-                    .AddButton(new ToastButton().SetContent("Consenti")
+                    .AddButton(new ToastButton().SetContent(L.T("alert-notifier.allow"))
                         .AddArgument(ActionKey, "allow").AddArgument(AddressKey, a.RemoteAddress));
                 if (a.BlockedUntil is { } until)
-                    toast.AddText($"Il blocco scade il {until.LocalDateTime:dd/MM} se non lo confermi")
-                        .AddButton(new ToastButton().SetContent("Conferma blocco")
+                    toast.AddText(L.T("alert-notifier.block-expires-on-unless-you-make", until.LocalDateTime))
+                        .AddButton(new ToastButton().SetContent(L.T("alert-notifier.make-permanent"))
                             .AddArgument(ActionKey, "block").AddArgument(AddressKey, a.RemoteAddress));
-                toast.AddButton(new ToastButton().SetContent("Vedi").AddArgument(ActionKey, "open"))
+                toast.AddButton(new ToastButton().SetContent(L.T("alert-notifier.view")).AddArgument(ActionKey, "open"))
                     .Show(t => t.Tag = $"alert-{a.Id}");
                 continue;
             }
             new ToastContentBuilder()
                 .AddArgument(ActionKey, "open")
                 .AddText(a.Kind == AlertKind.Retroactive
-                    ? $"Contattata in passato, ora segnalata (ultima volta il {a.LastContact?.LocalDateTime:dd/MM HH:mm})"
-                    : "Connessione verso un indirizzo segnalato")
+                    ? L.T("alert-notifier.contacted-in-past-now-reported-last", a.LastContact?.LocalDateTime)
+                    : L.T("alert-notifier.connection-to-reported-address"))
                 .AddText($"{a.ProcessName} → {destination}" + (NotBlockedText.Of(a.NotBlocked) is { } reason ? $"\n{reason}" : ""))
                 .AddAttributionText(lists)
-                .AddButton(new ToastButton().SetContent("Blocca")
+                .AddButton(new ToastButton().SetContent(L.T("alert-notifier.block"))
                     .AddArgument(ActionKey, "block").AddArgument(AddressKey, a.RemoteAddress))
-                .AddButton(new ToastButton().SetContent("Consenti")
+                .AddButton(new ToastButton().SetContent(L.T("alert-notifier.allow"))
                     .AddArgument(ActionKey, "allow").AddArgument(AddressKey, a.RemoteAddress))
                 .SetToastScenario(ToastScenario.Reminder) // resta visibile finché non si sceglie
                 .Show(t => t.Tag = $"alert-{a.Id}");
@@ -93,7 +93,7 @@ public sealed class AlertNotifier : IDisposable
         {
             if (!_journaledPrograms.Add((a.Id, a.Status))) continue; // già visto in questa sessione con lo stesso stato
             var destination = a.Destination is null ? "" : a.Host is { } h ? $" → {h} ({a.Destination})" : $" → {a.Destination}";
-            var signature = a.Signature?.Text ?? "Firma non letta";
+            var signature = a.Signature?.Text ?? L.T("alert-notifier.signature-not-read");
             var change = a.Change is { } c ? $" · {c}" : "";
             AlertLog.Add(IntExt.Core.Alerts.AlertCategory.NewProgram, a.Title, $"{a.Name}{destination} · {signature}{change}",
                 key: $"prog-{a.Id}", program: a.Path, time: a.Time);
@@ -103,13 +103,13 @@ public sealed class AlertNotifier : IDisposable
             new ToastContentBuilder()
                 .AddArgument(ActionKey, "programs")
                 .AddText(a.Kind == IntExt.Core.Programs.ProgramAlertKind.New
-                    ? (suspicious ? "Programma nuovo in rete, NON firmato o con firma sospetta" : "Programma nuovo in rete")
-                    : "Programma conosciuto modificato")
+                    ? (suspicious ? L.T("alert-notifier.new-program-on-network-not-signed") : L.T("alert-notifier.new-program-on-network"))
+                    : L.T("alert-notifier.known-program-has-changed"))
                 .AddText($"{a.Name}{destination}")
                 .AddAttributionText(signature + change)
-                .AddButton(new ToastButton().SetContent("Blocca…").AddArgument(ActionKey, "progblock").AddArgument(PathKey, a.Path))
-                .AddButton(new ToastButton().SetContent("Va bene").AddArgument(ActionKey, "progok").AddArgument(PathKey, a.Path))
-                .AddButton(new ToastButton().SetContent("Verifica su VirusTotal").AddArgument(ActionKey, "progvt").AddArgument(PathKey, a.Path))
+                .AddButton(new ToastButton().SetContent(L.T("alert-notifier.block-2")).AddArgument(ActionKey, "progblock").AddArgument(PathKey, a.Path))
+                .AddButton(new ToastButton().SetContent(L.T("alert-notifier.its-fine")).AddArgument(ActionKey, "progok").AddArgument(PathKey, a.Path))
+                .AddButton(new ToastButton().SetContent(L.T("alert-notifier.check-on-virustotal")).AddArgument(ActionKey, "progvt").AddArgument(PathKey, a.Path))
                 .Show(t => t.Tag = $"prog-{a.Id}");
         }
     }
@@ -130,15 +130,15 @@ public sealed class AlertNotifier : IDisposable
         _shownKeyChange = id;
         var key = $"confirm-key-{id}";
         if (AlertLog.Shared.Entries.Any(e => e.Key == key)) return; // già notificato prima di un riavvio dell'app
-        const string title = "PIN delle conferme cambiato";
-        const string text = "Il PIN di Windows che conferma le azioni delicate è stato registrato di nuovo. Se non hai reimpostato il PIN, controlla il Registro azioni.";
+        var title = L.T("alert-notifier.confirmation-pin-changed");
+        var text = L.T("alert-notifier.windows-pin-that-confirms-sensitive-actions");
         AlertLog.Add(IntExt.Core.Alerts.AlertCategory.Confirmation, title, text, key: key, time: time);
         new ToastContentBuilder()
             .AddArgument(ActionKey, "actions")
             .AddText(title)
             .AddText(text)
-            .AddAttributionText("Conferma delle azioni delicate")
-            .AddButton(new ToastButton().SetContent("Vedi").AddArgument(ActionKey, "actions"))
+            .AddAttributionText(L.T("alert-notifier.confirmation-sensitive-actions"))
+            .AddButton(new ToastButton().SetContent(L.T("alert-notifier.view")).AddArgument(ActionKey, "actions"))
             .Show(t => t.Tag = "confirm-key");
     }
 
@@ -153,12 +153,12 @@ public sealed class AlertNotifier : IDisposable
     {
         new ToastContentBuilder()
             .AddArgument(ActionKey, "update")
-            .AddText($"È uscita la versione {release.Version} di InteX Sentinel")
-            .AddText($"Hai la {current}. Nulla si scarica finché non lo chiedi tu.")
-            .AddAttributionText("Aggiornamenti")
-            .AddButton(new ToastButton().SetContent("Aggiorna…").AddArgument(ActionKey, "update"))
-            .AddButton(new ToastButtonDismiss("Più tardi"))
-            .AddButton(new ToastButton().SetContent("Salta questa versione")
+            .AddText(L.T("alert-notifier.intex-sentinel-is-out", release.Version))
+            .AddText(L.T("alert-notifier.you-have-nothing-is-downloaded-until", current))
+            .AddAttributionText(L.T("alert-notifier.updates"))
+            .AddButton(new ToastButton().SetContent(L.T("alert-notifier.update")).AddArgument(ActionKey, "update"))
+            .AddButton(new ToastButtonDismiss(L.T("alert-notifier.later")))
+            .AddButton(new ToastButton().SetContent(L.T("alert-notifier.skip-this-version"))
                 .AddArgument(ActionKey, "updateskip").AddArgument(VersionKey, release.Version.ToString()))
             .SetToastScenario(ToastScenario.Reminder)
             .Show(t => t.Tag = "update");
@@ -211,7 +211,7 @@ public sealed class AlertNotifier : IDisposable
             .AddArgument(ActionKey, "quotas")
             .AddText(e.Title)
             .AddText(e.Text)
-            .AddAttributionText(e.Blocked ? "Programma bloccato nel Firewall di Windows" : "Quote di traffico")
+            .AddAttributionText(e.Blocked ? L.T("alert-notifier.program-blocked-in-windows-firewall") : L.T("alert-notifier.data-limits"))
             .Show(t => t.Tag = $"quota-{e.Id}");
     }
 
@@ -226,7 +226,7 @@ public sealed class AlertNotifier : IDisposable
             .AddArgument(ActionKey, "disks")
             .AddText(alert.Title)
             .AddText(alert.Text)
-            .AddAttributionText("Salute dei dischi (SMART)")
+            .AddAttributionText(L.T("alert-notifier.disk-health-smart"))
             .Show();
     }
 
@@ -235,25 +235,25 @@ public sealed class AlertNotifier : IDisposable
     public static void ShowLanDevice(IntExt.Core.Lan.LanDevice device, string? vendor, string? likelyName = null)
     {
         var guess = IntExt.Core.Lan.LanDeviceBook.Guess(device, vendor);
-        var what = device.Profile?.ModelText ?? vendor ?? (device.RandomMac ? "Dispositivo con MAC casuale (telefono, tablet o PC)" : "Produttore sconosciuto");
+        var what = device.Profile?.ModelText ?? vendor ?? (device.RandomMac ? L.T("alert-notifier.device-with-random-mac-phone-tablet") : L.T("alert-notifier.unknown-manufacturer"));
         if (guess.Category != IntExt.Core.Lan.DeviceCategory.Unknown) what = $"{IntExt.Core.Lan.DeviceClassifier.Label(guess.Category)} · {what}";
         var name = device.HostName ?? device.Profile?.FriendlyName;
-        AlertLog.Add(IntExt.Core.Alerts.AlertCategory.HomeNetwork, "Nuovo dispositivo nella rete di casa",
-            $"{(likelyName is not null ? $"Sembra «{likelyName}» con un MAC nuovo" : name is not null ? $"{name} · {what}" : what)} ({device.Ip})",
+        AlertLog.Add(IntExt.Core.Alerts.AlertCategory.HomeNetwork, L.T("alert-notifier.new-device-on-your-home-network"),
+            $"{(likelyName is not null ? L.T("alert-notifier.it-looks-like-with-new-mac", likelyName) : name is not null ? $"{name} · {what}" : what)} ({device.Ip})",
             key: $"lan-{device.Mac}-{DateTimeOffset.Now:yyyyMMddHHmm}", address: device.Ip.ToString());
         var toast = new ToastContentBuilder()
             .AddArgument(ActionKey, "lan")
-            .AddText("Nuovo dispositivo nella rete di casa")
+            .AddText(L.T("alert-notifier.new-device-on-your-home-network"))
             .AddText(likelyName is not null
-                ? $"Sembra «{likelyName}» con un MAC nuovo ({device.LikelyReason})"
+                ? L.T("alert-notifier.it-looks-like-with-new-mac-2", likelyName, device.LikelyReason)
                 : name is not null ? $"{name} · {what}" : what)
             .AddAttributionText($"{device.Ip} · {device.Mac}");
         if (likelyName is not null)
-            toast.AddButton(new ToastButton().SetContent("È lui")
+            toast.AddButton(new ToastButton().SetContent(L.T("alert-notifier.thats-one"))
                 .AddArgument(ActionKey, "lanmerge").AddArgument(NetworkKey, device.Network).AddArgument(MacKey, device.Mac));
-        toast.AddButton(new ToastButton().SetContent(likelyName is not null ? "È un altro mio" : "È mio")
+        toast.AddButton(new ToastButton().SetContent(likelyName is not null ? L.T("alert-notifier.another-one-mine") : L.T("alert-notifier.its-mine"))
                 .AddArgument(ActionKey, "lanknown").AddArgument(NetworkKey, device.Network).AddArgument(MacKey, device.Mac))
-            .AddButton(new ToastButton().SetContent("Vedi").AddArgument(ActionKey, "lan"))
+            .AddButton(new ToastButton().SetContent(L.T("alert-notifier.view")).AddArgument(ActionKey, "lan"))
             .Show(t => t.Tag = "lan-" + device.Mac.Replace(":", "", StringComparison.Ordinal));
     }
 
@@ -268,11 +268,11 @@ public sealed class AlertNotifier : IDisposable
             .AddArgument(ActionKey, "sentinel")
             .AddText(e.Title)
             .AddText(e.Text)
-            .AddAttributionText("Sentinella della rete" + (e.Network is { } n ? " · " + n : ""));
+            .AddAttributionText(L.T("alert-notifier.network-sentinel", e.Network is { } n ? " · " + n : ""));
         if (e.IsSecurity)
-            toast.AddButton(new ToastButton().SetContent("È normale")
+            toast.AddButton(new ToastButton().SetContent(L.T("alert-notifier.this-is-normal"))
                     .AddArgument(ActionKey, "sentinelok").AddArgument(EventKey, e.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)))
-                .AddButton(new ToastButton().SetContent("Vedi").AddArgument(ActionKey, "sentinel"));
+                .AddButton(new ToastButton().SetContent(L.T("alert-notifier.view")).AddArgument(ActionKey, "sentinel"));
         toast.Show(t => t.Tag = "sentinel-" + e.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
@@ -284,11 +284,11 @@ public sealed class AlertNotifier : IDisposable
             .AddArgument(ActionKey, "router")
             .AddText(e.Title)
             .AddText(e.Text)
-            .AddAttributionText("Router della rete di casa");
+            .AddAttributionText(L.T("alert-notifier.home-network-router"));
         if (e.Status == IntExt.Core.NetOps.RouterEventStatus.ToReview)
-            toast.AddButton(new ToastButton().SetContent("È normale")
+            toast.AddButton(new ToastButton().SetContent(L.T("alert-notifier.this-is-normal"))
                     .AddArgument(ActionKey, "routerok").AddArgument(EventKey, e.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)))
-                .AddButton(new ToastButton().SetContent("Vedi").AddArgument(ActionKey, "router"));
+                .AddButton(new ToastButton().SetContent(L.T("alert-notifier.view")).AddArgument(ActionKey, "router"));
         toast.Show(t => t.Tag = "router-" + e.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
@@ -311,16 +311,16 @@ public sealed class AlertNotifier : IDisposable
         switch (e.Kind)
         {
             case IntExt.Core.Lan.WifiEventKind.OpenNetwork:
-                toast.AddButton(new ToastButtonDismiss("Ho capito"))
-                    .AddButton(new ToastButton().SetContent("Non avvisarmi per questa rete").AddArgument(ActionKey, "wifiquiet").AddArgument(EventKey, id));
+                toast.AddButton(new ToastButtonDismiss(L.T("alert-notifier.got-it")))
+                    .AddButton(new ToastButton().SetContent(L.T("alert-notifier.dont-tell-me-about-this-network")).AddArgument(ActionKey, "wifiquiet").AddArgument(EventKey, id));
                 break;
             case IntExt.Core.Lan.WifiEventKind.Downgrade:
-                toast.AddButton(new ToastButton().SetContent("È il mio nuovo access point").AddArgument(ActionKey, "wifiok").AddArgument(EventKey, id))
-                    .AddButton(new ToastButton().SetContent("Disconnetti").AddArgument(ActionKey, "wifidisc"));
+                toast.AddButton(new ToastButton().SetContent(L.T("alert-notifier.its-my-new-access-point")).AddArgument(ActionKey, "wifiok").AddArgument(EventKey, id))
+                    .AddButton(new ToastButton().SetContent(L.T("alert-notifier.disconnect")).AddArgument(ActionKey, "wifidisc"));
                 break;
             case IntExt.Core.Lan.WifiEventKind.WeakSignal:
-                toast.AddButton(new ToastButton().SetContent("Apri Wi-Fi").AddArgument(ActionKey, "wifi"))
-                    .AddButton(new ToastButton().SetContent("Silenzia per oggi").AddArgument(ActionKey, "wifimute"));
+                toast.AddButton(new ToastButton().SetContent(L.T("alert-notifier.open-wi-fi")).AddArgument(ActionKey, "wifi"))
+                    .AddButton(new ToastButton().SetContent(L.T("alert-notifier.mute-for-today")).AddArgument(ActionKey, "wifimute"));
                 break;
         }
         toast.Show(t => t.Tag = "wifi-" + id);

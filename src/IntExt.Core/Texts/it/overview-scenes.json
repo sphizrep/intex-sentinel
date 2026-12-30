@@ -1,0 +1,20 @@
+{
+  "overview-scenes.paused-on-battery-to-keep-it": "⏸ In pausa a batteria · per tenerla attiva: Impostazioni › Accessibilità › Animazioni «Complete»",
+  "overview-scenes.disk": "Disco",
+  "overview-scenes.fan": "Ventola",
+  "overview-scenes.high-temperature": " · temperatura alta",
+  "overview-scenes.fan-alarm": " · ventola in allarme",
+  "overview-scenes.busiest": " · più impegnato",
+  "overview-scenes.busiest-2": " · più impegnata",
+  "overview-scenes.network": "Rete",
+  "overview-scenes.battery": "Batteria · {0:0}%",
+  "overview-scenes.battery-2": "Batteria",
+  "overview-scenes.power-supply-w": "Alimentatore · {0:0} W",
+  "overview-scenes.dynamic": "Dinamica",
+  "overview-scenes.classic": "Classica",
+  "overview-scenes.animated-scene": "Scena animata",
+  "overview-scenes.cards-with-numbers-lists-and-summaries": "Riquadri con numeri, elenchi e riepiloghi",
+  "overview-scenes.stops-or-restarts-movement-scene": "Ferma o riavvia il movimento della scena",
+  "overview-scenes.resume-animation": "Riprendi animazione",
+  "overview-scenes.pause-animation": "Pausa animazione"
+}

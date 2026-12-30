@@ -39,7 +39,7 @@ public sealed partial class WfpBlocker : IDisposable
     private bool _started;
 
     /// <summary>Null se i filtri funzionano, altrimenti il motivo (es. servizio non elevato).</summary>
-    public string? Problem { get; private set; } = "non avviato";
+    public string? Problem { get; private set; } = L.T("wfp-blocker.not-started");
 
     /// <summary>Ultimo filtro che non è stato possibile creare o togliere (diagnostica: gli altri restano attivi).</summary>
     public string? LastError { get; private set; }
@@ -72,7 +72,7 @@ public sealed partial class WfpBlocker : IDisposable
                 var rc = FwpmEngineOpen0(null, RpcCAuthnWinnt, IntPtr.Zero, sessionPtr, out _engine);
                 if (rc != 0)
                 {
-                    Problem = $"impossibile aprire il motore del firewall (errore 0x{rc:X8})";
+                    Problem = L.T("wfp-blocker.couldnt-open-firewall-engine-error-0x", rc);
                     return false;
                 }
             }
@@ -84,7 +84,7 @@ public sealed partial class WfpBlocker : IDisposable
             var rc2 = AddSubLayer();
             if (rc2 != 0 && rc2 != ErrorAlreadyExists)
             {
-                Problem = $"impossibile creare il sottolivello dei filtri (errore 0x{rc2:X8})";
+                Problem = L.T("wfp-blocker.couldnt-create-filter-sublayer-error-0x", rc2);
                 _ = FwpmEngineClose0(_engine);
                 _engine = IntPtr.Zero;
                 return false;
@@ -108,7 +108,7 @@ public sealed partial class WfpBlocker : IDisposable
             DisplayData = new FwpmDisplayData0
             {
                 Name = strings.String(SubLayerName),
-                Description = strings.String($"Blocchi di {AppIdentity.DisplayName}: tolti da Windows quando il servizio si ferma."),
+                Description = strings.String(L.T("wfp-blocker.blocks-by-windows-removes-them-when", AppIdentity.DisplayName)),
             },
             Weight = 0xFFFF,
         };
@@ -188,7 +188,7 @@ public sealed partial class WfpBlocker : IDisposable
             // Come alla creazione: un solo nuovo tentativo se una transazione altrui non si è chiusa in tempo.
             if (rc == ErrorTimeout) rc = FwpmFilterDeleteById0(_engine, id);
             if (rc == 0 || rc == ErrorFilterNotFound) continue;
-            LastError = $"filtro \"{name}\" non tolto (errore 0x{rc:X8})";
+            LastError = L.T("wfp-blocker.filter-not-removed-error-0x", name, rc);
             if (StillActive(rc)) left.Add(id);
         }
         if (left.Count == 0) return true;
@@ -220,7 +220,7 @@ public sealed partial class WfpBlocker : IDisposable
             DisplayData = new FwpmDisplayData0
             {
                 Name = mem.String(name),
-                Description = mem.String($"Creato da {AppIdentity.DisplayName} (blocco diretto, gemello della regola del Firewall di Windows con lo stesso nome)."),
+                Description = mem.String(L.T("wfp-blocker.created-by-direct-block-twin-windows", AppIdentity.DisplayName)),
             },
             Flags = FilterFlagClearActionRight, // hard block: non scavalcabile da altri sottolivelli
             LayerKey = layer,
@@ -237,7 +237,7 @@ public sealed partial class WfpBlocker : IDisposable
             rc = FwpmFilterAdd0(_engine, ref filter, IntPtr.Zero, out id);
         if (rc != 0)
         {
-            LastError = $"filtro \"{name}\" non creato (errore 0x{rc:X8})";
+            LastError = L.T("wfp-blocker.filter-not-created-error-0x", name, rc);
             return null;
         }
         return id;
@@ -384,7 +384,7 @@ public sealed partial class WfpBlocker : IDisposable
             if (_engine != IntPtr.Zero) _ = FwpmEngineClose0(_engine); // sessione dinamica: Windows toglie i filtri
             _engine = IntPtr.Zero;
             _started = false;
-            Problem = "fermato";
+            Problem = L.T("wfp-blocker.stopped");
         }
     }
 

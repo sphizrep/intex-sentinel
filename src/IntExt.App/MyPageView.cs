@@ -59,7 +59,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         _customize = customizeItem;
         for (var i = 0; i < Columns; i++) _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var add = UiParts.Button("+ Aggiungi riquadro", () => { }, accent: true);
+        var add = UiParts.Button(L.T("my-page.add-card"), () => { }, accent: true);
         add.Click += (_, _) =>
         {
             var menu = MyPage.CatalogMenu();
@@ -67,31 +67,24 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
             menu.Placement = PlacementMode.Bottom;
             menu.IsOpen = true;
         };
-        add.ToolTip = "Mini-panoramiche, grafici, ping rapido o valori singoli; anche dal tasto destro su una scheda o un programma";
-        var caption = UiParts.Caption("le cose che guardi davvero, da pagine diverse, in un posto solo");
-        var templates = UiParts.Button("Modelli…", () =>
+        add.ToolTip = L.T("my-page.mini-overviews-charts-quick-ping-or");
+        var templates = UiParts.Button(L.T("my-page.templates"), () =>
         {
             if (Window.GetWindow(this) is { } owner) new MyPageTemplatesWindow(owner).ShowDialog();
         });
-        templates.ToolTip = "Parti da un modello: Solo il PC, Sicurezza o Tutto (in una pagina nuova o al posto di questa)";
+        templates.ToolTip = L.T("my-page.start-from-template-just-pc-security");
         var commands = UiParts.Inline(templates, add);
         commands.Children.Add(_customizeSlot);
-        var header = UiParts.Header("La mia pagina", caption, commands);
+        var header = UiParts.Header(L.T("my-page.my-page"), null, commands);
         header.Margin = new Thickness(0, 0, 0, 8);
 
         var pagesRow = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-        var hint = UiParts.Caption("tasto destro su una pagina per rinominarla, duplicarla o spostarla");
-        hint.VerticalAlignment = VerticalAlignment.Center;
-        hint.Margin = new Thickness(12, 0, 0, 0);
-        DockPanel.SetDock(hint, Dock.Right);
-        pagesRow.Children.Add(hint);
         pagesRow.Children.Add(new ScrollViewer
         {
             Content = _pages, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false,
         });
 
-        _empty = UiParts.Caption("Questa pagina è vuota. Usa «Modelli…» o «+ Aggiungi riquadro» qui sopra, oppure tasto destro su una scheda di Sistema · Risorse o su un " +
-                                 "programma › «Aggiungi a La mia pagina».", wrap: true);
+        _empty = UiParts.Caption(L.T("my-page.this-page-is-empty-start-from"), wrap: true);
         _empty.HorizontalAlignment = HorizontalAlignment.Center;
         _empty.TextAlignment = TextAlignment.Center;
         _empty.MaxWidth = 460;
@@ -127,8 +120,8 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
             var index = i;
             var pill = new RadioButton
             {
-                Content = pages[i].Name, GroupName = "mypages", IsChecked = i == MyPage.ActiveIndex, Margin = new Thickness(0, 0, 4, 0),
-                ToolTip = "Clic per mostrare questa pagina · tasto destro per rinominarla, duplicarla, spostarla o eliminarla",
+                Content = pages[i].Title, GroupName = "mypages", IsChecked = i == MyPage.ActiveIndex, Margin = new Thickness(0, 0, 4, 0),
+                ToolTip = L.T("my-page.right-click-to-rename-duplicate-move"),
             };
             pill.SetResourceReference(StyleProperty, "Segment");
             pill.Checked += (_, _) => Dispatcher.BeginInvoke(() => MyPage.SetActive(index));
@@ -137,20 +130,20 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
             pill.ContextMenuOpening += (_, _) =>
             {
                 menu.Items.Clear();
-                menu.Items.Add(MenuGrammar.Item("Mostra", () => MyPage.SetActive(index), bold: true));
+                menu.Items.Add(MenuGrammar.Item(L.T("my-page.show"), () => MyPage.SetActive(index), bold: true));
                 menu.Items.Add(MyTile.AllRangesMenu(MyPage.Pages[index]));
                 if (MyPage.StartItem(index) is { } start) menu.Items.Add(start);
-                menu.Items.Add(MenuGrammar.Item("Rinomina…", () => Rename(index), MenuBand.Page));
-                menu.Items.Add(MenuGrammar.Item("Duplica", () => MyPage.DuplicatePage(index, UniqueName(MyPage.Pages[index].Name + " (copia)")), MenuBand.Page));
-                var left = MenuGrammar.Item("Sposta a sinistra", () => MyPage.MovePage(index, -1), MenuBand.Page);
+                menu.Items.Add(MenuGrammar.Item(L.T("my-page.rename"), () => Rename(index), MenuBand.Page));
+                menu.Items.Add(MenuGrammar.Item(L.T("my-page.duplicate"), () => MyPage.DuplicatePage(index, UniqueName(L.T("my-page.copy", MyPage.Pages[index].Title))), MenuBand.Page));
+                var left = MenuGrammar.Item(L.T("my-page.move-left"), () => MyPage.MovePage(index, -1), MenuBand.Page);
                 left.IsEnabled = index > 0;
                 menu.Items.Add(left);
-                var right = MenuGrammar.Item("Sposta a destra", () => MyPage.MovePage(index, 1), MenuBand.Page);
+                var right = MenuGrammar.Item(L.T("my-page.move-right"), () => MyPage.MovePage(index, 1), MenuBand.Page);
                 right.IsEnabled = index < MyPage.Pages.Count - 1;
                 menu.Items.Add(right);
-                var delete = MenuGrammar.Item("Elimina pagina…", () => Delete(index), MenuBand.Page);
+                var delete = MenuGrammar.Item(L.T("my-page.delete-page"), () => Delete(index), MenuBand.Page);
                 delete.IsEnabled = MyPage.Pages.Count > 1;
-                if (!delete.IsEnabled) delete.ToolTip = "Deve restare almeno una pagina";
+                if (!delete.IsEnabled) delete.ToolTip = L.T("my-page.at-least-one-page-has-to");
                 menu.Items.Add(delete);
                 MenuGrammar.Normalize(menu);
             };
@@ -160,10 +153,10 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         var plus = new Button
         {
             Content = "+", MinWidth = 32, Padding = new Thickness(8, 2, 8, 2), VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Nuova pagina personale (es. Lavoro, Gioco, 2° monitor)",
+            ToolTip = L.T("my-page.new-personal-page-e-g-work"),
         };
         plus.Click += (_, _) => AddPage();
-        System.Windows.Automation.AutomationProperties.SetName(plus, "Nuova pagina personale");
+        System.Windows.Automation.AutomationProperties.SetName(plus, L.T("my-page.new-personal-page"));
         _pages.Children.Add(plus);
     }
 
@@ -178,8 +171,8 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
     {
         var owner = Window.GetWindow(this);
         if (owner is null) return;
-        var name = TextPrompt.Ask(owner, "Nuova pagina personale", "Nome della pagina", UniqueName($"Pagina {MyPage.Pages.Count + 1}"),
-            out var copy, "Parti da una copia della pagina mostrata adesso (altrimenti mini-panoramiche, grafici e ping)");
+        var name = TextPrompt.Ask(owner, L.T("my-page.new-personal-page"), L.T("my-page.page-name"), UniqueName(L.T("my-page.page", MyPage.Pages.Count + 1)),
+            out var copy, L.T("my-page.start-from-copy-page-shown-now"));
         if (name is null) return;
         MyPage.AddPage(UniqueName(name), copy);
     }
@@ -188,7 +181,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
     {
         var owner = Window.GetWindow(this);
         if (owner is null || index >= MyPage.Pages.Count) return;
-        var name = TextPrompt.Ask(owner, "Rinomina la pagina", "Nuovo nome", MyPage.Pages[index].Name, out _);
+        var name = TextPrompt.Ask(owner, L.T("my-page.rename-page"), L.T("my-page.new-name"), MyPage.Pages[index].Title, out _);
         if (name is not null) MyPage.RenamePage(index, name);
     }
 
@@ -197,8 +190,8 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         var owner = Window.GetWindow(this);
         if (owner is null || index >= MyPage.Pages.Count) return;
         var page = MyPage.Pages[index];
-        if (NetControlDialogs.Confirm(owner, $"Eliminare la pagina «{page.Name}» ({Counted.Of(page.Widgets.Count, "riquadro", "riquadri")})?\nLe altre pagine restano come sono.",
-                "Elimina pagina"))
+        if (NetControlDialogs.Confirm(owner, L.T("my-page.delete-page-other-pages-stay-as", page.Title, L.N("my-page.card", page.Widgets.Count)),
+                L.T("my-page.delete-page-2")))
             MyPage.DeletePage(index);
     }
 
@@ -283,11 +276,11 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         var more = new Button
         {
             Content = "⋯", Padding = new Thickness(6, 0, 6, 2), Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Top, ToolTip = "Opzioni del riquadro",
+            VerticalAlignment = VerticalAlignment.Top, ToolTip = L.T("my-page.card-options"),
             // In «Personalizza» il suo angolo è della × della cornice; il posto resta, così il titolo non si sposta.
             Visibility = Editing ? Visibility.Hidden : Visibility.Visible,
         };
-        System.Windows.Automation.AutomationProperties.SetName(more, $"Opzioni di {tile.Name}");
+        System.Windows.Automation.AutomationProperties.SetName(more, L.T("my-page.options-for", tile.Name));
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6), Background = System.Windows.Media.Brushes.Transparent };
         DockPanel.SetDock(more, Dock.Right);
         head.Children.Add(more);
@@ -313,7 +306,7 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
         if (tile.Nav is { } nav)
         {
             // Il suggerimento sta sulla riga del titolo, mai sopra il contenuto: sopra un grafico ne coprirebbe una parte.
-            head.ToolTip = "Doppio clic per aprire la pagina d'origine";
+            head.ToolTip = L.T("my-page.double-click-to-open-page-it");
             ToolTipService.SetInitialShowDelay(head, 1200);
             head.PreviewMouseLeftButtonDown += (_, e) =>
             {
@@ -359,19 +352,19 @@ public sealed partial class MyPageView : UserControl, ICustomizeHost
     /// </summary>
     private void FillMenu(ContextMenu menu, MyTile tile)
     {
-        if (tile.Nav is { } nav) menu.Items.Add(MenuGrammar.Item("Apri la pagina d'origine", () => _open(nav), bold: true));
+        if (tile.Nav is { } nav) menu.Items.Add(MenuGrammar.Item(L.T("my-page.open-page-it-comes-from"), () => _open(nav), bold: true));
         tile.FillMenu(menu);
         if (MyPage.Active is { } active) menu.Items.Add(MyTile.AllRangesMenu(active));
         var w = tile.Widget;
         var others = MyPage.Pages.Select((p, i) => (p, i)).Where(x => x.i != MyPage.ActiveIndex).ToList();
         if (others.Count > 0)
         {
-            var copy = MenuGrammar.Sub("Copia in un'altra pagina", MenuBand.Page);
+            var copy = MenuGrammar.Sub(L.T("my-page.copy-to-another-page"), MenuBand.Page);
             foreach (var (p, _) in others)
-                copy.Items.Add(MenuGrammar.Item(p.Name, () => { p.Widgets.Add(w.Clone()); MyPage.Save(); }));
+                copy.Items.Add(MenuGrammar.Item(p.Title, () => { p.Widgets.Add(w.Clone()); MyPage.Save(); }));
             menu.Items.Add(copy);
         }
-        menu.Items.Add(MenuGrammar.Item($"Togli «{tile.Name}» da {MyPage.Active?.Name ?? "La mia pagina"}", () => MyPage.Remove(w), MenuBand.Page));
+        menu.Items.Add(MenuGrammar.Item(L.T("my-page.remove-from", tile.Name, MyPage.Active?.Title ?? L.T("my-page.my-page")), () => MyPage.Remove(w), MenuBand.Page));
         if (_customize?.Invoke() is { } customize) menu.Items.Add(customize);
     }
 
@@ -418,7 +411,7 @@ internal static class TextPrompt
         var ok = new Button { Content = "OK", IsDefault = true, Padding = new Thickness(16, 4, 16, 4) };
         ok.SetResourceReference(StyleProperty, "AccentButtonStyle");
         ok.Click += (_, _) => { if (box.Text.Trim().Length > 0) dialog.DialogResult = true; };
-        var cancel = new Button { Content = "Annulla", IsCancel = true, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(8, 0, 0, 0) };
+        var cancel = new Button { Content = L.T("my-page.cancel"), IsCancel = true, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(8, 0, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);

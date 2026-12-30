@@ -31,14 +31,14 @@ public static class BulkText
         if (all.Count == 0) return "";
         var lines = all.Take(max).Select(n => "• " + n);
         var text = string.Join("\n", lines);
-        return all.Count > max ? text + $"\n… e altri {all.Count - max}" : text;
+        return all.Count > max ? L.T("bulk-plan.and-more", text, all.Count - max) : text;
     }
 
     /// <summary>Parte del messaggio di conferma che spiega cosa verrà saltato.</summary>
     public static string SkippedNote<T>(BulkPlan<T> plan) =>
         plan.Skipped.Count == 0
             ? ""
-            : $"\n\nSaltati ({plan.Skipped.Count}):\n" + List(plan.Skipped.Select(s => $"{s.Name}: {s.Reason}"), 8);
+            : L.T("bulk-plan.skipped", plan.Skipped.Count, List(plan.Skipped.Select(s => $"{s.Name}: {s.Reason}"), 8));
 
     /// <summary>
     /// Riepilogo dopo l'esecuzione, o null se tutto è andato a buon fine e non c'era niente da saltare
@@ -50,9 +50,9 @@ public static class BulkText
         if (skipped.Count == 0 && failed.Count == 0) return null;
         var text = $"{done} {doneText}.";
         if (skipped.Count > 0)
-            text += $"\n\nSaltati ({skipped.Count}):\n" + List(skipped.Select(s => $"{s.Name}: {s.Reason}"), 8);
+            text += L.T("bulk-plan.skipped", skipped.Count, List(skipped.Select(s => $"{s.Name}: {s.Reason}"), 8));
         if (failed.Count > 0)
-            text += $"\n\nNon riusciti ({failed.Count}):\n" + List(failed.Select(f => $"{f.Name}: {f.Error}"), 8);
+            text += L.T("bulk-plan.failed", failed.Count, List(failed.Select(f => $"{f.Name}: {f.Error}"), 8));
         return text;
     }
 }

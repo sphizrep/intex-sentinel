@@ -1,0 +1,7 @@
+{
+  "resource-chart.pc-off-asleep-or-service-stopped": "PC spento, in sospensione o servizio fermo",
+  "resource-chart.now": "adesso",
+  "resource-chart.off-no-data": "spento: nessun dato ({0})",
+  "resource-chart.in-progress-last-value-saved-service": "in corso: ultimo valore salvato (il servizio salva ogni minuto)",
+  "resource-chart.off": "spento"
+}

@@ -21,8 +21,8 @@ public sealed class RirResultView : UserControl
     private readonly TextBlock _holder = Big(), _asn = Big(), _prefix = Big(), _rpki = Big(), _visibility = Big();
     private readonly TextBlock _holderDetail = Caption("", wrap: true), _asnDetail = Caption("", wrap: true),
         _prefixDetail = Caption("", wrap: true), _rpkiDetail = Caption("", wrap: true), _visibilityDetail = Caption("", wrap: true);
-    private readonly RadioButton _who = new() { Content = "Chi è", IsChecked = true }, _routes = new() { Content = "Show route" },
-        _propagation = new() { Content = "Propagazione" };
+    private readonly RadioButton _who = new() { Content = L.T("rir-result.who-is-it"), IsChecked = true }, _routes = new() { Content = "Show route" },
+        _propagation = new() { Content = L.T("rir-result.propagation") };
     private readonly BgpRoutesView _routesView = new();
     private readonly BgpPropagationView _propagationView = new();
     private readonly TextBlock _bgpNotice = BgpLook.Notice("");
@@ -69,9 +69,9 @@ public sealed class RirResultView : UserControl
 
     public RirResultView()
     {
-        _prefixes.Columns.Add(Col("Prefisso", nameof(PrefixLine.Prefix), 1.2, nameof(PrefixLine.PrefixOrder)));
-        _prefixes.Columns.Add(Col("Visto dal", nameof(PrefixLine.First), 0.8, nameof(PrefixLine.FirstOrder)));
-        _prefixes.Columns.Add(Col("fino al", nameof(PrefixLine.Last), 0.8, nameof(PrefixLine.LastOrder)));
+        _prefixes.Columns.Add(Col(L.T("rir-result.prefix"), nameof(PrefixLine.Prefix), 1.2, nameof(PrefixLine.PrefixOrder)));
+        _prefixes.Columns.Add(Col(L.T("rir-result.seen-from"), nameof(PrefixLine.First), 0.8, nameof(PrefixLine.FirstOrder)));
+        _prefixes.Columns.Add(Col(L.T("rir-result.until"), nameof(PrefixLine.Last), 0.8, nameof(PrefixLine.LastOrder)));
         _prefixes.Columns.Add(RouteLinkColumn());
         _routesView.Prefill = text => Prefill?.Invoke(text);
         _propagationView.Prefill = text => Prefill?.Invoke(text);
@@ -84,17 +84,17 @@ public sealed class RirResultView : UserControl
             b.SetResourceReference(StyleProperty, "Segment");
             b.Checked += (_, _) => ShowPart();
         }
-        _who.ToolTip = "Chi possiede la risorsa: prefissi annunciati, vicini, storico degli annunci e registrazione.";
-        _routes.ToolTip = "I percorsi AS verso il prefisso visti dai router collegati ai collettori RIPE RIS, come uno «show route».";
-        _propagation.ToolTip = "L'albero delle reti che portano il prefisso fino all'origine, e il confronto con il tuo traceroute.";
+        _who.ToolTip = L.T("rir-result.announced-prefixes-neighbours-announcement-history-and");
+        _routes.ToolTip = L.T("rir-result.as-paths-to-prefix-as-seen");
+        _propagation.ToolTip = L.T("rir-result.tree-networks-up-to-origin-and");
         _neighbours.Columns.Add(Col("ASN", nameof(NeighbourLine.Asn), 0.6, nameof(NeighbourLine.AsnOrder)));
-        _neighbours.Columns.Add(Col("Nome (database locale)", nameof(NeighbourLine.Name), 1.6));
-        _neighbours.Columns.Add(Col("Lato", nameof(NeighbourLine.Side), 0.9));
-        _neighbours.Columns.Add(Col("Visto da", nameof(NeighbourLine.Power), 0.6, nameof(NeighbourLine.PowerOrder)));
-        _history.Columns.Add(Col("Rete d'origine", nameof(HistoryLine.Origin), 1.4, nameof(HistoryLine.OriginAsn)));
-        _history.Columns.Add(Col("Prefisso", nameof(HistoryLine.Prefix), 1, nameof(HistoryLine.PrefixOrder)));
-        _history.Columns.Add(Col("Dal", nameof(HistoryLine.Start), 0.7, nameof(HistoryLine.StartOrder)));
-        _history.Columns.Add(Col("Al", nameof(HistoryLine.End), 0.7, nameof(HistoryLine.EndOrder)));
+        _neighbours.Columns.Add(Col(L.T("rir-result.name-local-database"), nameof(NeighbourLine.Name), 1.6));
+        _neighbours.Columns.Add(Col(L.T("rir-result.side"), nameof(NeighbourLine.Side), 0.9));
+        _neighbours.Columns.Add(Col(L.T("rir-result.seen-by"), nameof(NeighbourLine.Power), 0.6, nameof(NeighbourLine.PowerOrder)));
+        _history.Columns.Add(Col(L.T("rir-result.origin-network"), nameof(HistoryLine.Origin), 1.4, nameof(HistoryLine.OriginAsn)));
+        _history.Columns.Add(Col(L.T("rir-result.prefix"), nameof(HistoryLine.Prefix), 1, nameof(HistoryLine.PrefixOrder)));
+        _history.Columns.Add(Col(L.T("rir-result.from"), nameof(HistoryLine.Start), 0.7, nameof(HistoryLine.StartOrder)));
+        _history.Columns.Add(Col(L.T("rir-result.to"), nameof(HistoryLine.End), 0.7, nameof(HistoryLine.EndOrder)));
         _registration.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _registration.ColumnDefinitions.Add(new ColumnDefinition());
         _prefixSearch.Box.TextChanged += (_, _) => FilterPrefixes();
@@ -104,13 +104,12 @@ public sealed class RirResultView : UserControl
 
         var kpis = new Grid { Margin = new Thickness(0, 4, 0, 12) };
         for (var i = 0; i < 5; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(i == 0 ? 1.6 : 1, GridUnitType.Star) });
-        kpis.Children.Add(At(Kpi("Titolare", _holder, _holderDetail), 0, 0));
-        kpis.Children.Add(At(Kpi("Annunciato da", _asn, _asnDetail, motifColor: GoodColor), 0, 1));
-        kpis.Children.Add(At(Kpi("Prefisso", _prefix, _prefixDetail), 0, 2));
+        kpis.Children.Add(At(Kpi(L.T("rir-result.holder"), _holder, _holderDetail), 0, 0));
+        kpis.Children.Add(At(Kpi(L.T("rir-result.announced-by"), _asn, _asnDetail, motifColor: GoodColor), 0, 1));
+        kpis.Children.Add(At(Kpi(L.T("rir-result.prefix"), _prefix, _prefixDetail), 0, 2));
         kpis.Children.Add(At(Kpi("RPKI", _rpki, _rpkiDetail), 0, 3));
-        kpis.Children.Add(At(Kpi("Visibilità", _visibility, _visibilityDetail, last: true,
-            toolTip: "Quanti router collegati ai collettori RIPE RIS (punti di osservazione in decine di città) vedono il prefisso.\n" +
-                     "Se lo vedono quasi tutti, è raggiungibile da tutta Internet."), 0, 4));
+        kpis.Children.Add(At(Kpi(L.T("rir-result.visibility"), _visibility, _visibilityDetail, last: true,
+            toolTip: L.T("rir-result.how-many-routers-at-ripe-ris")), 0, 4));
 
         var sections = new Grid();
         sections.ColumnDefinitions.Add(new ColumnDefinition());
@@ -119,16 +118,13 @@ public sealed class RirResultView : UserControl
         sections.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         sections.RowDefinitions.Add(new RowDefinition { Height = new GridLength(12) });
         sections.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var prefixCard = Card(Stack(_prefixes, Header("Prefissi annunciati", _prefixesCaption, _prefixSearch))).CardId("rir.prefixes");
-        Note(prefixCard, "Prefissi che la rete annuncia adesso, secondo i collettori RIPE RIS. Doppio clic: scrive il prefisso nella ricerca.");
-        var neighbourCard = Card(Stack(_neighbours, Header("Vicini", _neighboursCaption))).CardId("rir.neighbours");
-        Note(neighbourCard, "Reti collegate direttamente (RIPE RIS). Sinistra = fornitori o pari, verso Internet; destra = clienti.\n" +
-                            "«Visto da» = quanti collettori vedono il collegamento. I nomi vengono dal database ASN sul PC, se scaricato.\n" +
-                            "Doppio clic: scrive l'ASN nella ricerca.");
-        var historyCard = Card(Stack(_history, Header("Storico degli annunci", null), _historyCaption)).CardId("rir.history");
-        Note(historyCard, "Chi ha annunciato il prefisso nel tempo (RIPE RIS). Più reti d'origine nello stesso periodo possono indicare un dirottamento\n" +
-                          "o un servizio distribuito (anycast). Doppio clic: scrive l'ASN nella ricerca.");
-        var registrationCard = Card(Stack(_registration, Header("Registrazione (RDAP)", _registrationCaption))).CardId("rir.registration");
+        var prefixCard = Card(Stack(_prefixes, Header(L.T("rir-result.announced-prefixes"), _prefixesCaption, _prefixSearch))).CardId("rir.prefixes");
+        Note(prefixCard, L.T("rir-result.prefixes-network-is-announcing-now-according"));
+        var neighbourCard = Card(Stack(_neighbours, Header(L.T("rir-result.neighbours"), _neighboursCaption))).CardId("rir.neighbours");
+        Note(neighbourCard, L.T("rir-result.left-providers-or-peers-right-customers"));
+        var historyCard = Card(Stack(_history, Header(L.T("rir-result.announcement-history"), null), _historyCaption)).CardId("rir.history");
+        Note(historyCard, L.T("rir-result.several-origin-networks-in-same-period"));
+        var registrationCard = Card(Stack(_registration, Header(L.T("rir-result.registration-rdap"), _registrationCaption))).CardId("rir.registration");
         sections.Children.Add(At(prefixCard, 0, 0));
         sections.Children.Add(At(neighbourCard, 0, 2));
         sections.Children.Add(At(historyCard, 2, 0));
@@ -172,7 +168,7 @@ public sealed class RirResultView : UserControl
         link.SetValue(TextBlock.TextDecorationsProperty, TextDecorations.Underline);
         link.SetValue(CursorProperty, System.Windows.Input.Cursors.Hand);
         link.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
-        link.SetValue(ToolTipProperty, "Cerca subito questo prefisso su RIPE Stat (come premere Cerca) e apre la vista «Show route».");
+        link.SetValue(ToolTipProperty, L.T("rir-result.looks-up-this-prefix-on-ripe"));
         link.SetResourceReference(TextBlock.ForegroundProperty, "AppAccentBrush");
         link.AddHandler(MouseLeftButtonUpEvent, new System.Windows.Input.MouseButtonEventHandler((sender, e) =>
         {
@@ -192,21 +188,21 @@ public sealed class RirResultView : UserControl
     {
         var holder = r.HolderShown();
         _holder.Text = holder ?? "—";
-        var registry = r.Rir is null && r.Country is null ? null : $"{r.Rir ?? "registro ?"} · {r.Country ?? "?"}";
+        var registry = r.Rir is null && r.Country is null ? null : $"{r.Rir ?? L.T("rir-result.registry")} · {r.Country ?? "?"}";
         var blockName = r.Kind == RirQueryKind.Asn ? r.Registration?.Name : r.Registration?.Name is { } n && n != holder ? n : null;
         _holderDetail.Text = string.Join(" · ", new[] { registry, blockName }.Where(x => !string.IsNullOrEmpty(x)));
-        _asn.Text = r.Asn is { } a ? $"AS{a}" : r.Announced == false ? "non annunciato" : "—";
-        _asnDetail.Text = (r.AsnHolder ?? "") + (r.Origins.Count > 1 ? $" · anche {string.Join(", ", r.Origins.Skip(1).Select(o => "AS" + o))}" : "");
+        _asn.Text = r.Asn is { } a ? $"AS{a}" : r.Announced == false ? L.T("rir-result.not-announced") : "—";
+        _asnDetail.Text = (r.AsnHolder ?? "") + (r.Origins.Count > 1 ? L.T("rir-result.also", string.Join(", ", r.Origins.Skip(1).Select(o => "AS" + o))) : "");
         _prefix.Text = r.Kind == RirQueryKind.Asn ? $"{r.PrefixesV4 + r.PrefixesV6:N0}" : r.Prefix ?? "—";
-        _prefixDetail.Text = r.Kind == RirQueryKind.Asn ? $"prefissi annunciati ({r.PrefixesV4:N0} IPv4, {r.PrefixesV6:N0} IPv6)"
-            : r.Announced == false ? "non annunciato in BGP" : r.Registration?.Range ?? "";
-        _rpki.Text = r.RpkiStatus is { } s ? RirResult.RpkiText(s) : r.Kind == RirQueryKind.Asn ? "per prefisso" : "—";
+        _prefixDetail.Text = r.Kind == RirQueryKind.Asn ? L.T("rir-result.announced-prefixes-ipv4-ipv6", r.PrefixesV4, r.PrefixesV6)
+            : r.Announced == false ? L.T("rir-result.not-announced-in-bgp") : r.Registration?.Range ?? "";
+        _rpki.Text = r.RpkiStatus is { } s ? RirResult.RpkiText(s) : r.Kind == RirQueryKind.Asn ? L.T("rir-result.per-prefix") : "—";
         _rpki.ClearValue(TextBlock.ForegroundProperty);
         if (r.RpkiStatus?.ToLowerInvariant() is "valid") _rpki.Foreground = GoodBrush;
         else if (r.RpkiStatus?.ToLowerInvariant() is "invalid" or "invalid_asn" or "invalid_length") _rpki.Foreground = AlertBrush;
         else if (r.RpkiStatus is not null) _rpki.Foreground = WarnBrush;
         _rpkiDetail.Text = r.Roas.Count > 0 ? string.Join("; ", r.Roas.Take(3).Select(x => $"ROA AS{x.Origin} {x.Prefix} max /{x.MaxLength}"))
-            : r.Kind == RirQueryKind.Asn ? "cerca un prefisso per la validità" : r.RpkiStatus is null ? "" : "nessuna ROA copre il prefisso";
+            : r.Kind == RirQueryKind.Asn ? L.T("rir-result.search-for-prefix-to-check-validity") : r.RpkiStatus is null ? "" : L.T("rir-result.no-roa-covers-prefix");
 
         // ---- Visibilità e viste BGP ----
         var bgp = r.Bgp is { Paths.Count: > 0 } ? r.Bgp : null;
@@ -216,10 +212,8 @@ public sealed class RirResultView : UserControl
             // Il totale di RIPE Stat conta solo i router con la tabella completa; i percorsi arrivano anche da quelli con una
             // tabella parziale, quindi chi vede il prefisso può superarlo («339 su 325»): in quel caso niente «su».
             var total = bgp.TotalPeers is { } all && all >= bgp.Peers ? all : (int?)null;
-            _visibility.Text = total is { } of ? $"{bgp.Peers:N0} su {of:N0}" : $"{bgp.Peers:N0}";
-            _visibilityDetail.Text = $"router di {bgp.Collectors.Count} collettori RIPE RIS" + (bgp.Time is { } t ? $" · dati delle {t.LocalDateTime:HH:mm}" : "") +
-                                     (total is null && bgp.TotalPeers is { } full ? $" · {full:N0} hanno la tabella completa" : "") +
-                                     (bgp.Prefix != r.Prefix && r.Prefix is not null ? $" · prefisso {bgp.Prefix}" : "");
+            _visibility.Text = total is { } of ? L.T("rir-result.text", bgp.Peers, of) : $"{bgp.Peers:N0}";
+            _visibilityDetail.Text = L.T("rir-result.routers-at-ripe-ris-collectors", bgp.Collectors.Count, bgp.Time is { } t ? L.T("rir-result.data-from", t.LocalDateTime) : "", total is null && bgp.TotalPeers is { } full ? L.T("rir-result.have-full-table", full) : "", bgp.Prefix != r.Prefix && r.Prefix is not null ? L.T("rir-result.prefix-2", bgp.Prefix) : "");
             _bgp = bgp;
             var local = BgpLocalContext.For(bgp);
             _routesView.Show(bgp, local);
@@ -227,14 +221,13 @@ public sealed class RirResultView : UserControl
         }
         else
         {
-            _visibility.Text = r.Kind == RirQueryKind.Asn ? "per prefisso" : r.Announced == false ? "nessuna" : "—";
-            _visibilityDetail.Text = r.Kind == RirQueryKind.Asn ? "cerca uno dei suoi prefissi" : r.Announced == false ? "il prefisso non è annunciato" : "";
+            _visibility.Text = r.Kind == RirQueryKind.Asn ? L.T("rir-result.per-prefix") : r.Announced == false ? L.T("rir-result.none") : "—";
+            _visibilityDetail.Text = r.Kind == RirQueryKind.Asn ? L.T("rir-result.search-for-one-its-prefixes") : r.Announced == false ? L.T("rir-result.prefix-isnt-announced") : "";
             _bgpNotice.Text = r.Kind == RirQueryKind.Asn
-                ? "Show route e propagazione valgono per un indirizzo o un prefisso. Per questa rete (ASN) scegli uno dei suoi prefissi: in «Chi è», " +
-                  "nella tabella «Prefissi annunciati», clic su «Show route»: parte la ricerca di quel prefisso."
-                : r.Announced == false ? "Il prefisso non è annunciato in BGP: nessun router lo vede, quindi non ci sono percorsi da mostrare."
-                : saved ? "Questa ricerca salvata non contiene i percorsi BGP (è di una versione precedente, o RIPE Stat non aveva risposto): premi «Cerca di nuovo» per averli."
-                : "RIPE Stat non ha restituito percorsi per questa risorsa (vedi in fondo le parti non riuscite). Riprova fra poco.";
+                ? L.T("rir-result.for-network-asn-choose-one-its")
+                : r.Announced == false ? L.T("rir-result.prefix-isnt-announced-in-bgp-no")
+                : saved ? L.T("rir-result.this-saved-search-doesnt-include-bgp")
+                : L.T("rir-result.ripe-stat-returned-no-paths-try");
         }
         if (_pending is { } part && _hasBgp) Select(part);
         _pending = null;
@@ -243,27 +236,27 @@ public sealed class RirResultView : UserControl
         _allPrefixes = r.Prefixes.Select(p => new PrefixLine(p.Prefix, Day(p.First), Day(p.Last), NetTarget.PrefixKey(p.Prefix), Ticks(p.First), Ticks(p.Last))).ToList();
         _prefixSearch.Box.Text = "";
         FilterPrefixes();
-        _prefixesCaption.Text = r.Asn is null ? "nessuna rete d'origine"
-            : $"AS{r.Asn} · {r.PrefixesV4:N0} IPv4 · {r.PrefixesV6:N0} IPv6" + (r.PrefixesV4 + r.PrefixesV6 > r.Prefixes.Count ? $" (primi {r.Prefixes.Count})" : "");
+        _prefixesCaption.Text = r.Asn is null ? L.T("rir-result.no-origin-network")
+            : $"AS{r.Asn} · {r.PrefixesV4:N0} IPv4 · {r.PrefixesV6:N0} IPv6" + (r.PrefixesV4 + r.PrefixesV6 > r.Prefixes.Count ? L.T("rir-result.first", r.Prefixes.Count) : "");
 
         _neighbours.ItemsSource = r.Neighbours.Select(x => new NeighbourLine("AS" + x.Asn, x.Name ?? "",
-            x.Side switch { "left" => "sinistra (fornitore/pari)", "right" => "destra (cliente)", _ => "incerto" }, x.Power.ToString(CultureInfo.CurrentCulture),
+            x.Side switch { "left" => L.T("rir-result.left-provider-peer"), "right" => L.T("rir-result.right-customer"), _ => L.T("rir-result.uncertain") }, x.Power.ToString(CultureInfo.CurrentCulture),
             x.Asn, x.Power)).ToList();
-        _neighboursCaption.Text = r.Asn is null ? "" : $"sinistra {r.NeighboursLeft:N0} · destra {r.NeighboursRight:N0}";
+        _neighboursCaption.Text = r.Asn is null ? "" : L.T("rir-result.left-right", r.NeighboursLeft, r.NeighboursRight);
 
         _history.ItemsSource = r.History.Select(h => new HistoryLine($"AS{h.Origin}" + (h.Name is { Length: > 0 } n2 ? " " + n2 : ""), h.Origin,
-            h.Prefix, Day(h.Start), h.End > DateTimeOffset.UtcNow.AddDays(-2) ? "oggi" : Day(h.End), NetTarget.PrefixKey(h.Prefix), Ticks(h.Start), Ticks(h.End))).ToList();
+            h.Prefix, Day(h.Start), h.End > DateTimeOffset.UtcNow.AddDays(-2) ? L.T("rir-result.today") : Day(h.End), NetTarget.PrefixKey(h.Prefix), Ticks(h.Start), Ticks(h.End))).ToList();
         var origins = r.History.Select(h => h.Origin).Distinct().ToList();
-        _historyCaption.Text = r.Kind == RirQueryKind.Asn ? "Per un ASN lo storico è per prefisso: cerca uno dei suoi prefissi."
-            : r.History.Count == 0 ? "Nessun annuncio registrato."
-            : origins.Count == 1 ? $"Sempre annunciato da AS{origins[0]} dal {r.History.Min(h => h.Start).LocalDateTime:dd/MM/yyyy}."
-            : $"Annunciato da {origins.Count} reti diverse nel tempo: {string.Join(", ", origins.Take(5).Select(o => "AS" + o))}.";
+        _historyCaption.Text = r.Kind == RirQueryKind.Asn ? L.T("rir-result.for-asn-history-is-per-prefix")
+            : r.History.Count == 0 ? L.T("rir-result.no-announcements-on-record")
+            : origins.Count == 1 ? L.T("rir-result.always-announced-by-as-since", origins[0], r.History.Min(h => h.Start).LocalDateTime)
+            : L.T("rir-result.announced-by-different-networks-over-time", origins.Count, string.Join(", ", origins.Take(5).Select(o => "AS" + o)));
 
         FillRegistration(r.Registration);
-        var footer = $"Fonti: {string.Join(", ", r.Sources)}. " + (saved
-            ? $"Ricerca salvata del {r.Time.LocalDateTime:dd/MM/yyyy HH:mm}: dati di allora, nessun contatto con Internet adesso."
-            : $"Ricerca delle {r.Time.LocalDateTime:HH:mm}, durata {r.Seconds:0.0} s; salvata nel Registro.");
-        if (r.Errors.Count > 0) footer += "\nNon riuscito (il resto vale): " + string.Join("; ", r.Errors.Take(6));
+        var footer = L.T("rir-result.sources", string.Join(", ", r.Sources), saved
+            ? L.T("rir-result.saved-search-from", r.Time.LocalDateTime)
+            : L.T("rir-result.search-made-at-took-s-saved", r.Time.LocalDateTime, r.Seconds));
+        if (r.Errors.Count > 0) footer += L.T("rir-result.failed-rest-is-valid", string.Join("; ", r.Errors.Take(6)));
         _footer.Text = footer;
     }
 
@@ -274,18 +267,18 @@ public sealed class RirResultView : UserControl
         _registrationCaption.Text = reg?.Source ?? "";
         if (reg is null)
         {
-            Row("", "Nessun dato di registrazione ricevuto.");
+            Row("", L.T("rir-result.no-registration-data-received"));
             return;
         }
-        Row("Nome", reg.Name);
-        Row("Identificativo", reg.Handle);
-        Row("Blocco", reg.Range);
-        Row("Titolare", reg.Registrant);
-        Row("Stato", reg.Status);
-        Row("Paese", reg.Country);
-        Row("Contatto abusi", reg.AbuseEmail);
-        Row("Registrato", reg.Registered?.LocalDateTime.ToString("dd/MM/yyyy"));
-        Row("Ultima modifica", reg.LastChanged?.LocalDateTime.ToString("dd/MM/yyyy"));
+        Row(L.T("rir-result.name"), reg.Name);
+        Row(L.T("rir-result.identifier"), reg.Handle);
+        Row(L.T("rir-result.block"), reg.Range);
+        Row(L.T("rir-result.holder"), reg.Registrant);
+        Row(L.T("rir-result.status"), reg.Status);
+        Row(L.T("rir-result.country"), reg.Country);
+        Row(L.T("rir-result.abuse-contact"), reg.AbuseEmail);
+        Row(L.T("rir-result.registered"), reg.Registered?.LocalDateTime.ToString("dd/MM/yyyy"));
+        Row(L.T("rir-result.last-changed"), reg.LastChanged?.LocalDateTime.ToString("dd/MM/yyyy"));
     }
 
     private void Row(string label, string? value)

@@ -1,0 +1,23 @@
+{
+  "lan-rows.is-it": " · sembra «{0}»?",
+  "lan-rows.online": "Acceso",
+  "lan-rows.not-seen": "Non visto",
+  "lan-rows.this-pc": "Questo PC",
+  "lan-rows.yes": "Sì",
+  "lan-rows.random-mac": "MAC casuale",
+  "lan-rows.now": "adesso",
+  "lan-rows.recognised": "riconosciuto: ",
+  "lan-rows.seen-on-ipv6-only": "Visto solo in IPv6",
+  "lan-rows.belongs-to": "Di: {0}",
+  "lan-rows.manufacturer": "Produttore: {0}",
+  "lan-rows.random-mac-manufacturer-cant-be-known": "MAC casuale: il produttore non si può sapere.",
+  "lan-rows.manufacturer-not-in-ieee-registry": "Produttore non presente nel registro IEEE.",
+  "lan-rows.name-given-by-device": "Nome dichiarato dal dispositivo: {0}",
+  "lan-rows.device-didnt-give-its-name-netbios": "Il dispositivo non ha detto il suo nome (NetBIOS o mDNS).",
+  "lan-rows.first-seen-on-last": "Visto la prima volta il {0}, l'ultima {1}",
+  "lan-rows.on": "il {0}",
+  "lan-rows.known": "Conosciuto",
+  "lan-rows.not-marked-as-known-yet": "Non ancora segnato come conosciuto",
+  "lan-rows.it-looks-like-with-new-mac": "Sembra «{0}» con un MAC nuovo: {1}.",
+  "lan-rows.macs-used-in-past": "MAC usati in passato: {0}"
+}

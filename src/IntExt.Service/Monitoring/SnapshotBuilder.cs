@@ -83,10 +83,10 @@ public sealed class SnapshotBuilder(
             vetted = vetted.Select(v => v with { BlockedAttempts = log.CountOf(v.Address), LastBlockedAttempt = log.LastOf(v.Address) }).ToList();
 
         // Le liste predefinite, più quella manuale (anche vuota, per poterne scegliere il comportamento).
-        lists.Add(WithShield(new BlacklistStatusDto(ManualBlacklist.DisplayName, counts.GetValueOrDefault(ManualBlacklist.Id), null)
+        lists.Add(WithShield(new BlacklistStatusDto(ManualBlacklist.Label, counts.GetValueOrDefault(ManualBlacklist.Id), null)
         {
-            Category = "Personale",
-            Description = "Indirizzi, prefissi e domini aggiunti da te",
+            Category = L.T("snapshot-builder.personal"),
+            Description = L.T("snapshot-builder.addresses-prefixes-and-domains-added-by"),
         }, ManualBlacklist.Id));
 
         return new Snapshot(DateTimeOffset.Now, _elevated, TrafficAvailable(), connections, programs, Alerts(), vetted, lists)
@@ -99,7 +99,7 @@ public sealed class SnapshotBuilder(
             EtwDiagnostics = EtwDiagnostics(),
             BlockedAttemptsTotal = log?.Total ?? 0,
             BlockedAttemptsLastDay = log?.Since(DateTimeOffset.Now.AddDays(-1)) ?? 0,
-            BlockCounterProblem = log is null ? "conteggio non avviato" : BlockCounterProblem(),
+            BlockCounterProblem = log is null ? L.T("snapshot-builder.counting-not-started") : BlockCounterProblem(),
             QuotaEvents = QuotaEvents(),
             ProgramAlerts = ProgramAlerts(),
             ProgramWatchEnabled = ProgramWatchEnabled(),

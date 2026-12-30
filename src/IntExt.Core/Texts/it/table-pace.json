@@ -1,0 +1,11 @@
+{
+  "table-pace.refresh-now": "Aggiorna ora",
+  "table-pace.how-often-tables-pick-up-new": "Ogni quanto le tabelle prendono i dati nuovi",
+  "table-pace.shows-latest-data-right-away-without": "Mostra subito i dati più recenti, senza far ripartire l'aggiornamento automatico",
+  "table-pace.resume": "Riprendi",
+  "table-pace.pause": "Pausa",
+  "table-pace.starts-refreshing-tables-again": "Fa ripartire l'aggiornamento delle tabelle",
+  "table-pace.freezes-tables-as-they-are-so": "Ferma le tabelle così come sono, per leggerle con calma. Il monitoraggio continua.",
+  "table-pace.paused-data-from": "In pausa: dati delle {0:HH:mm:ss}",
+  "table-pace.frozen-until-you-press-refresh-now": "Ferma finché non premi «Aggiorna ora»"
+}

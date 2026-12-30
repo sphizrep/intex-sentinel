@@ -1,0 +1,15 @@
+{
+  "blacklists.added-by-hand": "Added by hand",
+  "blacklists.botnet": "Botnets",
+  "blacklists.criminal-networks": "Criminal networks",
+  "blacklists.attacks": "Attacks",
+  "blacklists.compromised-hosts": "Compromised hosts",
+  "blacklists.malware-and-phishing": "Malware and phishing",
+  "blacklists.reliability-medium": "medium",
+  "blacklists.reliability-high": "high",
+  "blacklists.feodo": "Command servers of banking botnets",
+  "blacklists.spamhaus": "Networks hijacked or run by criminals",
+  "blacklists.firehol": "Cautious mix of lists (Feodo, DShield, Spamhaus and others)",
+  "blacklists.compromised": "Compromised machines attacking other systems (their IPs change often)",
+  "blacklists.hagezi": "Malware, phishing and C&C domains (includes URLhaus and ThreatFox)"
+}

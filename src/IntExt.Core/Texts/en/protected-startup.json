@@ -1,0 +1,6 @@
+{
+  "protected-startup.this-is-what-starts-intex-sentinel": "This is what starts InteX Sentinel itself: uninstall the app to remove it.",
+  "protected-startup.this-is-windows-security-app-microsoft": "This is the Windows Security app (Microsoft Defender): InteX Sentinel doesn't change how it starts.",
+  "protected-startup.this-is-windows-task-disabling-it": "This is a Windows task: disabling it can stop updates, maintenance or system features.",
+  "protected-startup.is-part-your-antivirus-or-windows": "{0} is part of your antivirus or Windows security: the app doesn't stop it from starting."
+}

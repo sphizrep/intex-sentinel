@@ -37,6 +37,11 @@ public partial class App
         {
             Directory.CreateDirectory(dir);
             _settings.FirstRunDone = true;
+            if (L.Current != Languages.Italian)
+            {
+                await ShootLanguageAsync(dir);
+                return;
+            }
             // Un filtro per colonna già attivo su due tabelle, per fotografare il pulsante colorato. Evidenzia un valore
             // che non c'è: non nasconde righe e non cambia le altre foto.
             foreach (var table in FilteredTables)
@@ -127,12 +132,46 @@ public partial class App
         {
             Console.WriteLine($"Collaudo delle righe saltato: {ex.GetType().Name}: {ex.Message}");
         }
-        Console.WriteLine("Collaudo delle righe: fine");
-        _exiting = true;
-        _tray?.Dispose();
-        _tray = null;
-        Shutdown(0);
+        finally
+        {
+            Console.WriteLine("Collaudo delle righe: fine");
+            _exiting = true;
+            _tray?.Dispose();
+            _tray = null;
+            Shutdown(0);
+        }
     }
+
+    /// <summary>Le pagine, i menu, le Impostazioni e i dati d'esempio in un'altra lingua: solo foto, per rileggere i testi al loro posto.</summary>
+    private async Task ShootLanguageAsync(string dir)
+    {
+        ShowDashboard();
+        if (_dashboard is not { } window) throw new InvalidOperationException("La dashboard non si è aperta.");
+        window.WindowState = WindowState.Normal;
+        window.Left = 0;
+        window.Top = 0;
+        window.Width = 1600;
+        window.Height = 1000;
+        await Task.Delay(2000);
+        await ShootBgpAsync(window, dir);
+        var index = 0;
+        foreach (var (nav, label) in Preferences.Pages)
+        {
+            index++;
+            window.OpenNav(nav);
+            await Task.Delay(900);
+            Shot(window, dir, $"{index:00}-{nav}", thumb: true);
+            Console.WriteLine($"{index:00}-{nav}: {label}");
+        }
+        await ShootCustomizeAsync(window, dir);
+        await ShootMenusAsync(window, dir);
+        await ShootSettingsAsync(window, dir);
+        await ShootExtraAsync(window, dir);
+        await ShootExampleAsync(window, dir);
+    }
+
+    /// <summary>Il testo che a schermo ha un elemento, dal suo testo italiano.</summary>
+    private static string OnScreen(string italian) => L.Shown(italian)[0];
 
     /// <summary>
     /// Disposizioni come le salva la 1.2.8, con le stesse forme di un PC vero: pagine di grafici con righe scelte, con
@@ -296,8 +335,8 @@ public partial class App
             await Task.Delay(700);
             Shot(window, dir, "83-due-viste-1-rete-attuale", thumb: true);
             var tabs = window.SelfTestVisible<RadioButton>();
-            if (tabs.FirstOrDefault(r => r.Content as string == "Dispositivi conosciuti") is not { } known ||
-                tabs.FirstOrDefault(r => r.Content as string == "Rete attuale") is not { } network)
+            if (tabs.FirstOrDefault(r => r.Content as string == OnScreen("Dispositivi conosciuti")) is not { } known ||
+                tabs.FirstOrDefault(r => r.Content as string == OnScreen("Rete attuale")) is not { } network)
             {
                 Console.WriteLine($"Due viste (Dispositivi): schede non trovate; prima vista: {first}");
                 window.SelfTestReset();
@@ -357,8 +396,8 @@ public partial class App
             window.OpenNav(nav);
             await Task.Delay(900);
             var tabs = window.SelfTestVisible<RadioButton>();
-            if (tabs.FirstOrDefault(r => r.Content as string == "Dispositivi conosciuti") is not { } known ||
-                tabs.FirstOrDefault(r => r.Content as string == "Rete attuale") is not { } network)
+            if (tabs.FirstOrDefault(r => r.Content as string == OnScreen("Dispositivi conosciuti")) is not { } known ||
+                tabs.FirstOrDefault(r => r.Content as string == OnScreen("Rete attuale")) is not { } network)
             {
                 Console.WriteLine("Due viste con il riquadro nascosto (Dispositivi): schede non trovate");
                 return;
@@ -743,7 +782,7 @@ public partial class App
                 try { window.SelfTestFinish(save: false); } catch (Exception) { }
             }
         }
-        RadioButton? Choice(string text) => window.SelfTestVisible<RadioButton>().FirstOrDefault(r => r.Content as string == text);
+        RadioButton? Choice(string text) => window.SelfTestVisible<RadioButton>().FirstOrDefault(r => r.Content as string == OnScreen(text));
 
         foreach (var nav in new[] { "NavSysOverview", "NavNetOverview" })
             await Part($"Vista classica ({nav})", async () =>
@@ -779,7 +818,7 @@ public partial class App
         {
             window.OpenNav("NavDisks");
             await Task.Delay(900);
-            if (window.SelfTestVisible<Expander>().FirstOrDefault(e => (e.Header as string)?.StartsWith("Pulizia", StringComparison.Ordinal) == true) is not { } cleanup)
+            if (window.SelfTestVisible<Expander>().FirstOrDefault(e => (e.Header as string)?.StartsWith(OnScreen("Pulizia"), StringComparison.Ordinal) == true) is not { } cleanup)
             {
                 Console.WriteLine("Dischi, Pulizia aperta: riquadro non trovato");
                 return;
@@ -846,7 +885,7 @@ public partial class App
         {
             window.OpenNav("NavMyPage");
             await Task.Delay(900);
-            if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == "+ Aggiungi riquadro") is { } add)
+            if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == OnScreen("+ Aggiungi riquadro")) is { } add)
             {
                 add.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                 await Task.Delay(500);
@@ -970,7 +1009,7 @@ public partial class App
                 if (section == SettingsView.Section.Updates)
                 {
                     // Il numero di versione deve stare sulla riga della sua etichetta (nella 1.3.0 era 5 px più su).
-                    var label = window.SelfTestVisible<TextBlock>().FirstOrDefault(t => t.Text == "Versione installata");
+                    var label = window.SelfTestVisible<TextBlock>().FirstOrDefault(t => t.Text == OnScreen("Versione installata"));
                     var value = (label?.Parent as Grid)?.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<TextBlock>()).FirstOrDefault();
                     Console.WriteLine(label is null || value is null
                         ? "Impostazioni › Aggiornamenti: etichetta o numero di versione NON TROVATI"

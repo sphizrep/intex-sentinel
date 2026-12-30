@@ -1,0 +1,12 @@
+{
+  "traffic-thresholds.program-sends-more-than-for-over": "Un programma invia più di {0} per oltre {1} s",
+  "traffic-thresholds.program-receives-more-than-for-over": "Un programma riceve più di {0} per oltre {1} s",
+  "traffic-thresholds.total-upload-above-connection-for-over": "Upload totale oltre il {0:0}% della linea per oltre {1} s",
+  "traffic-thresholds.total-download-above-connection-for-over": "Download totale oltre il {0:0}% della linea per oltre {1} s",
+  "traffic-thresholds.is-sending-lot-data": "{0} sta inviando molti dati",
+  "traffic-thresholds.is-receiving-lot-data": "{0} sta ricevendo molti dati",
+  "traffic-thresholds.upload-almost-at-connections-limit": "Upload della linea quasi saturo",
+  "traffic-thresholds.download-almost-at-connections-limit": "Download della linea quasi saturo",
+  "traffic-thresholds.for-s-threshold-connection": "{0} da {1} s (soglia {2}, {3:0}% della linea).",
+  "traffic-thresholds.for-over-s-threshold": "{0} da oltre {1} s (soglia {2})."
+}

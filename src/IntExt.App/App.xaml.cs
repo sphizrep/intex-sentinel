@@ -45,6 +45,17 @@ public partial class App : Application
     /// <summary>True quando l'app parte con l'accesso a Windows: niente finestra all'avvio.</summary>
     public bool StartInTray { get; init; }
 
+    /// <summary>Formati regionali e lingua di Windows, letti prima che l'app passi ai suoi: servono per il Paese di casa e per il primo avvio.</summary>
+    internal static readonly System.Globalization.CultureInfo WindowsCulture = System.Globalization.CultureInfo.CurrentCulture;
+    internal static readonly System.Globalization.CultureInfo WindowsUiCulture = System.Globalization.CultureInfo.CurrentUICulture;
+
+    /// <summary>Numeri, date e ordine alfabetico seguono la lingua dell'app, anche negli elenchi che usano la cultura del thread.</summary>
+    private static void UseLanguageCulture()
+    {
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.CurrentCulture = L.Culture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = System.Globalization.CultureInfo.CurrentUICulture = L.Culture;
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -53,6 +64,7 @@ public partial class App : Application
         // Se il servizio era stato fermato da un "Esci" precedente, riavvialo (permesso concesso all'installazione).
         Task.Run(ServiceControl.TryStart);
         _settings = UiSettings.Load();
+        UseLanguageCulture();
         ThemeManager.Initialize(_settings);
         Accessibility.Initialize(_settings);
         DisplayUnits.Apply(_settings);
@@ -261,7 +273,7 @@ public partial class App : Application
         // Al massimo un avviso al minuto, per non riempire lo schermo.
         if (DateTime.UtcNow - _lastErrorNotice < TimeSpan.FromMinutes(1)) return;
         _lastErrorNotice = DateTime.UtcNow;
-        _tray?.ShowNotice("InteX Sentinel", "Si è verificato un errore in una pagina. Il monitoraggio continua; i dettagli sono in crash.log.");
+        _tray?.ShowNotice("InteX Sentinel", L.T("app.something-went-wrong-on-one-pages"));
     }
 
     private TrayPanel? _trayPanel;
@@ -412,7 +424,7 @@ public partial class App : Application
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentNullException)
         {
-            MessageBox.Show("Non riesco a riavviare l'app: " + ex.Message + "\nChiudila dal menu dell'icona e riaprila.",
+            MessageBox.Show(L.T("app.couldnt-restart-app-close-it-from", ex.Message),
                 "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -448,7 +460,7 @@ public partial class App : Application
             catch (Exception ex)
             {
                 CrashLog.Write("Impostazioni non cambiate", ex);
-                MessageBox.Show("Non sono riuscito a cambiare le impostazioni: sono rimaste quelle di prima.\n" + ex.Message,
+                MessageBox.Show(L.T("app.couldnt-change-settings-theyve-been-left", ex.Message),
                     "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
                 ShowDashboard();
                 return;
@@ -497,7 +509,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             CrashLog.Write("Impostazioni non cambiate", ex);
-            MessageBox.Show("Non sono riuscito a cambiare le impostazioni: sono rimaste quelle di prima.\n" + ex.Message,
+            MessageBox.Show(L.T("app.couldnt-change-settings-theyve-been-left", ex.Message),
                 "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
@@ -530,7 +542,7 @@ public partial class App : Application
             if (_model is not null && await _model.ConfirmAsync(new IpcRequest(IpcRequestKind.Shutdown)) is { } refused)
             {
                 _exiting = false;
-                MessageBox.Show(refused + "\n\nInteX Sentinel resta acceso.", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(L.T("app.intex-sentinel-keeps-running", refused), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
         }

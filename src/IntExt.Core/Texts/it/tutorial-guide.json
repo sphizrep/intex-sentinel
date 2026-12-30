@@ -1,0 +1,12 @@
+{
+  "tutorial-guide.click-highlighted-item-or-press-next": "Fai clic sull'elemento evidenziato, oppure premi «Avanti».",
+  "tutorial-guide.this-part-isnt-on-screen-right": "Questa parte adesso non è a schermo: compare quando ci sono dati da mostrare.",
+  "tutorial-guide.skip": "Salta",
+  "tutorial-guide.closes-tutorial-esc-reopen-it-with": "Chiude il tutorial (Esc). Si riapre dal pulsante «?» in alto.",
+  "tutorial-guide.back": "Indietro",
+  "tutorial-guide.next": "Avanti",
+  "tutorial-guide.text": "{0} di {1}",
+  "tutorial-guide.finish": "Fine",
+  "tutorial-guide.what-does-mean": "Che cosa vuol dire «{0}»?",
+  "tutorial-guide.from-glossary-settings-guide-and-glossary": "Dal glossario (Impostazioni › Guida e glossario)"
+}

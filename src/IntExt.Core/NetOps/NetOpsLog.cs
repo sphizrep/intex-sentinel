@@ -141,7 +141,7 @@ public sealed class NetOpsLog(NetOpsData data)
         var entry = new NetOpsEntry
         {
             Time = time, Tool = NetTool.InternetSpeed, Target = server.Host, Summary = result.Summary, InternetSpeed = result,
-            Options = $"TCP · {result.Streams} flussi · {result.Seconds} s per verso", Ok = result.UploadMbps is not null,
+            Options = L.T("net-ops-log.tcp-streams-s-each-way", result.Streams, result.Seconds), Ok = result.UploadMbps is not null,
         };
         Data.Entries.Insert(0, entry);
         Prune(time);
@@ -258,12 +258,12 @@ public sealed class NetOpsLog(NetOpsData data)
     {
         NetTool.Ping => "Ping",
         NetTool.Trace => "Traceroute",
-        NetTool.Dns => "Ricerca DNS",
-        NetTool.Ports => "Analisi delle porte",
-        NetTool.PublicIp => "IP pubblico",
+        NetTool.Dns => L.T("net-ops-log.dns-lookup"),
+        NetTool.Ports => L.T("net-ops-log.port-scan"),
+        NetTool.PublicIp => L.T("net-ops-log.public-ip"),
         NetTool.Rir => "RiR Query",
         NetTool.Throughput => "Throughput",
-        NetTool.InternetSpeed => "Velocità di Internet",
-        _ => "Prova del router",
+        NetTool.InternetSpeed => L.T("net-ops-log.internet-speed"),
+        _ => L.T("net-ops-log.router-test"),
     };
 }

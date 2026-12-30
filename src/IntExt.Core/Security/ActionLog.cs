@@ -33,43 +33,43 @@ public static class ActionDescriber
     public static ActionEntry? Describe(IpcRequest r, string? error, DateTimeOffset now, string? processName = null, Func<string, string>? listName = null)
     {
         if (!IsLogged(r.Kind)) return null;
-        var process = $"{processName ?? "processo"} (PID {r.ProcessId})";
+        var process = $"{processName ?? L.T("action-log.process")} (PID {r.ProcessId})";
         (string action, string? target) = r.Kind switch
         {
-            IpcRequestKind.Block => ("Indirizzo bloccato", r.Address),
-            IpcRequestKind.Allow => ("Indirizzo consentito o sbloccato", r.Address),
-            IpcRequestKind.Shutdown => ("InteX chiuso con «Esci»", "Servizio di InteX Sentinel"),
-            IpcRequestKind.AddManualEntry => ("Voce aggiunta alla blacklist", r.Address),
-            IpcRequestKind.RemoveManualEntry => ("Voce tolta dalla blacklist", r.Address),
-            IpcRequestKind.ImportManualEntries => ("Blacklist importata", Counted.Of(r.Lines?.Count ?? 0, "riga", "righe")),
-            IpcRequestKind.SetListPolicy => ("Comportamento di una lista cambiato",
-                $"{(r.Text is { } id ? listName?.Invoke(id) ?? id : "?")}: {ModeLabel(r.Mode)}, blocco preventivo {(r.Enabled ? "acceso" : "spento")}"),
-            IpcRequestKind.KillProcess => (r.Tree ? "Processo chiuso con i suoi figli" : "Processo chiuso", process),
-            IpcRequestKind.SetProcessPriority => ("Priorità di un processo cambiata",
+            IpcRequestKind.Block => (L.T("action-log.address-blocked"), r.Address),
+            IpcRequestKind.Allow => (L.T("action-log.address-allowed-or-unblocked"), r.Address),
+            IpcRequestKind.Shutdown => (L.T("action-log.intex-closed-with-exit"), L.T("action-log.intex-sentinel-service")),
+            IpcRequestKind.AddManualEntry => (L.T("action-log.entry-added-to-blacklist"), r.Address),
+            IpcRequestKind.RemoveManualEntry => (L.T("action-log.entry-removed-from-blacklist"), r.Address),
+            IpcRequestKind.ImportManualEntries => (L.T("action-log.blacklist-imported"), L.N("action-log.line", r.Lines?.Count ?? 0)),
+            IpcRequestKind.SetListPolicy => (L.T("action-log.list-behaviour-changed"),
+                L.T("action-log.preventive-blocking", r.Text is { } id ? listName?.Invoke(id) ?? id : "?", ModeLabel(r.Mode), r.Enabled ? L.T("action-log.on") : L.T("action-log.off"))),
+            IpcRequestKind.KillProcess => (r.Tree ? L.T("action-log.process-and-its-children-closed") : L.T("action-log.process-closed"), process),
+            IpcRequestKind.SetProcessPriority => (L.T("action-log.process-priority-changed"),
                 $"{process}: {(r.Priority is { } p ? ProcessPriorities.Label(p) : "?")}"),
-            IpcRequestKind.SetStartupEnabled => (r.Enabled ? "Avvio automatico attivato" : "Avvio automatico disattivato", r.Text),
+            IpcRequestKind.SetStartupEnabled => (r.Enabled ? L.T("action-log.automatic-start-turned-on") : L.T("action-log.automatic-start-turned-off"), r.Text),
             IpcRequestKind.ControlService => (r.ServiceAction switch
             {
-                ServiceAction.Start => "Servizio avviato",
-                ServiceAction.Stop => "Servizio fermato",
-                ServiceAction.Restart => "Servizio riavviato",
-                _ => "Comando a un servizio",
+                ServiceAction.Start => L.T("action-log.service-started"),
+                ServiceAction.Stop => L.T("action-log.service-stopped"),
+                ServiceAction.Restart => L.T("action-log.service-restarted"),
+                _ => L.T("action-log.service-command"),
             }, r.Text),
-            IpcRequestKind.SetServiceStartMode => ("Tipo di avvio di un servizio cambiato",
+            IpcRequestKind.SetServiceStartMode => (L.T("action-log.service-startup-type-changed"),
                 $"{r.Text}: {(r.StartMode is { } m ? ServiceLabels.Label(m) : "?")}"),
-            IpcRequestKind.BlockProgram => ("Programma bloccato in rete", r.Text),
-            IpcRequestKind.UnblockProgram => ("Programma sbloccato", r.Text),
-            IpcRequestKind.SaveQuota => ("Quota di traffico salvata", r.Quota is { } q ? $"{q.Target}: {ByteFormat.Format(q.LimitBytes)}" : null),
-            IpcRequestKind.DeleteQuota => ("Quota di traffico eliminata", r.Text),
-            IpcRequestKind.SetHistoryRetention => ("Durata dello storico del traffico cambiata", $"{r.Days} giorni"),
-            IpcRequestKind.ClearHistory => ("Storico del traffico cancellato", "Tutto lo storico"),
-            IpcRequestKind.SetResourceRetention => ("Durata dello storico di sistema cambiata", $"{r.Days} giorni"),
-            IpcRequestKind.ClearResourceHistory => ("Storico di sistema cancellato", "Tutto lo storico"),
-            IpcRequestKind.RunCleanup => ("Pulizia dei file eseguita",
+            IpcRequestKind.BlockProgram => (L.T("action-log.program-blocked-on-network"), r.Text),
+            IpcRequestKind.UnblockProgram => (L.T("action-log.program-unblocked"), r.Text),
+            IpcRequestKind.SaveQuota => (L.T("action-log.data-limit-saved"), r.Quota is { } q ? $"{q.Target}: {ByteFormat.Format(q.LimitBytes)}" : null),
+            IpcRequestKind.DeleteQuota => (L.T("action-log.data-limit-deleted"), r.Text),
+            IpcRequestKind.SetHistoryRetention => (L.T("action-log.traffic-history-length-changed"), L.T("action-log.days", r.Days)),
+            IpcRequestKind.ClearHistory => (L.T("action-log.traffic-history-cleared"), L.T("action-log.whole-history")),
+            IpcRequestKind.SetResourceRetention => (L.T("action-log.system-history-length-changed"), L.T("action-log.days", r.Days)),
+            IpcRequestKind.ClearResourceHistory => (L.T("action-log.system-history-cleared"), L.T("action-log.whole-history")),
+            IpcRequestKind.RunCleanup => (L.T("action-log.file-clean-up-run"),
                 string.Join(", ", (r.Categories ?? []).Select(c => CleanupCatalog.All.FirstOrDefault(x => x.Id == c)?.Name ?? c))),
-            IpcRequestKind.DecideProgram => ("Programma segnato «Va bene»", r.Text),
-            IpcRequestKind.SetProgramWatch => (r.Enabled ? "Avvisi dei programmi nuovi accesi" : "Avvisi dei programmi nuovi spenti", "Programmi nuovi in rete"),
-            IpcRequestKind.StageUpdate => ("Installer di un aggiornamento preparato", r.Text is { } path ? LocalPath.FileName(path) : null),
+            IpcRequestKind.DecideProgram => (L.T("action-log.program-marked-as-fine"), r.Text),
+            IpcRequestKind.SetProgramWatch => (r.Enabled ? L.T("action-log.new-program-alerts-turned-on") : L.T("action-log.new-program-alerts-turned-off"), L.T("action-log.new-programs-on-network")),
+            IpcRequestKind.StageUpdate => (L.T("action-log.update-installer-prepared"), r.Text is { } path ? LocalPath.FileName(path) : null),
             _ => (r.Kind.ToString(), r.Address ?? r.Text),
         };
         return new ActionEntry(now, ActionOrigin.User, action, Clean(target), error is null ? null : Clean(error));
@@ -77,10 +77,10 @@ public static class ActionDescriber
 
     private static string ModeLabel(Blacklists.ListMode? mode) => mode switch
     {
-        Blacklists.ListMode.Off => "spenta",
-        Blacklists.ListMode.Note => "solo nota",
-        Blacklists.ListMode.Alert => "avviso",
-        Blacklists.ListMode.AutoBlock => "blocco automatico",
+        Blacklists.ListMode.Off => L.T("action-log.off-2"),
+        Blacklists.ListMode.Note => L.T("action-log.note-only"),
+        Blacklists.ListMode.Alert => L.T("action-log.alert"),
+        Blacklists.ListMode.AutoBlock => L.T("action-log.automatic-blocking"),
         _ => "?",
     };
 

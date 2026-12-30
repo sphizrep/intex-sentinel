@@ -106,6 +106,9 @@ public partial class TutorialsTests
         var all = string.Join("\n", Directory.EnumerateFiles(app, "*.*", SearchOption.TopDirectoryOnly)
             .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".xaml", StringComparison.Ordinal))
             .Select(File.ReadAllText));
+        // I testi delle pagine stanno in Texts/it; quelli dei tutorial non contano, sono loro da controllare.
+        var shown = L.All(Languages.Italian).Where(p => !p.Key.StartsWith("tutorials.", StringComparison.Ordinal) && !p.Key.StartsWith("glossary.", StringComparison.Ordinal))
+            .Select(p => p.Value).ToList();
 
         var orphans = new List<string>();
         foreach (var t in Tutorials.All)
@@ -118,7 +121,8 @@ public partial class TutorialsTests
                 var found = anchor.Kind switch
                 {
                     TutorialAnchorKind.Name => names.Contains(anchor.Value),
-                    TutorialAnchorKind.Card or TutorialAnchorKind.Text => all.Contains("\"" + anchor.Value, StringComparison.Ordinal),
+                    TutorialAnchorKind.Card or TutorialAnchorKind.Text => shown.Any(text => text.StartsWith(anchor.Value, StringComparison.Ordinal))
+                        || all.Contains("\"" + anchor.Value, StringComparison.Ordinal),
                     _ => true,
                 };
                 if (!found) orphans.Add($"{t.Id}: «{s.Title}» punta a {s.Anchor}, che non esiste più");

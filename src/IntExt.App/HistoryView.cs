@@ -58,8 +58,8 @@ public sealed class HistoryView : UserControl
             Button("◀", async () => { Move(-1); await LoadAsync(); }),
             _periodLabel,
             Button("▶", async () => { Move(1); await LoadAsync(); }),
-            Button("Oggi", async () => { _anchor.Today(); await LoadAsync(); })));
-        var clear = new Button { Content = "✕", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Torna a tutti i programmi" };
+            Button(L.T("history.today"), async () => { _anchor.Today(); await LoadAsync(); })));
+        var clear = new Button { Content = "✕", Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(8, 0, 0, 0), ToolTip = L.T("history.back-to-all-programs") };
         clear.Click += async (_, _) => { _program = null; await LoadAsync(); };
         var chipPanel = new StackPanel { Orientation = Orientation.Horizontal };
         chipPanel.Children.Add(_filterText);
@@ -70,24 +70,24 @@ public sealed class HistoryView : UserControl
         _filterChip.Visibility = Visibility.Collapsed;
         bar.Children.Add(_filterChip);
         // «Esporta CSV…» resta in fondo alla prima riga, anche quando gli altri comandi vanno a capo.
-        var top = UiParts.BarWithEnd(bar, Button("Esporta CSV…", Export));
+        var top = UiParts.BarWithEnd(bar, Button(L.T("history.export-csv"), Export));
 
         // ---- Riepilogo ----
         var kpis = new Grid { Margin = new Thickness(0, 0, 0, 12) };
         for (var i = 0; i < 4; i++) kpis.ColumnDefinitions.Add(new ColumnDefinition());
-        kpis.Children.Add(At(Kpi("Traffico totale", _kpiTotal, _kpiTotalDetail, motif: MotifKind.Hexagons, motifMetric: Metric.Memory), 0, 0));
-        kpis.Children.Add(At(Kpi("Inviati", _kpiSent, _kpiSentDetail, motif: MotifKind.Zigzag, motifMetric: Metric.Upload), 0, 1));
-        kpis.Children.Add(At(Kpi("Ricevuti", _kpiReceived, _kpiReceivedDetail, motif: MotifKind.Waves, motifMetric: Metric.Download), 0, 2));
-        kpis.Children.Add(At(Kpi("Picco", _kpiPeak, _kpiPeakDetail, last: true, motif: MotifKind.Triangles, motifColor: WarnColor), 0, 3));
+        kpis.Children.Add(At(Kpi(L.T("history.total-traffic"), _kpiTotal, _kpiTotalDetail, motif: MotifKind.Hexagons, motifMetric: Metric.Memory), 0, 0));
+        kpis.Children.Add(At(Kpi(L.T("history.sent"), _kpiSent, _kpiSentDetail, motif: MotifKind.Zigzag, motifMetric: Metric.Upload), 0, 1));
+        kpis.Children.Add(At(Kpi(L.T("history.received"), _kpiReceived, _kpiReceivedDetail, motif: MotifKind.Waves, motifMetric: Metric.Download), 0, 2));
+        kpis.Children.Add(At(Kpi(L.T("history.peak"), _kpiPeak, _kpiPeakDetail, last: true, motif: MotifKind.Triangles, motifColor: WarnColor), 0, 3));
 
         // ---- Grafico ----
-        var chartCard = Card(Stack(_chart, Header("Traffico nel periodo", _chartCaption, ChartControls()))).CardId("chart");
+        var chartCard = Card(Stack(_chart, Header(L.T("history.traffic-in-this-period"), _chartCaption, ChartControls()))).CardId("chart");
         chartCard.Margin = new Thickness(0, 0, 0, 12);
 
         // ---- Tabelle ----
-        _programGrid.Columns.Add(TableCells.Named("Programma", nameof(HistoryTotalRow.Label), new DataGridLength(1, DataGridLengthUnitType.Star)));
-        _programGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.SentBytes)));
-        _programGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.ReceivedBytes)));
+        _programGrid.Columns.Add(TableCells.Named(L.T("history.program"), nameof(HistoryTotalRow.Label), new DataGridLength(1, DataGridLengthUnitType.Star)));
+        _programGrid.Columns.Add(Column(L.T("history.sent"), nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.SentBytes)));
+        _programGrid.Columns.Add(Column(L.T("history.received"), nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.ReceivedBytes)));
         _programGrid.Columns.Add(HistoryTotalRow.TotalColumn());
         _programTable = new TableSetup(_programGrid, _programs, _programSearch, nameof(HistoryTotalRow.Total), ListSortDirection.Descending).Remember("history-programs");
         _programTable.CountChanged += UpdateCounts;
@@ -100,10 +100,10 @@ public sealed class HistoryView : UserControl
         _programGrid.ContextMenu = new ContextMenu();
         _programGrid.ContextMenuOpening += OnProgramMenu;
 
-        _destGrid.Columns.Add(Column("Destinazione", nameof(HistoryTotalRow.Label), 130, null));
+        _destGrid.Columns.Add(Column(L.T("history.destination"), nameof(HistoryTotalRow.Label), 130, null));
         _destGrid.Columns.Add(Column("Host", nameof(HistoryTotalRow.Detail), 0, null, star: true));
-        _destGrid.Columns.Add(Column("Inviati", nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.SentBytes)));
-        _destGrid.Columns.Add(Column("Ricevuti", nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.ReceivedBytes)));
+        _destGrid.Columns.Add(Column(L.T("history.sent"), nameof(HistoryTotalRow.Sent), 85, nameof(HistoryTotalRow.SentBytes)));
+        _destGrid.Columns.Add(Column(L.T("history.received"), nameof(HistoryTotalRow.Received), 85, nameof(HistoryTotalRow.ReceivedBytes)));
         _destGrid.Columns.Add(HistoryTotalRow.TotalColumn());
         _destTable = new TableSetup(_destGrid, _destinations, _destSearch, nameof(HistoryTotalRow.Total), ListSortDirection.Descending).Remember("history-destinations");
         _destTable.CountChanged += UpdateCounts;
@@ -112,15 +112,14 @@ public sealed class HistoryView : UserControl
         {
             if (_destGrid.SelectedItem is not HistoryTotalRow row) { e.Handled = true; return; }
             _destGrid.ContextMenu.Items.Clear();
-            var copy = new MenuItem { Header = $"Copia l'indirizzo {row.Label}" }.In(MenuBand.Copy);
+            var copy = new MenuItem { Header = L.T("history.copy-address", row.Label) }.In(MenuBand.Copy);
             copy.Click += (_, _) => Clipboard.SetText(row.Label);
             _destGrid.ContextMenu.Items.Add(copy);
         };
 
-        var programCard = Card(Stack(_programGrid, Header("Per programma", _programCount, Inline(ProgramGrouping.Toggle("history-programs", () => { if (_report is { } r) Show(r); }),
-                new ColumnFilterButton(_programTable, "history-programs", compact: true), _programSearch)),
-            Caption("Doppio clic su un programma: la sua finestra con il traffico e le destinazioni. Tasto destro › Mostra solo: filtra questa pagina.", wrap: true))).CardId("programs");
-        var destCard = Card(Stack(_destGrid, Header("Per destinazione", _destCount, Inline(new ColumnFilterButton(_destTable, "history-destinations", compact: true), _destSearch)))).CardId("destinations");
+        var programCard = Card(Stack(_programGrid, Header(L.T("history.by-program"), _programCount, Inline(ProgramGrouping.Toggle("history-programs", () => { if (_report is { } r) Show(r); }),
+                new ColumnFilterButton(_programTable, "history-programs", compact: true), _programSearch)))).CardId("programs");
+        var destCard = Card(Stack(_destGrid, Header(L.T("history.by-destination"), _destCount, Inline(new ColumnFilterButton(_destTable, "history-destinations", compact: true), _destSearch)))).CardId("destinations");
         var tables = new Grid();
         tables.ColumnDefinitions.Add(new ColumnDefinition());
         tables.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
@@ -130,11 +129,11 @@ public sealed class HistoryView : UserControl
 
         // ---- Conservazione ----
         var keep = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        keep.Children.Add(Caption("Conserva lo storico per"));
+        keep.Children.Add(Caption(L.T("history.keep-history-for")));
         keep.Children.Add(_retention);
-        keep.Children.Add(Caption("giorni"));
-        keep.Children.Add(Button("Applica", async () => await SetRetentionAsync()));
-        keep.Children.Add(Button("Cancella lo storico…", async () => await ClearAsync()));
+        keep.Children.Add(Caption(L.T("history.days")));
+        keep.Children.Add(Button(L.T("history.apply"), async () => await SetRetentionAsync()));
+        keep.Children.Add(Button(L.T("history.clear-history"), async () => await ClearAsync()));
         _status.Margin = new Thickness(14, 0, 0, 0);
         _status.VerticalAlignment = VerticalAlignment.Center;
         keep.Children.Add(_status);
@@ -158,9 +157,9 @@ public sealed class HistoryView : UserControl
         var styles = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var (style, label, tip) in new[]
                  {
-                     (HistoryChartStyle.Bars, "Colonne", "Colonne affiancate per ogni ora o giorno"),
-                     (HistoryChartStyle.Line, "Linee", "Linee morbide, comode per vedere l'andamento"),
-                     (HistoryChartStyle.Area, "Aree", "Linee con l'area sotto colorata"),
+                     (HistoryChartStyle.Bars, L.T("history.columns"), L.T("history.side-by-side-columns-for-each")),
+                     (HistoryChartStyle.Line, L.T("history.lines"), L.T("history.smooth-lines-handy-for-seeing-trend")),
+                     (HistoryChartStyle.Area, L.T("history.areas"), L.T("history.lines-with-area-below-filled-in")),
                  })
         {
             var button = new RadioButton { Content = label, GroupName = "historyChartStyle", ToolTip = tip, IsChecked = _chart.ChartStyle == style };
@@ -178,8 +177,8 @@ public sealed class HistoryView : UserControl
             styles.Children.Add(button);
         }
         var right = new StackPanel { Orientation = Orientation.Horizontal };
-        right.Children.Add(LegendItem("Inviati", Metric.Upload));
-        right.Children.Add(LegendItem("Ricevuti", Metric.Download));
+        right.Children.Add(LegendItem(L.T("history.sent"), Metric.Upload));
+        right.Children.Add(LegendItem(L.T("history.received"), Metric.Download));
         var inset = Inset(styles);
         inset.Margin = new Thickness(10, 0, 0, 0);
         right.Children.Add(inset);
@@ -227,7 +226,7 @@ public sealed class HistoryView : UserControl
             });
             if (response is not { Ok: true, HistoryReport: { } report })
             {
-                _status.Text = response?.Error is { } error ? $"Storico non disponibile: {error}" : "Il servizio di InteX Sentinel non risponde: storico non disponibile.";
+                _status.Text = response?.Error is { } error ? L.T("history.history-not-available", error) : L.T("history.intex-sentinel-service-isnt-responding-history");
                 return;
             }
             Show(report);
@@ -243,7 +242,7 @@ public sealed class HistoryView : UserControl
         _report = report;
         var total = report.Sent + report.Received;
         _filterChip.Visibility = report.Program is null ? Visibility.Collapsed : Visibility.Visible;
-        _filterText.Text = report.Program is null ? "" : "Solo " + ProgramRules.FileName(report.Program);
+        _filterText.Text = report.Program is null ? "" : L.T("history.only", ProgramRules.FileName(report.Program));
 
         _programs.Clear();
         foreach (var p in ProgramGrouping.Apply("history-programs", report.Programs)) _programs.Add(new HistoryTotalRow(p, total));
@@ -254,31 +253,30 @@ public sealed class HistoryView : UserControl
 
         _kpiTotal.Text = ByteFormat.Format(total);
         // Le righe delle due tabelle qui sotto: i programmi omonimi raggruppati contano una volta, come nella tabella.
-        _kpiTotalDetail.Text = $"{Counted.Of(_programs.Count, "programma", "programmi")} · {Counted.Of(_destinations.Count, "destinazione", "destinazioni")}";
+        _kpiTotalDetail.Text = $"{L.N("history.program-2", _programs.Count)} · {L.N("history.destination-2", _destinations.Count)}";
         _kpiSent.Text = ByteFormat.Format(report.Sent);
-        _kpiSentDetail.Text = total == 0 ? "" : $"{100.0 * report.Sent / total:0}% del totale";
+        _kpiSentDetail.Text = total == 0 ? "" : L.T("history.total", 100.0 * report.Sent / total);
         _kpiReceived.Text = ByteFormat.Format(report.Received);
-        _kpiReceivedDetail.Text = total == 0 ? "" : $"{100.0 * report.Received / total:0}% del totale";
+        _kpiReceivedDetail.Text = total == 0 ? "" : L.T("history.total", 100.0 * report.Received / total);
         var peak = report.Timeline.MaxBy(b => b.Sent + b.Received);
         _kpiPeak.Text = peak is null || peak.Sent + peak.Received == 0 ? "—" : ByteFormat.Format(peak.Sent + peak.Received);
-        _kpiPeakDetail.Text = peak is null || peak.Sent + peak.Received == 0 ? "nessun traffico registrato"
-            : report.Kind == ReportKind.Day ? $"dalle {peak.Start.LocalDateTime:HH:mm} alle {peak.Start.LocalDateTime.AddHours(1):HH:mm}"
-            : peak.Start.LocalDateTime.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("it-IT"));
+        _kpiPeakDetail.Text = peak is null || peak.Sent + peak.Received == 0 ? L.T("history.no-traffic-recorded")
+            : report.Kind == ReportKind.Day ? L.T("history.from-to", peak.Start.LocalDateTime, peak.Start.LocalDateTime.AddHours(1))
+            : peak.Start.LocalDateTime.ToString("dddd d MMMM", L.Culture);
 
         _chart.Show(report.Timeline, report.Kind);
-        _chartCaption.Text = report.Kind == ReportKind.Day ? "per ora · inviati e ricevuti" : "per giorno · inviati e ricevuti";
+        _chartCaption.Text = report.Kind == ReportKind.Day ? L.T("history.hourly-sent-and-received") : L.T("history.daily-sent-and-received");
 
         if (!_retention.IsKeyboardFocusWithin) _retention.Text = report.RetentionDays.ToString();
         _status.Text = $"Database {ByteFormat.Format(report.DatabaseBytes)}" +
-                       (report.Oldest is { } o ? $", dati dal {o.ToLocalTime():dd/MM/yyyy}" : ", ancora vuoto") +
-                       ". Salvato solo su questo PC (C:\\ProgramData\\IntExtMonitor\\history.db), aggiornato ogni minuto dal servizio.";
+                       (report.Oldest is { } o ? L.T("history.data-from", o.ToLocalTime()) : L.T("history.still-empty"));
         UpdateCounts();
     }
 
     private void UpdateCounts()
     {
-        _programCount.Text = _programTable.Counted("programma", "programmi");
-        _destCount.Text = _destTable.Counted("destinazione", "destinazioni");
+        _programCount.Text = _programTable.Counted(L.T("history.program-3"), L.T("history.programs"));
+        _destCount.Text = _destTable.Counted(L.T("history.destination-3"), L.T("history.destinations"));
     }
 
     // Un gruppo di programmi omonimi (o uno senza percorso) si filtra per nome: prende tutte le copie.
@@ -298,16 +296,16 @@ public sealed class HistoryView : UserControl
         if (_programGrid.SelectedItem is not HistoryTotalRow row) { e.Handled = true; return; }
         var menu = _programGrid.ContextMenu!;
         menu.Items.Clear();
-        menu.Items.Add(MenuGrammar.Item($"Apri la finestra di {row.Label}", () => OpenProgramWindow(row), bold: true));
-        menu.Items.Add(MenuGrammar.Plain($"Mostra solo {row.Label} in questa pagina", async () => await FilterAsync(row)));
+        menu.Items.Add(MenuGrammar.Item(L.T("history.open-window", row.Label), () => OpenProgramWindow(row), bold: true));
+        menu.Items.Add(MenuGrammar.Plain(L.T("history.show-only-on-this-page", row.Label), async () => await FilterAsync(row)));
         if (row.Dto.Detail is { Length: > 0 } path)
         {
             var owner = Window.GetWindow(this)!;
             menu.Items.Add(new Separator());
-            menu.Items.Add(MenuGrammar.Plain($"Blocca {row.Label} in rete…", async () => await NetControlDialogs.BlockProgramAsync(owner, _model, path)));
-            menu.Items.Add(MenuGrammar.Plain($"Quota di traffico per {row.Label}…", async () => await NetControlDialogs.EditQuotaAsync(owner, _model, path: path)));
+            menu.Items.Add(MenuGrammar.Plain(L.T("history.block-from-network", row.Label), async () => await NetControlDialogs.BlockProgramAsync(owner, _model, path)));
+            menu.Items.Add(MenuGrammar.Plain(L.T("history.data-limit-for", row.Label), async () => await NetControlDialogs.EditQuotaAsync(owner, _model, path: path)));
             ProgramActions.AddVirusTotalItem(menu, owner, path);
-            menu.Items.Add(MenuGrammar.Plain("Copia percorso", () => Clipboard.SetText(path)).In(MenuBand.Copy));
+            menu.Items.Add(MenuGrammar.Plain(L.T("history.copy-path"), () => Clipboard.SetText(path)).In(MenuBand.Copy));
         }
     }
 
@@ -315,12 +313,12 @@ public sealed class HistoryView : UserControl
     {
         if (!int.TryParse(_retention.Text.Trim(), out var days) || days < HistoryRetention.Min || days > HistoryRetention.Max)
         {
-            MessageBox.Show(Window.GetWindow(this)!, $"Scrivi un numero di giorni tra {HistoryRetention.Min} e {HistoryRetention.Max}.", "InteX Sentinel",
+            MessageBox.Show(Window.GetWindow(this)!, L.T("history.enter-number-days-between-and", HistoryRetention.Min, HistoryRetention.Max), "InteX Sentinel",
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         if (_report is { } r && days < r.RetentionDays &&
-            !NetControlDialogs.Confirm(Window.GetWindow(this)!, $"Lo storico più vecchio di {days} giorni verrà cancellato subito. Continuare?", "Conservazione dello storico"))
+            !NetControlDialogs.Confirm(Window.GetWindow(this)!, L.T("history.history-older-than-days-will-be", days), L.T("history.keeping-history")))
             return;
         NetControlDialogs.ShowResult(Window.GetWindow(this)!, await _model.SendAsync(new IpcRequest(IpcRequestKind.SetHistoryRetention) { Days = days }));
         await LoadAsync();
@@ -329,8 +327,7 @@ public sealed class HistoryView : UserControl
     private async Task ClearAsync()
     {
         if (!NetControlDialogs.Confirm(Window.GetWindow(this)!,
-                "Cancellare tutto lo storico del traffico? I report ripartiranno da adesso. Quote e programmi bloccati non cambiano " +
-                "(ma le quote del periodo in corso ripartono da zero).", "Cancella lo storico"))
+                L.T("history.clear-whole-traffic-history-reports-will"), L.T("history.clear-history-2")))
             return;
         NetControlDialogs.ShowResult(Window.GetWindow(this)!, await _model.SendAsync(new IpcRequest(IpcRequestKind.ClearHistory)));
         await LoadAsync();
@@ -343,21 +340,21 @@ public sealed class HistoryView : UserControl
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Filter = "CSV (*.csv)|*.csv",
-            FileName = $"storico-{HistorySpans.Key(_span.Value)}-{r.From.LocalDateTime:yyyy-MM-dd}.csv",
+            FileName = L.T("history.history-csv", HistorySpans.Key(_span.Value), r.From.LocalDateTime),
         };
         if (dialog.ShowDialog() != true) return;
         var sb = new StringBuilder();
-        sb.AppendLine("tipo;nome;dettaglio;inviati_byte;ricevuti_byte;totale_byte");
-        foreach (var b in r.Timeline) sb.AppendLine($"intervallo;{b.Start.LocalDateTime:yyyy-MM-dd HH:mm};;{b.Sent};{b.Received};{b.Sent + b.Received}");
-        foreach (var p in r.Programs) sb.AppendLine($"programma;{Csv(p.Label)};{Csv(p.Detail)};{p.Sent};{p.Received};{p.Total}");
-        foreach (var d in r.Destinations) sb.AppendLine($"destinazione;{Csv(d.Label)};{Csv(d.Detail)};{d.Sent};{d.Received};{d.Total}");
+        sb.AppendLine(L.T("history.type-name-detail-sent-bytes-received"));
+        foreach (var b in r.Timeline) sb.AppendLine(L.T("history.interval", b.Start.LocalDateTime, b.Sent, b.Received, b.Sent + b.Received));
+        foreach (var p in r.Programs) sb.AppendLine(L.T("history.program-4", Csv(p.Label), Csv(p.Detail), p.Sent, p.Received, p.Total));
+        foreach (var d in r.Destinations) sb.AppendLine(L.T("history.destination-4", Csv(d.Label), Csv(d.Detail), d.Sent, d.Received, d.Total));
         try
         {
             File.WriteAllText(dialog.FileName, sb.ToString(), new UTF8Encoding(true));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(Window.GetWindow(this)!, $"Salvataggio non riuscito: {ex.Message}", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this)!, L.T("history.couldnt-save", ex.Message), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -393,7 +390,8 @@ public sealed class HistoryChart : FrameworkElement
     /// <summary>Chiave per la personalizzazione col tasto destro (vedi <see cref="ChartLooks"/>).</summary>
     public string? LookKey { get; set; }
 
-    private const string SentName = "Inviati", ReceivedName = "Ricevuti";
+    private static string SentName => L.T("history.sent");
+        private static string ReceivedName => L.T("history.received");
     private Color UpColor => ChartLooks.ColorOf(LookKey, SentName, ThemeManager.ColorOf(Metric.Upload));
     private Color DownColor => ChartLooks.ColorOf(LookKey, ReceivedName, ThemeManager.ColorOf(Metric.Download));
 
@@ -466,12 +464,12 @@ public sealed class HistoryChart : FrameworkElement
     {
         var when = _kind == ReportKind.Day
             ? $"{b.Start.LocalDateTime:HH:mm}–{b.Start.LocalDateTime.AddHours(1):HH:mm}"
-            : b.Start.LocalDateTime.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("it-IT"));
+            : b.Start.LocalDateTime.ToString("dddd d MMMM", L.Culture);
         ChartHover.DrawBox(this, dc, x, area, when,
         [
-            (UpColor, "Inviati  " + ByteFormat.Format(b.Sent)),
-            (DownColor, "Ricevuti  " + ByteFormat.Format(b.Received)),
-            (null, "Totale  " + ByteFormat.Format(b.Sent + b.Received)),
+            (UpColor, L.T("history.sent-2", ByteFormat.Format(b.Sent))),
+            (DownColor, L.T("history.received-2", ByteFormat.Format(b.Received))),
+            (null, L.T("history.total-2", ByteFormat.Format(b.Sent + b.Received))),
         ]);
     }
 
@@ -559,7 +557,7 @@ public sealed class HistoryChart : FrameworkElement
             if (i % every != 0) continue;
             var b = _buckets[i];
             var dayFormat = _buckets.Count > 14 ? "d/M" : "ddd d";
-            var label = Format(_kind == ReportKind.Day ? b.Start.LocalDateTime.ToString("HH") : b.Start.LocalDateTime.ToString(dayFormat, CultureInfo.GetCultureInfo("it-IT")), text, dpi);
+            var label = Format(_kind == ReportKind.Day ? b.Start.LocalDateTime.ToString("HH") : b.Start.LocalDateTime.ToString(dayFormat, L.Culture), text, dpi);
             dc.DrawText(label, new Point(Left + i * slot + (slot - label.Width) / 2, h - Bottom + 4));
         }
 

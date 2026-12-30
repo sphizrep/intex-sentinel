@@ -52,7 +52,7 @@ public sealed record WiredLink(
         if (count == 0) return $"0 {many}";
         if (packets <= 0) return $"{count:N0} {word}";
         var pct = 100.0 * count / packets;
-        return $"{count:N0} {word} ({(pct < 0.01 ? "meno dello 0,01" : pct.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("it-IT")))}% dei pacchetti)";
+        return L.T("wired-link.packets", count, word, pct < 0.01 ? L.T("wired-link.less-than-0-01") : pct.ToString("0.##", L.Culture));
     }
 
     /// <summary>
@@ -61,11 +61,11 @@ public sealed record WiredLink(
     /// </summary>
     public static (string Word, bool Problem) Health(LinkCounters recent)
     {
-        if (recent.Packets < 100) return recent.Errors > 0 ? ("errori sul cavo", true) : ("nessun errore", false);
+        if (recent.Packets < 100) return recent.Errors > 0 ? (L.T("wired-link.cable-errors"), true) : (L.T("wired-link.no-errors"), false);
         var errors = (double)recent.Errors / recent.Packets;
         var discarded = (double)recent.Discarded / recent.Packets;
-        if (errors >= 0.001) return ("errori sul cavo", true);
-        if (discarded >= 0.01) return ("molti pacchetti scartati", true);
-        return recent.Errors > 0 ? ("qualche errore", false) : ("nessun errore", false);
+        if (errors >= 0.001) return (L.T("wired-link.cable-errors"), true);
+        if (discarded >= 0.01) return (L.T("wired-link.many-packets-discarded"), true);
+        return recent.Errors > 0 ? (L.T("wired-link.few-errors"), false) : (L.T("wired-link.no-errors"), false);
     }
 }

@@ -11,7 +11,7 @@ public sealed class ChartLook
     /// <summary>"Line", "Area" o "Bars"; null = il tipo scelto nella pagina (o quello del grafico).</summary>
     public string? Style { get; set; }
 
-    /// <summary>Serie nascoste, per nome.</summary>
+    /// <summary>Serie nascoste, per nome (quello di <see cref="L.SavedName"/>, uguale in ogni lingua).</summary>
     public List<string> Hidden { get; set; } = new();
 
     /// <summary>Linea tratteggiata alla media di ogni serie mostrata.</summary>
@@ -51,7 +51,7 @@ public sealed class ChartLook
     /// </summary>
     public bool FullPeriod { get; set; }
 
-    public bool IsHidden(string series) => Hidden.Contains(series, StringComparer.OrdinalIgnoreCase);
+    public bool IsHidden(string series) => Hidden.Contains(L.SavedName(series), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Mostra o nasconde una serie. Non si può nascondere l'ultima serie visibile fra <paramref name="all"/>:
@@ -61,12 +61,12 @@ public sealed class ChartLook
     {
         if (!hidden)
         {
-            return Hidden.RemoveAll(h => string.Equals(h, series, StringComparison.OrdinalIgnoreCase)) > 0;
+            return Hidden.RemoveAll(h => string.Equals(h, L.SavedName(series), StringComparison.OrdinalIgnoreCase)) > 0;
         }
         if (IsHidden(series)) return false;
         var visible = all.Count(s => !IsHidden(s));
         if (visible <= 1) return false;
-        Hidden.Add(series);
+        Hidden.Add(L.SavedName(series));
         return true;
     }
 

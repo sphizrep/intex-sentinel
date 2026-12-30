@@ -36,7 +36,7 @@ public sealed class DiskActivityMonitor(ILogger<DiskActivityMonitor> logger) : B
         get
         {
             lock (_lock)
-                return !_continuous ? null : _continuousProblem ?? (_listener.Running ? null : _listener.LastError ?? "ascolto dei dischi fermo");
+                return !_continuous ? null : _continuousProblem ?? (_listener.Running ? null : _listener.LastError ?? L.T("disk-activity-monitor.disk-watch-stopped"));
         }
     }
 
@@ -93,7 +93,7 @@ public sealed class DiskActivityMonitor(ILogger<DiskActivityMonitor> logger) : B
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
             _listener.Stop();
-            var problem = $"ascolto dei dischi non avviabile: {ex.Message}";
+            var problem = L.T("disk-activity-monitor.disk-watch-couldnt-start", ex.Message);
             // Con lo storico acceso si riprova ogni 15 secondi: nel registro lo stesso errore una volta sola.
             if (problem != _continuousProblem) logger.LogWarning(ex, "Ascolto ETW dei dischi non avviabile");
             _continuousProblem = problem;
@@ -121,7 +121,7 @@ public sealed class DiskActivityMonitor(ILogger<DiskActivityMonitor> logger) : B
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Runtime.InteropServices.COMException or InvalidOperationException)
             {
-                return new DiskActivityDto(false, $"Ascolto dei dischi non avviabile: {ex.Message}", now, now, []);
+                return new DiskActivityDto(false, L.T("disk-activity-monitor.disk-watch-couldnt-start-2", ex.Message), now, now, []);
             }
             RefreshNames();
             var disks = DiskActivityCounters.Group(_listener.Counters.Snapshot(),

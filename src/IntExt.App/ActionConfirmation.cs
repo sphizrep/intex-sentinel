@@ -16,7 +16,7 @@ namespace IntExt.App;
 /// </summary>
 internal static partial class ActionConfirmation
 {
-    private const string KeyName = "InteX Sentinel - conferma";
+    private static string KeyName => L.T("action-confirmation.intex-sentinel-confirmation");
 
     /// <summary>Una finestra di conferma alla volta.</summary>
     private static readonly SemaphoreSlim OneAtATime = new(1, 1);

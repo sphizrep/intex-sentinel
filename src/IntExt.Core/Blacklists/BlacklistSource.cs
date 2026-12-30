@@ -13,13 +13,29 @@ public sealed record BlacklistSource(
     public BlacklistKind Kind { get; init; } = BlacklistKind.Ip;
 
     /// <summary>Categoria mostrata nella pagina Blacklist (botnet, reti criminali, malware e phishing...).</summary>
-    public string Category { get; init; } = "";
+    public string Category => Id switch
+    {
+        "feodo" => L.T("blacklists.botnet"),
+        "spamhaus-drop" => L.T("blacklists.criminal-networks"),
+        "firehol-level1" => L.T("blacklists.attacks"),
+        "et-compromised" => L.T("blacklists.compromised-hosts"),
+        "hagezi-tif-mini" => L.T("blacklists.malware-and-phishing"),
+        _ => "",
+    };
 
-    /// <summary>Affidabilità dichiarata: "alta" (pochi falsi positivi) o "media".</summary>
-    public string Reliability { get; init; } = "alta";
+    /// <summary>Affidabilità dichiarata: alta (pochi falsi positivi) o media.</summary>
+    public string Reliability => Id == "et-compromised" ? L.T("blacklists.reliability-medium") : L.T("blacklists.reliability-high");
 
     /// <summary>Una riga che spiega che cosa contiene la lista.</summary>
-    public string Description { get; init; } = "";
+    public string Description => Id switch
+    {
+        "feodo" => L.T("blacklists.feodo"),
+        "spamhaus-drop" => L.T("blacklists.spamhaus"),
+        "firehol-level1" => L.T("blacklists.firehol"),
+        "et-compromised" => L.T("blacklists.compromised"),
+        "hagezi-tif-mini" => L.T("blacklists.hagezi"),
+        _ => "",
+    };
 
     /// <summary>
     /// Liste predefinite scelte per avere pochi falsi positivi:
@@ -35,35 +51,21 @@ public sealed record BlacklistSource(
     [
         new("feodo", "abuse.ch Feodo Tracker",
             [new Uri("https://feodotracker.abuse.ch/downloads/ipblocklist_recommended.txt")],
-            BlacklistFormat.PlainText)
-        {
-            Category = "Botnet", Description = "Server di comando di botnet bancarie",
-        },
+            BlacklistFormat.PlainText),
         new("spamhaus-drop", "Spamhaus DROP",
             [new Uri("https://www.spamhaus.org/drop/drop_v4.json"), new Uri("https://www.spamhaus.org/drop/drop_v6.json")],
-            BlacklistFormat.JsonLines)
-        {
-            Category = "Reti criminali", Description = "Reti dirottate o gestite da criminali",
-        },
+            BlacklistFormat.JsonLines),
         new("firehol-level1", "FireHOL level1",
             [new Uri("https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset")],
-            BlacklistFormat.PlainText)
-        {
-            Category = "Attacchi", Description = "Aggregato prudente (Feodo, DShield, Spamhaus e altre)",
-        },
+            BlacklistFormat.PlainText),
         new("et-compromised", "Emerging Threats compromised",
             [new Uri("https://rules.emergingthreats.net/blockrules/compromised-ips.txt")],
-            BlacklistFormat.PlainText)
-        {
-            Category = "Host compromessi", Reliability = "media",
-            Description = "Macchine compromesse che attaccano altri sistemi (gli IP cambiano spesso)",
-        },
+            BlacklistFormat.PlainText),
         new("hagezi-tif-mini", "HaGeZi TIF mini",
             [new Uri("https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.mini-onlydomains.txt")],
             BlacklistFormat.Domains)
         {
-            Kind = BlacklistKind.Domain, Category = "Malware e phishing",
-            Description = "Domini di malware, phishing e C&C (comprende URLhaus e ThreatFox)",
+            Kind = BlacklistKind.Domain,
         },
     ];
 }

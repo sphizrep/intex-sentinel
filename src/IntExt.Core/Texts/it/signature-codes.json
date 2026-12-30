@@ -1,0 +1,11 @@
+{
+  "signature-codes.revocation-cant-be-checked-windows-has": "revoca non verificabile: la cache di Windows non ha i dati (l'app non li chiede in rete)",
+  "signature-codes.certificate-revoked-according-to-windows-cache": "certificato revocato secondo la cache di Windows",
+  "signature-codes.files-contents-dont-match-its-signature": "il contenuto del file non corrisponde alla firma",
+  "signature-codes.certificate-expired": "certificato scaduto",
+  "signature-codes.certificate-not-recognised-by-windows-self": "certificato non riconosciuto da Windows (per esempio autofirmato)",
+  "signature-codes.certificate-marked-as-untrusted-in-windows": "certificato segnato come non attendibile in Windows",
+  "signature-codes.certificates-signature-isnt-valid": "firma del certificato non valida",
+  "signature-codes.couldnt-be-read-code-0x": "lettura non riuscita (codice 0x{0:X8})",
+  "signature-codes.windows-doesnt-accept-signature-code-0x": "Windows non accetta la firma (codice 0x{0:X8})"
+}

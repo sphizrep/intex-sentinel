@@ -18,11 +18,11 @@ public sealed class HistoryViewState
     /// <summary>Interruttore in <see cref="UiSettings.Toggles"/>: true = periodo intero, false (di base) = sui dati.</summary>
     public const string FullPeriodKey = "syshistory.fullperiod";
 
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private readonly RadioButton _fit, _full;
     private readonly Button _reset;
     private readonly TextBlock _zoomText = Caption("");
-    private readonly TextBlock _hint = Caption("trascina su un grafico per ingrandire");
+    private readonly TextBlock _hint = Caption(L.T("history-view-state.drag-on-chart-to-zoom-in"));
     private DateTimeOffset _periodFrom, _periodTo;
 
     /// <summary>Scatta quando cambia la vista (scelta dell'utente o zoom): la pagina ricarica i grafici.</summary>
@@ -30,16 +30,16 @@ public sealed class HistoryViewState
 
     public HistoryViewState(string group)
     {
-        _fit = new RadioButton { Content = "Sui dati", GroupName = group, IsChecked = !FullPeriod,
-            ToolTip = "L'asse va dal primo dato del periodo fino ad adesso: il tempo in cui il PC era spento prima e il futuro non occupano spazio." };
-        _full = new RadioButton { Content = "Periodo intero", GroupName = group, IsChecked = FullPeriod,
-            ToolTip = "L'asse copre tutto il periodo scelto (il giorno, la settimana…), anche dove non ci sono ancora dati." };
+        _fit = new RadioButton { Content = L.T("history-view-state.fit-to-data"), GroupName = group, IsChecked = !FullPeriod,
+            ToolTip = L.T("history-view-state.axis-from-first-data-in-period") };
+        _full = new RadioButton { Content = L.T("history-view-state.whole-period"), GroupName = group, IsChecked = FullPeriod,
+            ToolTip = L.T("history-view-state.axis-over-whole-chosen-period-even") };
         _fit.SetResourceReference(FrameworkElement.StyleProperty, "Segment");
         _full.SetResourceReference(FrameworkElement.StyleProperty, "Segment");
         _fit.Checked += (_, _) => SetFull(false);
         _full.Checked += (_, _) => SetFull(true);
-        _reset = Button("Vista normale", () => Reset());
-        _reset.ToolTip = "Toglie lo zoom (anche con un doppio clic su un grafico)";
+        _reset = Button(L.T("history-view-state.normal-view"), () => Reset());
+        _reset.ToolTip = L.T("history-view-state.clears-zoom-double-clicking-chart-does");
         _reset.Visibility = Visibility.Collapsed;
         _zoomText.VerticalAlignment = VerticalAlignment.Center;
         _zoomText.Margin = new Thickness(8, 0, 0, 0);

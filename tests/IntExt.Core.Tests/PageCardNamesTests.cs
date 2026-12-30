@@ -122,14 +122,18 @@ public partial class PageCardNamesTests
         var ids = CardIds().Matches(sources)
             .Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).ToHashSet();
         var tabs = File.ReadAllText(Path.Combine(app, "Preferences.cs"));
+        var shown = L.All(Languages.Italian).Values.ToHashSet();
 
         foreach (var (pages, cards) in PageCardNames.Renamed)
         {
-            foreach (var page in pages) Assert.Contains($"(\"{page}\", \"", tabs);
+            foreach (var page in pages) Assert.Contains($"(\"{page}\", ", tabs);
             foreach (var (title, id) in cards)
             {
                 Assert.True(ids.Contains(id), $"{pages[0]}: nessun riquadro dell'app si chiama «{id}»");
-                Assert.True(sources.Contains($"\"{title}\""), $"{pages[0]}: nessun riquadro dell'app ha il titolo «{title}»");
+                // La nota in fondo al riquadro del cavo è stata tolta con la pulizia dei testi: resta nella tabella per le
+                // disposizioni salvate prima, ma nell'app non c'è più.
+                if (title.StartsWith("Letto dalla scheda di rete tramite Windows", StringComparison.Ordinal)) continue;
+                Assert.True(shown.Contains(title) || sources.Contains($"\"{title}\""), $"{pages[0]}: nessun riquadro dell'app ha il titolo «{title}»");
             }
         }
     }

@@ -16,32 +16,32 @@ public static class ServiceLabels
 
     public static string Label(ServiceStatus s) => s switch
     {
-        ServiceStatus.Stopped => "Arrestato",
-        ServiceStatus.StartPending => "Avvio in corso",
-        ServiceStatus.StopPending => "Arresto in corso",
-        ServiceStatus.Running => "In esecuzione",
-        ServiceStatus.ContinuePending => "Ripresa in corso",
-        ServiceStatus.PausePending => "Sospensione in corso",
-        ServiceStatus.Paused => "Sospeso",
-        _ => "Sconosciuto",
+        ServiceStatus.Stopped => L.T("service-models.stopped"),
+        ServiceStatus.StartPending => L.T("service-models.starting"),
+        ServiceStatus.StopPending => L.T("service-models.stopping"),
+        ServiceStatus.Running => L.T("service-models.running"),
+        ServiceStatus.ContinuePending => L.T("service-models.resuming"),
+        ServiceStatus.PausePending => L.T("service-models.pausing"),
+        ServiceStatus.Paused => L.T("service-models.paused"),
+        _ => L.T("service-models.unknown"),
     };
 
     public static string Label(ServiceStartMode m) => m switch
     {
-        ServiceStartMode.Automatic => "Automatico",
-        ServiceStartMode.AutomaticDelayed => "Automatico (ritardato)",
-        ServiceStartMode.Manual => "Manuale",
-        ServiceStartMode.Disabled => "Disabilitato",
-        ServiceStartMode.Boot => "Avvio del sistema (driver)",
-        ServiceStartMode.System => "Sistema (driver)",
-        _ => "Sconosciuto",
+        ServiceStartMode.Automatic => L.T("service-models.automatic"),
+        ServiceStartMode.AutomaticDelayed => L.T("service-models.automatic-delayed"),
+        ServiceStartMode.Manual => L.T("service-models.manual"),
+        ServiceStartMode.Disabled => L.T("service-models.disabled"),
+        ServiceStartMode.Boot => L.T("service-models.boot-driver"),
+        ServiceStartMode.System => L.T("service-models.system-driver"),
+        _ => L.T("service-models.unknown"),
     };
 
     public static string Label(ServiceAction a) => a switch
     {
-        ServiceAction.Start => "avviare",
-        ServiceAction.Stop => "arrestare",
-        _ => "riavviare",
+        ServiceAction.Start => L.T("service-models.start"),
+        ServiceAction.Stop => L.T("service-models.stop"),
+        _ => L.T("service-models.restart"),
     };
 
     /// <summary>Dal valore "Start" del registro (0-4) e da "DelayedAutostart".</summary>
@@ -62,6 +62,6 @@ public static class ServiceLabels
         ServiceStartMode.AutomaticDelayed => (2, true),
         ServiceStartMode.Manual => (3, false),
         ServiceStartMode.Disabled => (4, false),
-        _ => throw new ArgumentOutOfRangeException(nameof(m), "Tipo di avvio non consentito."),
+        _ => throw new ArgumentOutOfRangeException(nameof(m), L.T("service-models.startup-type-not-allowed")),
     };
 }

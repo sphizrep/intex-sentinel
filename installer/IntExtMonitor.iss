@@ -33,14 +33,33 @@ UninstallDisplayIcon={app}\IntExtMonitor.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+ShowLanguageDialog=no
 
+; La lingua la sceglie Windows: italiano se Windows è in italiano, altrimenti inglese (la prima dell'elenco), come al primo
+; avvio dell'app. Un aggiornamento resta nella lingua di prima, o in quella dell'app se parte da lì (/LANG).
+; I nomi sono i codici di Languages.cs.
 [Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
+
+[CustomMessages]
+en.PawnIOTask=Install the PawnIO driver for CPU, motherboard and fan readings (signed third-party driver, remove it from Installed apps)
+it.PawnIOTask=Installa il driver PawnIO per temperature CPU, scheda madre e ventole (driver firmato di terze parti, si rimuove da App installate)
+en.SensorsGroup=Sensors:
+it.SensorsGroup=Sensori:
+en.InstallingPawnIO=Installing the PawnIO driver for the sensors...
+it.InstallingPawnIO=Installo il driver PawnIO per i sensori...
+en.RegisteringService=Registering the Windows service...
+it.RegisteringService=Registro il servizio Windows...
+en.StartApp=Start InteX Sentinel
+it.StartApp=Avvia InteX Sentinel
+en.InstalledFor=Installed for the Windows user %1: only this account can use the dashboard.
+it.InstalledFor=Installato per l'utente di Windows %1: la dashboard si usa solo da questo account.
 
 [Tasks]
 ; Facoltativo, spento di default: serve solo per temperature di CPU e scheda madre e per le ventole.
-Name: "pawnio"; Description: "Installa il driver PawnIO per temperature CPU, scheda madre e ventole (driver firmato di terze parti, si rimuove da App installate)"; \
-  GroupDescription: "Sensori:"; Flags: unchecked; Check: not PawnIOInstalled
+Name: "pawnio"; Description: "{cm:PawnIOTask}"; \
+  GroupDescription: "{cm:SensorsGroup}"; Flags: unchecked; Check: not PawnIOInstalled
 
 [Files]
 Source: "{#PawnIOSetup}"; DestDir: "{tmp}"; DestName: "PawnIO_setup.exe"; Flags: deleteafterinstall; Tasks: pawnio
@@ -56,11 +75,11 @@ Source: "{#PublishDir}\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignore
 
 [Run]
 Filename: "{tmp}\PawnIO_setup.exe"; Parameters: "-install -silent"; Tasks: pawnio; \
-  StatusMsg: "Installo il driver PawnIO per i sensori..."; Flags: waituntilterminated
+  StatusMsg: "{cm:InstallingPawnIO}"; Flags: waituntilterminated
 Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\install.ps1"" -SourceExe ""{app}\IntExtMonitor.exe""{code:AppUserSidArg}"; \
-  StatusMsg: "Registro il servizio Windows..."; Flags: runhidden waituntilterminated
-Filename: "{app}\IntExtMonitor.exe"; Description: "Avvia InteX Sentinel"; \
+  StatusMsg: "{cm:RegisteringService}"; Flags: runhidden waituntilterminated
+Filename: "{app}\IntExtMonitor.exe"; Description: "{cm:StartApp}"; \
   Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [UninstallDelete]
@@ -183,6 +202,6 @@ begin
   UserLabel.Width := WizardForm.FinishedLabel.Width;
   UserLabel.Height := ScaleY(42);
   UserLabel.Top := WizardForm.FinishedPage.ClientHeight - UserLabel.Height - ScaleY(8);
-  UserLabel.Caption := 'Installato per l''utente di Windows ' + UserName + ': la dashboard si usa solo da questo account.';
+  UserLabel.Caption := FmtMessage(CustomMessage('InstalledFor'), [UserName]);
   UserLabel.BringToFront;
 end;

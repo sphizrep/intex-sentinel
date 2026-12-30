@@ -26,7 +26,7 @@ public sealed partial class CpuDetailSampler : IDisposable
     public CpuDetailSampler()
     {
         if (PdhOpenQueryW(null, IntPtr.Zero, out _query) != 0)
-            throw new InvalidOperationException("Contatori del processore non disponibili.");
+            throw new InvalidOperationException(L.T("cpu-detail-sampler.processor-counters-not-available"));
         _logical = Add(@"\Processor Information(*)\% Processor Utility");
         if (_logical == IntPtr.Zero) _logical = Add(@"\Processor Information(*)\% Processor Time");
         _performance = Add(@"\Processor Information(_Total)\% Processor Performance");

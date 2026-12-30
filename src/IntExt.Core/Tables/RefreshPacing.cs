@@ -13,7 +13,7 @@ public static class RefreshPacing
 
     public static int Valid(int seconds) => Choices.Contains(seconds) ? seconds : Fastest;
 
-    public static string Label(int seconds) => seconds == 0 ? "Solo a mano" : $"Ogni {seconds} secondi";
+    public static string Label(int seconds) => seconds == 0 ? L.T("refresh-pacing.by-hand-only") : L.T("refresh-pacing.every-seconds", seconds);
 
     /// <summary>
     /// True se la tabella deve prendere i dati arrivati adesso. Il primo riempimento passa sempre;

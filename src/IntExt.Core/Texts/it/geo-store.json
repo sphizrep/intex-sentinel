@@ -1,0 +1,15 @@
+{
+  "geo-store.geographic-database-file-is-damaged-press": "Il file del database geografico è rovinato: premi «Aggiorna database geografico».",
+  "geo-store.geographic-database-file-cant-be-read": "Il file del database geografico non è leggibile: premi «Aggiorna database geografico».",
+  "geo-store.db-ip-lite": "DB-IP {0} Lite ({1})",
+  "geo-store.file-not-found": "File non trovato.",
+  "geo-store.checking-database": "Controllo del database…",
+  "geo-store.downloaded-file-isnt-expected-db-ip": "Il file scaricato non è il database DB-IP atteso.",
+  "geo-store.update-interrupted-previous-database-is-still": "Aggiornamento interrotto: resta il database precedente.",
+  "geo-store.couldnt-download-geographic-database-previous-one": "Download del database geografico non riuscito: resta quello precedente. {0}",
+  "geo-store.no-reply-in-time": "Nessuna risposta in tempo.",
+  "geo-store.redirected-away-from-https-discarded": "Reindirizzato fuori da HTTPS: scartato.",
+  "geo-store.file-too-big-discarded": "File troppo grande: scartato.",
+  "geo-store.db-ip-lite-2": "DB-IP {0} Lite: {1}%",
+  "geo-store.not-all-files-were-deleted": "Non tutti i file sono stati eliminati: {0}"
+}

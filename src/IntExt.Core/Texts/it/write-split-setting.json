@@ -1,0 +1,14 @@
+{
+  "write-split-setting.tell-temporary-from-permanent-writes-in": "Distingui scritture temporanee e permanenti nello Storico",
+  "write-split-setting.service-keeps-light-watch-on-disk": "Il servizio tiene acceso un ascolto leggero del disco, anche con l'app chiusa: di solito meno dell'1% di CPU.",
+  "write-split-setting.intex-sentinel-service-isnt-responding": "Il servizio di InteX Sentinel non risponde.",
+  "write-split-setting.setting-not-saved": "Impostazione non salvata.",
+  "write-split-setting.status-not-available-service-isnt-responding": "Stato non disponibile: il servizio non risponde.",
+  "write-split-setting.off": "Spento.",
+  "write-split-setting.on-from-now-on-history-records": "Acceso: lo Storico registra le scritture temporanee e permanenti da adesso.",
+  "write-split-setting.on-but-disk-watch-didnt-start": "Acceso, ma l'ascolto non è partito ({0}). Il servizio riprova da solo.",
+  "write-split-setting.on": "Acceso.",
+  "write-split-setting.disk-writes": "Scritture su disco",
+  "write-split-setting.takes-effect-immediately-even-with-app": "Vale subito, anche con l'app chiusa. {0}",
+  "write-split-setting.reading-status": "Lettura dello stato…"
+}

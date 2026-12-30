@@ -139,9 +139,9 @@ internal sealed class TableEmptyState : Adorner
 
         var filtered = _all.Count > 0;
         var own = (EmptyText?)_grid.GetValue(EmptyTextProperty);
-        var title = filtered ? "Nessun risultato" : hint is not null ? $"Premi «{hint}» per iniziare" : own?.Title ?? "Niente da segnalare";
-        var detail = filtered ? "Nessuna riga corrisponde alla ricerca o ai filtri"
-            : hint is not null ? "I risultati compaiono qui" : own?.Detail ?? "Per ora non c'è nulla da mostrare qui";
+        var title = filtered ? L.T("table-empty-state.no-results") : hint is not null ? L.T("table-empty-state.press-to-begin", hint) : own?.Title ?? L.T("table-empty-state.nothing-to-report");
+        var detail = filtered ? L.T("table-empty-state.no-rows-match-search-or-filters")
+            : hint is not null ? L.T("table-empty-state.results-appear-here") : own?.Detail ?? L.T("table-empty-state.nothing-to-show-here-for-now");
         var t1 = ChartText.Make(_grid, title, 14, ChartShapes.Primary(_grid), bold: true);
         var t2 = ChartText.Make(_grid, detail, 12, fg);
         var showSky = area.Height >= 130;

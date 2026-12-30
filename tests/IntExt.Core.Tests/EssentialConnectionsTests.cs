@@ -14,8 +14,8 @@ public class EssentialConnectionsTests
 
     [Theory]
     [InlineData("chrome.exe", "Chrome")]
-    [InlineData("svchost.exe", EssentialConnections.SystemName)]
-    [InlineData("System", EssentialConnections.SystemName)]
+    [InlineData("svchost.exe", "Windows (servizi di sistema)")]
+    [InlineData("System", "Windows (servizi di sistema)")]
     [InlineData("myupdater.exe", "Myupdater")]
     [InlineData("Traffico non attribuito", UnattributedTraffic.Name)]
     public void ProgramNames(string process, string expected) => Assert.Equal(expected, EssentialConnections.ProgramName(process));
@@ -32,8 +32,8 @@ public class EssentialConnectionsTests
     [InlineData("1.2.3.4", null, 15169, "GOOGLE", "Google")]
     [InlineData("1.2.3.4", null, 99999, "ASN-IBSNAZ Telecom Italia", "Telecom Italia")]
     [InlineData("1.2.3.4", null, 99998, "AMAZON-02", "Amazon")]
-    [InlineData("192.168.1.1", null, 0, null, EssentialConnections.HomeOwner)]
-    [InlineData("185.220.101.34", null, 0, null, EssentialConnections.UnknownOwner)]
+    [InlineData("192.168.1.1", null, 0, null, "Rete di casa")]
+    [InlineData("185.220.101.34", null, 0, null, "Indirizzo sconosciuto")]
     public void Owners(string address, string? host, int asn, string? asnName, string expected) =>
         Assert.Equal(expected, EssentialConnections.Owner(address, host, asn, asnName));
 

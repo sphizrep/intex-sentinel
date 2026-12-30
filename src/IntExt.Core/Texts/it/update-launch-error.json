@@ -1,0 +1,11 @@
+{
+  "update-launch-error.installer-has-already-been-downloaded-and": " L'installer è già scaricato e verificato: con «Mostra l'installer scaricato» puoi avviarlo a mano con un doppio clic.",
+  "update-launch-error.windows-blocked-installer-because-smart-app": "Windows ha bloccato l'installer perché Smart App Control è attivo: accetta solo programmi firmati con un certificato riconosciuto da Microsoft, e InteX Sentinel è firmato con un certificato personale. Non è un problema del file (hash e firma sono verificati). L'aggiornamento parte solo con Smart App Control spento (Sicurezza di Windows › Controllo app e browser), ma spegnerlo è una tua scelta: toglie una protezione di Windows contro i programmi sconosciuti. Con gli aggiornamenti recenti di Windows 11 si può riaccendere dalle stesse impostazioni; su versioni non aggiornate può servire reimpostare il PC.",
+  "update-launch-error.installation-cancelled-windows-request-for-administrator": "Installazione annullata: alla richiesta di Windows per il permesso di amministratore è stato risposto «No» (o la finestra è stata chiusa). Puoi riprovare quando vuoi.",
+  "update-launch-error.your-antivirus-blocked-installer": "L'antivirus ha bloccato l'avvio dell'installer.",
+  "update-launch-error.windows-policy-smart-app-control-for": "Un criterio di Windows (per esempio Smart App Control) ha bloccato l'avvio dell'installer.",
+  "update-launch-error.windows-refused-to-start-installer-access": "Windows ha negato l'avvio dell'installer (accesso negato): spesso è l'antivirus.",
+  "update-launch-error.another-program-is-using-installer-often": "L'installer è in uso da un altro programma (spesso l'antivirus che lo sta analizzando): riprova tra qualche secondo.",
+  "update-launch-error.windows-didnt-start-installer": "Windows non ha avviato l'installer.",
+  "update-launch-error.code": " (codice {0}: {1})."
+}

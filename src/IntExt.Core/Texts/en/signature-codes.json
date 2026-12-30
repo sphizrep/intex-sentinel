@@ -1,0 +1,11 @@
+{
+  "signature-codes.revocation-cant-be-checked-windows-has": "revocation can't be checked: Windows has no data in its cache (the app doesn't request it online)",
+  "signature-codes.certificate-revoked-according-to-windows-cache": "certificate revoked according to the Windows cache",
+  "signature-codes.files-contents-dont-match-its-signature": "the file's contents don't match its signature",
+  "signature-codes.certificate-expired": "certificate expired",
+  "signature-codes.certificate-not-recognised-by-windows-self": "certificate not recognised by Windows (self-signed, for example)",
+  "signature-codes.certificate-marked-as-untrusted-in-windows": "certificate marked as untrusted in Windows",
+  "signature-codes.certificates-signature-isnt-valid": "the certificate's signature isn't valid",
+  "signature-codes.couldnt-be-read-code-0x": "couldn't be read (code 0x{0:X8})",
+  "signature-codes.windows-doesnt-accept-signature-code-0x": "Windows doesn't accept the signature (code 0x{0:X8})"
+}

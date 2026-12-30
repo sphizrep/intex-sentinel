@@ -38,7 +38,7 @@ public sealed class StartupManager(string userSid)
         var vars = UserVariables(user);
         string Expand(string s) => CommandLine.Expand(s, vars, Environment.GetEnvironmentVariable);
 
-        if (user is null) problems.Add("Il ramo del registro dell'utente non è caricato: mancano le voci personali.");
+        if (user is null) problems.Add(L.T("startup-manager.users-registry-branch-isnt-loaded-personal"));
         else ReadRun(user, RunKey, StartupLocation.RunUser, entries, Expand);
         ReadRun(machine, RunKey, StartupLocation.RunMachine, entries, Expand);
         ReadRun(machine, Run32Key, StartupLocation.RunMachine32, entries, Expand);
@@ -52,7 +52,7 @@ public sealed class StartupManager(string userSid)
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            problems.Add($"App dello Store all'avvio non leggibili: {ex.Message}");
+            problems.Add(L.T("startup-manager.store-apps-that-run-at-startup", ex.Message));
         }
 
         try
@@ -61,7 +61,7 @@ public sealed class StartupManager(string userSid)
         }
         catch (Exception ex)
         {
-            problems.Add($"Attività pianificate non leggibili: {ex.Message}");
+            problems.Add(L.T("startup-manager.scheduled-tasks-cant-be-read", ex.Message));
         }
         return new StartupDto(DateTimeOffset.Now, entries, problems);
     }
@@ -69,9 +69,9 @@ public sealed class StartupManager(string userSid)
     /// <summary>Attiva o disattiva una voce letta da <see cref="Read"/>. Null se riuscito, altrimenti il motivo.</summary>
     public string? SetEnabled(string id, bool enabled)
     {
-        if (!StartupLocations.TryParseId(id, out var location, out var name)) return "Voce di avvio non valida.";
+        if (!StartupLocations.TryParseId(id, out var location, out var name)) return L.T("startup-manager.startup-item-not-valid");
         var entry = Read().Entries.FirstOrDefault(e => e.Id == id);
-        if (entry is null) return "La voce di avvio non esiste più: aggiorna l'elenco.";
+        if (entry is null) return L.T("startup-manager.startup-item-no-longer-exists-refresh");
         if (entry.ProtectedReason is { } reason) return reason;
         if (entry.Enabled == enabled) return null;
 
@@ -89,22 +89,22 @@ public sealed class StartupManager(string userSid)
         {
             using var classes = Registry.Users.OpenSubKey(userSid + "_Classes");
             using var task = classes?.OpenSubKey($@"{PackagedRoot}\{name}", writable: true);
-            if (task is null) return "La voce di avvio non esiste più: aggiorna l'elenco.";
+            if (task is null) return L.T("startup-manager.startup-item-no-longer-exists-refresh");
             task.SetValue("State", PackagedStartup.ValueFor(enabled), RegistryValueKind.DWord);
             return task.GetValue("State") is int state && PackagedStartup.IsEnabled(state) == enabled
-                ? null : "Windows non ha registrato la modifica: riprova.";
+                ? null : L.T("startup-manager.windows-didnt-save-change-try-again");
         }
 
         var (subKey, isMachine) = StartupLocations.ApprovedKey(location)!.Value;
         using var root = isMachine
             ? RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)
             : Registry.Users.OpenSubKey(userSid, writable: true);
-        if (root is null) return "Il ramo del registro dell'utente non è caricato.";
+        if (root is null) return L.T("startup-manager.users-registry-branch-isnt-loaded");
         using var key = root.CreateSubKey($@"{ApprovedRoot}\{subKey}", writable: true);
         key.SetValue(name, StartupApproved.Make(enabled, DateTimeOffset.Now), RegistryValueKind.Binary);
         // Rilettura: lo stato che vedrà il Task Manager deve essere quello chiesto.
         return StartupApproved.IsEnabled(key.GetValue(name) as byte[]) == enabled
-            ? null : "Windows non ha registrato la modifica: riprova.";
+            ? null : L.T("startup-manager.windows-didnt-save-change-try-again");
     }
 
     /// <summary>
@@ -112,10 +112,10 @@ public sealed class StartupManager(string userSid)
     /// </summary>
     public static string? StateLocation(StartupLocation location, string name) => location switch
     {
-        StartupLocation.Task => $"Utilità di pianificazione: {name}",
-        StartupLocation.Packaged => $@"HKCU\Software\Classes\{PackagedRoot}\{name} (valore State)",
+        StartupLocation.Task => L.T("startup-manager.task-scheduler", name),
+        StartupLocation.Packaged => L.T("startup-manager.hkcu-software-classes-value-state", PackagedRoot, name),
         _ => StartupLocations.ApprovedKey(location) is { } k
-            ? $@"{(k.Machine ? "HKLM" : "HKCU")}\{ApprovedRoot}\{k.SubKey} (valore {name})"
+            ? L.T("startup-manager.value", k.Machine ? "HKLM" : "HKCU", ApprovedRoot, k.SubKey, name)
             : null,
     };
 
@@ -134,10 +134,10 @@ public sealed class StartupManager(string userSid)
                 // Solo le attività di avvio hanno il valore State (le altre sottochiavi sono dati dell'app).
                 if (task?.GetValue("State") is not int state || task.GetValueKind("State") != RegistryValueKind.DWord) continue;
                 var name = $@"{package}\{taskName}";
-                var entry = Make(StartupLocation.Packaged, name, $"App dello Store {package}, attività {taskName}", null,
-                    PackagedStartup.IsEnabled(state)) with { Trigger = "all'accesso (app dello Store)" };
+                var entry = Make(StartupLocation.Packaged, name, L.T("startup-manager.store-app-task", package, taskName), null,
+                    PackagedStartup.IsEnabled(state)) with { Trigger = L.T("startup-manager.at-sign-in-store-app") };
                 if (PackagedStartup.IsPolicy(state))
-                    entry = entry with { ProtectedReason = "Lo stato di questa app all'avvio è imposto da un criterio di Windows o dell'organizzazione." };
+                    entry = entry with { ProtectedReason = L.T("startup-manager.windows-or-organisation-policy-decides-whether") };
                 entries.Add(entry);
             }
         }
@@ -219,11 +219,11 @@ public sealed class StartupManager(string userSid)
             if (type == TriggerLogon)
             {
                 var who = (string?)trigger.UserId;
-                triggers.Add(string.IsNullOrEmpty(who) ? "all'accesso di qualsiasi utente" : $"all'accesso di {who}");
+                triggers.Add(string.IsNullOrEmpty(who) ? L.T("startup-manager.when-any-user-signs-in") : L.T("startup-manager.when-signs-in", who));
             }
             else if (type == TriggerBoot)
             {
-                triggers.Add("all'avvio del PC");
+                triggers.Add(L.T("startup-manager.when-pc-starts"));
             }
         }
         if (triggers.Count == 0) return;
@@ -239,7 +239,7 @@ public sealed class StartupManager(string userSid)
         }
         var taskPath = (string)task.Path;
         var exe = CommandLine.ExecutablePath(path.Contains(' ') && !path.StartsWith('"') ? $"\"{path}\"" : path, expand);
-        entries.Add(Make(StartupLocation.Task, taskPath, command.Length == 0 ? "(azione non eseguibile, es. COM)" : command, exe, (bool)task.Enabled)
+        entries.Add(Make(StartupLocation.Task, taskPath, command.Length == 0 ? L.T("startup-manager.action-cant-be-run-directly-e") : command, exe, (bool)task.Enabled)
             with { Trigger = string.Join(", ", triggers.Distinct()), IsWindows = ProtectedStartup.IsWindowsTask(taskPath) });
     }
 
@@ -307,7 +307,7 @@ public sealed class StartupManager(string userSid)
 
     private static dynamic NewScheduler()
     {
-        var type = Type.GetTypeFromProgID("Schedule.Service") ?? throw new InvalidOperationException("Utilità di pianificazione non disponibile.");
+        var type = Type.GetTypeFromProgID("Schedule.Service") ?? throw new InvalidOperationException(L.T("startup-manager.task-scheduler-not-available"));
         dynamic scheduler = Activator.CreateInstance(type)!;
         scheduler.Connect();
         return scheduler;

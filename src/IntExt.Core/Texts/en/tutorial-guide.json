@@ -1,0 +1,12 @@
+{
+  "tutorial-guide.click-highlighted-item-or-press-next": "Click the highlighted item, or press “Next”.",
+  "tutorial-guide.this-part-isnt-on-screen-right": "This part isn't on screen right now: it appears when there's something to show.",
+  "tutorial-guide.skip": "Skip",
+  "tutorial-guide.closes-tutorial-esc-reopen-it-with": "Closes the tutorial (Esc). Reopen it with the “?” button at the top.",
+  "tutorial-guide.back": "Back",
+  "tutorial-guide.next": "Next",
+  "tutorial-guide.text": "{0} of {1}",
+  "tutorial-guide.finish": "Finish",
+  "tutorial-guide.what-does-mean": "What does “{0}” mean?",
+  "tutorial-guide.from-glossary-settings-guide-and-glossary": "From the glossary (Settings › Guide and glossary)"
+}

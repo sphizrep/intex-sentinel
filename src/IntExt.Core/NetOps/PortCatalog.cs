@@ -20,36 +20,36 @@ public static class PortCatalog
 {
     private static readonly PortInfo[] Known =
     [
-        new(20, "FTP (dati)"), new(21, "FTP", "trasferimento file senza cifratura"), new(22, "SSH", "accesso remoto a riga di comando"),
-        new(23, "Telnet", "accesso remoto senza cifratura: andrebbe spento"), new(25, "SMTP (posta)"), new(37, "Time"),
-        new(53, "DNS", "risolve i nomi (router)"), new(67, "DHCP"), new(69, "TFTP"), new(80, "HTTP", "pagina web del dispositivo"),
-        new(81, "HTTP alternativo", "spesso telecamere IP"), new(82, "HTTP alternativo"), new(88, "Kerberos"),
-        new(110, "POP3 (posta)"), new(111, "RPC (portmapper)"), new(119, "NNTP"), new(123, "NTP"), new(135, "RPC di Windows"),
-        new(137, "NetBIOS (nomi)"), new(139, "NetBIOS (condivisioni)"), new(143, "IMAP (posta)"), new(161, "SNMP"),
-        new(179, "BGP"), new(389, "LDAP"), new(427, "SLP"), new(443, "HTTPS", "pagina web cifrata del dispositivo"),
-        new(445, "SMB", "cartelle condivise di Windows o NAS"), new(465, "SMTP cifrato"), new(497, "Retrospect (backup)"),
-        new(515, "LPD (stampa)"), new(548, "AFP", "condivisioni Apple"), new(554, "RTSP", "flusso video di telecamere"),
-        new(587, "SMTP (invio posta)"), new(593, "RPC su HTTP"), new(631, "IPP", "stampa di rete"), new(636, "LDAP cifrato"),
-        new(873, "rsync"), new(902, "VMware"), new(990, "FTP cifrato"), new(993, "IMAP cifrato"), new(995, "POP3 cifrato"),
+        new(20, L.T("port-catalog.ftp-data")), new(21, "FTP", L.T("port-catalog.unencrypted-file-transfer")), new(22, "SSH", L.T("port-catalog.command-line-remote-access")),
+        new(23, "Telnet", L.T("port-catalog.unencrypted-remote-access-best-turned-off")), new(25, L.T("port-catalog.smtp-mail")), new(37, "Time"),
+        new(53, "DNS", L.T("port-catalog.resolves-names-router")), new(67, "DHCP"), new(69, "TFTP"), new(80, "HTTP", L.T("port-catalog.devices-web-page")),
+        new(81, L.T("port-catalog.http-alternate"), L.T("port-catalog.often-ip-cameras")), new(82, L.T("port-catalog.http-alternate")), new(88, "Kerberos"),
+        new(110, L.T("port-catalog.pop3-mail")), new(111, "RPC (portmapper)"), new(119, "NNTP"), new(123, "NTP"), new(135, L.T("port-catalog.windows-rpc")),
+        new(137, L.T("port-catalog.netbios-names")), new(139, L.T("port-catalog.netbios-sharing")), new(143, L.T("port-catalog.imap-mail")), new(161, "SNMP"),
+        new(179, "BGP"), new(389, "LDAP"), new(427, "SLP"), new(443, "HTTPS", L.T("port-catalog.devices-encrypted-web-page")),
+        new(445, "SMB", L.T("port-catalog.windows-or-nas-shared-folders")), new(465, L.T("port-catalog.smtp-encrypted")), new(497, "Retrospect (backup)"),
+        new(515, L.T("port-catalog.lpd-printing")), new(548, "AFP", L.T("port-catalog.apple-file-sharing")), new(554, "RTSP", L.T("port-catalog.camera-video-stream")),
+        new(587, L.T("port-catalog.smtp-sending-mail")), new(593, L.T("port-catalog.rpc-over-http")), new(631, "IPP", L.T("port-catalog.network-printing")), new(636, L.T("port-catalog.ldap-encrypted")),
+        new(873, "rsync"), new(902, "VMware"), new(990, L.T("port-catalog.ftp-encrypted")), new(993, L.T("port-catalog.imap-encrypted")), new(995, L.T("port-catalog.pop3-encrypted")),
         new(1080, "Proxy SOCKS"), new(1194, "OpenVPN"), new(1400, "Sonos"), new(1433, "SQL Server"), new(1521, "Oracle DB"),
-        new(1701, "L2TP"), new(1723, "PPTP (VPN vecchia)"), new(1883, "MQTT", "domotica"), new(1900, "UPnP"),
-        new(2000, "Cisco SCCP"), new(2049, "NFS", "cartelle condivise Linux/NAS"), new(2082, "cPanel"), new(2375, "Docker senza cifratura", "andrebbe chiuso"),
-        new(2376, "Docker"), new(3000, "Servizio web di sviluppo"), new(3128, "Proxy"), new(3260, "iSCSI", "dischi di rete (NAS)"),
-        new(3306, "MySQL/MariaDB"), new(3389, "Desktop remoto", "accesso remoto a Windows"), new(3478, "STUN"),
-        new(3689, "iTunes/DAAP"), new(4070, "Spotify Connect"), new(4443, "HTTPS alternativo"), new(4567, "Modem/TR-064"),
-        new(5000, "Synology DSM / UPnP", "pagina di gestione del NAS"), new(5001, "Synology DSM (cifrato)"),
-        new(5060, "SIP (telefono VoIP)"), new(5061, "SIP cifrato"), new(5222, "XMPP"), new(5353, "mDNS"),
-        new(5357, "WSD (stampanti, Windows)"), new(5432, "PostgreSQL"), new(5555, "ADB Android", "debug remoto: andrebbe spento"),
-        new(5800, "VNC (web)"), new(5900, "VNC", "controllo remoto dello schermo"), new(5985, "WinRM"), new(5986, "WinRM cifrato"),
-        new(6379, "Redis"), new(6466, "Android TV (telecomando)"), new(6467, "Android TV (abbinamento)"), new(6667, "IRC"),
-        new(7000, "AirPlay"), new(7100, "AirPlay"), new(7547, "TR-069", "gestione remota del router da parte dell'operatore"),
-        new(8000, "HTTP alternativo"), new(8008, "HTTP alternativo / Chromecast"), new(8009, "Chromecast"), new(8060, "Roku"),
-        new(8080, "HTTP alternativo", "pagina web o proxy"), new(8081, "HTTP alternativo"), new(8086, "InfluxDB"), new(8088, "HTTP alternativo"),
-        new(8123, "Home Assistant"), new(8200, "DLNA (MiniDLNA)"), new(8443, "HTTPS alternativo"), new(8554, "RTSP alternativo"),
-        new(8883, "MQTT cifrato"), new(8888, "HTTP alternativo"), new(9000, "HTTP alternativo / Portainer"), new(9090, "Pannello web"),
-        new(9100, "Stampa diretta (RAW)", "stampanti di rete"), new(9200, "Elasticsearch"), new(9295, "PlayStation Remote Play"),
-        new(10000, "Webmin"), new(32400, "Plex"), new(49152, "UPnP (servizi dinamici)"), new(49153, "UPnP"), new(51413, "BitTorrent"),
-        new(55443, "Telecamere (ONVIF)"), new(62078, "iPhone (sincronizzazione)"),
+        new(1701, "L2TP"), new(1723, L.T("port-catalog.pptp-outdated-vpn")), new(1883, "MQTT", L.T("port-catalog.home-automation")), new(1900, "UPnP"),
+        new(2000, "Cisco SCCP"), new(2049, "NFS", L.T("port-catalog.linux-nas-shared-folders")), new(2082, "cPanel"), new(2375, L.T("port-catalog.docker-unencrypted"), L.T("port-catalog.best-closed")),
+        new(2376, "Docker"), new(3000, L.T("port-catalog.development-web-service")), new(3128, "Proxy"), new(3260, "iSCSI", L.T("port-catalog.network-disks-nas")),
+        new(3306, "MySQL/MariaDB"), new(3389, L.T("port-catalog.remote-desktop"), L.T("port-catalog.remote-access-to-windows")), new(3478, "STUN"),
+        new(3689, "iTunes/DAAP"), new(4070, "Spotify Connect"), new(4443, L.T("port-catalog.https-alternate")), new(4567, "Modem/TR-064"),
+        new(5000, "Synology DSM / UPnP", L.T("port-catalog.nas-management-page")), new(5001, L.T("port-catalog.synology-dsm-encrypted")),
+        new(5060, L.T("port-catalog.sip-voip-phone")), new(5061, L.T("port-catalog.sip-encrypted")), new(5222, "XMPP"), new(5353, "mDNS"),
+        new(5357, L.T("port-catalog.wsd-printers-windows")), new(5432, "PostgreSQL"), new(5555, "ADB Android", L.T("port-catalog.remote-debugging-best-turned-off")),
+        new(5800, "VNC (web)"), new(5900, "VNC", L.T("port-catalog.remote-screen-control")), new(5985, "WinRM"), new(5986, L.T("port-catalog.winrm-encrypted")),
+        new(6379, "Redis"), new(6466, L.T("port-catalog.android-tv-remote")), new(6467, L.T("port-catalog.android-tv-pairing")), new(6667, "IRC"),
+        new(7000, "AirPlay"), new(7100, "AirPlay"), new(7547, "TR-069", L.T("port-catalog.providers-remote-management-router")),
+        new(8000, L.T("port-catalog.http-alternate")), new(8008, L.T("port-catalog.http-alternate-chromecast")), new(8009, "Chromecast"), new(8060, "Roku"),
+        new(8080, L.T("port-catalog.http-alternate"), L.T("port-catalog.web-page-or-proxy")), new(8081, L.T("port-catalog.http-alternate")), new(8086, "InfluxDB"), new(8088, L.T("port-catalog.http-alternate")),
+        new(8123, "Home Assistant"), new(8200, "DLNA (MiniDLNA)"), new(8443, L.T("port-catalog.https-alternate")), new(8554, L.T("port-catalog.rtsp-alternate")),
+        new(8883, L.T("port-catalog.mqtt-encrypted")), new(8888, L.T("port-catalog.http-alternate")), new(9000, L.T("port-catalog.http-alternate-portainer")), new(9090, L.T("port-catalog.web-panel")),
+        new(9100, L.T("port-catalog.direct-printing-raw"), L.T("port-catalog.network-printers")), new(9200, "Elasticsearch"), new(9295, "PlayStation Remote Play"),
+        new(10000, "Webmin"), new(32400, "Plex"), new(49152, L.T("port-catalog.upnp-dynamic-services")), new(49153, "UPnP"), new(51413, "BitTorrent"),
+        new(55443, L.T("port-catalog.cameras-onvif")), new(62078, L.T("port-catalog.iphone-sync")),
     ];
 
     private static readonly Dictionary<int, PortInfo> ByPort = Known.ToDictionary(p => p.Port);
@@ -63,7 +63,7 @@ public static class PortCatalog
     public static IReadOnlyList<int> Ports(PortScanDepth depth) => depth == PortScanDepth.Full ? Full : Quick;
 
     /// <summary>Servizio tipico della porta ("porta 1234" se non è nell'elenco).</summary>
-    public static PortInfo Describe(int port) => ByPort.TryGetValue(port, out var info) ? info : new PortInfo(port, "sconosciuto");
+    public static PortInfo Describe(int port) => ByPort.TryGetValue(port, out var info) ? info : new PortInfo(port, L.T("port-catalog.unknown"));
 
     /// <summary>Durata stimata in secondi (prove in parallelo, attesa massima per porta chiusa o filtrata).</summary>
     public static int EstimatedSeconds(PortScanDepth depth, int parallel, double timeoutSeconds) =>

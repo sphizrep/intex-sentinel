@@ -1,0 +1,19 @@
+{
+  "ping-stats.no-tests": "nessuna prova",
+  "ping-stats.no-answer-off-unreachable-or-doesnt": "nessuna risposta: spento, irraggiungibile o non risponde al ping",
+  "ping-stats.excellent": "ottimo",
+  "ping-stats.good": "buono",
+  "ping-stats.slow": "lento",
+  "ping-stats.nothing-lost": "nessuna perdita",
+  "ping-stats.hardly-any-loss": "perdite rare",
+  "ping-stats.some-loss": "qualche perdita",
+  "ping-stats.heavy-loss": "molte perdite",
+  "ping-stats.no-data": "Nessun dato.",
+  "ping-stats.healthy-route-no-loss-that-carries": "Percorso sano: nessuna perdita che arriva fino alla destinazione.",
+  "ping-stats.destination-didnt-answer-it-may-be": "La destinazione non ha risposto: può ignorare le prove o essere irraggiungibile.",
+  "ping-stats.in-your-home-network-router-or": "nella rete di casa (router o collegamento del PC)",
+  "ping-stats.in-providers-network-just-past-router": "nella rete dell'operatore, subito dopo il router",
+  "ping-stats.just-past-router-in-providers-network": "subito dopo il router, nella rete dell'operatore",
+  "ping-stats.further-along-on-internet-outside-your": "più avanti su Internet, fuori dalla tua rete",
+  "ping-stats.losses-start-at-hop-and-carry": "Le perdite iniziano al passaggio {0} e arrivano fino alla fine: il problema è {1}."
+}

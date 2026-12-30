@@ -16,27 +16,27 @@ public sealed record RirQueryTarget(string Text, RirQueryKind Kind, string Resou
 
     public string KindText => Kind switch
     {
-        RirQueryKind.Ip => Address?.AddressFamily == AddressFamily.InterNetworkV6 ? "indirizzo IPv6" : "indirizzo IPv4",
-        RirQueryKind.Prefix => "prefisso",
-        _ => "numero di rete (ASN)",
+        RirQueryKind.Ip => Address?.AddressFamily == AddressFamily.InterNetworkV6 ? L.T("rir-query.ipv6-address") : L.T("rir-query.ipv4-address"),
+        RirQueryKind.Prefix => L.T("rir-query.prefix"),
+        _ => L.T("rir-query.network-number-asn"),
     };
 
     public static RirQueryTarget? Parse(string? input, out string? error)
     {
         error = null;
         var text = (input ?? "").Trim();
-        if (text.Length == 0) { error = "Scrivi un indirizzo IP, un prefisso (es. 1.1.1.0/24) o un ASN (es. AS13335)."; return null; }
-        if (text.Length > MaxLength) { error = "Testo troppo lungo."; return null; }
+        if (text.Length == 0) { error = L.T("rir-query.type-ip-address-prefix-e-g"); return null; }
+        if (text.Length > MaxLength) { error = L.T("rir-query.text-too-long"); return null; }
 
         var asText = text.StartsWith("AS", StringComparison.OrdinalIgnoreCase) ? text[2..].Trim() : text;
         if (asText.Length > 0 && asText.All(char.IsAsciiDigit))
         {
             if (!uint.TryParse(asText, NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n == 0 || n > int.MaxValue)
             {
-                error = "Numero di rete (ASN) non valido.";
+                error = L.T("rir-query.network-number-asn-not-valid");
                 return null;
             }
-            if (IsPrivateAsn(n)) { error = $"AS{n} è un numero di rete privato o riservato: non è nei registri pubblici."; return null; }
+            if (IsPrivateAsn(n)) { error = L.T("rir-query.as-is-private-or-reserved-network", n); return null; }
             return new RirQueryTarget($"AS{n}", RirQueryKind.Asn, $"AS{n}", Asn: (int)n);
         }
 
@@ -45,13 +45,13 @@ public sealed record RirQueryTarget(string Text, RirQueryKind Kind, string Resou
         if (!IPAddress.TryParse(addressText, out var ip) || ip.AddressFamily is not (AddressFamily.InterNetwork or AddressFamily.InterNetworkV6)
             || (ip.AddressFamily == AddressFamily.InterNetwork && addressText.Count(c => c == '.') != 3))
         {
-            error = "Non è un indirizzo IP, un prefisso o un ASN validi.";
+            error = L.T("rir-query.not-valid-ip-address-prefix-or");
             return null;
         }
         if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
         if (NetTarget.ScopeOf(ip) != TargetScope.Public)
         {
-            error = $"{ip} è un indirizzo {NetTarget.ScopeText(NetTarget.ScopeOf(ip))}: non ha dati nei registri e non viene inviato a nessuno.";
+            error = L.T("rir-query.is-address-registries-have-no-data", ip, NetTarget.ScopeText(NetTarget.ScopeOf(ip)));
             return null;
         }
         if (slash < 0) return new RirQueryTarget(ip.ToString(), RirQueryKind.Ip, ip.ToString(), ip);
@@ -59,7 +59,7 @@ public sealed record RirQueryTarget(string Text, RirQueryKind Kind, string Resou
         var max = ip.AddressFamily == AddressFamily.InterNetwork ? 32 : 128;
         if (!int.TryParse(text[(slash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var length) || length < 8 || length > max)
         {
-            error = $"Lunghezza del prefisso non valida (da /8 a /{max}).";
+            error = L.T("rir-query.prefix-length-not-valid-from-8", max);
             return null;
         }
         var network = Network(ip, length);

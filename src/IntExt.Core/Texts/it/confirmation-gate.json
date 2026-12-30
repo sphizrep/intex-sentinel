@@ -1,0 +1,8 @@
+{
+  "confirmation-gate.confirmation-expired-try-again": "Conferma scaduta: ripeti l'operazione.",
+  "confirmation-gate.confirmation-not-valid-nothing-was-done": "Conferma non valida: l'operazione non è stata eseguita.",
+  "confirmation-gate.command-list-missing-or-too-long": "Elenco dei comandi mancante o troppo lungo.",
+  "confirmation-gate.key-missing": "chiave mancante",
+  "confirmation-gate.unsuitable-key": "chiave non adatta",
+  "confirmation-gate.key-cant-be-read": "chiave non leggibile"
+}

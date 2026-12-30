@@ -1,0 +1,13 @@
+{
+  "program-blocks.no-program-given": "Programma non indicato.",
+  "program-blocks.program-is-on-another-computer-network": "Il programma sta su un altro computer (percorso di rete): si possono bloccare solo quelli sui dischi di questo PC.",
+  "program-blocks.programs-full-path-is-needed-for": "Serve il percorso completo del programma (per esempio C:\\Programmi\\…\\programma.exe).",
+  "program-blocks.program-path-not-valid": "Percorso del programma non valido.",
+  "program-blocks.only-programs-exe-files-can-be": "Si possono bloccare solo programmi (file .exe).",
+  "program-blocks.this-is-intex-sentinel-itself-it": "È InteX Sentinel stesso: non si blocca (servirebbe a scaricare le blacklist).",
+  "program-blocks.is-windows-component-many-services-rely": "{0} è un componente di Windows che serve a molti servizi (rete, aggiornamenti, sicurezza): bloccarlo lascerebbe il PC senza rete o senza aggiornamenti.",
+  "program-blocks.is-part-your-antivirus-or-windows": "{0} fa parte dell'antivirus o della sicurezza di Windows: bloccarlo gli impedirebbe di aggiornarsi.",
+  "program-blocks.outgoing-and-incoming": "Uscita ed entrata",
+  "program-blocks.outgoing": "Uscita",
+  "program-blocks.incoming": "Entrata"
+}

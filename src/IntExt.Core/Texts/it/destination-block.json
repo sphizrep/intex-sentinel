@@ -1,0 +1,5 @@
+{
+  "destination-block.block-this-destination": "Blocca questa destinazione…",
+  "destination-block.block-app-creates-blocking-rule-windows": "Bloccare {0}? L'app crea una regola di blocco (Firewall di Windows o filtro diretto dell'app) che resta finché non sblocchi la destinazione da Rete › Protezione › Destinazioni vagliate.",
+  "destination-block.destination-blocked": "Destinazione bloccata"
+}

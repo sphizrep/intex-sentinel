@@ -17,30 +17,30 @@ public static class PreferencesImport
 
     private static readonly Dictionary<string, string> ProtectiveLabels = new()
     {
-        ["ExcludedAddresses"] = "Indirizzi esclusi dagli elenchi",
-        ["TrafficThresholds"] = "Soglie degli avvisi di traffico",
-        ["Line"] = "Velocità della linea (usata dalle soglie in percentuale)",
-        ["SensorThresholds"] = "Soglie degli avvisi dei sensori",
-        ["DiskThresholds"] = "Soglie degli avvisi dei dischi",
-        ["CheckUpdatesAtStart"] = "Avviso degli aggiornamenti all'avvio",
+        ["ExcludedAddresses"] = L.T("preferences-import.addresses-excluded-from-lists"),
+        ["TrafficThresholds"] = L.T("preferences-import.traffic-alert-thresholds"),
+        ["Line"] = L.T("preferences-import.connection-speed-used-by-percentage-thresholds"),
+        ["SensorThresholds"] = L.T("preferences-import.sensor-alert-thresholds"),
+        ["DiskThresholds"] = L.T("preferences-import.disk-alert-thresholds"),
+        ["CheckUpdatesAtStart"] = L.T("preferences-import.update-notice-at-startup"),
     };
 
-    private const string WifiAlerts = "Avvisi del Wi-Fi";
+    private static string WifiAlerts => L.T("preferences-import.wi-fi-alerts");
 
     private static readonly Dictionary<string, string> Labels = new()
     {
-        ["Theme"] = "Tema e colori", ["MetricColors"] = "Tema e colori", ["ChartColors"] = "Tema e colori", ["SensorColors"] = "Tema e colori",
-        ["Charts"] = "Aspetto dei grafici", ["ChartLineWidth"] = "Aspetto dei grafici", ["SensorChart"] = "Aspetto dei grafici", ["SensorChartStyle"] = "Aspetto dei grafici", ["HistoryChartStyle"] = "Aspetto dei grafici",
-        ["HiddenTabs"] = "Sezioni e schede nascoste", ["HiddenSections"] = "Sezioni e schede nascoste",
-        ["Layout"] = "Disposizione delle pagine", ["PageEdits"] = "Disposizione delle pagine",
-        ["TabOrder"] = "Disposizione delle pagine", ["TabNames"] = "Disposizione delle pagine", ["TabNameOrigins"] = "Disposizione delle pagine",
-        ["MyPages"] = "La mia pagina", ["MyPageActive"] = "La mia pagina", ["Pins"] = "La mia pagina", ["TrayPanelItems"] = "Pannello dell'icona",
-        ["StartPage"] = "Scheda all'apertura", ["Shortcuts"] = "Scorciatoie da tastiera", ["Accessibility"] = "Accessibilità",
-        ["ColumnFilters"] = "Tabelle: filtri, ordine e colonne", ["TableSorts"] = "Tabelle: filtri, ordine e colonne", ["TableColumns"] = "Tabelle: filtri, ordine e colonne",
-        ["HiddenStates"] = "Tabelle: filtri, ordine e colonne", ["TableRefreshSeconds"] = "Tabelle: filtri, ordine e colonne",
-        ["Highlighted"] = "Indirizzi evidenziati", ["FollowedApps"] = "App seguite",
-        ["ByteUnits"] = "Unità di misura e orari", ["RatesInBits"] = "Unità di misura e orari", ["TemperatureUnit"] = "Unità di misura e orari", ["TimeStyle"] = "Unità di misura e orari",
-        ["Toggles"] = "Opzioni delle schede", ["Choices"] = "Opzioni delle schede",
+        ["Theme"] = L.T("preferences-import.theme-and-colours"), ["MetricColors"] = L.T("preferences-import.theme-and-colours"), ["ChartColors"] = L.T("preferences-import.theme-and-colours"), ["SensorColors"] = L.T("preferences-import.theme-and-colours"),
+        ["Charts"] = L.T("preferences-import.chart-appearance"), ["ChartLineWidth"] = L.T("preferences-import.chart-appearance"), ["SensorChart"] = L.T("preferences-import.chart-appearance"), ["SensorChartStyle"] = L.T("preferences-import.chart-appearance"), ["HistoryChartStyle"] = L.T("preferences-import.chart-appearance"),
+        ["HiddenTabs"] = L.T("preferences-import.hidden-sections-and-tabs"), ["HiddenSections"] = L.T("preferences-import.hidden-sections-and-tabs"),
+        ["Layout"] = L.T("preferences-import.page-layout"), ["PageEdits"] = L.T("preferences-import.page-layout"),
+        ["TabOrder"] = L.T("preferences-import.page-layout"), ["TabNames"] = L.T("preferences-import.page-layout"), ["TabNameOrigins"] = L.T("preferences-import.page-layout"),
+        ["MyPages"] = L.T("preferences-import.my-page"), ["MyPageActive"] = L.T("preferences-import.my-page"), ["Pins"] = L.T("preferences-import.my-page"), ["TrayPanelItems"] = L.T("preferences-import.icon-panel"),
+        ["StartPage"] = L.T("preferences-import.tab-shown-on-opening"), ["Shortcuts"] = L.T("preferences-import.keyboard-shortcuts"), ["Accessibility"] = L.T("preferences-import.accessibility"),
+        ["ColumnFilters"] = L.T("preferences-import.tables-filters-order-and-columns"), ["TableSorts"] = L.T("preferences-import.tables-filters-order-and-columns"), ["TableColumns"] = L.T("preferences-import.tables-filters-order-and-columns"),
+        ["HiddenStates"] = L.T("preferences-import.tables-filters-order-and-columns"), ["TableRefreshSeconds"] = L.T("preferences-import.tables-filters-order-and-columns"),
+        ["Highlighted"] = L.T("preferences-import.highlighted-addresses"), ["FollowedApps"] = L.T("preferences-import.tracked-apps"),
+        ["ByteUnits"] = L.T("preferences-import.units-and-times"), ["RatesInBits"] = L.T("preferences-import.units-and-times"), ["TemperatureUnit"] = L.T("preferences-import.units-and-times"), ["TimeStyle"] = L.T("preferences-import.units-and-times"),
+        ["Toggles"] = L.T("preferences-import.tab-options"), ["Choices"] = L.T("preferences-import.tab-options"),
     };
 
     /// <summary>Che cosa cambierebbe, senza ripetizioni: prima le voci normali, poi quelle che riguardano gli avvisi.</summary>
@@ -50,13 +50,13 @@ public static class PreferencesImport
         var changes = new List<Change>();
         var plain = Merge(current, imported, never, protective: false);
         foreach (var (key, value) in plain)
-            if (!Same(value, current[key])) changes.Add(new Change(Labels.GetValueOrDefault(key, "Altre opzioni"), false));
+            if (!Same(value, current[key])) changes.Add(new Change(Labels.GetValueOrDefault(key, L.T("preferences-import.other-options")), false));
 
         var full = Merge(current, imported, never, protective: true);
         foreach (var (key, label) in ProtectiveLabels)
         {
             if (Same(full[key], current[key])) continue;
-            changes.Add(new Change(key == "ExcludedAddresses" ? $"{label}: da {Count(current[key])} a {Count(full[key])}" : label, true));
+            changes.Add(new Change(key == "ExcludedAddresses" ? L.T("preferences-import.from-to", label, Count(current[key]), Count(full[key])) : label, true));
         }
         if (!Same(full["Toggles"], plain["Toggles"])) changes.Add(new Change(WifiAlerts, true));
         return changes.Distinct().OrderBy(c => c.Protective).ToList();

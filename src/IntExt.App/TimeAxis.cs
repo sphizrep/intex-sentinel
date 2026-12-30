@@ -8,7 +8,7 @@ namespace IntExt.App;
 /// </summary>
 public static class TimeAxis
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
 
     /// <summary>Passi possibili fra due tacche, in secondi.</summary>
     private static readonly int[] Steps = [60, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 2 * 86400, 7 * 86400];
@@ -52,6 +52,6 @@ public static class TimeAxis
     public static string When(DateTimeOffset time)
     {
         var t = time.ToLocalTime().DateTime;
-        return t.Date == DateTime.Today ? "oggi " + t.ToString("HH:mm", It) : t.ToString("ddd d MMM HH:mm", It);
+        return t.Date == DateTime.Today ? L.T("time-axis.today", t.ToString("HH:mm", It)) : t.ToString("ddd d MMM HH:mm", It);
     }
 }

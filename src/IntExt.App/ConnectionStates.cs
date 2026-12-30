@@ -15,14 +15,14 @@ public static class ConnectionStates
 
     public static (string Text, Color Tone) Of(string state) => (state ?? "").ToUpperInvariant() switch
     {
-        "ESTABLISHED" => ("Stabilita", Live),
-        "LISTENING" or "LISTEN" => ("In ascolto", Idle),
-        "" or "UDP" => ("UDP aperta", Idle),
-        "SYN_SENT" or "SYN_RECEIVED" => ("In apertura", Moving),
-        "FIN_WAIT_1" or "FIN_WAIT_2" or "CLOSING" or "LAST_ACK" => ("In chiusura", Moving),
-        "CLOSE_WAIT" => ("Chiusa dall'altro lato", Moving),
-        "TIME_WAIT" => ("Appena chiusa", Closed),
-        "CLOSED" or "DELETE_TCB" => ("Chiusa", Closed),
+        "ESTABLISHED" => (L.T("connection-states.established"), Live),
+        "LISTENING" or "LISTEN" => (L.T("connection-states.listening"), Idle),
+        "" or "UDP" => (L.T("connection-states.udp-open"), Idle),
+        "SYN_SENT" or "SYN_RECEIVED" => (L.T("connection-states.opening"), Moving),
+        "FIN_WAIT_1" or "FIN_WAIT_2" or "CLOSING" or "LAST_ACK" => (L.T("connection-states.closing"), Moving),
+        "CLOSE_WAIT" => (L.T("connection-states.closed-by-other-side"), Moving),
+        "TIME_WAIT" => (L.T("connection-states.just-closed"), Closed),
+        "CLOSED" or "DELETE_TCB" => (L.T("connection-states.closed"), Closed),
         var other => (other, Idle),
     };
 }

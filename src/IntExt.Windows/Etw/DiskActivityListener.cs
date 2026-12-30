@@ -146,7 +146,7 @@ public sealed partial class DiskActivityListener : IDisposable
         catch (Exception ex)
         {
             // Un evento strano non deve fermare l'ascolto.
-            _lastError = $"evento disco: {ex.GetType().Name} {ex.Message}";
+            _lastError = L.T("disk-activity-listener.disk-event", ex.GetType().Name, ex.Message);
         }
     }
 
@@ -158,7 +158,7 @@ public sealed partial class DiskActivityListener : IDisposable
         }
         catch (Exception ex)
         {
-            _lastError = $"evento nome file: {ex.GetType().Name} {ex.Message}";
+            _lastError = L.T("disk-activity-listener.file-name-event", ex.GetType().Name, ex.Message);
         }
     }
 

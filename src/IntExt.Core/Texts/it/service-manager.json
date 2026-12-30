@@ -1,0 +1,16 @@
+{
+  "service-manager.start-service": "avviare il servizio",
+  "service-manager.couldnt-stop-dependent-service": "Impossibile arrestare il servizio dipendente {0}: {1}",
+  "service-manager.change-startup-type": "cambiare il tipo di avvio",
+  "service-manager.set-delayed-start": "impostare l'avvio ritardato",
+  "service-manager.stop-service": "arrestare il servizio",
+  "service-manager.service-didnt-stop-in-time-try": "Il servizio non si è fermato in tempo: riprova tra poco.",
+  "service-manager.service-control-manager-not-available": "Gestione controllo servizi non disponibile",
+  "service-manager.open-service": "aprire il servizio",
+  "service-manager.access-denied-windows-doesnt-let-app": "Accesso negato: Windows non permette di {0} (servizio protetto dal sistema).",
+  "service-manager.service-is-disabled-change-its-startup": "Il servizio è disabilitato: prima cambia il tipo di avvio.",
+  "service-manager.service-no-longer-exists": "Il servizio non esiste più.",
+  "service-manager.other-running-services-depend-on-this": "Altri servizi in esecuzione dipendono da questo.",
+  "service-manager.service-didnt-answer-in-time": "Il servizio non ha risposto in tempo.",
+  "service-manager.couldnt": "Impossibile {0}: {1}"
+}

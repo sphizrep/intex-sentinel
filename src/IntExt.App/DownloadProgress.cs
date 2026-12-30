@@ -91,30 +91,30 @@ internal sealed class DownloadProgress : StackPanel
                 var key = "list:" + (b.Id ?? b.Name);
                 // "Fatto" vale solo per questo download: una lista già sul PC da ieri resta in attesa finché non tocca a lei.
                 var fresh = b.LastUpdate is { } at && at.UtcDateTime >= _listsAskedAt - TimeSpan.FromSeconds(3);
-                if (b.Updating) Set(key, b.Name, null, "download in corso…");
-                else if (fresh) Set(key, b.Name, 1, $"fatto · {b.Ranges:N0} voci");
-                else if (b.UpdateError is { } error && settled) Set(key, b.Name, 0, "non riuscito: " + error);
-                else if (finished) Set(key, b.Name, 0, b.LastUpdate is null ? "non scaricata" : "non aggiornata questa volta");
-                else Set(key, b.Name, null, "in attesa…");
+                if (b.Updating) Set(key, b.Name, null, L.T("download-progress.downloading"));
+                else if (fresh) Set(key, b.Name, 1, L.T("download-progress.done-entries", b.Ranges));
+                else if (b.UpdateError is { } error && settled) Set(key, b.Name, 0, L.T("download-progress.failed", error));
+                else if (finished) Set(key, b.Name, 0, b.LastUpdate is null ? L.T("download-progress.not-downloaded") : L.T("download-progress.not-updated-this-time"));
+                else Set(key, b.Name, null, L.T("download-progress.waiting"));
             }
         }
         if (_asn)
         {
             if (AsnStore.Updating) _asnSeenBusy = true;
             if (AsnStore.Updating)
-                Set("asn", "Database ASN", AsnStore.Step is { Total: > 0 } step ? (double)step.Done / step.Total : null, AsnStore.Progress ?? "download in corso…");
-            else if (AsnStore.Error is { } error && _asnSeenBusy) Set("asn", "Database ASN", AsnStore.Available ? 1 : 0, error);
-            else if (_asnSeenBusy && AsnStore.Available) Set("asn", "Database ASN", 1, "fatto");
-            else Set("asn", "Database ASN", null, "in attesa…");
+                Set("asn", L.T("download-progress.asn-database"), AsnStore.Step is { Total: > 0 } step ? (double)step.Done / step.Total : null, AsnStore.Progress ?? L.T("download-progress.downloading"));
+            else if (AsnStore.Error is { } error && _asnSeenBusy) Set("asn", L.T("download-progress.asn-database"), AsnStore.Available ? 1 : 0, error);
+            else if (_asnSeenBusy && AsnStore.Available) Set("asn", L.T("download-progress.asn-database"), 1, L.T("download-progress.done"));
+            else Set("asn", L.T("download-progress.asn-database"), null, L.T("download-progress.waiting"));
         }
         if (_geo)
         {
             if (GeoStore.Updating) _geoSeenBusy = true;
             if (GeoStore.Updating)
-                Set("geo", "Database geografico", GeoStore.Percent is { } percent ? percent / 100.0 : null, GeoStore.Progress ?? "download in corso…");
-            else if (GeoStore.Error is { } error && _geoSeenBusy) Set("geo", "Database geografico", 0, error);
-            else if (_geoSeenBusy) Set("geo", "Database geografico", 1, "fatto");
-            else Set("geo", "Database geografico", null, "in attesa…");
+                Set("geo", L.T("download-progress.geographic-database"), GeoStore.Percent is { } percent ? percent / 100.0 : null, GeoStore.Progress ?? L.T("download-progress.downloading"));
+            else if (GeoStore.Error is { } error && _geoSeenBusy) Set("geo", L.T("download-progress.geographic-database"), 0, error);
+            else if (_geoSeenBusy) Set("geo", L.T("download-progress.geographic-database"), 1, L.T("download-progress.done"));
+            else Set("geo", L.T("download-progress.geographic-database"), null, L.T("download-progress.waiting"));
         }
     }
 

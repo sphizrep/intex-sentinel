@@ -1,0 +1,8 @@
+{
+  "time-point-chart.double-click-back-to-view-before": "Double-click: back to the view before zooming",
+  "time-point-chart.no-tests-usually": "no tests · usually {0}",
+  "time-point-chart.trend-day": "trend {0}{1:0.#} {2}/day",
+  "time-point-chart.zoomed-double-click-to-go-back": "Zoomed · double-click to go back",
+  "time-point-chart.only-part-with-tests-right-click": "Only the part with tests · right-click › Show › Whole period",
+  "time-point-chart.no-reply": "{0}  no reply"
+}

@@ -254,7 +254,7 @@ public class MapAggregatorTests
         var added = week.Single(f => f.Address == "45.0.0.1");
         Assert.True(added.BlockedThreat);
         Assert.True(added.Blacklisted);
-        Assert.Equal("Bloccata", added.Decision);
+        Assert.Equal(IntExt.Core.Ipc.VettedStatus.Blocked, added.Decision);
         Assert.Equal(0, added.Total);
         Assert.Equal(7, added.BlockedAttempts);
         var tor = week.Single(f => f.Address == "185.220.101.4");

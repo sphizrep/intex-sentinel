@@ -1,0 +1,4 @@
+{
+  "sensor-reader.couldnt-read-sensors": "Lettura dei sensori non riuscita: {0}",
+  "sensor-reader.some-sensors-arent-available": "Alcuni sensori non sono disponibili: {0}"
+}

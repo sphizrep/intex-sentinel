@@ -90,7 +90,7 @@ public sealed class SensorMonitor(DashboardModel model, UiSettings settings) : I
             var response = await model.SendAsync(new IpcRequest(IpcRequestKind.GetSensors));
             if (response is not { Ok: true, Sensors: { } s })
             {
-                Error = response?.Error ?? "Servizio non raggiungibile.";
+                Error = response?.Error ?? L.T("sensor-monitor.service-not-reachable");
                 _thresholds.Unknown();
                 _updatedEvent.Handlers?.Invoke();
                 return;

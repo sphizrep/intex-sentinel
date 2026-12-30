@@ -31,6 +31,7 @@ public static class ServiceHost
 
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(new DataPaths());
+        builder.Services.AddSingleton<ServiceLanguage>();
 
         // Blacklist
         builder.Services.AddSingleton(BlacklistSource.Defaults);
@@ -147,6 +148,7 @@ public static class ServiceHost
         builder.Services.AddHostedService<PipeServer>();
 
         var host = builder.Build();
+        host.Services.GetRequiredService<ServiceLanguage>(); // prima di tutto il resto: chi parte può già scrivere un avviso
         // La blacklist manuale va caricata subito nel confronto, non alla prima richiesta dell'app.
         host.Services.GetRequiredService<ManualBlacklistStore>();
         // Copia dell'installer dell'ultimo aggiornamento: non serve più.

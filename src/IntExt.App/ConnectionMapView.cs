@@ -100,8 +100,8 @@ public sealed class ConnectionMapView : Grid
     private bool _showBlocked = GeoStore.ShowBlocked;
     private readonly CheckBox _animate = new()
     {
-        Content = "Linee in movimento", IsChecked = GeoStore.Animate, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
-        ToolTip = "Accesa: le linee verso le destinazioni scorrono. Spenta: linee piene e ferme.\nSi fermano comunque quando la pagina non è a schermo.",
+        Content = L.T("connection-map.moving-lines"), IsChecked = GeoStore.Animate, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
+        ToolTip = L.T("connection-map.moving-lines-towards-destinations"),
     };
     private bool _byCity = true;
     private string? _selectedCountry;
@@ -120,7 +120,7 @@ public sealed class ConnectionMapView : Grid
         _openGeoSettings = openGeoSettings;
         try
         {
-            if (new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName is { Length: 2 } region) _homeCountry = region;
+            if (new RegionInfo(App.WindowsCulture.Name).TwoLetterISORegionName is { Length: 2 } region) _homeCountry = region;
         }
         catch (ArgumentException)
         {
@@ -135,7 +135,7 @@ public sealed class ConnectionMapView : Grid
         var home = GeoCountries.Center(_homeCountry) ?? (42.5, 12.5);
         _scene.Home = home;
         _scene.HomeCountryCode = _homeCountry;
-        _scene.HomeLabel = $"Questo PC · {GeoCountries.Name(_homeCountry)}";
+        _scene.HomeLabel = L.T("connection-map.this-pc", GeoCountries.Name(_homeCountry));
         _scene.Animate = GeoStore.Animate;
         _scene.PlaceClicked += place => SelectCountry(place?.Country, place?.City);
         _scene.CountryClicked += country => SelectCountry(country is not null && _summary.Countries.Any(c => c.Country == country) ? country : null);
@@ -204,12 +204,12 @@ public sealed class ConnectionMapView : Grid
     private WrapPanel BuildToolbar()
     {
         var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        bar.Children.Add(Group("Periodo", _periodBar = Segments("mapPeriod",
-            [("Adesso", "Connessioni attive in questo momento"), ("1 giorno", PeriodTip(HistorySpan.Day)),
-             ("1 settimana", PeriodTip(HistorySpan.Week)), ("2 settimane", PeriodTip(HistorySpan.TwoWeeks)),
-             ("1 mese", PeriodTip(HistorySpan.Month)), ("3 mesi", PeriodTip(HistorySpan.ThreeMonths))],
+        bar.Children.Add(Group(L.T("connection-map.period"), _periodBar = Segments("mapPeriod",
+            [(L.T("connection-map.now"), L.T("connection-map.connections-active-at-this-moment")), (L.T("connection-map.1-day"), PeriodTip(HistorySpan.Day)),
+             (L.T("connection-map.1-week"), PeriodTip(HistorySpan.Week)), (L.T("connection-map.2-weeks"), PeriodTip(HistorySpan.TwoWeeks)),
+             (L.T("connection-map.1-month"), PeriodTip(HistorySpan.Month)), (L.T("connection-map.3-months"), PeriodTip(HistorySpan.ThreeMonths))],
             0, i => { _period = (Period)i; OnPeriodChanged(); }), HistoryPeriods.Toggle()));
-        bar.Children.Add(Group("Mostra", Segments("mapShow", [("Tutte", "Tutte le destinazioni"), ("Solo blacklist", "Solo le destinazioni segnalate da una lista")],
+        bar.Children.Add(Group(L.T("connection-map.show"), Segments("mapShow", [(L.T("connection-map.all"), L.T("connection-map.all-destinations")), (L.T("connection-map.blacklisted-only"), L.T("connection-map.only-destinations-reported-by-list"))],
             0, i => { _onlyBlacklist = i == 1; Rebuild(); }), BlockedCheck()));
         _program.SelectionChanged += (_, _) =>
         {
@@ -217,17 +217,17 @@ public sealed class ConnectionMapView : Grid
             if (_period == Period.Now) Rebuild();
             else _ = LoadHistoryAsync();
         };
-        _program.ToolTip = "Solo le destinazioni di un programma";
-        bar.Children.Add(Group("Programma", _program));
-        bar.Children.Add(Group("Dettaglio", Segments("mapDetail", [("Città", "Una linea per città (serve il database delle città)"), ("Paese", "Una linea per Paese, verso il suo centro")],
+        _program.ToolTip = L.T("connection-map.only-one-programs-destinations");
+        bar.Children.Add(Group(L.T("connection-map.program"), _program));
+        bar.Children.Add(Group(L.T("connection-map.detail"), Segments("mapDetail", [(L.T("connection-map.city"), L.T("connection-map.one-line-per-city-needs-city")), (L.T("connection-map.country"), L.T("connection-map.one-line-per-country-to-its"))],
             0, i => { _byCity = i == 0; Rebuild(); })));
         var zoomOut = Button("−", () => _scene.Zoom /= 1.25);
-        zoomOut.ToolTip = "Riduci (anche con la rotellina)";
+        zoomOut.ToolTip = L.T("connection-map.zoom-out-mouse-wheel-works-too");
         var zoomIn = Button("+", () => _scene.Zoom *= 1.25);
-        zoomIn.ToolTip = "Ingrandisci (anche con la rotellina). Trascina per spostare la mappa o ruotare il globo";
-        var zoomReset = Button("Adatta", () => _scene.Zoom = 1);
-        zoomReset.ToolTip = "Torna alla vista intera";
-        bar.Children.Add(Group("Vista", Segments("mapView", [("Planisfero", "Mappa piana del mondo"), ("Globo", "Globo da ruotare trascinando")],
+        zoomIn.ToolTip = L.T("connection-map.zoom-in");
+        var zoomReset = Button(L.T("connection-map.fit"), () => _scene.Zoom = 1);
+        zoomReset.ToolTip = L.T("connection-map.back-to-full-view");
+        bar.Children.Add(Group(L.T("connection-map.view"), Segments("mapView", [(L.T("connection-map.world-map"), L.T("connection-map.flat-map-world")), (L.T("connection-map.globe"), L.T("connection-map.globe-you-can-drag-round"))],
             0, i => _scene.Globe = i == 1), zoomOut, _zoomText, zoomIn, zoomReset, AnimateCheck()));
         return bar;
     }
@@ -244,9 +244,8 @@ public sealed class ConnectionMapView : Grid
     {
         var check = new CheckBox
         {
-            Content = "Minacce bloccate", IsChecked = _showBlocked, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
-            ToolTip = "Mostra anche le destinazioni bloccate (Protezione › Destinazioni vagliate) che nel periodo sono state bloccate o hanno " +
-                      "riprovato a collegarsi, pure se il blocco le ha fermate prima di scambiare dati. «Adesso» = ultima ora.",
+            Content = L.T("connection-map.blocked-threats"), IsChecked = _showBlocked, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
+            ToolTip = L.T("connection-map.also-shows-destinations-blocked-during-period"),
         };
         check.Checked += (_, _) => SetShowBlocked(true);
         check.Unchecked += (_, _) => SetShowBlocked(false);
@@ -268,7 +267,7 @@ public sealed class ConnectionMapView : Grid
     }
 
     private static string PeriodTip(HistorySpan span) =>
-        $"Traffico dallo storico: {HistorySpans.RollingLabel(span)} con gli intervalli reali, altrimenti periodo di calendario (Impostazioni › Generale)";
+        L.T("connection-map.traffic-from-history", HistorySpans.RollingLabel(span));
 
     /// <summary>Periodo dello storico corrispondente alla scelta (null = «Adesso»).</summary>
     private HistorySpan? Span => _period switch
@@ -298,17 +297,24 @@ public sealed class ConnectionMapView : Grid
     }
 
     /// <summary>Liste che segnalano la voce, o «bloccata a mano» se la si è bloccata senza che una lista la segnalasse.</summary>
-    private static string ListsText(MapFlow flow) => flow.Lists.Count > 0 ? string.Join(", ", flow.Lists) : "Bloccata a mano (nessuna lista)";
+    private static string ListsText(MapFlow flow) => flow.Lists.Count > 0 ? string.Join(", ", flow.Lists) : L.T("connection-map.blocked-by-hand-not-on-any");
+
+    private static string? DecisionText(VettedStatus? decision) => decision switch
+    {
+        null => null,
+        VettedStatus.Blocked => L.T("decision.blocked"),
+        VettedStatus.Allowed => L.T("decision.allowed"),
+        _ => L.T("decision.pending"),
+    };
 
     /// <summary>Riga dei tentativi fermati di una destinazione bloccata; null se non è bloccata.</summary>
     private static string? BlockedText(MapFlow flow)
     {
-        if (flow.Decision != "Bloccata") return null;
+        if (flow.Decision != VettedStatus.Blocked) return null;
         var attempts = flow.BlockedAttempts > 0
-            ? $"{flow.BlockedAttempts.ToString("N0", CultureInfo.CurrentCulture)} tentativi fermati" +
-              (flow.LastBlocked is { } last ? $", l'ultimo il {last.LocalDateTime:dd/MM HH:mm}" : "")
-            : "Nessun tentativo dopo il blocco";
-        return flow.BlockedThreat ? attempts + " · nessun traffico nel periodo" : attempts;
+            ? L.T("connection-map.attempts-stopped", flow.BlockedAttempts.ToString("N0", CultureInfo.CurrentCulture), flow.LastBlocked is { } last ? L.T("connection-map.last-on", last.LocalDateTime) : "")
+            : L.T("connection-map.no-attempts-since-it-was-blocked");
+        return flow.BlockedThreat ? L.T("connection-map.no-traffic-in-this-period", attempts) : attempts;
     }
 
     private static StackPanel Group(string label, params FrameworkElement[] items)
@@ -341,13 +347,13 @@ public sealed class ConnectionMapView : Grid
     private ScrollViewer BuildKpis()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-        row.Children.Add(Kpi("Paesi", _kpiCountries, toolTip: "Paesi raggiunti dalle destinazioni mostrate"));
-        row.Children.Add(Kpi("Destinazioni", _kpiDestinations, toolTip: "Indirizzi remoti pubblici (la rete di casa non va sulla mappa)"));
+        row.Children.Add(Kpi(L.T("connection-map.countries"), _kpiCountries, toolTip: L.T("connection-map.countries-reached-by-destinations-shown")));
+        row.Children.Add(Kpi(L.T("connection-map.destinations"), _kpiDestinations, toolTip: L.T("connection-map.public-remote-addresses-your-home-network")));
         _kpiBlacklist.Foreground = ChartShapes.Solid(AlertColor);
-        row.Children.Add(Kpi("In blacklist", _kpiBlacklist, toolTip: "Destinazioni segnalate da una lista, più le minacce bloccate del periodo se «Minacce bloccate» è acceso"));
-        row.Children.Add(Kpi("Traffico ricevuto · inviato", _kpiTraffic, _kpiTrafficDetail));
-        row.Children.Add(Kpi("Senza posizione", _kpiUnlocated, _kpiUnlocatedDetail, last: true,
-            toolTip: "Indirizzi pubblici che il database non sa collocare (per esempio reti nuove), più gli indirizzi locali esclusi"));
+        row.Children.Add(Kpi(L.T("connection-map.blacklisted"), _kpiBlacklist, toolTip: L.T("connection-map.destinations-reported-by-list-or-blocked")));
+        row.Children.Add(Kpi(L.T("connection-map.traffic-received-sent"), _kpiTraffic, _kpiTrafficDetail));
+        row.Children.Add(Kpi(L.T("connection-map.no-location"), _kpiUnlocated, _kpiUnlocatedDetail, last: true,
+            toolTip: L.T("connection-map.addresses-database-cant-place")));
         return new ScrollViewer { Content = row, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
     }
 
@@ -360,12 +366,12 @@ public sealed class ConnectionMapView : Grid
         _content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SideWidth) });
         var left = new DockPanel();
         var legend = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-        legend.Children.Add(LegendLine(MapColors.HeavyColor, 3, "I 3 luoghi con più traffico"));
-        legend.Children.Add(LegendLine(MapColors.WireColor, 1.6, "Altre destinazioni (spessore = traffico)"));
-        legend.Children.Add(LegendRing(MapColors.AlertColor, "In blacklist o bloccata"));
-        legend.Children.Add(LegendDot(MapColors.WireColor, "Paese colorato = traffico"));
-        legend.Children.Add(LegendDot(Color.FromRgb(0xB2, 0x8C, 0xFF), "Paese di questo PC"));
-        legend.Children.Add(LegendRing(Color.FromRgb(0x10, 0xB9, 0x81), "Verde: dispositivi della rete di casa"));
+        legend.Children.Add(LegendLine(MapColors.HeavyColor, 3, L.T("connection-map.3-places-with-most-traffic")));
+        legend.Children.Add(LegendLine(MapColors.WireColor, 1.6, L.T("connection-map.other-destinations-thickness-traffic")));
+        legend.Children.Add(LegendRing(MapColors.AlertColor, L.T("connection-map.blacklisted-or-blocked")));
+        legend.Children.Add(LegendDot(MapColors.WireColor, L.T("connection-map.coloured-country-traffic")));
+        legend.Children.Add(LegendDot(Color.FromRgb(0xB2, 0x8C, 0xFF), L.T("connection-map.this-pcs-country")));
+        legend.Children.Add(LegendRing(Color.FromRgb(0x10, 0xB9, 0x81), L.T("connection-map.green-devices-on-your-home-network")));
         DockPanel.SetDock(_status, Dock.Bottom);
         DockPanel.SetDock(_source, Dock.Bottom);
         DockPanel.SetDock(legend, Dock.Bottom);
@@ -385,7 +391,7 @@ public sealed class ConnectionMapView : Grid
         _overlay.MouseLeave += (_, _) => { if (_sidePending) BuildSide(); };
         left.Children.Add(mapArea);
         _content.Children.Add(left);
-        _side.Children.Add(SideBox(_countryList, "countries", "Paesi per traffico"));
+        _side.Children.Add(SideBox(_countryList, "countries", L.T("connection-map.countries-by-traffic")));
         _side.Children.Add(_flagged);
         var sideStack = new StackPanel();
         sideStack.Children.Add(SideTop);
@@ -435,13 +441,12 @@ public sealed class ConnectionMapView : Grid
 
     private void BuildOff()
     {
-        var title = new TextBlock { Text = "La mappa è spenta", FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
-        var text = Caption("L'interruttore «Mappa e posizione delle destinazioni» è disattivato: nessun file geografico viene letto o scaricato " +
-                           "e la colonna Paese di Rete · Connessioni resta vuota.", wrap: true);
+        var title = new TextBlock { Text = L.T("connection-map.map-is-off"), FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+        var text = Caption(L.T("connection-map.map-and-location-destinations-is-off"), wrap: true);
         text.TextAlignment = TextAlignment.Center;
         text.MaxWidth = 460;
         text.Margin = new Thickness(0, 8, 0, 12);
-        var on = Button("Attiva la mappa", () => GeoStore.Enabled = true, accent: true);
+        var on = Button(L.T("connection-map.turn-map-on"), () => GeoStore.Enabled = true, accent: true);
         on.HorizontalAlignment = HorizontalAlignment.Center;
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         panel.Children.Add(title);
@@ -501,14 +506,9 @@ public sealed class ConnectionMapView : Grid
         Rebuild();
     }
 
-    private static Dictionary<string, string> Decisions(Snapshot snapshot) => snapshot.Vetted
+    private static Dictionary<string, VettedStatus?> Decisions(Snapshot snapshot) => snapshot.Vetted
         .GroupBy(v => v.Address, StringComparer.OrdinalIgnoreCase)
-        .ToDictionary(g => g.Key, g => g.First().Status switch
-        {
-            VettedStatus.Blocked => "Bloccata",
-            VettedStatus.Allowed => "Consentita",
-            _ => "Da vagliare",
-        }, StringComparer.OrdinalIgnoreCase);
+        .ToDictionary(g => g.Key, g => (VettedStatus?)g.First().Status, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Periodi dello storico: totali per destinazione dal database del servizio (stesse regole di Rete · Storico).</summary>
     private async Task LoadHistoryAsync()
@@ -520,7 +520,7 @@ public sealed class ConnectionMapView : Grid
             var to = DateTimeOffset.Now;
             var from = PeriodStart(to);
             var program = _program.SelectedItem as string is { } p && p != AllPrograms ? p : null;
-            _status.Text = "Lettura dello storico…";
+            _status.Text = L.T("connection-map.reading-history");
             var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetHistoryReport, Text: program)
             {
                 From = from, To = to, ReportKind = _period == Period.Day ? ReportKind.Day : ReportKind.Week, Pairs = true,
@@ -528,14 +528,14 @@ public sealed class ConnectionMapView : Grid
             if (_period == Period.Now) return;
             if (response is not { Ok: true, HistoryReport: { } report })
             {
-                _status.Text = response?.Error is { } error ? $"Storico non disponibile: {error}" : "Il servizio di InteX Sentinel non risponde: storico non disponibile.";
+                _status.Text = response?.Error is { } error ? L.T("connection-map.history-not-available", error) : L.T("connection-map.intex-sentinel-service-isnt-responding-history");
                 _flows = new();
                 Rebuild();
                 return;
             }
             _status.Text = "";
             var snapshot = _model.Last;
-            var decisions = snapshot is null ? new Dictionary<string, string>() : Decisions(snapshot);
+            var decisions = snapshot is null ? new Dictionary<string, VettedStatus?>() : Decisions(snapshot);
             var lists = snapshot?.Vetted.GroupBy(v => v.Address, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.First().Blacklists, StringComparer.OrdinalIgnoreCase)
                 ?? new Dictionary<string, IReadOnlyList<string>>();
@@ -558,7 +558,7 @@ public sealed class ConnectionMapView : Grid
         }
     }
 
-    private const string AllPrograms = "Tutti i programmi";
+    private static string AllPrograms => L.T("connection-map.all-programs");
 
     private void FillPrograms(IEnumerable<string> programs)
     {
@@ -587,14 +587,12 @@ public sealed class ConnectionMapView : Grid
         _kpiDestinations.Text = _summary.Destinations.ToString(CultureInfo.CurrentCulture);
         _kpiBlacklist.Text = _summary.BlacklistedDestinations.ToString(CultureInfo.CurrentCulture);
         _kpiTraffic.Text = $"↓ {ByteFormat.Format(_summary.Received)}  ↑ {ByteFormat.Format(_summary.Sent)}";
-        _kpiTrafficDetail.Text = _period == Period.Now ? "connessioni attive" : "dallo storico del periodo";
+        _kpiTrafficDetail.Text = _period == Period.Now ? L.T("connection-map.active-connections") : L.T("connection-map.from-periods-history");
         _kpiUnlocated.Text = _summary.Unlocated.ToString(CultureInfo.CurrentCulture);
-        _kpiUnlocatedDetail.Text = _summary.Local > 0 ? $"+ {_summary.Local} locali, sul punto di casa" : "";
+        _kpiUnlocatedDetail.Text = _summary.Local > 0 ? L.T("connection-map.local-on-home-point", _summary.Local) : "";
         // Connessioni della rete di casa: raccolte sul punto di questo PC (0.23.0), non sparse sulla mappa.
         _scene.HomeLocalCount = _summary.Local;
-        SummaryChanged?.Invoke($"{_summary.Countries.Count} Paesi · {_summary.Destinations} destinazioni" +
-                               (_summary.Local > 0 ? $" · {_summary.Local} in casa" : "") +
-                               (_summary.Unlocated > 0 ? $" · {_summary.Unlocated} senza posizione" : ""));
+        SummaryChanged?.Invoke(L.T("connection-map.countries-destinations", _summary.Countries.Count, _summary.Destinations, _summary.Local > 0 ? L.T("connection-map.at-home", _summary.Local) : "", _summary.Unlocated > 0 ? L.T("connection-map.with-no-location", _summary.Unlocated) : ""));
         _source.Text = SourceText();
         RefreshSide();
     }
@@ -605,13 +603,13 @@ public sealed class ConnectionMapView : Grid
         var kind = GeoStore.AvailableKind;
         var where = kind switch
         {
-            GeoPrecision.City => $"Posizioni dal database geografico sul PC (DB-IP City Lite{Updated(meta)}).",
-            GeoPrecision.Country => $"Posizioni dal database geografico sul PC (DB-IP Country Lite{Updated(meta)}): solo il Paese.",
-            _ => "Posizioni approssimate: Paese della rete dal database ASN (manca il database geografico).",
+            GeoPrecision.City => GeoSources.Attribution + Updated(meta),
+            GeoPrecision.Country => L.T("connection-map.country-only", GeoSources.Attribution, Updated(meta)),
+            _ => L.T("connection-map.approximate-locations-geographic-database-is-missing"),
         };
-        return where + " Nessun indirizzo viene inviato fuori dal PC." + (kind is null ? "" : " · " + GeoSources.Attribution);
+        return where;
 
-        static string Updated(GeoMeta m) => m.LastUpdate is { } t ? $", aggiornato il {t.LocalDateTime:dd/MM/yyyy}" : "";
+        static string Updated(GeoMeta m) => m.LastUpdate is { } t ? $" · {t.LocalDateTime:dd/MM/yyyy}" : "";
     }
 
     private void UpdateBanner()
@@ -621,26 +619,24 @@ public sealed class ConnectionMapView : Grid
         var warn = false;
         if (GeoStore.Enabled)
         {
-            if (GeoStore.Updating) text = $"Download del database geografico in corso: {GeoStore.Progress}…";
+            if (GeoStore.Updating) text = L.T("connection-map.downloading-geographic-database", GeoStore.Progress);
             else if (GeoStore.Error is { } error) { text = error; warn = true; }
             else if (!GeoStore.Available)
             {
-                text = "Il database geografico non è ancora sul PC. Intanto la mappa mostra solo il Paese della rete preso dal database ASN, " +
-                       "meno preciso: per i grandi servizi indica dove è registrata la rete, spesso gli Stati Uniti." +
-                       (AsnStore.Enabled && AsnStore.Available ? "" : " Anche il database ASN manca o è spento: la mappa resta vuota finché non ne scarichi uno.");
-                _bannerButtons.Children.Add(Button($"Scarica ({GeoSources.DownloadSize(GeoStore.WantedKind)})", () => _ = GeoStore.UpdateAsync(), accent: true));
+                text = L.T("connection-map.geographic-database-is-missing-map-only", AsnStore.Enabled && AsnStore.Available ? "" : L.T("connection-map.asn-database-is-missing-or-off"));
+                _bannerButtons.Children.Add(Button(L.T("connection-map.download", GeoSources.DownloadSize(GeoStore.WantedKind)), () => _ = GeoStore.UpdateAsync(), accent: true));
                 warn = true;
             }
             else if (GeoStore.Meta.LastUpdate is { } last && DateTimeOffset.Now - last > GeoSources.StaleAfter)
             {
-                text = "Il database geografico ha più di 35 giorni: alcune posizioni potrebbero essere vecchie. Nulla è stato scaricato.";
-                _bannerButtons.Children.Add(Button("Aggiorna", () => _ = GeoStore.UpdateAsync()));
+                text = L.T("connection-map.geographic-database-is-more-than-35");
+                _bannerButtons.Children.Add(Button(L.T("connection-map.update"), () => _ = GeoStore.UpdateAsync()));
                 warn = true;
             }
             else if (_byCity && GeoStore.AvailableKind == GeoPrecision.Country)
-                text = "Sul PC c'è il database dei soli Paesi: le linee vanno al centro del Paese. Per le città scegli «Città» in Impostazioni › Liste e database.";
+                text = L.T("connection-map.countries-only-database-lines-go-to");
         }
-        if (text is not null) _bannerButtons.Children.Add(Button("Impostazioni del database", _openGeoSettings));
+        if (text is not null) _bannerButtons.Children.Add(Button(L.T("connection-map.database-settings"), _openGeoSettings));
         _bannerText.Text = text ?? "";
         _banner.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
         _banner.Background = ChartShapes.Solid(Color.FromArgb(0x22, warn ? (byte)0xF5 : (byte)0x4A, 0x9E, warn ? (byte)0x0B : (byte)0xFF));
@@ -665,7 +661,7 @@ public sealed class ConnectionMapView : Grid
         Refresh();
         if (!IPAddress.TryParse(address, out var ip) || GeoStore.Locate(ip) is not { } hit || double.IsNaN(hit.Lat))
         {
-            _status.Text = $"{address}: posizione non trovata nel database geografico.";
+            _status.Text = L.T("connection-map.location-not-found-in-geographic-database", address);
             return;
         }
         SelectCountry(hit.Country, _byCity ? hit.City : null);
@@ -699,10 +695,10 @@ public sealed class ConnectionMapView : Grid
 
     private void BuildCountryList()
     {
-        _countryList.Children.Add(SideTitle("Paesi per traffico"));
+        _countryList.Children.Add(SideTitle(L.T("connection-map.countries-by-traffic")));
         if (_summary.Countries.Count == 0)
         {
-            _countryList.Children.Add(Caption(_flows.Count == 0 ? "Nessuna destinazione nel periodo scelto." : "Nessuna destinazione con una posizione nota.", wrap: true));
+            _countryList.Children.Add(Caption(_flows.Count == 0 ? L.T("connection-map.no-destinations-in-chosen-period") : L.T("connection-map.no-destinations-with-known-location"), wrap: true));
             return;
         }
         var max = Math.Max(1, _summary.Countries.Max(c => c.Total));
@@ -734,13 +730,13 @@ public sealed class ConnectionMapView : Grid
             size.SetResourceReference(StyleProperty, "MonoDim");
             SetColumn(size, 2);
             row.Children.Add(size);
-            row.ToolTip = $"{GeoCountries.Name(c.Country)}: {c.Connections} connessioni verso {c.Destinations} indirizzi · ↓ {ByteFormat.Format(c.Received)} ↑ {ByteFormat.Format(c.Sent)}\nClic = mini-scheda sulla mappa con città e connessioni (di nuovo clic = chiudi)";
+            row.ToolTip = L.T("connection-map.connections-to-addresses", GeoCountries.Name(c.Country), c.Connections, c.Destinations, ByteFormat.Format(c.Received), ByteFormat.Format(c.Sent));
             var cc = c.Country;
             row.MouseLeftButtonUp += (_, _) => SelectCountry(_selectedCountry == cc ? null : cc);
             _countryList.Children.Add(row);
         }
         if (_summary.Countries.Count > 14)
-            _countryList.Children.Add(Caption($"… e altri {_summary.Countries.Count - 14} Paesi (clic sulla mappa per vederli)", wrap: true));
+            _countryList.Children.Add(Caption(L.T("connection-map.and-more-countries", _summary.Countries.Count - 14), wrap: true));
     }
 
     private void BuildCountryDetail(Panel target, string country)
@@ -749,7 +745,7 @@ public sealed class ConnectionMapView : Grid
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
         var back = Button("✕", () => SelectCountry(null));
         back.Margin = new Thickness(0);
-        back.ToolTip = "Chiudi la mini-scheda (Esc)";
+        back.ToolTip = L.T("connection-map.close-card-esc");
         back.Padding = new Thickness(8, 2, 8, 2);
         back.VerticalAlignment = VerticalAlignment.Top;
         DockPanel.SetDock(back, Dock.Right);
@@ -762,12 +758,12 @@ public sealed class ConnectionMapView : Grid
         var places = _summary.Places.Where(p => p.Country == country).ToList();
         if (total is null || places.Count == 0)
         {
-            target.Children.Add(Caption("Nessuna destinazione in questo Paese nel periodo e con i filtri scelti.", wrap: true));
+            target.Children.Add(Caption(L.T("connection-map.no-destinations-in-this-country-with"), wrap: true));
             return;
         }
         var flows = places.SelectMany(p => p.Flows.Select(f => (Place: p, Flow: f))).ToList();
         var programs = flows.Select(f => f.Flow.Program).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Count();
-        var stats = Caption($"{(_period == Period.Now ? $"{total.Connections} connessioni" : $"{total.Destinations} destinazioni")} · {programs} programmi · {places.Count(p => p.City is not null)} città · ↓ {ByteFormat.Format(total.Received)} ↑ {ByteFormat.Format(total.Sent)}", wrap: true);
+        var stats = Caption(L.T("connection-map.programs-cities", _period == Period.Now ? L.T("connection-map.connections", total.Connections) : L.T("connection-map.destinations-2", total.Destinations), programs, places.Count(p => p.City is not null), ByteFormat.Format(total.Received), ByteFormat.Format(total.Sent)), wrap: true);
         target.Children.Add(stats);
         if (places.Count(p => p.City is not null) > 1)
         {
@@ -778,7 +774,7 @@ public sealed class ConnectionMapView : Grid
                 var chip = new System.Windows.Controls.Primitives.ToggleButton
                 {
                     Content = $"{city} {place.Flows.Count}", IsChecked = _selectedCity == city, Margin = new Thickness(0, 0, 6, 6),
-                    Padding = new Thickness(10, 3, 10, 3), ToolTip = $"Solo {city} (clic di nuovo per tutte)",
+                    Padding = new Thickness(10, 3, 10, 3), ToolTip = L.T("connection-map.only-click-again-for-all", city),
                 };
                 // Niente stile "Chip": è per i Border dell'intestazione e su un ToggleButton fa fallire il pannello del paese.
                 chip.Click += (_, _) => { _selectedCity = _selectedCity == city ? null : city; BuildSide(); };
@@ -786,13 +782,12 @@ public sealed class ConnectionMapView : Grid
             }
             target.Children.Add(chips);
         }
-        var export = Button("Esporta CSV", () => ExportCsv(country, flows.Select(f => f.Flow).ToList(), flows.ToDictionary(f => f.Flow, f => f.Place)));
+        var export = Button(L.T("connection-map.export-csv"), () => ExportCsv(country, flows.Select(f => f.Flow).ToList(), flows.ToDictionary(f => f.Flow, f => f.Place)));
         export.HorizontalAlignment = HorizontalAlignment.Left;
         export.Margin = new Thickness(0, 4, 0, 6);
         target.Children.Add(export);
         foreach (var (place, flow) in flows.Where(f => _selectedCity is null || f.Place.City == _selectedCity).OrderByDescending(f => f.Flow.Total).Take(80))
             target.Children.Add(FlowRow(place, flow));
-        target.Children.Add(Caption("Doppio clic = dettaglio · tasto destro = Blocca, Mostra in Connessioni, Cerca in RiR Query", wrap: true));
     }
 
     private Border FlowRow(MapPlace place, MapFlow flow)
@@ -803,7 +798,7 @@ public sealed class ConnectionMapView : Grid
         var left = new StackPanel();
         left.Children.Add(new TextBlock
         {
-            Text = flow.Program ?? (_period == Period.Now ? "?" : "(programma non noto)"), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
+            Text = flow.Program ?? (_period == Period.Now ? "?" : L.T("connection-map.unknown-program")), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
         });
         var address = new TextBlock { Text = flow.Port > 0 ? IntExt.Core.Connections.EndpointText.Of(flow.Address, flow.Port) : flow.Address, TextTrimming = TextTrimming.CharacterEllipsis };
         address.SetResourceReference(StyleProperty, "MonoText");
@@ -822,7 +817,7 @@ public sealed class ConnectionMapView : Grid
         right.Children.Add(traffic);
         var state = new TextBlock
         {
-            Text = flow.Blacklisted ? flow.Decision ?? "In blacklist" : flow.Decision ?? (_period == Period.Now ? "Attiva" : ""),
+            Text = flow.Blacklisted ? DecisionText(flow.Decision) ?? L.T("connection-map.blacklisted") : DecisionText(flow.Decision) ?? (_period == Period.Now ? L.T("connection-map.active") : ""),
             HorizontalAlignment = HorizontalAlignment.Right, FontSize = 11.5,
             Foreground = ChartShapes.Solid(flow.Blacklisted ? AlertColor : flow.Decision is null ? GoodColor : MapColors.WireColor),
         };
@@ -837,7 +832,7 @@ public sealed class ConnectionMapView : Grid
         border.ToolTip = string.Join("\n", new[]
         {
             flow.Address + (flow.Host is { Length: > 0 } h ? $" ({h})" : ""), place.Label,
-            flow.Lists.Count > 0 ? "In blacklist: " + string.Join(", ", flow.Lists) : flow.Blacklisted ? ListsText(flow) : null,
+            flow.Lists.Count > 0 ? L.T("connection-map.blacklisted-by", string.Join(", ", flow.Lists)) : flow.Blacklisted ? ListsText(flow) : null,
             BlockedText(flow),
         }.Where(s => s is not null));
         return border;
@@ -852,15 +847,15 @@ public sealed class ConnectionMapView : Grid
     private ContextMenu FlowMenu(MapFlow flow)
     {
         var menu = new ContextMenu();
-        if (flow.Decision != "Bloccata")
+        if (flow.Decision != VettedStatus.Blocked)
             menu.Items.Add(MenuGrammar.Plain(DestinationBlock.MenuText, () => _ = DecideAsync(IpcRequestKind.Block, flow.Address)));
-        if (flow.Blacklisted && flow.Decision != "Consentita")
-            menu.Items.Add(MenuGrammar.Plain($"Consenti {flow.Address}", () => _ = DecideAsync(IpcRequestKind.Allow, flow.Address)));
-        menu.Items.Add(MenuGrammar.Plain("Dettagli…", () => OpenDetails(flow)));
-        menu.Items.Add(MenuGrammar.Plain("Mostra in Rete · Connessioni", () => _showConnections(flow.Address)));
-        menu.Items.Add(MenuGrammar.Plain("Cerca in RiR Query", () => _rirQuery(flow.Address)));
+        if (flow.Blacklisted && flow.Decision != VettedStatus.Allowed)
+            menu.Items.Add(MenuGrammar.Plain(L.T("connection-map.allow", flow.Address), () => _ = DecideAsync(IpcRequestKind.Allow, flow.Address)));
+        menu.Items.Add(MenuGrammar.Plain(L.T("connection-map.details"), () => OpenDetails(flow)));
+        menu.Items.Add(MenuGrammar.Plain(L.T("connection-map.show-in-network-connections"), () => _showConnections(flow.Address)));
+        menu.Items.Add(MenuGrammar.Plain(L.T("connection-map.look-up-in-rir-query"), () => _rirQuery(flow.Address)));
         menu.Items.Add(new Separator());
-        menu.Items.Add(MenuGrammar.Plain($"Copia l'indirizzo {flow.Address}", () => QuickActions.Copy(flow.Address)));
+        menu.Items.Add(MenuGrammar.Plain(L.T("connection-map.copy-address", flow.Address), () => QuickActions.Copy(flow.Address)));
         return menu;
     }
 
@@ -897,7 +892,7 @@ public sealed class ConnectionMapView : Grid
         var line = new Border { Height = 1, Margin = new Thickness(0, 12, 0, 8) };
         line.SetResourceReference(Border.BackgroundProperty, "AppSectionLineBrush");
         _flagged.Children.Add(line);
-        var caption = SectionCaption(_showBlocked ? "In blacklist e bloccate sulla mappa" : "In blacklist sulla mappa");
+        var caption = SectionCaption(_showBlocked ? L.T("connection-map.blacklisted-and-blocked-on-map") : L.T("connection-map.blacklisted-on-map"));
         caption.Foreground = ChartShapes.Solid(AlertColor);
         _flagged.Children.Add(caption);
         foreach (var (place, flow) in flagged.Take(12))
@@ -910,7 +905,7 @@ public sealed class ConnectionMapView : Grid
             };
             var body = new StackPanel();
             var top = new DockPanel();
-            var decision = new TextBlock { Text = flow.Decision ?? "Da vagliare", Foreground = ChartShapes.Solid(flow.Decision == "Bloccata" ? AlertColor : MapColors.HeavyColor) };
+            var decision = new TextBlock { Text = DecisionText(flow.Decision ?? VettedStatus.Pending), Foreground = ChartShapes.Solid(flow.Decision == VettedStatus.Blocked ? AlertColor : MapColors.HeavyColor) };
             DockPanel.SetDock(decision, Dock.Right);
             top.Children.Add(decision);
             top.Children.Add(new TextBlock { Text = place.Label, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -921,22 +916,22 @@ public sealed class ConnectionMapView : Grid
             body.Children.Add(Caption(ListsText(flow) + (AsnLabel(flow.Address) is { } asn ? " · " + asn : ""), wrap: true));
             if (BlockedText(flow) is { } blockedText) body.Children.Add(Caption(blockedText, wrap: true));
             var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-            if (flow.Decision != "Bloccata")
+            if (flow.Decision != VettedStatus.Blocked)
             {
-                var block = Button("Blocca", () => _ = DecideAsync(IpcRequestKind.Block, flow.Address));
+                var block = Button(L.T("connection-map.block"), () => _ = DecideAsync(IpcRequestKind.Block, flow.Address));
                 block.SetResourceReference(StyleProperty, "DangerButtonStyle");
                 block.Margin = new Thickness(0, 0, 6, 0);
                 buttons.Children.Add(block);
             }
-            if (flow.Decision != "Consentita")
+            if (flow.Decision != VettedStatus.Allowed)
             {
-                var allow = Button("Consenti", () => _ = DecideAsync(IpcRequestKind.Allow, flow.Address));
+                var allow = Button(L.T("connection-map.allow-2"), () => _ = DecideAsync(IpcRequestKind.Allow, flow.Address));
                 allow.Margin = new Thickness(0, 0, 6, 0);
                 buttons.Children.Add(allow);
             }
             var rir = Button("RiR Query", () => _rirQuery(flow.Address));
             rir.Margin = new Thickness(0);
-            rir.ToolTip = "Apre Strumenti › RiR, BGP e DNS con l'indirizzo già scritto (la ricerca parte solo quando premi «Cerca»)";
+            rir.ToolTip = L.T("connection-map.opens-tools-rir-bgp-and-dns");
             buttons.Children.Add(rir);
             body.Children.Add(buttons);
             card.Child = body;
@@ -967,11 +962,11 @@ public sealed class ConnectionMapView : Grid
     {
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            FileName = $"connessioni-{country}-{DateTime.Now:yyyyMMdd-HHmm}.csv", Filter = "CSV (*.csv)|*.csv", DefaultExt = ".csv",
+            FileName = L.T("connection-map.connections-csv", country, DateTime.Now), Filter = "CSV (*.csv)|*.csv", DefaultExt = ".csv",
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         var sb = new StringBuilder();
-        sb.AppendLine("Paese;Città;Programma;Indirizzo;Porta;Host;Ricevuti (byte);Inviati (byte);Blacklist;Decisione");
+        sb.AppendLine(L.T("connection-map.country-city-program-address-port-host"));
         foreach (var f in flows)
         {
             var place = places.GetValueOrDefault(f);
@@ -979,7 +974,7 @@ public sealed class ConnectionMapView : Grid
             {
                 GeoCountries.Name(country), place?.City ?? "", f.Program ?? "", f.Address, f.Port > 0 ? f.Port.ToString(CultureInfo.InvariantCulture) : "",
                 f.Host ?? "", f.Received.ToString(CultureInfo.InvariantCulture), f.Sent.ToString(CultureInfo.InvariantCulture),
-                string.Join(", ", f.Lists), f.Decision ?? "",
+                string.Join(", ", f.Lists), DecisionText(f.Decision) ?? "",
             }.Select(Cell)));
         }
         try
@@ -988,7 +983,7 @@ public sealed class ConnectionMapView : Grid
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(Window.GetWindow(this)!, "Salvataggio non riuscito: " + ex.Message, "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this)!, L.T("connection-map.couldnt-save", ex.Message), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         static string Cell(string value)

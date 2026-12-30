@@ -20,22 +20,22 @@ public static class SignatureCodes
     /// <summary>Il file non contiene una firma (va cercato nei cataloghi di Windows prima di dirlo «non firmato»).</summary>
     public static bool IsNoSignature(uint result) => result is TrustENoSignature or TrustESubjectFormUnknown or TrustEProviderUnknown;
 
-    public const string RevocationNotChecked =
-        "revoca non verificabile: la cache di Windows non ha i dati (l'app non li chiede in rete)";
+    public static string RevocationNotChecked =>
+        L.T("signature-codes.revocation-cant-be-checked-windows-has");
 
     /// <summary>Stato e precisazione per un risultato di WinVerifyTrust su un file firmato.</summary>
     public static (SignatureState State, string? Note) Map(uint result) => result switch
     {
         0 => (SignatureState.Signed, null),
         CryptENoRevocationCheck or CryptERevocationOffline => (SignatureState.Signed, RevocationNotChecked),
-        CertERevoked => (SignatureState.Revoked, "certificato revocato secondo la cache di Windows"),
-        TrustEBadDigest => (SignatureState.Invalid, "il contenuto del file non corrisponde alla firma"),
-        CertEExpired => (SignatureState.Untrusted, "certificato scaduto"),
-        CertEUntrustedRoot or CertEChaining or CertEUntrustedTestRoot => (SignatureState.Untrusted, "certificato non riconosciuto da Windows (per esempio autofirmato)"),
-        TrustEExplicitDistrust => (SignatureState.Untrusted, "certificato segnato come non attendibile in Windows"),
-        TrustECertSignature => (SignatureState.Untrusted, "firma del certificato non valida"),
+        CertERevoked => (SignatureState.Revoked, L.T("signature-codes.certificate-revoked-according-to-windows-cache")),
+        TrustEBadDigest => (SignatureState.Invalid, L.T("signature-codes.files-contents-dont-match-its-signature")),
+        CertEExpired => (SignatureState.Untrusted, L.T("signature-codes.certificate-expired")),
+        CertEUntrustedRoot or CertEChaining or CertEUntrustedTestRoot => (SignatureState.Untrusted, L.T("signature-codes.certificate-not-recognised-by-windows-self")),
+        TrustEExplicitDistrust => (SignatureState.Untrusted, L.T("signature-codes.certificate-marked-as-untrusted-in-windows")),
+        TrustECertSignature => (SignatureState.Untrusted, L.T("signature-codes.certificates-signature-isnt-valid")),
         // Errori di Windows (file in uso, accesso negato...): la firma non si è potuta leggere, nessun avviso.
-        _ when (result & 0xFFFF0000) == 0x80070000 => (SignatureState.Unknown, $"lettura non riuscita (codice 0x{result:X8})"),
-        _ => (SignatureState.Untrusted, $"Windows non accetta la firma (codice 0x{result:X8})"),
+        _ when (result & 0xFFFF0000) == 0x80070000 => (SignatureState.Unknown, L.T("signature-codes.couldnt-be-read-code-0x", result)),
+        _ => (SignatureState.Untrusted, L.T("signature-codes.windows-doesnt-accept-signature-code-0x", result)),
     };
 }
