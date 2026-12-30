@@ -327,6 +327,13 @@ internal sealed class DiskMapScene : FrameworkElement
 
     internal double SelfTestZoom => _zoom;
 
+    /// <summary>Porta subito la vista dove sta andando e la ridisegna.</summary>
+    internal void SelfTestSettle()
+    {
+        (_x, _y, _zoom) = (_toX, _toY, _toZoom);
+        InvalidateVisual();
+    }
+
     /// <summary>Quante volte la mappa è stata ridisegnata.</summary>
     internal int SelfTestRenders { get; private set; }
 
@@ -874,7 +881,8 @@ internal sealed class DiskMapScene : FrameworkElement
         // Un livello di trasparenza è una superficie in più da comporre: serve solo mentre la sfera compare.
         var faded = opacity < 0.995;
         if (faded) dc.PushOpacity(opacity);
-        if (r > Huge && reach < r) dc.DrawRectangle(ChartShapes.Solid(Alpha(color, 0.06)), null, new Rect(0, 0, w, h));
+        // La sfera contiene tutta la vista: non lascia colore né bordo, e non si disegna un cerchio più grande dello schermo.
+        if (!item.IsDisk && opened >= 1 && reach < r * 0.86 && r > Math.Min(w, h)) { }
         else if (r > Huge && !Crystals) DrawEdge(dc, item, at, r);
         else
         {
@@ -906,8 +914,10 @@ internal sealed class DiskMapScene : FrameworkElement
             else
             {
                 if (!item.IsFolder) dc.DrawEllipse(ChartShapes.Solid(theme.Dark ? Color.FromRgb(0x0B, 0x10, 0x18) : theme.Page), null, at, r, r);
-                dc.DrawEllipse(Body(color, item.IsDisk), null, at, r, r);
-                if (item.Glow > 0.02 && !item.IsDisk) dc.DrawEllipse(ChartShapes.Solid(Alpha(color, 0.1 * item.Glow)), null, at, r, r);
+                // Entrando in una sfera il suo colore si ritira: dentro si vede lo sfondo della pagina, non una tinta su tutta la mappa.
+                var inside = item.IsDisk ? 0 : (int)Math.Round(8 * opened * Ease(r, 0.4 * Math.Min(w, h), Math.Min(w, h)));
+                dc.DrawEllipse(Body(color, item.IsDisk, inside), null, at, r, r);
+                if (item.Glow > 0.02 && !item.IsDisk && inside < 4) dc.DrawEllipse(ChartShapes.Solid(Alpha(color, 0.1 * item.Glow)), null, at, r, r);
                 if (opened < 1 && item.IsPart && item.Used is { } used) DrawLevel(dc, at, r, used, color, 1 - opened);
                 dc.DrawEllipse(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.6 + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree), at, Math.Max(1, r - 0.5), Math.Max(1, r - 0.5));
             }
@@ -923,7 +933,7 @@ internal sealed class DiskMapScene : FrameworkElement
     }
 
     /// <summary>Oltre questo raggio, in pixel, una sfera non si disegna più intera: ne resta a schermo solo un pezzo di bordo.</summary>
-    private const double Huge = 4000;
+    private const double Huge = 1500;
 
     /// <summary>
     /// Il pezzo visibile di una sfera enorme: scendendo di molti livelli quelle che contengono la vista hanno raggi di milioni
@@ -956,7 +966,7 @@ internal sealed class DiskMapScene : FrameworkElement
         fill.Freeze();
         line.Freeze();
         var color = item.Color;
-        dc.DrawGeometry(ChartShapes.Solid(Alpha(color, 0.06)), null, fill);
+        dc.DrawGeometry(ChartShapes.Solid(Alpha(color, 0.02)), null, fill);
         var pen = !Rings ? ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.6 + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree)
             : item.IsDisk ? ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.92)), 3)
             : item.IsFolder ? ChartShapes.Pen(ChartShapes.Solid(Alpha(color, 0.7 + 0.3 * item.Glow)), 1.4)
@@ -1187,10 +1197,36 @@ internal sealed class DiskMapScene : FrameworkElement
     /// <summary>Il testo accorciato con i puntini finché sta nella larghezza.</summary>
     private string Fit(string text, double size, double room, Color color, bool bold = true)
     {
-        if (TextOf(text, size, bold, color).Text.Width <= room) return text;
-        var cut = text;
-        while (cut.Length > 1 && TextOf(cut + "…", size, bold, color).Text.Width > room) cut = cut[..^1].TrimEnd();
-        return cut.Length <= 1 ? "" : cut + "…";
+        _ = color;
+        return text.Length <= 2 && WidthOf(text, size, bold) > room ? "" : Short(text, size, bold, room, 2);
+    }
+
+    private readonly Dictionary<(string, double, bool), double> _widths = new();
+
+    /// <summary>
+    /// Quanto è larga una scritta. Solo la misura, senza il contorno delle lettere: per accorciare un nome se ne provano
+    /// molte, e a ogni passo di zoom cambiano.
+    /// </summary>
+    private double WidthOf(string text, double size, bool bold)
+    {
+        var key = (text, size, bold);
+        if (_widths.TryGetValue(key, out var known)) return known;
+        if (_widths.Count > 20_000) _widths.Clear();
+        return _widths[key] = ChartText.Make(this, text, size, Brushes.Black, bold).Width;
+    }
+
+    /// <summary>Il nome intero se ci sta, altrimenti il suo inizio con i puntini; vuoto sotto <paramref name="least"/> lettere.</summary>
+    private string Short(string text, double size, bool bold, double room, int least)
+    {
+        if (text.Length <= least || WidthOf(text, size, bold) <= room) return text;
+        // La larghezza cresce con le lettere: si cerca il taglio a metà, in pochi tentativi invece di uno per lettera.
+        int low = 0, high = text.Length - 1;
+        while (low < high)
+        {
+            var half = (low + high + 1) / 2;
+            if (WidthOf(text[..half].TrimEnd() + "…", size, bold) <= room) low = half; else high = half - 1;
+        }
+        return low < least ? "" : text[..low].TrimEnd() + "…";
     }
 
     private void WriteLeft(DrawingContext dc, string text, double left, double top, double size, bool bold, Color color)
@@ -1199,22 +1235,24 @@ internal sealed class DiskMapScene : FrameworkElement
         Write(dc, text, left + TextOf(text, size, bold, color).Text.Width / 2, top, size, bold, color);
     }
 
-    private static readonly Dictionary<(Color, bool, bool), Brush> Bodies = new();
+    private static readonly Dictionary<(Color, bool, bool, int), Brush> Bodies = new();
 
-    private static Brush Body(Color c, bool disk)
+    /// <summary>Il riempimento di una sfera; <paramref name="light"/> da 0 a 8 lo schiarisce, per quella in cui si è entrati.</summary>
+    private static Brush Body(Color c, bool disk, int light = 0)
     {
         var dark = ThemeManager.Current.Dark;
-        if (Bodies.TryGetValue((c, disk, dark), out var known)) return known;
-        if (Bodies.Count > 200) Bodies.Clear();
+        if (Bodies.TryGetValue((c, disk, dark, light), out var known)) return known;
+        if (Bodies.Count > 600) Bodies.Clear();
+        var keep = 1 - 0.9 * light / 8.0;
         var brush = new RadialGradientBrush
         {
             GradientOrigin = new Point(0.34, 0.3), Center = new Point(0.5, 0.5), RadiusX = 0.5, RadiusY = 0.5,
             GradientStops = disk
                 ? [new(Alpha(c, dark ? 0.95 : 0.6), 0), new(Alpha(c, dark ? 0.42 : 0.4), 0.6), new(Alpha(c, dark ? 0.22 : 0.3), 1)]
-                : [new(Alpha(c, 0.34), 0), new(Alpha(c, 0.11), 1)],
+                : [new(Alpha(c, 0.34 * keep), 0), new(Alpha(c, 0.11 * keep), 1)],
         };
         brush.Freeze();
-        return Bodies[(c, disk, dark)] = brush;
+        return Bodies[(c, disk, dark, light)] = brush;
     }
 
     /// <summary>Il livello dello spazio usato, con una piccola onda in cima.</summary>
@@ -1258,6 +1296,7 @@ internal sealed class DiskMapScene : FrameworkElement
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
         _texts.Clear();
+        _widths.Clear();
         base.OnDpiChanged(oldDpi, newDpi);
         Repaint();
     }
@@ -1266,7 +1305,7 @@ internal sealed class DiskMapScene : FrameworkElement
     {
         var key = (text, size, bold, color);
         if (_texts.TryGetValue(key, out var known)) return known;
-        if (_texts.Count > 500) _texts.Clear();
+        if (_texts.Count > 3000) _texts.Clear();
         var made = ChartText.Make(this, text, size, ChartShapes.Solid(color), bold);
         var edge = edged ? made.BuildGeometry(new Point(0, 0)) : null;
         edge?.Freeze();
@@ -1305,8 +1344,12 @@ internal sealed class DiskMapScene : FrameworkElement
         Color ink = dark ? Color.FromRgb(0xF3, 0xF6, 0xFB) : Color.FromRgb(0x15, 0x19, 0x20), quiet = dark ? Color.FromRgb(0xD3, 0xDA, 0xE6) : Color.FromRgb(0x44, 0x4C, 0x5A);
         var size = item.IsDisk ? 16.0 : r > 60 ? 15 : 13;
         var names = new List<string> { item.Name };
-        double Wide(string s) => TextOf(s, size, true, ink).Text.Width;
-        if (top is null && Wide(item.Name) > r * 1.75)
+        double Wide(string s) => WidthOf(s, size, true);
+        // Il titolo di una sfera aperta sta su una riga: un nome lunghissimo non attraversa le sfere vicine.
+        if (whole) names = [Short(item.Name, size, true, Math.Clamp(r * 1.6, 220, Math.Max(220, ActualWidth * 0.45)), 4) is { Length: > 0 } title ? title : item.Name[..Math.Min(4, item.Name.Length)] + "…"];
+        // Sotto una sfera piccola il nome può sporgere, ma non attraversare le vicine.
+        else if (top is not null) names = [Short(item.Name, size, true, Math.Max(150, r * 3), 4) is { Length: > 0 } below ? below : item.Name];
+        else if (top is null && Wide(item.Name) > r * 1.75)
         {
             names = [""];
             foreach (var word in item.Name.Split(' '))
@@ -1315,13 +1358,14 @@ internal sealed class DiskMapScene : FrameworkElement
                 else names.Add(word);
             // Una parola sola più larga della sfera (un nome di cartella lungo) si accorcia.
             for (var i = 0; i < names.Count; i++)
-                while (names[i].Length > 4 && Wide(names[i]) > r * 1.85) names[i] = names[i].TrimEnd('…')[..^1].TrimEnd() + "…";
+                if (Short(names[i], size, true, r * 1.85, 4) is { Length: > 0 } cut) names[i] = cut;
+                else names[i] = names[i][..Math.Min(4, names[i].Length)] + "…";
             if (names.Count > 3) names = [names[0], names[1], names[2].TrimEnd('…') + "…"];
         }
         var numbers = ByteFormat.Format(item.Size) + (item.Used is { } used && !whole ? $" · {used * 100:0}%" : "");
         double line = size + 4, height = names.Count * line + 16 + (item.Labels.Count > 0 ? 22 : 0);
         var y = top ?? center - height / 2;
-        var width = Math.Max(names.Max(Wide), TextOf(numbers, 12, false, quiet).Text.Width);
+        var width = Math.Max(names.Max(Wide), WidthOf(numbers, 12, false));
         if (item.Labels.Count > 0) width = Math.Max(width, TagsWidth(item.Labels));
         // Il titolo di una sfera aperta e i dischi passano davanti alle sfere chiuse; fra queste, la più grande.
         var weight = r + (whole ? 20000 : item.IsDisk ? 10000 : 0);

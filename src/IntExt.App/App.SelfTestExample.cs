@@ -384,6 +384,41 @@ public partial class App
                         }
                         scene.Home();
                         await Task.Delay(700);
+                        // Una cartella con duecento sottocartelle dai nomi lunghissimi (come WinSxS), anche mentre si ingrandisce.
+                        if (scene.All().FirstOrDefault(i => i is { IsFolder: true, Name: "Windows" }) is { } windows)
+                        {
+                            await view.SelfTestEnter(windows);
+                            await Task.Delay(1500);
+                            if (windows.Children.FirstOrDefault(c => c.Name == "Componenti") is { } parts)
+                            {
+                                await view.SelfTestEnter(parts);
+                                await Task.Delay(2500);
+                                Photo($"96-esempio-05-mappa-l-nomi-lunghi-{id ?? "spheres"}");
+                                var watch3 = System.Diagnostics.Stopwatch.StartNew();
+                                for (var i = 0; i < 10; i++) { scene.InvalidateVisual(); scene.UpdateLayout(); }
+                                var draw = watch3.Elapsed.TotalMilliseconds / 10;
+                                int shown = 0, zoomed = 0;
+                                void Each(object? s, EventArgs e) { shown++; scene.InvalidateVisual(); }
+                                System.Windows.Media.CompositionTarget.Rendering += Each;
+                                watch3.Restart();
+                                await Task.Delay(1500);
+                                System.Windows.Media.CompositionTarget.Rendering -= Each;
+                                var rate = shown / watch3.Elapsed.TotalSeconds;
+                                // Come con la rotellina: a ogni fotogramma la vista ingrandisce un poco, e le misure dei nomi cambiano.
+                                void Zoom(object? s, EventArgs e) { zoomed++; scene.ZoomBy(zoomed < 60 ? 1.012 : 1 / 1.012); }
+                                System.Windows.Media.CompositionTarget.Rendering += Zoom;
+                                watch3.Restart();
+                                await Task.Delay(3000);
+                                System.Windows.Media.CompositionTarget.Rendering -= Zoom;
+                                var moving = zoomed / watch3.Elapsed.TotalSeconds;
+                                watch3.Restart();
+                                for (var i = 0; i < 10; i++) { scene.ZoomBy(i % 2 == 0 ? 1.07 : 1 / 1.07); scene.SelfTestSettle(); scene.UpdateLayout(); }
+                                var step = watch3.Elapsed.TotalMilliseconds / 10;
+                                Console.WriteLine(FormattableString.Invariant($"Misura mappa, stile {id ?? "spheres"}, nomi lunghi ({scene.All().Count()} sfere): comandi {draw:0.0} ms da ferma e {step:0.0} ms a ogni passo di zoom, {rate:0} fotogrammi/s da ferma, {moving:0} fotogrammi/s ingrandendo"));
+                            }
+                            scene.Home();
+                            await Task.Delay(700);
+                        }
                     }
                     styles.ShowStyle(null);
                     await Task.Delay(900);
