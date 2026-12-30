@@ -816,7 +816,17 @@ internal sealed class DiskMapScene : FrameworkElement
         else
         {
             var glow = item.IsDisk ? 0.45 + 0.25 * item.Glow : 0.5 * item.Glow;
-            if (glow > 0.02 && r < 900)
+            if (glow > 0.02 && r < 900 && Crystals)
+            {
+                // L'alone segue l'esagono: tre contorni larghi e leggeri, uno dentro l'altro.
+                foreach (var (wide, part) in new[] { (item.IsDisk ? 34.0 : 22, 0.1), (item.IsDisk ? 20.0 : 13, 0.16), (item.IsDisk ? 9.0 : 6, 0.26) })
+                {
+                    var pen = new Pen(ChartShapes.Solid(Alpha(color, glow * part)), wide) { LineJoin = PenLineJoin.Round };
+                    pen.Freeze();
+                    dc.DrawGeometry(null, pen, Hexagon(at, r + wide / 2 - 1));
+                }
+            }
+            else if (glow > 0.02 && r < 900)
             {
                 var outer = r + (item.IsDisk ? 46 : 26);
                 var edge = r / outer;
@@ -961,6 +971,10 @@ internal sealed class DiskMapScene : FrameworkElement
         var inside = DiskTiles.Inside(box);
         if (item.IsDisk) return DiskTiles.Split(DiskTiles.PartWeights(item.Children.Select(c => c.Size).ToList()), inside);
         if (item.IsPart) inside = inside with { Width = inside.Width * UsedShare(item) };
+        // Le cartelle mostrate possono non essere tutto il contenuto: occupano solo la loro parte, il resto resta vuoto.
+        var whole = item.IsPart && item.Part!.Partition is { TotalBytes: { } total, FreeBytes: { } free } ? total - free : item.Size;
+        var shown = item.Children.Sum(c => (double)Math.Max(1, c.Size));
+        if (whole > 0 && shown < whole) inside = inside with { Width = inside.Width * Math.Max(0.2, shown / whole) };
         return DiskTiles.Split(item.Children.Select(c => (double)Math.Max(1, c.Size)).ToList(), inside);
     }
 
@@ -993,7 +1007,9 @@ internal sealed class DiskMapScene : FrameworkElement
         var body = new Rect(s.X + gap, s.Y + gap, s.Width - 2 * gap, s.Height - 2 * gap);
         var round = Math.Min(7, Math.Min(body.Width, body.Height) * 0.2);
         var kids = item.Children.Count > 0 && Math.Min(s.Width, s.Height) >= 76;
-        var fill = (item.IsDisk ? 0.1 : item.IsFolder ? 0.2 : 0.06) + 0.1 * item.Glow;
+        var fill = (item.IsDisk ? 0.12 : item.IsFolder ? 0.2 : 0.06) + 0.1 * item.Glow;
+        // Sotto il disco un fondo scuro (chiaro nei temi chiari): la mattonella si stacca dalla pagina anche se ha un colore vicino.
+        if (item.IsDisk) dc.DrawRoundedRectangle(ChartShapes.Solid(dark ? Color.FromArgb(0x8C, 0x0B, 0x10, 0x18) : Color.FromArgb(0x8C, 0xFF, 0xFF, 0xFF)), null, body, round, round);
         dc.DrawRoundedRectangle(ChartShapes.Solid(Alpha(color, fill)), null, body, round, round);
         if (item.IsPart && item.Used is { } used and > 0.002)
         {
@@ -1005,7 +1021,7 @@ internal sealed class DiskMapScene : FrameworkElement
             dc.DrawRectangle(ChartShapes.Solid(Alpha(color, kids ? 0.08 : 0.24)), null, level);
             dc.Pop();
         }
-        dc.DrawRoundedRectangle(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, (item.IsDisk ? 0.75 : 0.5) + 0.4 * item.Glow)), 1 + 1.2 * item.Glow, dashed: item.IsFree), body, round, round);
+        dc.DrawRoundedRectangle(null, ChartShapes.Pen(ChartShapes.Solid(Alpha(color, (item.IsDisk ? 0.9 : 0.5) + 0.4 * item.Glow)), (item.IsDisk ? 1.6 : 1) + 1.2 * item.Glow, dashed: item.IsFree), body, round, round);
 
         Color ink = dark ? Color.FromRgb(0xF3, 0xF6, 0xFB) : Color.FromRgb(0x15, 0x19, 0x20), quiet = dark ? Color.FromRgb(0xD3, 0xDA, 0xE6) : Color.FromRgb(0x44, 0x4C, 0x5A);
         var size = item.IsDisk ? 15.0 : 13;
@@ -1029,6 +1045,12 @@ internal sealed class DiskMapScene : FrameworkElement
                 if (item.Labels.Count > 0 && head >= size + 52 && TagsWidth(item.Labels) is var tags && tags <= room)
                     DrawTags(dc, item.Labels, body.X + 8 + tags / 2, top + size + 24);
             }
+        }
+        else if (item.IsDisk && body.Y > size + 12)
+        {
+            // Un disco piccolo non ha posto per il nome nella sua riga: sta appena sopra.
+            var name = Fit(item.Name, 13, Math.Max(body.Width, 150), ink);
+            Write(dc, name, body.X + Math.Max(body.Width, TextOf(name, 13, true, ink).Text.Width) / 2, body.Y - 20, 13, true, ink);
         }
         else if (room >= 10 && body.Height >= 42 && body.Width < 34 && item.IsSmall)
         {

@@ -526,6 +526,8 @@ public partial class MainWindow
                 : _editRegions.Count > 0 ? "adesso la pagina non mostra riquadri da sistemare: compaiono quando ha qualcosa da mostrare"
                 : _editDensityButton is { Visibility: Visibility.Visible } ? "in questa pagina non ci sono riquadri: puoi scegliere lo spazio tra le righe della tabella"
                 : "in questa pagina non ci sono riquadri da sistemare";
+        if (_editStyleButton is { Visibility: Visibility.Visible, Content: string style } && shown.Count == 1 && !shown.Any(CanMove))
+            return $"scegli lo stile con «{style.TrimEnd(' ', '▾')}»";
         if (!shown.Any(CanMove)) return "in questa pagina i riquadri non si spostano: puoi nasconderli con la ×";
         return shown.Count == 1
             ? "qui c'è un riquadro solo: dal bordo in basso ne cambi l'altezza"
