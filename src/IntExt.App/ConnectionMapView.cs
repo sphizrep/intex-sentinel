@@ -69,8 +69,9 @@ public sealed class ConnectionMapView : Grid
         Width = 360, Margin = new Thickness(12), Padding = new Thickness(14, 10, 10, 10), CornerRadius = new CornerRadius(10),
         BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
         Visibility = Visibility.Collapsed,
-        Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 2, Opacity = 0.45 },
     };
+    /// <summary>La mini-scheda con la sua ombra: è questa che si mostra e si nasconde.</summary>
+    private Grid _overlayLayers = null!;
     private readonly Grid _content = new();
     private FrameworkElement _kpis = null!;
 
@@ -382,9 +383,10 @@ public sealed class ConnectionMapView : Grid
         _overlay.SetResourceReference(Border.BackgroundProperty, "AppCardBrush");
         _overlay.SetResourceReference(Border.BorderBrushProperty, "AppCardStrokeBrush");
         _overlay.Child = new ScrollViewer { Content = _overlayBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        _overlayLayers = UiParts.Shadowed(_overlay, new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 2, Opacity = 0.45 });
         var mapArea = new Grid();
         mapArea.Children.Add(_scene);
-        mapArea.Children.Add(_overlay);
+        mapArea.Children.Add(_overlayLayers);
         // La mini-scheda non esce dalla mappa: con la finestra bassa scorre al suo interno.
         mapArea.SizeChanged += (_, _) => _overlay.MaxHeight = Math.Max(160, mapArea.ActualHeight - 24);
         _overlay.KeyDown += (_, e) => { if (e.Key == Key.Escape) { SelectCountry(null); e.Handled = true; } };
@@ -650,7 +652,7 @@ public sealed class ConnectionMapView : Grid
         _selectedCountry = country;
         _selectedCity = country is null ? null : city;
         _scene.SelectedCountry = country;
-        _overlay.Visibility = country is null ? Visibility.Collapsed : Visibility.Visible;
+        _overlayLayers.Visibility = country is null ? Visibility.Collapsed : Visibility.Visible;
         BuildSide();
     }
 

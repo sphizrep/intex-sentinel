@@ -193,6 +193,31 @@ internal static class UiParts
         return layers;
     }
 
+    /// <summary>
+    /// Riquadro con l'ombra, da tenere sopra una pagina. L'ombra sta su una sagoma vuota dietro al riquadro: un effetto messo
+    /// sul riquadro stesso lo fa disegnare a WPF come un'immagine, e le scritte e i pulsanti dentro si sfocano. Posto, misura
+    /// e visibilità passano a quello che torna: da lì in poi si mostra, si nasconde e si sposta quello, non il riquadro.
+    /// </summary>
+    public static Grid Shadowed(Border card, System.Windows.Media.Effects.DropShadowEffect shadow)
+    {
+        var shape = new Border { CornerRadius = card.CornerRadius, Effect = shadow, IsHitTestVisible = false };
+        shape.SetResourceReference(Border.BackgroundProperty, "AppCardBrush");
+        var layers = new Grid
+        {
+            Width = card.Width, Margin = card.Margin, HorizontalAlignment = card.HorizontalAlignment, VerticalAlignment = card.VerticalAlignment,
+            Visibility = card.Visibility, UseLayoutRounding = true, // bordi su pixel interi
+        };
+        foreach (var moved in new[]
+                 {
+                     FrameworkElement.WidthProperty, FrameworkElement.MarginProperty, FrameworkElement.HorizontalAlignmentProperty,
+                     FrameworkElement.VerticalAlignmentProperty, UIElement.VisibilityProperty,
+                 })
+            card.ClearValue(moved);
+        layers.Children.Add(shape);
+        layers.Children.Add(card);
+        return layers;
+    }
+
     /// <summary>Rende luminoso un valore già messo in un pannello (per esempio dallo XAML): lo avvolge al suo posto.</summary>
     public static void AddGlow(TextBlock value)
     {
