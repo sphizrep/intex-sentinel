@@ -29,7 +29,7 @@ public sealed class AlertsView : UserControl
     private AlertCategory? _category;
     private int _days = 7;
 
-    private static readonly (int Days, string Label)[] Periods = [(1, "Oggi"), (7, "7 giorni"), (30, "30 giorni"), (0, "Tutto")];
+    private static readonly (int Days, string Label)[] Periods = [(1, L.T("alerts.today")), (7, L.T("alerts.7-days")), (30, L.T("alerts.30-days")), (0, L.T("alerts.all"))];
 
     /// <param name="open">«Apri»: la pagina da cui viene l'avviso.</param>
     /// <param name="allow">«Consenti» su un blocco della blacklist.</param>
@@ -49,18 +49,18 @@ public sealed class AlertsView : UserControl
             b.Checked += (_, _) => { _days = days; Reload(); };
             periods.Children.Add(b);
         }
-        var clear = Button("Svuota…", ClearAll);
-        clear.ToolTip = "Toglie tutti gli avvisi dal centro avvisi";
-        var header = Header("Avvisi", _count, Inline(periods, _search, clear));
+        var clear = Button(L.T("alerts.clear"), ClearAll);
+        clear.ToolTip = L.T("alerts.removes-all-alerts-from-alert-centre");
+        var header = Header(L.T("alerts.alerts"), _count, Inline(periods, _search, clear));
 
         _grid.AutoGenerateColumns = false;
         _grid.IsReadOnly = true;
-        _grid.Columns.Add(TableCells.Text("Quando", nameof(AlertListRow.TimeText), nameof(AlertListRow.Time), new DataGridLength(200))); // ci sta anche «dal … al …» degli avvisi uniti
-        _grid.Columns.Add(TableCells.PillColumn("Tipo", nameof(AlertListRow.Type), nameof(AlertListRow.Tone), nameof(AlertListRow.Type), new DataGridLength(120)));
-        var what = TableCells.Text("Cosa è successo", nameof(AlertListRow.What), nameof(AlertListRow.What), new DataGridLength(1, DataGridLengthUnitType.Star));
+        _grid.Columns.Add(TableCells.Text(L.T("alerts.when"), nameof(AlertListRow.TimeText), nameof(AlertListRow.Time), new DataGridLength(200))); // ci sta anche «dal … al …» degli avvisi uniti
+        _grid.Columns.Add(TableCells.PillColumn(L.T("alerts.type"), nameof(AlertListRow.Type), nameof(AlertListRow.Tone), nameof(AlertListRow.Type), new DataGridLength(120)));
+        var what = TableCells.Text(L.T("alerts.what-happened"), nameof(AlertListRow.What), nameof(AlertListRow.What), new DataGridLength(1, DataGridLengthUnitType.Star));
         what.MinWidth = 260;
         _grid.Columns.Add(what);
-        _grid.Columns.Add(TableCells.Text("Dove", nameof(AlertListRow.Place), nameof(AlertListRow.Place), new DataGridLength(270))); // «Rete › Protezione › Programmi e quote» per intero
+        _grid.Columns.Add(TableCells.Text(L.T("alerts.where"), nameof(AlertListRow.Place), nameof(AlertListRow.Place), new DataGridLength(270))); // «Rete › Protezione › Programmi e quote» per intero
         _grid.Columns.Add(ActionColumn());
         _grid.ItemsSource = _rows;
         TableSetup.ApplyHeaderLook(_grid);
@@ -73,7 +73,7 @@ public sealed class AlertsView : UserControl
             if (_grid.SelectedItem is not AlertListRow row) { e.Handled = true; return; }
             var menu = _grid.ContextMenu;
             menu.Items.Clear();
-            menu.Items.Add(MenuGrammar.Item("Apri dove è successo", () => _open(row.Entry), bold: true));
+            menu.Items.Add(MenuGrammar.Item(L.T("alerts.open-where-it-happened"), () => _open(row.Entry), bold: true));
             if (row.Entry.Address is { } address && row.Action != AlertAction.Allow &&
                 System.Net.IPAddress.TryParse(address, out var ip) && IntExt.Core.Blacklists.IpClassifier.IsPublic(ip))
                 menu.Items.Add(MenuGrammar.Item(DestinationBlock.MenuText, () => _ = _block(address)));
@@ -82,15 +82,15 @@ public sealed class AlertsView : UserControl
                 var owner = Window.GetWindow(this);
                 if (row.Action == AlertAction.BlockProgram && owner is not null)
                 {
-                    menu.Items.Add(MenuGrammar.Item($"Blocca {System.IO.Path.GetFileName(program)} in rete…", () => _ = ProgramActions.BlockAsync(owner, _model, program)));
-                    menu.Items.Add(MenuGrammar.Item("Va bene (segna come conosciuto)", () => _ = ProgramActions.AcceptAsync(owner, _model, program)));
+                    menu.Items.Add(MenuGrammar.Item(L.T("alerts.block-from-network", System.IO.Path.GetFileName(program)), () => _ = ProgramActions.BlockAsync(owner, _model, program)));
+                    menu.Items.Add(MenuGrammar.Item(L.T("alerts.its-fine-mark-as-known"), () => _ = ProgramActions.AcceptAsync(owner, _model, program)));
                 }
                 ProgramActions.AddVirusTotalItem(menu, owner, program);
-                menu.Items.Add(MenuGrammar.Item("Copia il percorso del programma", () => QuickActions.Copy(program), MenuBand.Copy));
+                menu.Items.Add(MenuGrammar.Item(L.T("alerts.copy-program-path"), () => QuickActions.Copy(program), MenuBand.Copy));
             }
             if (row.Entry.Address is { } copy)
-                menu.Items.Add(MenuGrammar.Item($"Copia l'indirizzo {copy}", () => QuickActions.Copy(copy), MenuBand.Copy));
-            menu.Items.Add(MenuGrammar.Item("Copia il testo dell'avviso", () => QuickActions.Copy(row.Details), MenuBand.Copy));
+                menu.Items.Add(MenuGrammar.Item(L.T("alerts.copy-address", copy), () => QuickActions.Copy(copy), MenuBand.Copy));
+            menu.Items.Add(MenuGrammar.Item(L.T("alerts.copy-alert-text"), () => QuickActions.Copy(row.Details), MenuBand.Copy));
         };
         _grid.PreviewMouseRightButtonDown += (_, e) =>
         {
@@ -121,7 +121,7 @@ public sealed class AlertsView : UserControl
         button.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Left);
         return new DataGridTemplateColumn
         {
-            Header = "Azione", Width = new DataGridLength(110), CanUserSort = false,
+            Header = L.T("alerts.action"), Width = new DataGridLength(110), CanUserSort = false,
             CellTemplate = new DataTemplate { VisualTree = button },
         };
     }
@@ -150,7 +150,7 @@ public sealed class AlertsView : UserControl
 
     private void ClearAll()
     {
-        if (MessageBox.Show(Window.GetWindow(this)!, "Togliere tutti gli avvisi dal centro avvisi?\n\nLe decisioni prese (destinazioni bloccate o consentite) restano.",
+        if (MessageBox.Show(Window.GetWindow(this)!, L.T("alerts.remove-all-alerts-from-alert-centre"),
                 "InteX Sentinel", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         AlertLog.Clear();
     }
@@ -172,10 +172,10 @@ public sealed class AlertsView : UserControl
             .Select(a => a.Path).ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
         _rows.Clear();
         foreach (var g in AlertJournal.Grouped(shown)) _rows.Add(new AlertListRow(g, pending, blocked, pendingPrograms));
-        _count.Text = _rows.Count == 1 ? "1 avviso" : $"{_rows.Count:N0} avvisi";
+        _count.Text = _rows.Count == 1 ? L.T("alerts.1-alert") : L.T("alerts.alerts-2", _rows.Count);
         _empty.Text = _rows.Count > 0 ? ""
-            : inPeriod.Count == 0 ? "Nessun avviso nel periodo scelto."
-            : "Nessun avviso con questo filtro.";
+            : inPeriod.Count == 0 ? L.T("alerts.no-alerts-in-chosen-period")
+            : L.T("alerts.no-alerts-match-this-filter");
     }
 
     private void BuildTypes(List<AlertEntry> entries)
@@ -183,7 +183,7 @@ public sealed class AlertsView : UserControl
         _types.Children.Clear();
         // I numeri contano le righe che la tabella mostrerebbe con quel filtro: gli avvisi uguali e vicini sono una riga sola.
         // Prima contavano gli avvisi uno per uno, e «Tutti · 19» stava sopra una tabella da «18 avvisi».
-        AddType(null, $"Tutti · {AlertJournal.Grouped(entries).Count}");
+        AddType(null, L.T("alerts.all-2", AlertJournal.Grouped(entries).Count));
         foreach (var c in Enum.GetValues<AlertCategory>())
         {
             var count = AlertJournal.Grouped(entries.Where(e => e.Category == c)).Count;
@@ -226,14 +226,14 @@ public sealed class AlertListRow
             _ => "#3987E5",
         };
         What = $"{group.Title}: {Entry.Text}";
-        Details = group.Count > 1 ? $"{What}\n{group.Count} eventi uguali tra {group.First.ToLocalTime():HH:mm} e {Time.ToLocalTime():HH:mm}" : What;
+        Details = group.Count > 1 ? L.T("alerts.identical-events-between-and", What, group.Count, group.First.ToLocalTime(), Time.ToLocalTime()) : What;
         Place = AlertLog.Place(Entry);
         Action = Entry.Category == AlertCategory.Blacklist && Entry.Address is { } a
             ? pending.Contains(a) ? AlertAction.Block : blocked.Contains(a) ? AlertAction.Allow : AlertAction.Open
             : Entry.Category == AlertCategory.NewProgram && Entry.Program is { } program && pendingPrograms?.Contains(program) == true
                 ? AlertAction.BlockProgram
                 : AlertAction.Open;
-        ActionText = Action switch { AlertAction.Allow => "Consenti", AlertAction.Block or AlertAction.BlockProgram => "Blocca…", _ => "Apri" };
+        ActionText = Action switch { AlertAction.Allow => L.T("alerts.allow"), AlertAction.Block or AlertAction.BlockProgram => L.T("alerts.block"), _ => L.T("alerts.open") };
     }
 
     public AlertEntry Entry { get; }

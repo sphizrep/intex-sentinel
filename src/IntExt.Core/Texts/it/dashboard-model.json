@@ -1,0 +1,14 @@
+{
+  "dashboard-model.service-isnt-running-decision-cant-be": "Il servizio non è in esecuzione: impossibile applicare la decisione.",
+  "dashboard-model.that-didnt-work": "Operazione non riuscita.",
+  "dashboard-model.update-error": "Errore nell'aggiornamento: {0}",
+  "dashboard-model.updated-at": "aggiornato alle {0:HH:mm:ss}",
+  "dashboard-model.warning-another-program-has-taken-services": "{0} · ATTENZIONE: un altro programma ha preso il posto del servizio ({1}); l'app non gli si collega: niente blacklist, byte e nomi host. Riavvia il PC e, se si ripete, controlla i programmi avviati di recente · {2}",
+  "dashboard-model.connection": "{0:N0} connessione|{0:N0} connessioni",
+  "dashboard-model.service-not-running-no-blacklists-bytes": "{0} · servizio non in esecuzione: niente blacklist, byte e nomi host · {1}",
+  "dashboard-model.no-lists": "nessuna lista",
+  "dashboard-model.not-downloaded": "non scaricata",
+  "dashboard-model.bytes-active-network-events-which-udp": "byte attivi (eventi di rete: {0:N0}, di cui UDP {1:N0}; grezzi {2:N0}; fonte {3}{4})",
+  "dashboard-model.bytes-not-available-service-without-privileges": "byte non disponibili (servizio senza privilegi)",
+  "dashboard-model.service-running-lists": "{0} · servizio attivo, {1} · liste: {2} · {3}"
+}

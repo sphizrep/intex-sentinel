@@ -50,31 +50,31 @@ public static class AlertLog
     public static string Label(AlertCategory category) => category switch
     {
         AlertCategory.Blacklist => "Blacklist",
-        AlertCategory.Traffic => "Traffico",
-        AlertCategory.Quota => "Quote",
-        AlertCategory.Sensor => "Sensori",
-        AlertCategory.Disk => "Dischi",
-        AlertCategory.HomeNetwork => "Rete di casa",
+        AlertCategory.Traffic => L.T("alert-log.traffic"),
+        AlertCategory.Quota => L.T("alert-log.data-limits"),
+        AlertCategory.Sensor => L.T("alert-log.sensors"),
+        AlertCategory.Disk => L.T("alert-log.disks"),
+        AlertCategory.HomeNetwork => L.T("alert-log.home-network"),
         AlertCategory.Wifi => "Wi-Fi",
-        AlertCategory.NewProgram => "Programmi nuovi",
-        AlertCategory.Confirmation => "Conferme",
+        AlertCategory.NewProgram => L.T("alert-log.new-programs"),
+        AlertCategory.Confirmation => L.T("alert-log.confirmations"),
         _ => category.ToString(),
     };
 
     /// <summary>Pagina da cui viene l'avviso, come la mostra la colonna "Dove".</summary>
     public static string Place(AlertEntry e) => e.Category switch
     {
-        AlertCategory.Blacklist => "Rete › Protezione",
-        AlertCategory.Traffic => "Rete › Protezione › Firewall e soglie",
-        AlertCategory.Quota => "Rete › Protezione › Programmi e quote",
-        AlertCategory.Sensor => "Sistema › Sensori",
-        AlertCategory.Disk => "Sistema › Dischi",
-        AlertCategory.HomeNetwork => e.Key?.StartsWith("router-", StringComparison.Ordinal) == true ? "Rete di casa › Sentinella e router"
-            : e.Key?.StartsWith("sentinel-", StringComparison.Ordinal) == true ? "Rete di casa › Sentinella e router"
-            : "Rete di casa › Dispositivi",
-        AlertCategory.Wifi => "Rete di casa › Collegamento",
-        AlertCategory.NewProgram => "Rete › Protezione › Programmi e quote",
-        AlertCategory.Confirmation => "Avvisi › Registro azioni",
+        AlertCategory.Blacklist => L.T("alert-log.network-protection"),
+        AlertCategory.Traffic => L.T("alert-log.network-protection-firewall-and-thresholds"),
+        AlertCategory.Quota => L.T("alert-log.network-protection-programs-and-data-limits"),
+        AlertCategory.Sensor => L.T("alert-log.system-sensors"),
+        AlertCategory.Disk => L.T("alert-log.system-disks"),
+        AlertCategory.HomeNetwork => e.Key?.StartsWith("router-", StringComparison.Ordinal) == true ? L.T("alert-log.home-network-sentinel-and-router")
+            : e.Key?.StartsWith("sentinel-", StringComparison.Ordinal) == true ? L.T("alert-log.home-network-sentinel-and-router")
+            : L.T("alert-log.home-network-devices"),
+        AlertCategory.Wifi => L.T("alert-log.home-network-link"),
+        AlertCategory.NewProgram => L.T("alert-log.network-protection-programs-and-data-limits"),
+        AlertCategory.Confirmation => L.T("alert-log.alerts-action-log"),
         _ => "",
     };
 }

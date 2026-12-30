@@ -1,0 +1,18 @@
+{
+  "alert-log.traffic": "Traffico",
+  "alert-log.data-limits": "Quote",
+  "alert-log.sensors": "Sensori",
+  "alert-log.disks": "Dischi",
+  "alert-log.home-network": "Rete di casa",
+  "alert-log.new-programs": "Programmi nuovi",
+  "alert-log.confirmations": "Conferme",
+  "alert-log.network-protection": "Rete › Protezione",
+  "alert-log.network-protection-firewall-and-thresholds": "Rete › Protezione › Firewall e soglie",
+  "alert-log.network-protection-programs-and-data-limits": "Rete › Protezione › Programmi e quote",
+  "alert-log.system-sensors": "Sistema › Sensori",
+  "alert-log.system-disks": "Sistema › Dischi",
+  "alert-log.home-network-sentinel-and-router": "Rete di casa › Sentinella e router",
+  "alert-log.home-network-devices": "Rete di casa › Dispositivi",
+  "alert-log.home-network-link": "Rete di casa › Collegamento",
+  "alert-log.alerts-action-log": "Avvisi › Registro azioni"
+}

@@ -1,0 +1,23 @@
+{
+  "table-setup.selected": " · {0} selezionate \uD83D\uDD12",
+  "table-setup.order-locked-press-esc-to-unlock": "Ordine fermo: Esc per sbloccare",
+  "table-setup.select-all": "Seleziona tutti",
+  "table-setup.select-all-visible-rows-ctrl": "Seleziona tutte le righe visibili (Ctrl+A)",
+  "table-setup.select-all-visible-rows": "Seleziona tutte le righe visibili",
+  "table-setup.text": "{0:N0} di {1:N0}",
+  "table-setup.copy": "Copia {0}",
+  "table-setup.copy-2": "Copia «{0}»",
+  "table-setup.copy-row": "Copia la riga",
+  "table-setup.copy-rows": "Copia le {0} righe",
+  "table-setup.copy-chosen-rows-as-table-for": "Copia le righe scelte come tabella (per Excel)",
+  "table-setup.copy-visible-table-for-excel": "Copia la tabella visibile (per Excel)",
+  "table-setup.sort-ascending": "Ordina crescente",
+  "table-setup.sort-descending": "Ordina decrescente",
+  "table-setup.hide": "Nascondi «{0}»",
+  "table-setup.its-last-column-shown": "è l'ultima colonna mostrata",
+  "table-setup.columns-shown": "Colonne mostrate",
+  "table-setup.move-left": "Sposta a sinistra",
+  "table-setup.move-right": "Sposta a destra",
+  "table-setup.fit-width-to-content": "Adatta la larghezza al contenuto",
+  "table-setup.reset-columns-all-them-original-order": "Ripristina colonne (tutte, ordine originale)"
+}

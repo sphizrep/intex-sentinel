@@ -67,7 +67,7 @@ public sealed class DnsLookupCard
             var menu = _grid.ContextMenu!;
             menu.Items.Clear();
             var address = System.Net.IPAddress.TryParse(row.Value, out System.Net.IPAddress? _);
-            menu.Items.Add(MenuGrammar.Plain($"Ping a {row.Value}", () => Launch?.Invoke(NetTool.Ping, row.Value), Launch is not null));
+            menu.Items.Add(MenuGrammar.Plain(L.T("net-ops.ping-address", row.Value), () => Launch?.Invoke(NetTool.Ping, row.Value), Launch is not null));
             menu.Items.Add(MenuGrammar.Plain(L.T("dns-lookup-card.traceroute-to", row.Value), () => Launch?.Invoke(NetTool.Trace, row.Value), Launch is not null));
             if (address) menu.Items.Add(MenuGrammar.Plain(L.T("dns-lookup-card.look-up-name-this-address"), () => { _query.Text = row.Value; _ = SearchAsync(); }));
             menu.Items.Add(new Separator());

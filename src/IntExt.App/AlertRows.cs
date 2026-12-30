@@ -7,9 +7,9 @@ internal static class StatusText
 {
     public static string Of(VettedStatus s) => s switch
     {
-        VettedStatus.Blocked => "Bloccata",
-        VettedStatus.Allowed => "Consentita",
-        _ => "In attesa",
+        VettedStatus.Blocked => L.T("alert-rows.blocked"),
+        VettedStatus.Allowed => L.T("alert-rows.allowed"),
+        _ => L.T("alert-rows.waiting"),
     };
 }
 
@@ -18,9 +18,9 @@ internal static class NotBlockedText
 {
     public static string? Of(IntExt.Core.Blacklists.NotBlockedReason? reason) => reason switch
     {
-        IntExt.Core.Blacklists.NotBlockedReason.Essential => "Non bloccata da sola: è l'indirizzo di un servizio essenziale. Decidi tu.",
+        IntExt.Core.Blacklists.NotBlockedReason.Essential => L.T("alert-rows.not-blocked-automatically-its-address-essential"),
         IntExt.Core.Blacklists.NotBlockedReason.DomainLimit =>
-            $"Non bloccata da sola: il dominio ha già {IntExt.Core.Blacklists.AutoBlockRules.MaxAddressesPerDomain} indirizzi bloccati. Decidi tu.",
+            L.T("alert-rows.not-blocked-automatically-domain-already-has", IntExt.Core.Blacklists.AutoBlockRules.MaxAddressesPerDomain),
         _ => null,
     };
 }
@@ -42,24 +42,23 @@ public sealed class AlertRow(AlertDto dto) : INotifyPropertyChanged, ISearchable
     /// <summary>Stato, con l'origine per i blocchi decisi dallo scudo e per gli alert dallo storico.</summary>
     public string Status => _dto switch
     {
-        { Expired: true, Status: VettedStatus.Blocked } => "Blocco scaduto",
-        { Kind: AlertKind.AutoBlocked, Status: VettedStatus.Blocked } => "Bloccata auto",
-        { Kind: AlertKind.PreventiveBlocked, Status: VettedStatus.Blocked } => "Preventiva",
-        { Kind: AlertKind.Retroactive, Status: VettedStatus.Pending } => "Dallo storico",
+        { Expired: true, Status: VettedStatus.Blocked } => L.T("alert-rows.block-expired"),
+        { Kind: AlertKind.AutoBlocked, Status: VettedStatus.Blocked } => L.T("alert-rows.auto-blocked"),
+        { Kind: AlertKind.PreventiveBlocked, Status: VettedStatus.Blocked } => L.T("alert-rows.preventive"),
+        { Kind: AlertKind.Retroactive, Status: VettedStatus.Pending } => L.T("alert-rows.from-history"),
         _ => StatusText.Of(_dto.Status),
     };
 
     /// <summary>Spiegazione dell'origine dell'alert, nel suggerimento della riga.</summary>
     public string Details => _dto.Kind switch
     {
-        AlertKind.AutoBlocked => "Bloccata in automatico dallo scudo (lista con blocco automatico). Consenti la sblocca.",
-        AlertKind.PreventiveBlocked => "Bloccata in anticipo dallo scudo (lista con blocco preventivo). Consenti la sblocca.",
-        AlertKind.Retroactive => $"Contattata in passato (ultima volta il {_dto.LastContact?.LocalDateTime:dd/MM/yyyy HH:mm}), " +
-                                 "poi entrata in una lista aggiornata.",
-        _ => "Prima connessione verso una destinazione segnalata.",
-    } + (_dto.Domain is { } d ? $"\nDominio in lista: {d}" : "")
-      + (_dto.Expired ? "\nIl blocco è scaduto e la destinazione non è più bloccata: se viene ricontattata, il blocco riparte."
-         : _dto.BlockedUntil is { } until ? $"\nScade il {until.LocalDateTime:dd/MM/yyyy HH:mm} se non lo confermi." : "")
+        AlertKind.AutoBlocked => L.T("alert-rows.blocked-automatically-by-shield-list-with"),
+        AlertKind.PreventiveBlocked => L.T("alert-rows.blocked-in-advance-by-shield-list"),
+        AlertKind.Retroactive => L.T("alert-rows.contacted-in-past-last-time-on", _dto.LastContact?.LocalDateTime),
+        _ => L.T("alert-rows.first-connection-to-reported-destination"),
+    } + (_dto.Domain is { } d ? L.T("alert-rows.listed-domain", d) : "")
+      + (_dto.Expired ? L.T("alert-rows.block-has-expired-and-destination-is")
+         : _dto.BlockedUntil is { } until ? L.T("alert-rows.expires-on-unless-you-make-it", until.LocalDateTime) : "")
       + (NotBlockedText.Of(_dto.NotBlocked) is { } reason ? $"\n{reason}" : "");
     public bool IsPending => _dto.Status == VettedStatus.Pending;
 
@@ -92,7 +91,7 @@ public sealed class VettedRow(VettedDto dto) : INotifyPropertyChanged, ISearchab
     public string LastAttemptText => (_dto.LastBlockedAttempt is { } last ? DisplayUnits.When(last, seconds: false) : "");
     public VettedDto Dto => _dto;
     public string DecidedAtText => _dto.DecidedAt.LocalDateTime.ToString("dd/MM/yy HH:mm");
-    public string Status => _dto.AlertAgain ? "Sbloccata" : StatusText.Of(_dto.Status);
+    public string Status => _dto.AlertAgain ? L.T("alert-rows.unblocked") : StatusText.Of(_dto.Status);
     public bool IsBlocked => _dto.Status == VettedStatus.Blocked;
 
     /// <summary>Blocco automatico a tempo: si può confermare.</summary>
@@ -101,14 +100,10 @@ public sealed class VettedRow(VettedDto dto) : INotifyPropertyChanged, ISearchab
 
     /// <summary>Dettagli mostrati passando il mouse sulla riga.</summary>
     public string Details =>
-        $"{(Host.Length > 0 ? Host + "\n" : "")}Ultimo programma: {Program}\nSegnalato da: {Blacklists}\nDeciso il {DecidedAtText}"
-        + (_dto.AlertAgain ? "\nSbloccata: alla prossima connessione ricompare l'alert con Blocca e Consenti.\n" +
-                              "Anche con la lista in blocco automatico non viene ribloccata da sola: decidi tu dall'avviso" : "")
-        + (IsTemporary ? $"\nBlocco automatico: scade il {_dto.ExpiresAt!.Value.LocalDateTime:dd/MM/yyyy HH:mm} se non lo confermi" : "")
-        + (Attempts > 0 ? $"\nTentativi bloccati: {Attempts:N0}, l'ultimo il {LastAttemptText}" : "");
+        L.T("alert-rows.last-program-reported-by-decided-on", Host.Length > 0 ? Host + "\n" : "", Program, Blacklists, DecidedAtText, _dto.AlertAgain ? L.T("alert-rows.unblocked-alert-with-block-and-allow") : "", IsTemporary ? L.T("alert-rows.automatic-block-expires-on-unless-you", _dto.ExpiresAt!.Value.LocalDateTime) : "", Attempts > 0 ? L.T("alert-rows.blocked-attempts-last-on", Attempts, LastAttemptText) : "");
 
     /// <summary>Testo del pulsante: inverte lo stato attuale.</summary>
-    public string ToggleText => IsBlocked ? "Sblocca" : "Blocca";
+    public string ToggleText => IsBlocked ? L.T("alert-rows.unblock") : L.T("alert-rows.block");
 
     public void Update(VettedDto dto)
     {

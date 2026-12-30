@@ -26,7 +26,7 @@ public abstract class MyTile : IDisposable
     /// Nome del riquadro dove un nome serve sempre (lista dei riquadri tolti, voci di menu, lettori di schermo): il titolo,
     /// oppure un nome breve se il titolo è vuoto.
     /// </summary>
-    public string Name => !string.IsNullOrWhiteSpace(Title) ? Title : MyPage.ShortName(Widget) is { Length: > 0 } brief ? brief : "Riquadro";
+    public string Name => !string.IsNullOrWhiteSpace(Title) ? Title : MyPage.ShortName(Widget) is { Length: > 0 } brief ? brief : L.T("my-page-widgets.card");
 
     /// <summary>Scheda da aprire col doppio clic (null = nessuna).</summary>
     public virtual string? Nav => null;
@@ -64,9 +64,9 @@ public abstract class MyTile : IDisposable
     /// <summary>Sottomenu "Intervallo" con la scelta attuale spuntata; la scelta si salva nel riquadro.</summary>
     protected static MenuItem RangeMenu(int current, Action<int> set)
     {
-        var range = MenuGrammar.Sub("Intervallo", MenuBand.Look);
+        var range = MenuGrammar.Sub(L.T("my-page-widgets.interval"), MenuBand.Look);
         foreach (var seconds in Ranges)
-            range.Items.Add(MenuGrammar.Check(seconds == 60 ? "Ultimi 60 secondi (tempo reale)" : $"Ultimi {MetricChart.Span(seconds)}",
+            range.Items.Add(MenuGrammar.Check(seconds == 60 ? L.T("my-page-widgets.last-60-seconds-live") : L.T("my-page-widgets.last", MetricChart.Span(seconds)),
                 current == seconds, _ => { set(seconds); MyPage.Save(); }));
         return range;
     }
@@ -74,13 +74,13 @@ public abstract class MyTile : IDisposable
     /// <summary>Sottomenu "Intervallo di tutti i riquadri" della pagina (spuntato se tutti hanno già lo stesso).</summary>
     public static MenuItem AllRangesMenu(MyPageSet page)
     {
-        var all = MenuGrammar.Sub("Intervallo di tutti i riquadri", MenuBand.Look);
+        var all = MenuGrammar.Sub(L.T("my-page-widgets.interval-for-all-cards"), MenuBand.Look);
         var common = MyPage.CommonRange(page);
         foreach (var seconds in Ranges)
-            all.Items.Add(MenuGrammar.Check(seconds == 60 ? "Ultimi 60 secondi (tempo reale)" : $"Ultimi {MetricChart.Span(seconds)}",
+            all.Items.Add(MenuGrammar.Check(seconds == 60 ? L.T("my-page-widgets.last-60-seconds-live") : L.T("my-page-widgets.last", MetricChart.Span(seconds)),
                 common == seconds, _ => MyPage.SetAllRanges(page, seconds)));
         all.IsEnabled = page.Widgets.Any(w => w.Kind is "chart" or "value");
-        all.ToolTip = "Stesso intervallo per tutti i grafici della pagina";
+        all.ToolTip = L.T("my-page-widgets.same-interval-for-every-chart-on");
         return all;
     }
 
@@ -230,23 +230,23 @@ public sealed class OverviewTile : MyTile
     private readonly LineChart _wifiChart = new()
     {
         Height = 70, Compact = true, ShowLegend = false, ByteScale = false, Maximum = 100, RangeSeconds = 3600, StepSeconds = 60, Capacity = 60,
-        TimeSpanLabel = "1 ora fa", NowLabel = "ora", EmptyText = "Nessun dato del segnale nell'ultima ora", Format = v => $"{v:0}%",
+        TimeSpanLabel = L.T("my-page-widgets.1-hour-ago"), NowLabel = L.T("my-page-widgets.now"), EmptyText = L.T("my-page-widgets.no-signal-data-in-last-hour"), Format = v => $"{v:0}%",
     };
 
     public OverviewTile(MyWidget widget) : base(widget)
     {
         string[] labels = widget.Ref switch
         {
-            "net" => ["Traffico adesso", "Connessioni attive", "Da vagliare", "Programma più pesante"],
-            "sys" => ["Temperatura più alta", "Consumo stimato"],
-            "sentinel" => ["Router", "Collegamento", "DNS e DHCP", "Porte aperte (UPnP)", "Ultimo evento"],
-            "wifi" => ["Rete", "Segnale", "Banda e canale", "Protezione", "Ultimo evento"],
-            _ => ["Dispositivi accesi", "Nuovi oggi", "Da riconoscere"],
+            "net" => [L.T("my-page-widgets.traffic-now"), L.T("my-page-widgets.active-connections"), L.T("my-page-widgets.to-review"), L.T("my-page-widgets.heaviest-program")],
+            "sys" => [L.T("my-page-widgets.highest-temperature"), L.T("my-page-widgets.estimated-power")],
+            "sentinel" => ["Router", L.T("my-page-widgets.link"), "DNS e DHCP", L.T("my-page-widgets.open-ports-upnp"), L.T("my-page-widgets.latest-event")],
+            "wifi" => [L.T("my-page-widgets.network"), L.T("my-page-widgets.signal"), L.T("my-page-widgets.band-and-channel"), L.T("my-page-widgets.security"), L.T("my-page-widgets.latest-event")],
+            _ => [L.T("my-page-widgets.devices-online"), L.T("my-page-widgets.new-today"), L.T("my-page-widgets.to-recognise")],
         };
         if (widget.Ref == "sys")
         {
             var gauges = new UniformGrid3();
-            foreach (var (name, metric) in new[] { ("CPU", Metric.Cpu), ("Memoria", Metric.Memory), ("Disco", Metric.Disk) })
+            foreach (var (name, metric) in new[] { ("CPU", Metric.Cpu), (L.T("my-page-widgets.memory"), Metric.Memory), (L.T("my-page-widgets.disk"), Metric.Disk) })
             {
                 var ring = new RingGauge { Width = 64, Height = 64, Thickness = 6, Color = ThemeManager.ColorOf(metric) };
                 var text = new TextBlock { FontSize = 13, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -290,20 +290,20 @@ public sealed class OverviewTile : MyTile
 
     public override string Title => Widget.Ref switch
     {
-        "net" => "Rete",
-        "sys" => "Sistema",
-        "sentinel" => "Sentinella",
+        "net" => L.T("my-page-widgets.network"),
+        "sys" => L.T("my-page-widgets.system"),
+        "sentinel" => L.T("my-page-widgets.sentinel"),
         "wifi" => "Wi-Fi",
-        _ => "Rete di casa",
+        _ => L.T("my-page-widgets.home-network"),
     };
 
     public override string From => Widget.Ref switch
     {
-        "net" => "mini-panoramica · Rete",
-        "sys" => "mini-panoramica · Sistema",
-        "sentinel" => "mini-panoramica · Rete di casa",
-        "wifi" => "mini-panoramica · Rete di casa · Collegamento",
-        _ => "mini-panoramica · Rete di casa",
+        "net" => L.T("my-page-widgets.mini-overview-network"),
+        "sys" => L.T("my-page-widgets.mini-overview-system"),
+        "sentinel" => L.T("my-page-widgets.mini-overview-home-network"),
+        "wifi" => L.T("my-page-widgets.mini-overview-home-network-link"),
+        _ => L.T("my-page-widgets.mini-overview-home-network"),
     };
 
     public override string? Nav => Widget.Ref switch
@@ -350,17 +350,17 @@ public sealed class OverviewTile : MyTile
     private void RefreshNet()
     {
         var sys = SystemPanel.Shared;
-        Set(0, $"↓ {ByteFormat.Rate(sys.NetReceived.Last)}  ↑ {ByteFormat.Rate(sys.NetSent.Last)}", "tutte le schede di rete");
+        Set(0, $"↓ {ByteFormat.Rate(sys.NetReceived.Last)}  ↑ {ByteFormat.Rate(sys.NetSent.Last)}", L.T("my-page-widgets.all-network-adapters"));
         var connections = CurrentApp?.NetworkHistory.ActiveConnections;
         Set(1, connections is null ? "—" : connections.Last.ToString("0", CultureInfo.CurrentCulture), "");
         var pending = MyPage.Model?.Last?.Alerts.Count(a => a.Status == IntExt.Core.Ipc.VettedStatus.Pending) ?? 0;
-        Set(2, pending.ToString(CultureInfo.CurrentCulture), pending == 0 ? "nessuna destinazione in blacklist in attesa" : "destinazioni in blacklist in attesa",
+        Set(2, pending.ToString(CultureInfo.CurrentCulture), pending == 0 ? L.T("my-page-widgets.no-blacklisted-destinations-waiting") : L.T("my-page-widgets.blacklisted-destinations-waiting"),
             pending == 0 ? UiParts.GoodColor : UiParts.AlertColor);
         var top = MyPage.Model?.Rates.TopPrograms(1, 60) is [var program, ..] ? program : null;
-        if (top is null) { Set(3, "—", "nessun traffico nell'ultimo minuto"); return; }
+        if (top is null) { Set(3, "—", L.T("my-page-widgets.no-traffic-in-last-minute")); return; }
         var r = MyPage.Model!.Rates.ProgramRange(top, 60, 30);
         var rate = r is { } x ? (x.Sent.Values.LastOrDefault() + x.Received.Values.LastOrDefault()) : 0;
-        Set(3, top, ByteFormat.Rate(rate) + " adesso");
+        Set(3, top, L.T("my-page-widgets.now-2", ByteFormat.Rate(rate)));
     }
 
     private void RefreshSys()
@@ -384,10 +384,10 @@ public sealed class OverviewTile : MyTile
             if (CurrentApp?.Sensors?.History(key) is not { } h) continue;
             if (hottest is null || h.Last > hottest) { hottest = h.Last; where = key.Split('|')[0]; }
         }
-        Set(0, DisplayUnits.Temp(hottest), where ?? "sensori non ancora letti",
+        Set(0, DisplayUnits.Temp(hottest), where ?? L.T("my-page-widgets.sensors-not-read-yet"),
             hottest is >= 85 ? UiParts.AlertColor : hottest is >= 70 ? UiParts.WarnColor : hottest is null ? null : UiParts.GoodColor);
         Set(1, CurrentApp?.Sensors is { HasPower: true } s ? $"{s.Power.Last:0} W" : "—",
-            CurrentApp?.Sensors is { HasPower: true } ? "processore e scheda video" : "nessun sensore di potenza");
+            CurrentApp?.Sensors is { HasPower: true } ? L.T("my-page-widgets.processor-and-graphics-card") : L.T("my-page-widgets.no-power-sensors"));
     }
 
     private void RefreshWifi()
@@ -396,29 +396,29 @@ public sealed class OverviewTile : MyTile
         var r = wifi?.Last;
         if (wifi is null || r is not { Connected: true })
         {
-            Set(0, WifiMonitor.Enabled ? "Non collegato" : "Spento", r is { HasAdapter: false } ? "nessuna scheda Wi-Fi" :
-                wifi?.Watch.Data.LastSsid is { } lastSsid ? "ultima rete: " + lastSsid : "");
+            Set(0, WifiMonitor.Enabled ? L.T("my-page-widgets.not-connected") : L.T("my-page-widgets.off"), r is { HasAdapter: false } ? L.T("my-page-widgets.no-wi-fi-adapter") :
+                wifi?.Watch.Data.LastSsid is { } lastSsid ? L.T("my-page-widgets.last-network", lastSsid) : "");
             for (var i = 1; i < 4; i++) Set(i, "—");
         }
         else
         {
-            Set(0, r.Detailed ? r.Ssid! : "Rete Wi-Fi", r.Detailed ? r.Adapter ?? "" : "nome nascosto: manca il permesso Posizione");
+            Set(0, r.Detailed ? r.Ssid! : L.T("my-page-widgets.wi-fi-network"), r.Detailed ? r.Adapter ?? "" : L.T("my-page-widgets.name-hidden-location-permission-is-missing"));
             var dbm = r.SignalDbm;
-            Set(1, r.SignalPercent is { } p ? $"{p}%" + (dbm is { } d ? $" · {(r.RssiEstimated ? "≈" : "")}{d} dBm" : "") : r.Bars is { } b ? $"{b} tacche su 5" : "—",
+            Set(1, r.SignalPercent is { } p ? $"{p}%" + (dbm is { } d ? $" · {(r.RssiEstimated ? "≈" : "")}{d} dBm" : "") : r.Bars is { } b ? L.T("my-page-widgets.bars-out-5", b) : "—",
                 WifiWatch.SignalWord(dbm), dbm is < -75 ? UiParts.WarnColor : dbm is null ? null : UiParts.GoodColor);
             Set(2, WifiWatch.Band(r.FrequencyMhz, r.Channel) == 0 ? "—" : WifiWatch.BandName(r.FrequencyMhz, r.Channel),
-                r.Channel is { } c ? $"canale {c}" + (r.ChannelWidthMhz is { } w ? $" · {w} MHz" : "") : "");
+                r.Channel is { } c ? L.T("my-page-widgets.channel", c, r.ChannelWidthMhz is { } w ? $" · {w} MHz" : "") : "");
             Set(3, r.Detailed ? WifiWatch.SecurityShort(r.Security) : "—", r.Detailed ? WifiWatch.SecurityDetail(r.Security) : "",
                 r.Security is WifiSecurity.Open or WifiSecurity.Wep ? UiParts.AlertColor
                 : r.Security is WifiSecurity.Wpa3Personal or WifiSecurity.Wpa3Enterprise ? UiParts.GoodColor : null);
         }
         var last = wifi?.Watch.Data.Events.LastOrDefault();
-        Set(4, last is null ? "—" : last.At.ToLocalTime().ToString("dd/MM HH:mm"), last?.Title ?? "nessun evento registrato");
+        Set(4, last is null ? "—" : last.At.ToLocalTime().ToString("dd/MM HH:mm"), last?.Title ?? L.T("my-page-widgets.no-events-recorded"));
         if (wifi is not null)
         {
             var (avg, _, _) = wifi.Watch.Series(3600, DateTimeOffset.Now);
             _wifiChart.Series = avg.Any(v => !double.IsNaN(v))
-                ? [new ChartSeries("Segnale", avg.Select(v => double.IsNaN(v) ? 0 : WifiSignal.Exact(v)).ToArray(), ThemeManager.ColorOf(Metric.Download))
+                ? [new ChartSeries(L.T("my-page-widgets.signal"), avg.Select(v => double.IsNaN(v) ? 0 : WifiSignal.Exact(v)).ToArray(), ThemeManager.ColorOf(Metric.Download))
                        { Note = i => i >= 0 && i < avg.Length && !double.IsNaN(avg[i]) ? $"({WifiSignal.DbmText(avg[i])})" : null }]
                 : [];
         }
@@ -429,9 +429,9 @@ public sealed class OverviewTile : MyTile
         var router = CurrentApp?.Router;
         var lan = CurrentApp?.Lan;
         if (router?.PingMs is { } ms)
-            Set(0, NetTarget.Ms(ms), "risposta del router" + (router.PingAt is { } at ? " alle " + at.ToLocalTime().ToString("HH:mm") : ""),
+            Set(0, NetTarget.Ms(ms), L.T("my-page-widgets.router-replied", router.PingAt is { } at ? L.T("my-page-widgets.at", at.ToLocalTime().ToString("HH:mm")) : ""),
                 ms > 50 ? UiParts.WarnColor : UiParts.GoodColor);
-        else Set(0, router?.PingFailed == true ? "Non risponde" : "—", router?.PingFailed == true ? "il router non ha risposto all'ultimo controllo" : "premi «Aggiorna ora» per misurarlo",
+        else Set(0, router?.PingFailed == true ? L.T("my-page-widgets.not-responding") : "—", router?.PingFailed == true ? L.T("my-page-widgets.router-didnt-answer-last-check") : L.T("my-page-widgets.press-refresh-now-to-measure-it"),
             router?.PingFailed == true ? UiParts.AlertColor : null);
         if (lan is null) { Set(1, "—"); Set(2, "—"); }
         else
@@ -442,28 +442,28 @@ public sealed class OverviewTile : MyTile
             Set(2, value, detail, warn ? UiParts.WarnColor : UiParts.GoodColor);
         }
         var reading = router?.Last;
-        if (reading is null || !reading.MappingsReadable) Set(3, "—", "UPnP spento o non leggibile");
+        if (reading is null || !reading.MappingsReadable) Set(3, "—", L.T("my-page-widgets.upnp-off-or-not-readable"));
         else Set(3, reading.Mappings.Count.ToString(CultureInfo.CurrentCulture),
-            reading.Mappings.Count == 0 ? "nessuna porta aperta verso Internet" : string.Join(", ", reading.Mappings.Take(3).Select(m => $"{m.Protocol} {m.ExternalPort}")),
+            reading.Mappings.Count == 0 ? L.T("my-page-widgets.no-ports-open-to-internet") : string.Join(", ", reading.Mappings.Take(3).Select(m => $"{m.Protocol} {m.ExternalPort}")),
             reading.Mappings.Count == 0 ? UiParts.GoodColor : UiParts.WarnColor);
         var last = lan?.Sentinel.Data.Events.MaxBy(e => e.LastAt);
-        Set(4, last is null ? "—" : last.LastAt.ToLocalTime().ToString("dd/MM HH:mm"), last?.Title ?? "nessun evento registrato",
+        Set(4, last is null ? "—" : last.LastAt.ToLocalTime().ToString("dd/MM HH:mm"), last?.Title ?? L.T("my-page-widgets.no-events-recorded"),
             last?.Status == SentinelStatus.ToReview ? UiParts.WarnColor : null);
     }
 
     private void RefreshLan()
     {
-        if (CurrentApp?.Lan is not { } lan) { Set(0, "—", "Rete di casa non avviata"); Set(1, "—"); Set(2, "—"); return; }
+        if (CurrentApp?.Lan is not { } lan) { Set(0, "—", L.T("my-page-widgets.home-network-not-started")); Set(1, "—"); Set(2, "—"); return; }
         var now = DateTimeOffset.Now;
         var here = lan.Book.Devices.Where(d => !d.IsSelf && (lan.CurrentNetwork is null || d.Network == lan.CurrentNetwork)).ToList();
         var online = here.Count(d => lan.Book.IsOnline(d, now));
-        Set(0, online.ToString(CultureInfo.CurrentCulture), $"su {Counted.Of(here.Count, "conosciuto", "conosciuti")} in questa rete");
+        Set(0, online.ToString(CultureInfo.CurrentCulture), L.T("my-page-widgets.on-this-network", L.N("my-page-widgets.known", here.Count)));
         var today = here.Where(d => d.FirstSeen.ToLocalTime().Date == now.Date).ToList();
         Set(1, today.Count.ToString(CultureInfo.CurrentCulture),
-            today.Count == 0 ? "nessun dispositivo nuovo" : string.Join(", ", today.Take(2).Select(d => LanDeviceBook.DisplayName(d, LanMonitor.VendorOf(d)))),
+            today.Count == 0 ? L.T("my-page-widgets.no-new-devices") : string.Join(", ", today.Take(2).Select(d => LanDeviceBook.DisplayName(d, LanMonitor.VendorOf(d)))),
             today.Count == 0 ? null : UiParts.WarnColor);
         var unknown = here.Count(d => !d.Known);
-        Set(2, unknown.ToString(CultureInfo.CurrentCulture), unknown == 0 ? "tutti riconosciuti" : "da segnare come conosciuti",
+        Set(2, unknown.ToString(CultureInfo.CurrentCulture), unknown == 0 ? L.T("my-page-widgets.all-recognised") : L.T("my-page-widgets.to-mark-as-known"),
             unknown == 0 ? UiParts.GoodColor : UiParts.WarnColor);
     }
 }
@@ -504,21 +504,21 @@ public sealed class ChartTile : MyTile
         _chart.ByteScale = unit == SeriesUnit.Rate;
         _chart.Maximum = unit == SeriesUnit.Percent ? 100 : 0;
         _chart.Format = FormatOf(unit);
-        _chart.EmptyText = _sources.Count == 0 ? "Linea non più disponibile: tasto destro › Aggiungi linea" : "Ancora nessun dato nel periodo";
+        _chart.EmptyText = _sources.Count == 0 ? L.T("my-page-widgets.this-line-is-no-longer-available") : L.T("my-page-widgets.no-data-in-this-period-yet");
         _chart.RangeSeconds = Seconds;
         _chart.TimeSpanLabel = MetricChart.Ago(Seconds);
     }
 
     public override string Title => _sources.Count switch
     {
-        0 => Waiting ? "Temperature" : "Grafico",
+        0 => Waiting ? L.T("my-page-widgets.temperatures") : L.T("my-page-widgets.chart"),
         1 => _sources[0].Name,
-        _ when _sources.All(s => s.Unit == SeriesUnit.Temperature) => "Temperature",
-        _ when Widget.Ref == "sys.down,sys.up" => "Traffico totale",
+        _ when _sources.All(s => s.Unit == SeriesUnit.Temperature) => L.T("my-page-widgets.temperatures"),
+        _ when Widget.Ref == "sys.down,sys.up" => L.T("my-page-widgets.total-traffic"),
         _ => string.Join(", ", _sources.Take(3).Select(s => s.Name)),
     };
 
-    public override string From => $"grafico · ultimi {MetricChart.Span(Seconds)}";
+    public override string From => L.T("my-page-widgets.chart-last", MetricChart.Span(Seconds));
     public override string? Nav => _sources.FirstOrDefault()?.Nav ?? (Waiting ? "NavSensors" : null);
     public override FrameworkElement Body => _chart;
 
@@ -529,7 +529,7 @@ public sealed class ChartTile : MyTile
             var sensors = CurrentApp?.Sensors;
             if (!MyPage.TemperatureKeys().Contains(TemperatureChart.Automatic))
                 _chart.Dispatcher.BeginInvoke(MyPage.ResolveTemperatures); // dopo il giro dei riquadri: la pagina si ricostruisce
-            var text = sensors?.Latest is not null ? "Nessuna temperatura letta (vedi Sistema › Sensori)" : sensors?.Error ?? "Sensori non ancora letti";
+            var text = sensors?.Latest is not null ? L.T("my-page-widgets.no-temperatures-read-see-system-sensors") : sensors?.Error ?? L.T("my-page-widgets.sensors-not-read-yet-2");
             if (_chart.EmptyText != text)
             {
                 _chart.EmptyText = text;
@@ -566,23 +566,23 @@ public sealed class ChartTile : MyTile
     {
         menu.Items.Add(RangeMenu(Seconds, s => Widget.RangeSeconds = s));
 
-        var style = MenuGrammar.Sub("Stile", MenuBand.Look);
-        foreach (var (label, key) in new[] { ("Linee", "Line"), ("Aree", "Area"), ("Colonne", "Bars") })
+        var style = MenuGrammar.Sub(L.T("my-page-widgets.style"), MenuBand.Look);
+        foreach (var (label, key) in new[] { (L.T("my-page-widgets.lines"), "Line"), (L.T("my-page-widgets.areas"), "Area"), (L.T("my-page-widgets.columns"), "Bars") })
             style.Items.Add(MenuGrammar.Check(label, Widget.Style == key, _ => { Widget.Style = key; MyPage.Save(); }));
         menu.Items.Add(style);
 
         var ids = TemperatureChart.Split(Widget.Ref).Where(id => id != TemperatureChart.Automatic).ToList();
         var unit = Unit;
-        var add = MenuGrammar.Sub("Aggiungi linea", MenuBand.Look);
+        var add = MenuGrammar.Sub(L.T("my-page-widgets.add-line"), MenuBand.Look);
         foreach (var s in MyPage.SeriesCatalog(unit).Where(s => !ids.Contains(s.Id)))
             add.Items.Add(MenuGrammar.Item(s.Name, () => { Widget.Ref = string.Join(",", ids.Append(s.Id)); MyPage.Save(); }));
-        if (add.Items.Count == 0) add.Items.Add(new MenuItem { Header = "nessun'altra linea con la stessa unità", IsEnabled = false });
-        add.ToolTip = "Nello stesso grafico stanno solo linee con la stessa unità (%, velocità, °C…)";
+        if (add.Items.Count == 0) add.Items.Add(new MenuItem { Header = L.T("my-page-widgets.no-other-lines-with-same-unit"), IsEnabled = false });
+        add.ToolTip = L.T("my-page-widgets.chart-can-only-hold-lines-with");
         menu.Items.Add(add);
 
         if (ids.Count > 1)
         {
-            var remove = MenuGrammar.Sub("Togli linea", MenuBand.Look);
+            var remove = MenuGrammar.Sub(L.T("my-page-widgets.remove-line"), MenuBand.Look);
             foreach (var id in ids)
                 remove.Items.Add(MenuGrammar.Item(MyPage.Series(id)?.Name ?? id, () => { Widget.Ref = string.Join(",", ids.Where(x => x != id)); MyPage.Save(); }));
             menu.Items.Add(remove);
@@ -612,23 +612,23 @@ public sealed class PingTile : MyTile
     public static string ScheduleText()
     {
         var list = Scheduled();
-        var mine = list.Count == 0 ? "" : "Ping automatici da La mia pagina (solo con la finestra aperta): " + string.Join(" · ", list.Select(x =>
-            $"{x.Target} ogni {x.Minutes} min, prossimo alle {x.Due.ToLocalTime():HH:mm}"));
+        var mine = list.Count == 0 ? "" : L.T("my-page-widgets.automatic-pings-from-my-page-only", string.Join(" · ", list.Select(x =>
+            L.T("my-page-widgets.every-min-next-at", x.Target, x.Minutes, x.Due.ToLocalTime()))));
         var ops = PingRepeat.NetOpsText();
-        var netOps = ops.Length == 0 ? "" : "Ping ripetuto degli Strumenti (solo con la finestra aperta): " + ops;
+        var netOps = ops.Length == 0 ? "" : L.T("my-page-widgets.repeated-ping-from-tools-only-while", ops);
         return string.Join("\n", new[] { netOps, mine }.Where(t => t.Length > 0));
     }
 
     private readonly StackPanel _body = new();
     private readonly ComboBox _target = new() { IsEditable = true, MinWidth = 150 };
     private readonly ComboBox _count = new() { Width = 70, Margin = new Thickness(6, 0, 0, 0) };
-    private readonly CheckBox _rapid = new() { Content = "Rapido", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+    private readonly CheckBox _rapid = new() { Content = L.T("my-page-widgets.rapid"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
     private readonly ComboBox _repeat;
     private readonly Button _run;
     private readonly LineChart _chart = new()
     {
-        Height = 84, Compact = true, FaintAxes = true, NowLabel = "ultimo", ByteScale = false, ChartStyle = HistoryChartStyle.Bars, TimeSpanLabel = "primo",
-        Format = v => NetTarget.Ms(v), EmptyText = "Premi «Ping» per provare",
+        Height = 84, Compact = true, FaintAxes = true, NowLabel = L.T("my-page-widgets.last-2"), ByteScale = false, ChartStyle = HistoryChartStyle.Bars, TimeSpanLabel = L.T("my-page-widgets.first"),
+        Format = v => NetTarget.Ms(v), EmptyText = L.T("my-page-widgets.press-ping-to-try"),
     };
     private readonly TextBlock _stats = UiParts.Caption("", wrap: true);
     private readonly TextBlock _next = UiParts.Caption("");
@@ -641,12 +641,12 @@ public sealed class PingTile : MyTile
     {
         foreach (var fav in Favourites()) _target.Items.Add(fav);
         _target.Text = widget.Target;
-        _target.ToolTip = "Indirizzo o nome da provare";
+        _target.ToolTip = L.T("my-page-widgets.address-or-name-to-test");
         foreach (var n in new[] { 4, 20, 100 }) _count.Items.Add(new ComboBoxItem { Content = n.ToString(CultureInfo.CurrentCulture), Tag = n });
         _count.SelectedIndex = widget.Count switch { >= 100 => 2, >= 20 => 1, _ => 0 };
-        _count.ToolTip = "Quanti pacchetti inviare";
+        _count.ToolTip = L.T("my-page-widgets.how-many-packets-to-send");
         _rapid.IsChecked = widget.Rapid;
-        _rapid.ToolTip = "Uno dopo l'altro senza aspettare un secondo tra i pacchetti";
+        _rapid.ToolTip = L.T("my-page-widgets.one-after-another-without-waiting-second");
         _repeat = PingRepeat.Combo(widget.RepeatMinutes); // stesse scelte e stessa regola della scheda Ping del Net-Ops Center
         _run = UiParts.Button("Ping", () => _ = RunAsync(), accent: true);
         _run.Margin = new Thickness(8, 0, 0, 0);
@@ -690,8 +690,8 @@ public sealed class PingTile : MyTile
         UpdateNext();
     }
 
-    public override string Title => "Ping rapido";
-    public override string From => "strumento · Strumenti";
+    public override string Title => L.T("my-page-widgets.quick-ping");
+    public override string From => L.T("my-page-widgets.tool-tools");
     public override string? Nav => "NavOpsPing";
     public override FrameworkElement Body => _body;
 
@@ -731,9 +731,9 @@ public sealed class PingTile : MyTile
     {
         if (Widget.RepeatMinutes > 0 && !NextRun.ContainsKey(Widget)) NextRun[Widget] = DateTimeOffset.Now.AddMinutes(Widget.RepeatMinutes);
         _next.Text = Widget.RepeatMinutes > 0 && NextRun.TryGetValue(Widget, out var due)
-            ? (_running is not null ? "in corso…" : "prossimo alle " + due.ToLocalTime().ToString("HH:mm"))
+            ? (_running is not null ? L.T("my-page-widgets.running") : L.T("my-page-widgets.next-at", due.ToLocalTime().ToString("HH:mm")))
             : "";
-        _next.ToolTip = Widget.RepeatMinutes > 0 ? "Solo con la finestra della dashboard aperta" : null;
+        _next.ToolTip = Widget.RepeatMinutes > 0 ? L.T("my-page-widgets.only-while-dashboard-window-is-open") : null;
     }
 
     public override void Refresh() { }
@@ -743,10 +743,10 @@ public sealed class PingTile : MyTile
         if (_running is not null) { _running.Cancel(); return; }
         SaveOptions();
         var target = NetTarget.Parse(Widget.Target, out var error);
-        if (target is null) { _stats.Text = error ?? "Indirizzo non valido."; return; }
+        if (target is null) { _stats.Text = error ?? L.T("my-page-widgets.invalid-address"); return; }
         using var cancel = new CancellationTokenSource();
         _running = cancel;
-        _run.Content = "Ferma";
+        _run.Content = L.T("my-page-widgets.stop");
         var count = Widget.Count;
         var rapid = Widget.Rapid;
         _replies.Clear();
@@ -754,26 +754,26 @@ public sealed class PingTile : MyTile
         Draw();
         try
         {
-            _stats.Text = target.HostName is { } h && target.Address is null ? $"Ricerca dell'indirizzo di {h}…" : "";
+            _stats.Text = target.HostName is { } h && target.Address is null ? L.T("my-page-widgets.looking-up-address", h) : "";
             var ip = target.Address ?? await NetProbes.ResolveAsync(target, cancel.Token);
-            if (ip is null) { _stats.Text = $"Il nome {target.HostName} non si traduce in un indirizzo."; return; }
+            if (ip is null) { _stats.Text = L.T("my-page-widgets.name-doesnt-resolve-to-address", target.HostName); return; }
             var scope = NetTarget.ScopeOf(ip);
             await PingRepeat.RunAsync(ip, count, rapid, 500, (_, result) => { _replies.Add(result.Ms); Draw(); }, cancel.Token);
             var stats = PingStats.Of(_replies);
             if (PingRepeat.Entry(target.Text, _replies,
-                    $"{stats.Sent} ping{(rapid ? " rapido" : "")} da La mia pagina{(repeat ? $" (ogni {Widget.RepeatMinutes} min)" : "")}") is not { } entry)
+                    L.T("my-page-widgets.ping-from-my-page", stats.Sent, rapid ? L.T("my-page-widgets.rapid-2") : "", repeat ? L.T("my-page-widgets.every-min", Widget.RepeatMinutes) : "")) is not { } entry)
                 return;
             NetOpsLogStore.AddFromOutside(entry, target.Text);
             _stats.Text = $"{DateTimeOffset.Now:HH:mm} · {stats.Verdict(scope)}.";
         }
         catch (OperationCanceledException)
         {
-            _stats.Text = "Prova fermata.";
+            _stats.Text = L.T("my-page-widgets.test-stopped");
         }
         catch (Exception ex)
         {
             CrashLog.Write("La mia pagina: ping", ex);
-            _stats.Text = $"La prova non è riuscita: {ex.Message}";
+            _stats.Text = L.T("my-page-widgets.test-failed", ex.Message);
         }
         finally
         {
@@ -785,10 +785,10 @@ public sealed class PingTile : MyTile
 
     private void Draw()
     {
-        _chart.Series = [new ChartSeries("Tempo di risposta", _replies.Select(r => r ?? 0).ToArray(), ThemeManager.ColorOf(Metric.Download))];
+        _chart.Series = [new ChartSeries(L.T("my-page-widgets.response-time"), _replies.Select(r => r ?? 0).ToArray(), ThemeManager.ColorOf(Metric.Download))];
         var s = PingStats.Of(_replies);
         if (s.Sent > 0)
-            _stats.Text = $"minimo {NetTarget.Ms(s.Min)} · medio {NetTarget.Ms(s.Avg)} · massimo {NetTarget.Ms(s.Max)} · persi {s.Lost} di {s.Sent}";
+            _stats.Text = L.T("my-page-widgets.lowest-average-highest-lost", NetTarget.Ms(s.Min), NetTarget.Ms(s.Avg), NetTarget.Ms(s.Max), s.Lost, s.Sent);
     }
 
     public override void Dispose()

@@ -58,21 +58,21 @@ public partial class PinWindow : Window
         ErrorText.Visibility = Visibility.Collapsed;
         if (mode == Mode.Unlock)
         {
-            TitleText.Text = "Inserisci il PIN";
-            SubtitleText.Text = "La dashboard di InteX Sentinel è protetta.";
+            TitleText.Text = L.T("pin.enter-your-pin");
+            SubtitleText.Text = L.T("pin.intex-sentinel-dashboard-is-protected");
             PinLabel.Text = "PIN";
             ConfirmPanel.Visibility = Visibility.Collapsed;
             ForgotButton.Visibility = Visibility.Visible;
-            OkButton.Content = "Sblocca";
+            OkButton.Content = L.T("pin.unlock");
         }
         else
         {
-            TitleText.Text = "Nuovo PIN";
-            SubtitleText.Text = $"Da {PinHash.MinLength} a {PinHash.MaxLength} cifre. Ferma chi si siede al tuo PC, non un programma già in esecuzione.";
-            PinLabel.Text = "Nuovo PIN";
+            TitleText.Text = L.T("pin.new-pin");
+            SubtitleText.Text = L.T("pin.to-digits-it-stops-someone-sitting", PinHash.MinLength, PinHash.MaxLength);
+            PinLabel.Text = L.T("pin.new-pin");
             ConfirmPanel.Visibility = Visibility.Visible;
             ForgotButton.Visibility = Visibility.Collapsed;
-            OkButton.Content = "Salva PIN";
+            OkButton.Content = L.T("pin.save-pin");
         }
         PinBox.Focus();
     }
@@ -98,19 +98,19 @@ public partial class PinWindow : Window
             // Dopo 5 errori una breve attesa crescente rende inutili i tentativi a caso.
             PinAttempts.Shared.Failed();
             PinBox.Clear();
-            ShowError("PIN errato.");
+            ShowError(L.T("pin.wrong-pin"));
             _ = WaitIfNeededAsync();
             return;
         }
 
         if (!PinHash.IsValidPin(PinBox.Password))
         {
-            ShowError($"Il PIN deve avere da {PinHash.MinLength} a {PinHash.MaxLength} cifre.");
+            ShowError(L.T("pin.pin-must-have-to-digits", PinHash.MinLength, PinHash.MaxLength));
             return;
         }
         if (PinBox.Password != ConfirmBox.Password)
         {
-            ShowError("I due PIN non coincidono.");
+            ShowError(L.T("pin.two-pins-dont-match"));
             ConfirmBox.Clear();
             return;
         }
@@ -127,7 +127,7 @@ public partial class PinWindow : Window
         Topmost = true;
         Activate();
         if (ok) SetMode(Mode.Set);
-        else ShowError("Identità Windows non confermata: il PIN resta invariato.");
+        else ShowError(L.T("pin.windows-identity-not-confirmed-pin-stays"));
     }
 
     private void ShowError(string text)
@@ -140,7 +140,7 @@ public partial class PinWindow : Window
     private async Task WaitIfNeededAsync()
     {
         if (PinAttempts.Shared.Wait is not { Ticks: > 0 } wait) return;
-        ShowError($"Troppi PIN errati. Attendi {IntExt.Core.Counted.Of((long)Math.Ceiling(wait.TotalSeconds), "secondo", "secondi")} prima di riprovare.");
+        ShowError(L.T("pin.too-many-wrong-pins-wait-before", L.N("pin.second", (long)Math.Ceiling(wait.TotalSeconds))));
         OkButton.IsEnabled = false;
         await Task.Delay(wait);
         OkButton.IsEnabled = true;

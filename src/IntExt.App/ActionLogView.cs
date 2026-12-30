@@ -23,9 +23,9 @@ public sealed class AlertsPageView : UserControl, ICustomizeHost
     public AlertsPageView(AlertsView alerts, ActionLogView actions)
     {
         actions.Visibility = Visibility.Collapsed;
-        var showAlerts = View("Avvisi", true);
-        var showActions = View("Registro azioni", false);
-        showActions.ToolTip = "Blocchi, sblocchi e modifiche: quando e da chi";
+        var showAlerts = View(L.T("action-log.alerts"), true);
+        var showActions = View(L.T("action-log.action-log"), false);
+        showActions.ToolTip = L.T("action-log.blocks-unblocks-and-changes-when-and");
         showAlerts.Checked += (_, _) => Show(alerts, actions);
         showActions.Checked += (_, _) => Show(actions, alerts);
         var views = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -79,7 +79,7 @@ public sealed class ActionLogView : UserControl
     private int _days = 30;
     private int _reading;
 
-    private static readonly (int Days, string Label)[] Periods = [(1, "Oggi"), (7, "7 giorni"), (30, "30 giorni"), (0, "Tutto")];
+    private static readonly (int Days, string Label)[] Periods = [(1, L.T("action-log.today")), (7, L.T("action-log.7-days")), (30, L.T("action-log.30-days")), (0, L.T("action-log.all"))];
 
     public ActionLogView(DashboardModel model)
     {
@@ -92,18 +92,18 @@ public sealed class ActionLogView : UserControl
             b.Checked += (_, _) => { _days = days; Fill(); };
             periods.Children.Add(b);
         }
-        var refresh = Button("Aggiorna", () => _ = LoadAsync());
-        var header = Header("Registro azioni", _count, Inline(periods, _search, refresh));
+        var refresh = Button(L.T("action-log.refresh"), () => _ = LoadAsync());
+        var header = Header(L.T("action-log.action-log"), _count, Inline(periods, _search, refresh));
 
         _grid.AutoGenerateColumns = false;
         _grid.IsReadOnly = true;
-        _grid.Columns.Add(TableCells.Text("Quando", nameof(ActionListRow.TimeText), nameof(ActionListRow.Time), new DataGridLength(150)));
-        _grid.Columns.Add(TableCells.PillColumn("Chi", nameof(ActionListRow.Who), nameof(ActionListRow.WhoTone), nameof(ActionListRow.Who), new DataGridLength(90)));
-        _grid.Columns.Add(TableCells.Text("Azione", nameof(ActionListRow.Action), nameof(ActionListRow.Action), new DataGridLength(260)));
-        var target = TableCells.Text("Su cosa", nameof(ActionListRow.Target), nameof(ActionListRow.Target), new DataGridLength(1, DataGridLengthUnitType.Star));
+        _grid.Columns.Add(TableCells.Text(L.T("action-log.when"), nameof(ActionListRow.TimeText), nameof(ActionListRow.Time), new DataGridLength(150)));
+        _grid.Columns.Add(TableCells.PillColumn(L.T("action-log.who"), nameof(ActionListRow.Who), nameof(ActionListRow.WhoTone), nameof(ActionListRow.Who), new DataGridLength(90)));
+        _grid.Columns.Add(TableCells.Text(L.T("action-log.action"), nameof(ActionListRow.Action), nameof(ActionListRow.Action), new DataGridLength(260)));
+        var target = TableCells.Text(L.T("action-log.on-what"), nameof(ActionListRow.Target), nameof(ActionListRow.Target), new DataGridLength(1, DataGridLengthUnitType.Star));
         target.MinWidth = 220;
         _grid.Columns.Add(target);
-        _grid.Columns.Add(TableCells.PillColumn("Esito", nameof(ActionListRow.Outcome), nameof(ActionListRow.OutcomeTone), nameof(ActionListRow.Outcome), new DataGridLength(120)));
+        _grid.Columns.Add(TableCells.PillColumn(L.T("action-log.result"), nameof(ActionListRow.Outcome), nameof(ActionListRow.OutcomeTone), nameof(ActionListRow.Outcome), new DataGridLength(120)));
         _grid.ItemsSource = _rows;
         TableSetup.ApplyHeaderLook(_grid);
         TableSetup.StyleRows(_grid, nameof(ActionListRow.Details));
@@ -112,11 +112,11 @@ public sealed class ActionLogView : UserControl
         {
             if (_grid.SelectedItem is not ActionListRow row) { e.Handled = true; return; }
             _grid.ContextMenu.Items.Clear();
-            _grid.ContextMenu.Items.Add(MenuGrammar.Item("Copia la riga", () => QuickActions.Copy(row.Details), MenuBand.Copy));
+            _grid.ContextMenu.Items.Add(MenuGrammar.Item(L.T("action-log.copy-row"), () => QuickActions.Copy(row.Details), MenuBand.Copy));
         };
         _search.Box.TextChanged += (_, _) => Fill();
 
-        var note = Caption("Ultimo anno · «Scudo» e «Quota»: blocchi automatici", wrap: true);
+        var note = Caption(L.T("action-log.last-year-shield-and-data-limit"), wrap: true);
         note.Margin = new Thickness(0, 8, 0, 0);
         DockPanel.SetDock(note, Dock.Bottom);
         _empty.Margin = new Thickness(4, 48, 4, 0);
@@ -139,8 +139,8 @@ public sealed class ActionLogView : UserControl
         if (reading != _reading) return; // nel frattempo è partita una lettura più recente
         _problem = response switch
         {
-            null => "Il servizio non risponde: il registro si può leggere solo quando è in esecuzione.",
-            { Ok: false } => response.Error ?? "Il registro non è leggibile.",
+            null => L.T("action-log.service-isnt-responding-log-can-only"),
+            { Ok: false } => response.Error ?? L.T("action-log.log-cant-be-read"),
             _ => null,
         };
         _entries = response?.Actions ?? [];
@@ -156,11 +156,11 @@ public sealed class ActionLogView : UserControl
         foreach (var row in inPeriod)
             if (text.Length == 0 || $"{row.Who} {row.Details}".Contains(text, StringComparison.CurrentCultureIgnoreCase))
                 _rows.Add(row);
-        _count.Text = _rows.Count == 1 ? "1 azione" : $"{_rows.Count:N0} azioni";
+        _count.Text = _rows.Count == 1 ? L.T("action-log.1-action") : L.T("action-log.actions", _rows.Count);
         _empty.Text = _rows.Count > 0 ? ""
             : _problem ?? (inPeriod.Count == 0
-                ? "Nessuna azione nel periodo scelto."
-                : "Nessuna azione con questo filtro.");
+                ? L.T("action-log.no-actions-in-chosen-period")
+                : L.T("action-log.no-actions-match-this-filter"));
     }
 }
 
@@ -169,11 +169,11 @@ public sealed class ActionListRow(ActionEntry entry)
 {
     public DateTimeOffset Time => entry.Time;
     public string TimeText => DisplayUnits.When(entry.Time);
-    public string Who => entry.Origin switch { ActionOrigin.Shield => "Scudo", ActionOrigin.Quota => "Quota", _ => "Tu" };
+    public string Who => entry.Origin switch { ActionOrigin.Shield => L.T("action-log.shield"), ActionOrigin.Quota => L.T("action-log.data-limit"), _ => L.T("action-log.you") };
     public string WhoTone => entry.Origin switch { ActionOrigin.Shield => "#B28CFF", ActionOrigin.Quota => "#F59E0B", _ => "#3987E5" };
     public string Action => entry.Action;
     public string Target => entry.Target;
-    public string Outcome => entry.Error is null ? "Riuscita" : "Non riuscita";
+    public string Outcome => entry.Error is null ? L.T("action-log.done") : L.T("action-log.failed");
     public string OutcomeTone => entry.Error is null ? "#2FA36B" : "#E03E3E";
-    public string Details => $"{TimeText} · {Action}: {Target}" + (entry.Error is null ? "" : $"\nNon riuscita: {entry.Error}");
+    public string Details => $"{TimeText} · {Action}: {Target}" + (entry.Error is null ? "" : L.T("action-log.failed-2", entry.Error));
 }

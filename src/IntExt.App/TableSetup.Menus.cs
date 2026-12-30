@@ -78,14 +78,14 @@ public sealed partial class TableSetup
 
         // Niente doppione se la pagina offre già «Copia <questo stesso testo>» (1.1.3).
         if (_menuCell?.Column is { } column && item is not null && CellText(column, item) is { Length: > 0 } text &&
-            !menu.Items.OfType<MenuItem>().Any(i => i.Header is string h && h == "Copia " + text))
-            Add(menu, MenuGrammar.Item($"Copia «{Shorten(text)}»", () => QuickActions.Copy(text), MenuBand.Copy));
+            !menu.Items.OfType<MenuItem>().Any(i => i.Header is string h && h == L.T("table-setup.copy", text)))
+            Add(menu, MenuGrammar.Item(L.T("table-setup.copy-2", Shorten(text)), () => QuickActions.Copy(text), MenuBand.Copy));
         if (rows.Count > 0)
         {
-            Add(menu, MenuGrammar.Item(rows.Count == 1 ? "Copia la riga" : $"Copia le {rows.Count} righe",
+            Add(menu, MenuGrammar.Item(rows.Count == 1 ? L.T("table-setup.copy-row") : L.T("table-setup.copy-rows", rows.Count),
                 () => QuickActions.Copy(RowsText(rows, headers: false)), MenuBand.Copy, "Ctrl+C"));
         }
-        Add(menu, MenuGrammar.Item(rows.Count > 1 ? "Copia le righe scelte come tabella (per Excel)" : "Copia la tabella visibile (per Excel)",
+        Add(menu, MenuGrammar.Item(rows.Count > 1 ? L.T("table-setup.copy-chosen-rows-as-table-for") : L.T("table-setup.copy-visible-table-for-excel"),
             () => QuickActions.Copy(RowsText(rows.Count > 1 ? rows : _view.Cast<object>().ToList(), headers: true)), MenuBand.Copy));
 
         // La mia pagina: il traffico di un programma (tabelle con le righe dei programmi).
@@ -109,22 +109,22 @@ public sealed partial class TableSetup
         var name = HeaderOf(column);
         if (column.CanUserSort && column.SortMemberPath.Length > 0)
         {
-            menu.Items.Add(MenuGrammar.Item("Ordina crescente", () => SortBy(column, ListSortDirection.Ascending), bold: column.SortDirection != ListSortDirection.Ascending));
-            menu.Items.Add(MenuGrammar.Item("Ordina decrescente", () => SortBy(column, ListSortDirection.Descending)));
+            menu.Items.Add(MenuGrammar.Item(L.T("table-setup.sort-ascending"), () => SortBy(column, ListSortDirection.Ascending), bold: column.SortDirection != ListSortDirection.Ascending));
+            menu.Items.Add(MenuGrammar.Item(L.T("table-setup.sort-descending"), () => SortBy(column, ListSortDirection.Descending)));
         }
         var visible = VisibleColumns().Count;
         menu.Items.Add(visible > 1
-            ? MenuGrammar.Item($"Nascondi «{name}»", () => SetHidden(column, true), MenuBand.Look)
-            : MenuGrammar.Unavailable($"Nascondi «{name}»", "è l'ultima colonna mostrata", MenuBand.Look));
-        var columns = MenuGrammar.Sub("Colonne mostrate", MenuBand.Look);
+            ? MenuGrammar.Item(L.T("table-setup.hide", name), () => SetHidden(column, true), MenuBand.Look)
+            : MenuGrammar.Unavailable(L.T("table-setup.hide", name), L.T("table-setup.its-last-column-shown"), MenuBand.Look));
+        var columns = MenuGrammar.Sub(L.T("table-setup.columns-shown"), MenuBand.Look);
         FillColumnChecks(columns);
         menu.Items.Add(columns);
         var ordered = _grid.Columns.OrderBy(c => c.DisplayIndex).ToList();
         if (column.DisplayIndex > 0 && column.CanUserReorder)
-            menu.Items.Add(MenuGrammar.Item("Sposta a sinistra", () => Move(column, -1), MenuBand.Look));
+            menu.Items.Add(MenuGrammar.Item(L.T("table-setup.move-left"), () => Move(column, -1), MenuBand.Look));
         if (column.DisplayIndex < ordered.Count - 1 && column.CanUserReorder)
-            menu.Items.Add(MenuGrammar.Item("Sposta a destra", () => Move(column, +1), MenuBand.Look));
-        menu.Items.Add(MenuGrammar.Item("Adatta la larghezza al contenuto", () => column.Width = new DataGridLength(1, DataGridLengthUnitType.Auto), MenuBand.Look));
+            menu.Items.Add(MenuGrammar.Item(L.T("table-setup.move-right"), () => Move(column, +1), MenuBand.Look));
+        menu.Items.Add(MenuGrammar.Item(L.T("table-setup.fit-width-to-content"), () => column.Width = new DataGridLength(1, DataGridLengthUnitType.Auto), MenuBand.Look));
         menu.Items.Add(new Separator());
         menu.Items.Add(ResetColumnsItem());
         MenuGrammar.Normalize(menu);
@@ -153,7 +153,7 @@ public sealed partial class TableSetup
 
     private MenuItem ResetColumnsItem()
     {
-        var item = MenuGrammar.Item("Ripristina colonne (tutte, ordine originale)", ResetColumns, MenuBand.Look);
+        var item = MenuGrammar.Item(L.T("table-setup.reset-columns-all-them-original-order"), ResetColumns, MenuBand.Look);
         item.IsEnabled = _grid.Columns.Any(c => c.Visibility != Visibility.Visible) ||
                          _originalOrder.Select((c, i) => c.DisplayIndex != i).Any(moved => moved);
         return item;

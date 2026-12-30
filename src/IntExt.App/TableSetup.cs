@@ -181,14 +181,14 @@ public sealed partial class TableSetup
     {
         0 => "",
         1 => " · 🔒",
-        var n => $" · {n} selezionate 🔒",
+        var n => L.T("table-setup.selected", n),
     };
 
     /// <summary>Scrive il conteggio con il lucchetto; la spiegazione compare solo passando il mouse.</summary>
     public void ShowCount(TextBlock target, string text)
     {
         target.Text = text + Note;
-        target.ToolTip = _grid.SelectedItems.Count > 0 ? "Ordine fermo: Esc per sbloccare" : null;
+        target.ToolTip = _grid.SelectedItems.Count > 0 ? L.T("table-setup.order-locked-press-esc-to-unlock") : null;
     }
 
     // ---------------- Ordinamento ricordato ----------------
@@ -258,9 +258,9 @@ public sealed partial class TableSetup
     {
         var button = new Button
         {
-            Content = "Seleziona tutti", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 8, 0),
+            Content = L.T("table-setup.select-all"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Seleziona tutte le righe visibili (Ctrl+A)",
+            ToolTip = L.T("table-setup.select-all-visible-rows-ctrl"),
         };
         button.Click += (_, _) => SelectAll();
         return button;
@@ -269,7 +269,7 @@ public sealed partial class TableSetup
     /// <summary>Voce di menu "Seleziona tutte le righe visibili (Ctrl+A)".</summary>
     public MenuItem SelectAllMenuItem()
     {
-        var item = new MenuItem { Header = "Seleziona tutte le righe visibili", InputGestureText = "Ctrl+A" }.In(MenuBand.Copy);
+        var item = new MenuItem { Header = L.T("table-setup.select-all-visible-rows"), InputGestureText = "Ctrl+A" }.In(MenuBand.Copy);
         item.Click += (_, _) => SelectAll();
         return item;
     }
@@ -460,7 +460,7 @@ public sealed partial class TableSetup
     }
 
     /// <summary>"12" oppure "3 di 12" quando ricerca o filtri nascondono delle righe.</summary>
-    public string CountText => _view.Count == _all.Count ? _all.Count.ToString("N0") : $"{_view.Count:N0} di {_all.Count:N0}";
+    public string CountText => _view.Count == _all.Count ? _all.Count.ToString("N0") : L.T("table-setup.text", _view.Count, _all.Count);
 
     /// <summary>Il conteggio con il suo nome: «12 programmi», «3 di 12 programmi», «1 programma» (il nome segue il totale).</summary>
     public string Counted(string one, string many) => CountText + " " + IntExt.Core.Counted.Word(_all.Count, one, many);

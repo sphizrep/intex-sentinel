@@ -53,7 +53,7 @@ public sealed class ColumnFilterButton : Button
         SetResourceReference(StyleProperty, typeof(Button));
         Padding = new Thickness(10, 4, 10, 4);
         VerticalAlignment = VerticalAlignment.Center;
-        ToolTip = "Mostra solo, escludi o evidenzia le righe con certi valori";
+        ToolTip = L.T("column-filter-button.show-only-exclude-or-highlight-rows");
         if (compact) Padding = new Thickness(8, 4, 8, 4);
         Click += (_, _) => Open();
         Apply();
@@ -63,7 +63,7 @@ public sealed class ColumnFilterButton : Button
     {
         _table.SetColumnRules(_rules);
         var active = _table.ActiveColumnFilters;
-        var count = active == 0 ? "" : active == 1 ? ": 1 attivo" : $": {active} attivi";
+        var count = active == 0 ? "" : active == 1 ? L.T("column-filter-button.1-active") : L.T("column-filter-button.active", active);
         var content = new StackPanel { Orientation = Orientation.Horizontal };
         if (_compact)
         {
@@ -71,11 +71,11 @@ public sealed class ColumnFilterButton : Button
             icon.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
             content.Children.Add(icon);
             if (active > 0) content.Children.Add(new TextBlock { Text = active.ToString(), Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-            ToolTip = "Filtri per colonna" + count + "\nMostra solo, escludi o evidenzia le righe con certi valori in una colonna";
+            ToolTip = L.T("column-filter-button.column-filters-show-only-exclude-or", count);
         }
         else
         {
-            content.Children.Add(new TextBlock { Text = "Filtri colonne" + count, VerticalAlignment = VerticalAlignment.Center });
+            content.Children.Add(new TextBlock { Text = L.T("column-filter-button.column-filters", count), VerticalAlignment = VerticalAlignment.Center });
         }
         // Un filtro resta anche dopo aver chiuso l'app: il pulsante colorato ricorda che la tabella non mostra tutto.
         foreach (var text in content.Children.OfType<TextBlock>())
@@ -83,7 +83,7 @@ public sealed class ColumnFilterButton : Button
         if (active > 0) SetResourceReference(BorderBrushProperty, "AppAccentBrush");
         else ClearValue(BorderBrushProperty);
         Content = content;
-        System.Windows.Automation.AutomationProperties.SetName(this, "Filtri per colonna" + count);
+        System.Windows.Automation.AutomationProperties.SetName(this, L.T("column-filter-button.column-filters-2", count));
         FontWeight = active == 0 ? FontWeights.Normal : FontWeights.SemiBold;
     }
 
@@ -119,10 +119,10 @@ public sealed class ColumnFilterButton : Button
         }
 
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        Add(Head("Colonna", null), 0, 0);
-        Add(Head("Mostra solo", "Restano solo le righe con uno di questi valori"), 0, 1);
-        Add(Head("Escludi", "Le righe con uno di questi valori spariscono"), 0, 2);
-        Add(Head("Evidenzia", "Le righe con uno di questi valori vengono colorate, le altre restano"), 0, 3);
+        Add(Head(L.T("column-filter-button.column"), null), 0, 0);
+        Add(Head(L.T("column-filter-button.show-only"), L.T("column-filter-button.only-rows-with-one-these-values")), 0, 1);
+        Add(Head(L.T("column-filter-button.exclude"), L.T("column-filter-button.rows-with-one-these-values-disappear")), 0, 2);
+        Add(Head(L.T("column-filter-button.highlight"), L.T("column-filter-button.rows-with-one-these-values-are")), 0, 3);
 
         var boxes = new List<TextBox>();
         var row = 1;
@@ -138,21 +138,21 @@ public sealed class ColumnFilterButton : Button
         }
 
         var help = UiParts.Caption(
-            "Più valori separati da virgola. Con l'asterisco: 192.168.* (inizia con), *.exe (finisce con).", wrap: true);
+            L.T("column-filter-button.separate-several-values-with-commas-with"), wrap: true);
         help.MaxWidth = 600;
         help.Margin = new Thickness(0, 10, 0, 0);
 
-        var clear = UiParts.Button("Togli tutti i filtri", () =>
+        var clear = UiParts.Button(L.T("column-filter-button.clear-all-filters"), () =>
         {
             foreach (var box in boxes) box.Text = "";
         });
         clear.Margin = new Thickness(0);
-        var close = UiParts.Button("Chiudi", () => { if (_popup is not null) _popup.IsOpen = false; });
+        var close = UiParts.Button(L.T("column-filter-button.close"), () => { if (_popup is not null) _popup.IsOpen = false; });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
         buttons.Children.Add(clear);
         buttons.Children.Add(close);
 
-        var title = UiParts.Title("Filtri per colonna");
+        var title = UiParts.Title(L.T("column-filter-button.column-filters-3"));
         title.Margin = new Thickness(0, 0, 0, 8);
         var panel = new StackPanel();
         panel.Children.Add(title);

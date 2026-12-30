@@ -283,5 +283,8 @@
   "net-ops.test-received": "Test received",
   "net-ops.failed": "failed",
   "net-ops.yes": "yes",
-  "net-ops.failed-2": "Failed: {0}"
+  "net-ops.failed-2": "Failed: {0}",
+  "net-ops.rir-and-bgp": "RiR and BGP",
+  "net-ops.rir-bgp-and-dns": "RiR, BGP and DNS",
+  "net-ops.ping-address": "Ping {0}"
 }

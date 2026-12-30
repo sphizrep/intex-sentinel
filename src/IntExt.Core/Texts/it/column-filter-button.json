@@ -1,0 +1,19 @@
+{
+  "column-filter-button.show-only-exclude-or-highlight-rows": "Mostra solo, escludi o evidenzia le righe con certi valori",
+  "column-filter-button.1-active": ": 1 attivo",
+  "column-filter-button.active": ": {0} attivi",
+  "column-filter-button.column-filters-show-only-exclude-or": "Filtri per colonna{0}\nMostra solo, escludi o evidenzia le righe con certi valori in una colonna",
+  "column-filter-button.column-filters": "Filtri colonne{0}",
+  "column-filter-button.column-filters-2": "Filtri per colonna{0}",
+  "column-filter-button.column": "Colonna",
+  "column-filter-button.show-only": "Mostra solo",
+  "column-filter-button.only-rows-with-one-these-values": "Restano solo le righe con uno di questi valori",
+  "column-filter-button.exclude": "Escludi",
+  "column-filter-button.rows-with-one-these-values-disappear": "Le righe con uno di questi valori spariscono",
+  "column-filter-button.highlight": "Evidenzia",
+  "column-filter-button.rows-with-one-these-values-are": "Le righe con uno di questi valori vengono colorate, le altre restano",
+  "column-filter-button.separate-several-values-with-commas-with": "Più valori separati da virgola. Con l'asterisco: 192.168.* (inizia con), *.exe (finisce con).",
+  "column-filter-button.clear-all-filters": "Togli tutti i filtri",
+  "column-filter-button.close": "Chiudi",
+  "column-filter-button.column-filters-3": "Filtri per colonna"
+}

@@ -17,49 +17,49 @@ public static class ChartLooks
     /// <summary>Nomi dei grafici, per il titolo del loro menu (chiave → testo).</summary>
     public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
     {
-        ["traffic.total"] = "Traffico totale",
-        ["traffic.connections"] = "Connessioni attive",
-        ["traffic.programs"] = "Traffico per programma",
-        ["traffic.top"] = "Programmi più attivi",
-        ["traffic.blocked"] = "Tentativi bloccati",
+        ["traffic.total"] = L.T("chart-looks.total-traffic"),
+        ["traffic.connections"] = L.T("chart-looks.active-connections"),
+        ["traffic.programs"] = L.T("chart-looks.traffic-by-program"),
+        ["traffic.top"] = L.T("chart-looks.busiest-programs"),
+        ["traffic.blocked"] = L.T("chart-looks.blocked-attempts"),
         ["system.cpu"] = "CPU",
-        ["system.memory"] = "Memoria",
-        ["system.disk"] = "Disco",
-        ["system.net"] = "Rete",
+        ["system.memory"] = L.T("chart-looks.memory"),
+        ["system.disk"] = L.T("chart-looks.disk"),
+        ["system.net"] = L.T("chart-looks.network"),
         ["system.gpu"] = "GPU",
-        ["components.cpu"] = "Processore",
+        ["components.cpu"] = L.T("chart-looks.processor"),
         ["components.npu"] = "NPU",
-        ["components.gpu"] = "GPU (Risorse › GPU)",
-        ["components.gpumem"] = "Memoria della GPU",
-        ["components.cpufreq"] = "Frequenza del processore",
-        ["components.cputemp"] = "Temperature del processore",
-        ["components.gpusensors"] = "Sensori della GPU",
-        ["system.temps"] = "Temperature",
-        ["system.fans"] = "Ventole",
-        ["system.power"] = "Consumo stimato",
-        ["apps.cpu"] = "CPU per app",
-        ["apps.memory"] = "Memoria per app",
-        ["apps.disk"] = "Disco per app",
-        ["apps.net"] = "Rete per app",
-        ["nethistory"] = "Rete · Storico",
-        ["syshistory.cpu"] = "Storico CPU",
-        ["syshistory.memory"] = "Storico memoria",
-        ["syshistory.disk"] = "Storico disco",
-        ["syshistory.net"] = "Storico rete",
-        ["syshistory.power"] = "Storico consumo",
-        ["syshistory.writes"] = "Storico scritture",
-        ["syshistory.gpu"] = "Storico GPU",
-        ["sensors"] = "Andamento dei sensori",
-        ["details.connection"] = "Finestra della connessione",
-        ["details.program"] = "Finestra del programma",
-        ["details.destination"] = "Finestra della destinazione",
-        ["disks.donut"] = "Anello dello spazio",
-        ["netops.ping"] = "Ping: tempo di risposta",
-        ["netops.history"] = "Ping: storico delle prove",
-        ["netops.latency"] = "Registro: latenza storica",
-        ["netops.loss"] = "Registro: pacchetti persi",
-        ["netops.throughput"] = "Throughput: velocità durante la prova",
-        ["netops.throughputHistory"] = "Throughput: storico dei test",
+        ["components.gpu"] = L.T("chart-looks.gpu-resources-gpu"),
+        ["components.gpumem"] = L.T("chart-looks.gpu-memory"),
+        ["components.cpufreq"] = L.T("chart-looks.processor-frequency"),
+        ["components.cputemp"] = L.T("chart-looks.processor-temperatures"),
+        ["components.gpusensors"] = L.T("chart-looks.gpu-sensors"),
+        ["system.temps"] = L.T("chart-looks.temperatures"),
+        ["system.fans"] = L.T("chart-looks.fans"),
+        ["system.power"] = L.T("chart-looks.estimated-power"),
+        ["apps.cpu"] = L.T("chart-looks.cpu-by-app"),
+        ["apps.memory"] = L.T("chart-looks.memory-by-app"),
+        ["apps.disk"] = L.T("chart-looks.disk-by-app"),
+        ["apps.net"] = L.T("chart-looks.network-by-app"),
+        ["nethistory"] = L.T("chart-looks.network-history"),
+        ["syshistory.cpu"] = L.T("chart-looks.cpu-history"),
+        ["syshistory.memory"] = L.T("chart-looks.memory-history"),
+        ["syshistory.disk"] = L.T("chart-looks.disk-history"),
+        ["syshistory.net"] = L.T("chart-looks.network-history-2"),
+        ["syshistory.power"] = L.T("chart-looks.power-history"),
+        ["syshistory.writes"] = L.T("chart-looks.disk-write-history"),
+        ["syshistory.gpu"] = L.T("chart-looks.gpu-history"),
+        ["sensors"] = L.T("chart-looks.sensor-trend"),
+        ["details.connection"] = L.T("chart-looks.connection-window"),
+        ["details.program"] = L.T("chart-looks.program-window"),
+        ["details.destination"] = L.T("chart-looks.destination-window"),
+        ["disks.donut"] = L.T("chart-looks.space-ring"),
+        ["netops.ping"] = L.T("chart-looks.ping-response-time"),
+        ["netops.history"] = L.T("chart-looks.ping-test-history"),
+        ["netops.latency"] = L.T("chart-looks.log-latency-history"),
+        ["netops.loss"] = L.T("chart-looks.log-packets-lost"),
+        ["netops.throughput"] = L.T("chart-looks.throughput-speed-during-test"),
+        ["netops.throughputHistory"] = L.T("chart-looks.throughput-test-history"),
     };
 
     /// <summary>Un aspetto o un colore è cambiato: i grafici a schermo si ridisegnano.</summary>
@@ -195,7 +195,7 @@ public sealed class ChartMenuSpec
 public static class ChartMenu
 {
     /// <summary>Voce che riporta il grafico com'era all'inizio.</summary>
-    public const string ResetHeader = "Ripristina il grafico";
+    public static string ResetHeader => L.T("chart-looks.reset-chart");
 
     /// <summary>Dà al grafico il suo menu; <paramref name="spec"/> null = nessun menu (es. grafico vuoto).</summary>
     public static void Attach(FrameworkElement chart, Func<ChartMenuSpec?> spec)
@@ -215,21 +215,21 @@ public static class ChartMenu
     {
         var look = ChartLooks.Of(spec.Key);
         var scope = spec.ColorScope ?? spec.Key;
-        var title = ChartLooks.Names.TryGetValue(spec.Key, out var name) ? name : "Grafico";
-        menu.Items.Add(MenuGrammar.Header($"Grafico «{title}»"));
+        var title = ChartLooks.Names.TryGetValue(spec.Key, out var name) ? name : L.T("chart-looks.chart");
+        menu.Items.Add(MenuGrammar.Header(L.T("chart-looks.chart-2", title)));
         var firstOwn = menu.Items.Count;
 
         if (spec.Colors && spec.Series.Count > 0)
         {
             if (spec.Series.Count == 1)
             {
-                var root = new MenuItem { Header = "Colore", Icon = ColorMenu.Swatch(spec.Series[0].Color) };
+                var root = new MenuItem { Header = L.T("chart-looks.colour"), Icon = ColorMenu.Swatch(spec.Series[0].Color) };
                 AddColorItems(root, spec, scope, spec.Series[0]);
                 menu.Items.Add(root);
             }
             else
             {
-                var root = new MenuItem { Header = "Colori" };
+                var root = new MenuItem { Header = L.T("chart-looks.colours") };
                 foreach (var s in spec.Series.Take(16))
                 {
                     var sub = new MenuItem { Header = s.Name, Icon = ColorMenu.Swatch(s.Color) };
@@ -243,7 +243,7 @@ public static class ChartMenu
         var hideable = spec.Series.Where(s => spec.Hideable?.Contains(s.Name) ?? true).ToList();
         if (spec.Hide && spec.Series.Count > 1 && hideable.Count > 0)
         {
-            var root = new MenuItem { Header = "Serie mostrate" };
+            var root = new MenuItem { Header = L.T("chart-looks.series-shown") };
             var names = spec.Series.Select(s => s.Name).ToList();
             foreach (var s in hideable.Take(16))
             {
@@ -261,7 +261,7 @@ public static class ChartMenu
             if (look.Hidden.Count > 0)
             {
                 root.Items.Add(new Separator());
-                var all = new MenuItem { Header = "Mostra tutte" };
+                var all = new MenuItem { Header = L.T("chart-looks.show-all") };
                 all.Click += (_, _) => ChartLooks.Change(spec.Key, l => l.Hidden.Clear());
                 root.Items.Add(all);
             }
@@ -270,10 +270,10 @@ public static class ChartMenu
 
         if (spec.Styles)
         {
-            var root = new MenuItem { Header = "Tipo di grafico" };
+            var root = new MenuItem { Header = L.T("chart-looks.chart-type") };
             var chosen = ChartLooks.Style(spec.Key);
             var current = chosen ?? spec.PageStyle;
-            foreach (var (style, label) in new[] { (HistoryChartStyle.Line, "Linee"), (HistoryChartStyle.Area, "Aree"), (HistoryChartStyle.Bars, "Colonne") })
+            foreach (var (style, label) in new[] { (HistoryChartStyle.Line, L.T("chart-looks.lines")), (HistoryChartStyle.Area, L.T("chart-looks.areas")), (HistoryChartStyle.Bars, L.T("chart-looks.columns")) })
             {
                 var item = new MenuItem { Header = label, IsCheckable = true, IsChecked = current == style };
                 item.Click += (_, _) => ChartLooks.Change(spec.Key, l => l.Style = style.ToString());
@@ -282,7 +282,7 @@ public static class ChartMenu
             root.Items.Add(new Separator());
             var page = new MenuItem
             {
-                Header = spec.PageHasStyleButtons ? "Come i pulsanti della pagina" : "Tipo iniziale",
+                Header = spec.PageHasStyleButtons ? L.T("chart-looks.same-as-page-buttons") : L.T("chart-looks.original-type"),
                 IsEnabled = chosen is not null,
             };
             page.Click += (_, _) => ChartLooks.Change(spec.Key, l => l.Style = null);
@@ -292,40 +292,40 @@ public static class ChartMenu
 
         if (spec.AveragePeak || spec.Grid || spec.Legend || spec.Values)
         {
-            var root = new MenuItem { Header = "Mostra" };
+            var root = new MenuItem { Header = L.T("chart-looks.show") };
             if (spec.AveragePeak)
             {
-                root.Items.Add(Check("Linea della media", look.Average, v => ChartLooks.Change(spec.Key, l => l.Average = v)));
-                root.Items.Add(Check("Linea del picco", look.Peak, v => ChartLooks.Change(spec.Key, l => l.Peak = v)));
+                root.Items.Add(Check(L.T("chart-looks.average-line"), look.Average, v => ChartLooks.Change(spec.Key, l => l.Average = v)));
+                root.Items.Add(Check(L.T("chart-looks.peak-line"), look.Peak, v => ChartLooks.Change(spec.Key, l => l.Peak = v)));
             }
-            if (spec.Grid) root.Items.Add(Check("Griglia", !look.HideGrid, v => ChartLooks.Change(spec.Key, l => l.HideGrid = !v)));
-            if (spec.Legend) root.Items.Add(Check("Legenda", !look.HideLegend, v => ChartLooks.Change(spec.Key, l => l.HideLegend = !v)));
-            if (spec.Values) root.Items.Add(Check("Valori accanto alle barre", !look.HideValues, v => ChartLooks.Change(spec.Key, l => l.HideValues = !v)));
+            if (spec.Grid) root.Items.Add(Check(L.T("chart-looks.grid"), !look.HideGrid, v => ChartLooks.Change(spec.Key, l => l.HideGrid = !v)));
+            if (spec.Legend) root.Items.Add(Check(L.T("chart-looks.legend"), !look.HideLegend, v => ChartLooks.Change(spec.Key, l => l.HideLegend = !v)));
+            if (spec.Values) root.Items.Add(Check(L.T("chart-looks.values-next-to-bars"), !look.HideValues, v => ChartLooks.Change(spec.Key, l => l.HideValues = !v)));
             if (spec.Probes)
             {
                 root.Items.Add(new Separator());
-                root.Items.Add(Check("Fascia minimo–massimo", !look.HideRange, v => ChartLooks.Change(spec.Key, l => l.HideRange = !v)));
-                root.Items.Add(Check("Linea di tendenza", !look.HideTrend, v => ChartLooks.Change(spec.Key, l => l.HideTrend = !v)));
-                root.Items.Add(Check("Periodo intero", look.FullPeriod, v => ChartLooks.Change(spec.Key, l => l.FullPeriod = v)));
+                root.Items.Add(Check(L.T("chart-looks.lowest-peak-band"), !look.HideRange, v => ChartLooks.Change(spec.Key, l => l.HideRange = !v)));
+                root.Items.Add(Check(L.T("chart-looks.trend-line"), !look.HideTrend, v => ChartLooks.Change(spec.Key, l => l.HideTrend = !v)));
+                root.Items.Add(Check(L.T("chart-looks.whole-period"), look.FullPeriod, v => ChartLooks.Change(spec.Key, l => l.FullPeriod = v)));
             }
             menu.Items.Add(root);
         }
 
         if (spec.Axis)
         {
-            var root = new MenuItem { Header = "Asse verticale" };
-            root.Items.Add(Radio("Da zero (automatico)", look.Axis is null, () => ChartLooks.Change(spec.Key, l => l.Axis = null)));
-            root.Items.Add(Radio("Stretto sui dati", look.Axis == ChartAxis.Fit, () => ChartLooks.Change(spec.Key, l => l.Axis = ChartAxis.Fit),
-                "Minimo e massimo seguono i valori mostrati"));
+            var root = new MenuItem { Header = L.T("chart-looks.vertical-axis") };
+            root.Items.Add(Radio(L.T("chart-looks.from-zero-automatic"), look.Axis is null, () => ChartLooks.Change(spec.Key, l => l.Axis = null)));
+            root.Items.Add(Radio(L.T("chart-looks.fit-to-data"), look.Axis == ChartAxis.Fit, () => ChartLooks.Change(spec.Key, l => l.Axis = ChartAxis.Fit),
+                L.T("chart-looks.minimum-and-maximum-follow-values-shown")));
             if (spec.AxisManual)
             {
-                var manual = Radio("Manuale…", look.Axis == ChartAxis.Manual, () => AskManualAxis(menu, spec));
+                var manual = Radio(L.T("chart-looks.manual"), look.Axis == ChartAxis.Manual, () => AskManualAxis(menu, spec));
                 manual.IsCheckable = false;
                 manual.IsChecked = look.Axis == ChartAxis.Manual;
                 root.Items.Add(manual);
             }
             root.Items.Add(new Separator());
-            root.Items.Add(new MenuItem { Header = "Ctrl + rotella sul grafico: zoom verticale · doppio clic: torna", IsEnabled = false });
+            root.Items.Add(new MenuItem { Header = L.T("chart-looks.ctrl-wheel-on-chart-vertical-zoom"), IsEnabled = false });
             menu.Items.Add(root);
         }
 
@@ -357,7 +357,7 @@ public static class ChartMenu
             return;
         }
         var custom = ChartLooks.CustomColor(scope, s.Name) is not null;
-        foreach (var item in ColorMenu.Items(s.Color, custom, c => ChartLooks.SetColor(scope, s.Name, c), "Colore automatico"))
+        foreach (var item in ColorMenu.Items(s.Color, custom, c => ChartLooks.SetColor(scope, s.Name, c), L.T("chart-looks.automatic-colour")))
             root.Items.Add(item);
     }
 
@@ -383,7 +383,7 @@ public static class ChartMenu
         var error = new TextBlock { Foreground = UiParts.AlertBrush, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
         var dialog = new Window
         {
-            Owner = owner, Icon = owner?.Icon, Title = "Asse verticale", Width = 380, SizeToContent = SizeToContent.Height,
+            Owner = owner, Icon = owner?.Icon, Title = L.T("chart-looks.vertical-axis"), Width = 380, SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize, WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false,
         };
@@ -394,12 +394,12 @@ public static class ChartMenu
         ok.SetResourceReference(FrameworkElement.StyleProperty, "AccentButtonStyle");
         ok.Click += (_, _) =>
         {
-            if (Parse(minBox) is not { } lo || Parse(maxBox) is not { } hi) { error.Text = "Scrivi due numeri."; return; }
-            if (hi <= lo) { error.Text = "Il massimo deve essere più grande del minimo."; return; }
+            if (Parse(minBox) is not { } lo || Parse(maxBox) is not { } hi) { error.Text = L.T("chart-looks.type-two-numbers"); return; }
+            if (hi <= lo) { error.Text = L.T("chart-looks.maximum-must-be-greater-than-minimum"); return; }
             ChartLooks.Change(spec.Key, l => { l.Axis = ChartAxis.Manual; l.AxisMin = lo; l.AxisMax = hi; });
             dialog.DialogResult = true;
         };
-        var cancel = new Button { Content = "Annulla", IsCancel = true, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(8, 0, 0, 0) };
+        var cancel = new Button { Content = L.T("chart-looks.cancel"), IsCancel = true, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(8, 0, 0, 0) };
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -416,15 +416,15 @@ public static class ChartMenu
             grid.Children.Add(t);
             grid.Children.Add(box);
         }
-        Row(0, "Minimo", minBox);
-        Row(2, "Massimo", maxBox);
+        Row(0, L.T("chart-looks.minimum"), minBox);
+        Row(2, L.T("chart-looks.maximum"), maxBox);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
         var panel = new StackPanel { Margin = new Thickness(22, 16, 22, 20) };
         panel.Children.Add(new TextBlock
         {
-            Text = "I valori fuori dall'intervallo restano disegnati sul bordo.",
+            Text = L.T("chart-looks.values-outside-range-are-still-drawn"),
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12), Opacity = 0.8,
         });
         panel.Children.Add(grid);
@@ -463,6 +463,6 @@ internal static class ChartGuides
             dc.DrawText(t, new Point(Math.Max(plot.Left, plot.Right - t.Width - 2), Math.Max(plot.Top, py - t.Height - 1)));
         }
         if (look.Average) Line(stats.Average, [6, 4], "media");
-        if (look.Peak) Line(stats.Peak, [1, 3], "picco");
+        if (look.Peak) Line(stats.Peak, [1, 3], L.T("chart-looks.peak"));
     }
 }

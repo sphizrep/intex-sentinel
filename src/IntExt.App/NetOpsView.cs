@@ -300,7 +300,7 @@ public sealed partial class NetOpsView : UserControl
         (NetTool First, string FirstLabel, NetTool Second, string SecondLabel)? pair = tool switch
         {
             NetTool.Ping or NetTool.Trace => (NetTool.Ping, "Ping", NetTool.Trace, L.T("net-ops.traceroute")),
-            NetTool.Rir or NetTool.Dns => (NetTool.Rir, "RiR e BGP", NetTool.Dns, L.T("net-ops.dns-lookup")),
+            NetTool.Rir or NetTool.Dns => (NetTool.Rir, L.T("net-ops.rir-and-bgp"), NetTool.Dns, L.T("net-ops.dns-lookup")),
             _ => null,
         };
         _pair.Visibility = Vis(pair is not null);
@@ -360,11 +360,11 @@ public sealed partial class NetOpsView : UserControl
                 _options.Children.Add(_asnToggle);
                 break;
             case NetTool.Rir:
-                _toolTitle.Text = "RiR, BGP e DNS";
+                _toolTitle.Text = L.T("net-ops.rir-bgp-and-dns");
                 _toolNote.Text = L.T("net-ops.one-search-for-address-prefix-or");
                 break;
             case NetTool.Dns:
-                _toolTitle.Text = "RiR, BGP e DNS";
+                _toolTitle.Text = L.T("net-ops.rir-bgp-and-dns");
                 _toolNote.Text = L.T("net-ops.which-address-name-has-or-which");
                 if (_lan is not null)
                 {
@@ -1385,7 +1385,7 @@ public sealed partial class NetOpsView : UserControl
     private void FillAddressItems(ContextMenu menu, string address)
     {
         var local = IPAddress.TryParse(address, out var ip) && NetTarget.ScopeOf(ip) is TargetScope.Local or TargetScope.Loopback;
-        menu.Items.Add(MenuGrammar.Plain($"Ping a {address}", () => Launch(NetTool.Ping, address, true)));
+        menu.Items.Add(MenuGrammar.Plain(L.T("net-ops.ping-address", address), () => Launch(NetTool.Ping, address, true)));
         menu.Items.Add(MenuGrammar.Plain(L.T("net-ops.traceroute-to", address), () => Launch(NetTool.Trace, address, true)));
         menu.Items.Add(MenuGrammar.Plain(L.T("net-ops.dns-lookup"), () => SearchDns(address)));
         menu.Items.Add(MenuGrammar.Plain(L.T("net-ops.quick-port-scan"), () => Launch(NetTool.Ports, address, true, PortScanDepth.Quick), local));

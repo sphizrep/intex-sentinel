@@ -26,7 +26,7 @@ public sealed class SearchField : Grid
             MinHeight = 30,
             VerticalContentAlignment = VerticalAlignment.Center,
             Padding = new Thickness(28, 4, 6, 4),
-            ToolTip = "Cerca in tutte le colonne (Esc per svuotare)",
+            ToolTip = L.T("search-field.search-every-column-esc-to-clear"),
         };
         var icon = new TextBlock
         {
@@ -40,7 +40,7 @@ public sealed class SearchField : Grid
         icon.SetResourceReference(TextBlock.FontFamilyProperty, "IconFont");
         _hint = new TextBlock
         {
-            Text = "Cerca…",
+            Text = L.T("search-field.search"),
             Margin = new Thickness(30, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
             IsHitTestVisible = false,

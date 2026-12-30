@@ -1,0 +1,13 @@
+{
+  "my-page-templates.on-new-page": "In una pagina nuova",
+  "my-page-templates.my-page-templates": "Modelli di La mia pagina",
+  "my-page-templates.in-place-cards-on": "Al posto dei riquadri di «{0}»",
+  "my-page-templates.my-page": "La mia pagina",
+  "my-page-templates.my-page-start-from-template": "La mia pagina: parti da un modello",
+  "my-page-templates.choose-starting-point": "Scegli un punto di partenza.",
+  "my-page-templates.where": "Dove:",
+  "my-page-templates.close": "Chiudi",
+  "my-page-templates.use-this-template": "Usa questo modello",
+  "my-page-templates.cards-on-will-be-replaced-with": "I riquadri di «{0}» vengono sostituiti da quelli del modello «{1}». Continuare?",
+  "my-page-templates.use-template": "Usa il modello"
+}

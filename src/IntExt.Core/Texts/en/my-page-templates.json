@@ -1,0 +1,13 @@
+{
+  "my-page-templates.on-new-page": "On a new page",
+  "my-page-templates.my-page-templates": "My page templates",
+  "my-page-templates.in-place-cards-on": "In place of the cards on “{0}”",
+  "my-page-templates.my-page": "My page",
+  "my-page-templates.my-page-start-from-template": "My page: start from a template",
+  "my-page-templates.choose-starting-point": "Choose a starting point.",
+  "my-page-templates.where": "Where:",
+  "my-page-templates.close": "Close",
+  "my-page-templates.use-this-template": "Use this template",
+  "my-page-templates.cards-on-will-be-replaced-with": "The cards on “{0}” will be replaced with those from the “{1}” template. Continue?",
+  "my-page-templates.use-template": "Use template"
+}
