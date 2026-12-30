@@ -126,6 +126,36 @@ public class RouteVerdictTests
     }
 
     [Fact]
+    public void Loss_level_is_low_under_half_and_high_from_half()
+    {
+        var hops = new List<HopStats>
+        {
+            Hop(1, "192.168.1.1", 1, 1, 1, 1), Hop(2, "100.64.0.1", null, 5, 5), Hop(3, "100.64.0.2", null, 5, 5, null),
+            Hop(4, "100.64.0.3", null, null, 5), Hop(5, "8.8.8.8", 9, null, 9),
+        };
+        Assert.Equal(HopLossLevel.None, RouteVerdict.LossLevel(hops, 0));
+        Assert.Equal(HopLossLevel.Low, RouteVerdict.LossLevel(hops, 1));
+        Assert.Equal(HopLossLevel.High, RouteVerdict.LossLevel(hops, 2));
+        Assert.Equal(HopLossLevel.High, RouteVerdict.LossLevel(hops, 3));
+        Assert.Equal(HopLossLevel.Low, RouteVerdict.LossLevel(hops, 4));
+    }
+
+    [Fact]
+    public void Silent_middle_hop_has_no_loss_level()
+    {
+        var hops = new List<HopStats> { Hop(1, "192.168.1.1", 1, 1, 1), Hop(2, null, null, null, null), Hop(3, "8.8.8.8", 9, 9, 9) };
+        Assert.Equal(HopLossLevel.None, RouteVerdict.LossLevel(hops, 1));
+    }
+
+    [Fact]
+    public void Silent_end_of_route_is_high_loss()
+    {
+        var hops = new List<HopStats> { Hop(1, "192.168.1.1", 1, 1, 1), Hop(2, null, null, null, null), Hop(3, null, null, null, null) };
+        Assert.Equal(HopLossLevel.High, RouteVerdict.LossLevel(hops, 1));
+        Assert.Equal(HopLossLevel.High, RouteVerdict.LossLevel(hops, 2));
+    }
+
+    [Fact]
     public void Hop_remembers_all_addresses()
     {
         var h = new HopStats(3);
