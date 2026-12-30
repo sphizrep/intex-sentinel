@@ -110,6 +110,23 @@ public sealed record NetTarget(string Text, IPAddress? Address, string? HostName
         ? "z"
         : (a.AddressFamily == AddressFamily.InterNetwork ? "4" : "6") + Convert.ToHexString(a.GetAddressBytes());
 
+    /// <summary>
+    /// Ordine naturale di un indirizzo o di un prefisso scritto come testo: IPv4 prima di IPv6, poi l'indirizzo byte per byte
+    /// e la lunghezza del prefisso (2.156.0.0/18 prima di 192.104.23.0/24, che come testo starebbe dopo). Il testo che non
+    /// è un indirizzo (un nome, un dominio) va in fondo, in ordine alfabetico.
+    /// </summary>
+    public static string PrefixKey(string? text)
+    {
+        var value = text?.Trim() ?? "";
+        var slash = value.IndexOf('/');
+        var address = slash < 0 ? value : value[..slash];
+        var length = slash >= 0 && int.TryParse(value[(slash + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var l) ? l : 0;
+        // Solo la forma completa: «10.1» per IPAddress.Parse sarebbe 10.0.0.1.
+        if (!(address.Contains(':') || address.Count(c => c == '.') == 3) || !IPAddress.TryParse(address, out var ip))
+            return "z" + value.ToLowerInvariant();
+        return SortKey(ip) + length.ToString("D3", CultureInfo.InvariantCulture);
+    }
+
     public static string Ms(double? ms) => ms is { } v
         ? (v < 10 ? v.ToString("0.0", CultureInfo.GetCultureInfo("it-IT")) : v.ToString("0", CultureInfo.InvariantCulture)) + " ms"
         : "—";

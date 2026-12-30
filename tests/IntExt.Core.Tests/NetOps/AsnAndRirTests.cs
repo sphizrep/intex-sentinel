@@ -258,4 +258,26 @@ public class RirParsersTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public void I_prefissi_annunciati_escono_in_ordine_di_indirizzo_e_non_di_testo()
+    {
+        static string P(string prefix) => "{\"prefix\":\"" + prefix + "\",\"timelines\":[]}";
+        string[] mixed = ["2a01:8640::/32", "192.106.32.0/19", "2.156.128.0/18", "192.92.126.0/24", "2001:b00::/29", "192.106.0.0/16", "2.156.0.0/18", "31.191.0.0/16", "192.106.0.0/17", "192.104.23.0/24"];
+        var (v4, v6, prefixes) = RirParsers.AnnouncedPrefixes("{\"data\":{\"prefixes\":[" + string.Join(",", mixed.Select(P)) + "]}}");
+        Assert.Equal((8, 2), (v4, v6));
+        Assert.Equal(
+            ["2.156.0.0/18", "2.156.128.0/18", "31.191.0.0/16", "192.92.126.0/24", "192.104.23.0/24", "192.106.0.0/16", "192.106.0.0/17", "192.106.32.0/19", "2001:b00::/29", "2a01:8640::/32"],
+            prefixes.Select(p => p.Prefix));
+    }
+
+    [Fact]
+    public void La_chiave_d_ordine_mette_gli_indirizzi_per_numero_e_i_nomi_in_fondo()
+    {
+        string[] mixed = ["esempio.com", "10.0.0.0/8", "9.0.0.0/8", "::1", "10.0.0.5", "192.168.1.10", "192.168.1.9", "10.1", "Alfa.example"];
+        Assert.Equal(["9.0.0.0/8", "10.0.0.0/8", "10.0.0.5", "192.168.1.9", "192.168.1.10", "::1", "10.1", "Alfa.example", "esempio.com"],
+            mixed.OrderBy(NetTarget.PrefixKey, StringComparer.Ordinal));
+        Assert.Equal(NetTarget.PrefixKey(" 10.0.0.5 "), NetTarget.PrefixKey("10.0.0.5"));
+        Assert.StartsWith("z", NetTarget.PrefixKey(null));
+    }
 }
