@@ -59,6 +59,7 @@ public partial class MainWindow
             : "righe " + (edit.Rows is { Count: > 0 } rows ? RowsText(rows) : "-") +
               (edit.Hidden.Count > 0 ? ", nascosti " + string.Join(", ", edit.Hidden) : "") +
               (edit.Density is { } density ? $", tabelle {density}" : "") +
+              (edit.Style is { } style ? $", stile {style}" : "") +
               (edit.LegacyHeights is { Count: > 0 } ? ", ALTEZZE DI PRIMA NON ANCORA NELLE RIGHE" : "");
         return saved + " · a schermo: " + SelfTestShown();
     }

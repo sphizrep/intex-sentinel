@@ -33,7 +33,7 @@ public partial class MainWindow
     private Border? _editBanner, _hiddenStrip;
     private WrapPanel? _hiddenStripItems;
     private TextBlock? _hiddenStripLabel;
-    private Button? _editResetButton, _editDensityButton;
+    private Button? _editResetButton, _editDensityButton, _editStyleButton;
 
     private void SetupEditMode()
     {
@@ -334,6 +334,13 @@ public partial class MainWindow
         if (_editDensityButton is not null)
             _editDensityButton.Visibility = show && _myPageEdit is null && _editPage is { } page && PageEditor.Descendants(page).OfType<DataGrid>().Any()
                 ? Visibility.Visible : Visibility.Collapsed;
+        // Lo stile si sceglie solo dove la pagina ne ha più di uno.
+        if (_editStyleButton is not null)
+        {
+            var styles = show && _myPageEdit is null && _editPage is { } styled ? PageEditor.StylesOf(styled) : null;
+            _editStyleButton.Visibility = styles is null ? Visibility.Collapsed : Visibility.Visible;
+            if (styles is not null) _editStyleButton.Content = styles.StylesTitle + " ▾";
+        }
         UpdateCustomizeButton();
         if (show) UpdateEditBanner();
     }
@@ -366,10 +373,21 @@ public partial class MainWindow
             menu.IsOpen = true;
         };
         DockPanel.SetDock(density, Dock.Right);
+        var style = _editStyleButton = new Button { Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(8, 0, 0, 0) };
+        style.Click += (_, _) =>
+        {
+            if (StyleMenu() is not { } menu) return;
+            menu.PlacementTarget = style;
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
+        };
+        DockPanel.SetDock(style, Dock.Right);
         dock.Children.Add(done);
         dock.Children.Add(cancel);
         dock.Children.Add(reset);
         dock.Children.Add(density);
+        dock.Children.Add(style);
+        KeyboardNavigation.SetTabIndex(style, EditTabBanner - 1);
         // Con Tab: prima i riquadri (UpdateCardOrder), poi i riquadri nascosti, poi questi pulsanti da sinistra a destra.
         KeyboardNavigation.SetTabIndex(density, EditTabBanner);
         KeyboardNavigation.SetTabIndex(reset, EditTabBanner + 1);
@@ -508,6 +526,8 @@ public partial class MainWindow
                 : _editRegions.Count > 0 ? "adesso la pagina non mostra riquadri da sistemare: compaiono quando ha qualcosa da mostrare"
                 : _editDensityButton is { Visibility: Visibility.Visible } ? "in questa pagina non ci sono riquadri: puoi scegliere lo spazio tra le righe della tabella"
                 : "in questa pagina non ci sono riquadri da sistemare";
+        if (_editStyleButton is { Visibility: Visibility.Visible, Content: string style } && shown.Count == 1 && !shown.Any(CanMove))
+            return $"scegli lo stile con «{style.TrimEnd(' ', '▾')}»";
         if (!shown.Any(CanMove)) return "in questa pagina i riquadri non si spostano: puoi nasconderli con la ×";
         return shown.Count == 1
             ? "qui c'è un riquadro solo: dal bordo in basso ne cambi l'altezza"
@@ -538,6 +558,26 @@ public partial class MainWindow
         {
             var d = id;
             menu.Items.Add(MenuGrammar.Check(name, current == id, _ => SetEditDensity(d)));
+        }
+        return menu;
+    }
+
+    /// <summary>Gli stili della pagina, dove ne ha più di uno: quello scelto ha il segno di spunta.</summary>
+    private ContextMenu? StyleMenu()
+    {
+        if (_myPageEdit is not null || _editPage is not { } page || PageEditor.StylesOf(page) is not { } styles) return null;
+        var menu = new ContextMenu();
+        var current = styles.Styles.Any(s => s.Id == _editWorking.Style) ? _editWorking.Style : styles.Styles[0].Id;
+        foreach (var (id, name) in styles.Styles)
+        {
+            // Lo stile iniziale non si salva: la pagina resta «com'era all'inizio».
+            var chosen = id == styles.Styles[0].Id ? null : id;
+            menu.Items.Add(MenuGrammar.Check(name, current == id, _ =>
+            {
+                _editWorking.Style = chosen;
+                styles.ShowStyle(chosen);
+                UpdateEditBanner();
+            }));
         }
         return menu;
     }

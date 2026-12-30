@@ -20,7 +20,7 @@ namespace IntExt.App;
 /// «Analizza», come sono usati i volumi, cartella per cartella. Solo da guardare: per creare, formattare o ridimensionare si
 /// apre Gestione disco di Windows. I dati sono gli stessi della pagina Salute e spazio, analisi compresa.
 /// </summary>
-internal sealed class DiskMapView : UserControl
+internal sealed class DiskMapView : UserControl, IPageStyles
 {
     private const double PanelWidth = 300, Edge = 14;
 
@@ -41,11 +41,22 @@ internal sealed class DiskMapView : UserControl
     private readonly TextBlock _name = Title(""), _why = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
     private readonly System.Windows.Controls.Primitives.UniformGrid _facts = new() { Columns = 2, Margin = new Thickness(0, 12, 0, 0) };
     private readonly TextBlock _scanNote = Caption("", wrap: true);
-    private readonly Button _enter, _analyze, _stop;
+    private readonly Button _enter, _analyze, _stop, _tidy;
     private readonly StackPanel _labels = new();
     private readonly TextBox _newLabel = new() { MaxLength = DiskMapLabel.MaxLength };
     private readonly Button _newColor;
     private Color _color = DiskMapLabel.Start;
+
+    string IPageStyles.StylesTitle => "Stile della mappa";
+
+    IReadOnlyList<(string Id, string Name)> IPageStyles.Styles => DiskMapStyles.All;
+
+    void IPageStyles.ShowStyle(string? id)
+    {
+        _scene.Look = DiskMapStyles.Normalize(id);
+        // Le mattonelle hanno un posto fisso: non c'è niente da riordinare.
+        _tidy.IsEnabled = _scene.Look != DiskMapStyles.Tiles;
+    }
 
     public DiskMapView(DiskMonitor monitor, UiSettings settings)
     {
@@ -66,7 +77,7 @@ internal sealed class DiskMapView : UserControl
         _panel = BuildPanel();
 
         var tools = new StackPanel { Orientation = Orientation.Horizontal };
-        var tidy = Button("Riordina", Tidy);
+        var tidy = _tidy = Button("Riordina", Tidy);
         tidy.ToolTip = "Rimette dischi e sfere nella disposizione di partenza. Le etichette restano.";
         var windows = Button("Apri Gestione disco di Windows", OpenDiskManagement);
         windows.ToolTip = "Per creare, formattare o ridimensionare le partizioni. È uno strumento di Windows: può chiederti la conferma di amministratore.";

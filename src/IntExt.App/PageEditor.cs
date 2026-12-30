@@ -23,6 +23,10 @@ public sealed class PageEdit
     /// <summary>Spazio tra le righe delle tabelle di questa pagina: null (come in Impostazioni › Accessibilità), "comfy", "normal", "tight".</summary>
     public string? Density { get; set; }
 
+    /// <summary>Stile scelto, dove la pagina ne offre più di uno (<see cref="IPageStyles"/>); null = quello iniziale.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Style { get; set; }
+
     /// <summary>Righe scelte; null = la disposizione iniziale della pagina.</summary>
     public List<LayoutRow>? Rows { get; set; }
 
@@ -37,13 +41,14 @@ public sealed class PageEdit
     {
         Hidden = Hidden.ToList(),
         Density = Density,
+        Style = Style,
         Rows = Rows is null ? null : RowLayout.Clone(Rows),
         LegacyHeights = LegacyHeights is null ? null : new Dictionary<string, double>(LegacyHeights),
     };
 
     /// <summary>Niente di scelto: la pagina ha la disposizione iniziale e la voce non si salva.</summary>
     [JsonIgnore]
-    public bool IsEmpty => Hidden.Count == 0 && Density is null && Rows is not { Count: > 0 } && LegacyHeights is not { Count: > 0 };
+    public bool IsEmpty => Hidden.Count == 0 && Density is null && Style is null && Rows is not { Count: > 0 } && LegacyHeights is not { Count: > 0 };
 }
 
 /// <summary>
@@ -234,7 +239,12 @@ public static partial class PageEditor
         }
         else AppliedTo.Remove(page);
         ApplyDensity(page, edit.Density);
+        StylesOf(page)?.ShowStyle(edit.Style);
     }
+
+    /// <summary>La pagina, se si può vedere in più stili.</summary>
+    internal static IPageStyles? StylesOf(FrameworkElement page) =>
+        page as IPageStyles ?? (page is ContentControl holder ? LowWindowScroll.ViewOf<IPageStyles>(holder) : null);
 
     private static void SetHidden(FrameworkElement e, bool hide)
     {
