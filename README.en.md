@@ -239,18 +239,19 @@ Only two things start by themselves: the check for a new version, until you turn
 | You search in *RiR, BGP and DNS* | RIPE Stat and the registries' RDAP servers, which receive what you searched for; the PC's DNS for names |
 | You press *Start* in *Throughput › Internet* | a public test server, whose operator receives the PC's IP address: Init7 (`speedtest.init7.net`), Scaleway (`ping.online.net`) or Leaseweb (`speedtest.fra1.de.leaseweb.net`), the one you chose or the first available |
 | You press *Read public IP* | Cloudflare (`1.1.1.1`) |
-| The service starts, or you press *Check for updates…* | GitHub, the list of versions in this repository, which receives the PC's IP address and the installed version |
+| The service starts, once a day after that, or you press *Check for updates…* | GitHub, the list of versions in this repository, which receives the PC's IP address and the installed version |
 | You press *Download and install* | GitHub, the installer of the new version |
 | You press *Check on VirusTotal* | the browser opens the page of the SHA-256 hash; the file isn't uploaded |
 | You run a ping or traceroute | the destination you choose |
 
 ### Updates
 
-Every time the service starts, the app checks whether this repository has a new version. If it does, you get a notification, and a
+Every time the service starts, and once a day after that while the app is running, it checks whether this repository has a new
+version. If it does, you get a notification, and a
 card appears at the bottom right of the dashboard and stays there until you install it. Both offer **Update…**, **Later** (the
 notice comes back at the next check) and **Skip this version** (it only comes back with a later one). Opening the dashboard
 doesn't start a check. With Windows Fast Startup, shutting the PC down and turning it on again doesn't restart the service:
-*Restart* does. The app downloads nothing by itself and says nothing when there's no network. The check begins after the
+the daily check covers that. The app downloads nothing by itself and says nothing when there's no network. The check begins after the
 first-start guide and can be turned off in *Settings › Updates › Notice at startup*.
 
 **Update…** and *Settings › Updates › Check for updates…* open the same window, which only accepts installers published in this

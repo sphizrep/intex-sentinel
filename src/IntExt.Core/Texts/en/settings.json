@@ -90,7 +90,7 @@
   "settings.you-chose-to-skip-youll-be": "You chose to skip {0}: you'll be told again when the next version is out. You can still install it with this button.",
   "settings.notice-at-start-up": "Notice at startup",
   "settings.tell-me-when-new-version-is": "Tell me when a new version is out",
-  "settings.each-time-service-starts-app-asks": "Each time the service starts, the app asks GitHub for the available versions: GitHub sees the PC's IP address and the installed version.",
+  "settings.each-time-service-starts-app-asks": "Each time the service starts, and once a day after that, the app asks GitHub for the available versions: GitHub sees the PC's IP address and the installed version.",
   "settings.waiting-for-service": "Waiting for the service…",
   "settings.no-lists-downloaded-app-cant-recognise": "No lists downloaded: the app can't recognise dangerous destinations until you press “Update”.",
   "settings.on-this-pc-last-updated": "{0} on this PC · {1} · last updated {2}{3}",

@@ -83,6 +83,7 @@ internal static class UiScope
                 _current = 0;
                 _late = scope;
                 _lateUntil = DateTime.UtcNow + LateWindow;
+                Missed.Clear();
             }
             Cleanups.Remove(scope, out cleanups);
             events = Events.ToArray();
@@ -107,12 +108,109 @@ internal static class UiScope
     public static void OnEnd(Action cleanup)
     {
         var scope = Current;
-        if (scope == 0) return;
+        if (scope == 0)
+        {
+            NoteMissed();
+            return;
+        }
         lock (Gate)
         {
             if (!Cleanups.TryGetValue(scope, out var list)) Cleanups[scope] = list = new();
             list.Add(cleanup);
         }
+    }
+
+    private const int MissedLimit = 12;
+    private static readonly List<string> Missed = new();
+
+    /// <summary>
+    /// Una pulizia chiesta sul thread dell'interfaccia quando nessuna dashboard è aperta e l'ultima è già chiusa da un po':
+    /// non verrà mai eseguita. Se a chiederla è una pagina della finestra chiusa che ha finito tardi un lavoro, quella
+    /// pagina resta agganciata: si tiene da parte chi l'ha chiesta, per dirlo in crash.log se la finestra non esce dalla memoria.
+    /// </summary>
+    private static void NoteMissed()
+    {
+        if (_last == 0 || Application.Current?.Dispatcher.CheckAccess() != true) return;
+        lock (Gate)
+        {
+            if (Missed.Count >= MissedLimit) return;
+        }
+        string? who = null;
+        foreach (var frame in new System.Diagnostics.StackTrace(1, false).GetFrames())
+        {
+            if (frame.GetMethod() is not { DeclaringType: { } type } method || type == typeof(UiScope)) continue;
+            who = $"{type.FullName}.{method.Name}";
+            break;
+        }
+        if (who is null) return;
+        lock (Gate)
+        {
+            if (Missed.Count < MissedLimit && !Missed.Contains(who)) Missed.Add(who);
+        }
+    }
+
+    /// <summary>Chi ha chiesto una pulizia che non verrà eseguita, dall'ultima chiusura della dashboard.</summary>
+    public static IReadOnlyList<string> MissedCleanups()
+    {
+        lock (Gate) return Missed.ToArray();
+    }
+
+    /// <summary>
+    /// Rete di sicurezza per una dashboard chiusa che non esce dalla memoria: stacca dagli eventi degli oggetti dell'app i
+    /// gestori che appartengono ancora a quella finestra, in qualunque periodo siano finiti (una pagina che finisce un lavoro
+    /// lungo dopo la chiusura si aggancia nel periodo 0 o in quello della dashboard riaperta nel frattempo). Ritorna, per
+    /// crash.log, il metodo di ogni gestore staccato e il suo periodo: dicono quale pagina teneva la finestra.
+    /// </summary>
+    public static List<string> DropHandlersOf(Window closed)
+    {
+        IScopedEvent[] events;
+        lock (Gate) events = Events.ToArray();
+        var found = new List<string>();
+        foreach (var e in events)
+            foreach (var (handler, scope) in e.List())
+            {
+                if (!Reaches(handler.Target, closed, 0, new HashSet<object>(ReferenceEqualityComparer.Instance))) continue;
+                e.RemoveHandler(handler);
+                found.Add($"{handler.Method.DeclaringType?.FullName}.{handler.Method.Name} (periodo {scope})");
+            }
+        return found;
+    }
+
+    /// <summary>
+    /// Vero se da <paramref name="o"/> (la pagina del gestore, oppure l'oggetto che il compilatore crea per una lambda, o una
+    /// classe d'aiuto dell'app) si arriva a un elemento che sta nella finestra. Si guardano solo i campi di oggetti di
+    /// questo programma, per pochi livelli: non raccolte né oggetti di Windows.
+    /// </summary>
+    private static bool Reaches(object? o, Window window, int depth, HashSet<object> seen)
+    {
+        if (o is null || seen.Count > 400 || !seen.Add(o)) return false;
+        if (o is DependencyObject element) return ReferenceEquals(RootOf(element), window);
+        if (depth >= 3 || o.GetType().Assembly != typeof(UiScope).Assembly) return false;
+        for (var type = o.GetType(); type is not null && type != typeof(object); type = type.BaseType)
+            foreach (var field in type.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public
+                         | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly))
+            {
+                if (field.FieldType.IsValueType || field.FieldType == typeof(string)) continue;
+                if (Reaches(field.GetValue(o), window, depth + 1, seen)) return true;
+            }
+        return false;
+    }
+
+    /// <summary>L'elemento più in alto sopra questo: la finestra, se l'elemento è in una finestra (anche chiusa).</summary>
+    private static DependencyObject RootOf(DependencyObject element)
+    {
+        for (var i = 0; i < 1000; i++)
+        {
+            // Un nodo di testo (Run) non è un Visual: lì VisualTreeHelper darebbe errore.
+            var parent = (element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                             ? System.Windows.Media.VisualTreeHelper.GetParent(element) : null)
+                         ?? LogicalTreeHelper.GetParent(element)
+                         ?? (element as System.Windows.Controls.ContextMenu)?.PlacementTarget
+                         ?? (element as System.Windows.Controls.ToolTip)?.PlacementTarget;
+            if (parent is null) break;
+            element = parent;
+        }
+        return element;
     }
 
     /// <summary>Un timer di una pagina si ferma quando la dashboard si chiude (un timer acceso tiene viva la pagina).</summary>
@@ -138,6 +236,11 @@ internal static class UiScope
 internal interface IScopedEvent
 {
     int Drop(int scope);
+
+    /// <summary>I gestori agganciati adesso, ognuno con il suo periodo.</summary>
+    IReadOnlyList<(Delegate Handler, int Scope)> List();
+
+    void RemoveHandler(Delegate handler);
 }
 
 /// <summary>
@@ -196,6 +299,13 @@ internal sealed class ScopedEvent<T> : IScopedEvent where T : Delegate
             return n;
         }
     }
+
+    public IReadOnlyList<(Delegate Handler, int Scope)> List()
+    {
+        lock (_gate) return _handlers.Select(h => ((Delegate)h.Handler, h.Scope)).ToList();
+    }
+
+    public void RemoveHandler(Delegate handler) => Remove(handler as T);
 
     private void Rebuild() => Handlers = (T?)Delegate.Combine(_handlers.Select(h => (Delegate)h.Handler).ToArray());
 }
