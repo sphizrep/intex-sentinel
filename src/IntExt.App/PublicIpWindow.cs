@@ -115,6 +115,6 @@ public sealed class PublicIpRow(PublicIpReading reading, PublicIpReading? previo
     public string Network => reading.Network ?? "";
     public bool Changed => previous is not null && previous.Ip != reading.Ip;
     public string Change => previous is null ? "prima lettura archiviata" : Changed ? $"cambiato (prima {previous.Ip})" : "uguale";
-    public string Hint => Changed ? $"L'indirizzo è cambiato: alla lettura del {previous!.Time.ToLocalTime():dd/MM HH:mm} era {previous.Ip}." : "Tasto destro: copia l'indirizzo.";
+    public string Hint => Changed ? $"L'indirizzo è cambiato: alla lettura del {previous!.Time.ToLocalTime():dd/MM HH:mm} era {previous.Ip}." : "";
     public string SearchText => $"{TimeText} {Ip} {Network} {Change}";
 }

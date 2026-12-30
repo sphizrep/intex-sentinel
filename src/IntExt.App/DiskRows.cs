@@ -22,7 +22,7 @@ public sealed class FolderRow(FolderEntryDto dto, long parentBytes) : LiveRow, I
     public bool CanOpen => !_dto.IsFilesHere && _dto.HasChildren;
     public string ToolTipText => _dto.IsFilesHere
         ? $"{_dto.Files:N0} file che {Counted.Word(_dto.Files, "sta", "stanno")} direttamente in questa cartella"
-        : $"{_dto.Name}: {SizeText} in {_dto.Files:N0} file" + (CanOpen ? "\nDoppio clic per aprirla" : "");
+        : $"{_dto.Name}: {SizeText} in {_dto.Files:N0} file";
     public string SearchText => _dto.Name;
 
     public void Update(FolderEntryDto dto, long parentBytes)

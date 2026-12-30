@@ -262,7 +262,7 @@ public sealed class DisksView : UserControl
         lists.RowDefinitions.Add(new RowDefinition());
         lists.RowDefinitions.Add(new RowDefinition { Height = new GridLength(14) });
         lists.RowDefinitions.Add(new RowDefinition());
-        var folders = Stack(_folderGrid, Header("", Caption("Cartelle, dalla più grande (doppio clic per aprire)"), folderFilter));
+        var folders = Stack(_folderGrid, Header("", Caption("Cartelle, dalla più grande"), folderFilter));
         Grid.SetRowSpan(folders, 3);
         lists.Children.Add(At(folders, 0, 0));
         lists.Children.Add(At(Stack(_extGrid, Header("", Caption("Tipi di file che occupano di più (tutto il volume)"), extFilter)), 0, 2));
@@ -305,7 +305,7 @@ public sealed class DisksView : UserControl
         {
             // Cilindro di vetro riempito fino alla percentuale usata, con accanto la percentuale luminosa e il nome.
             var cylinder = new GlassCylinder { LookKey = "disks.donut", BaseColor = diskColor, Fraction = v.UsedFraction, Margin = new Thickness(0, 0, 18, 0) };
-            cylinder.ToolTip = $"{v.UsedFraction:P0} usato · tasto destro per il colore";
+            cylinder.ToolTip = $"{v.UsedFraction:P0} usato";
             var color = cylinder.CurrentColor;
             var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, MinWidth = 200 };
             var percent = new TextBlock { Text = $"{v.UsedFraction:P0}", Foreground = ChartShapes.Solid(color) };

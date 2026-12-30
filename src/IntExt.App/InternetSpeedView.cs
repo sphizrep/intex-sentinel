@@ -187,7 +187,7 @@ internal sealed class InternetSpeedView : UserControl
             if (selected is [{ Entry.InternetSpeed.Address: { } ip }]) items.Add(MenuGrammar.Plain("Copia IP del server", () => QuickActions.Copy(ip)).In(MenuBand.Copy));
             items.Add(table.SelectAllMenuItem());
         };
-        return Card(Stack(_grid, Header("Prove precedenti", Caption("ultimi 90 giorni · doppio clic: i dettagli di quella prova")))).CardId("internet.tests");
+        return Card(Stack(_grid, Header("Prove precedenti", Caption("ultimi 90 giorni")))).CardId("internet.tests");
     }
 
     // ================= Prova =================

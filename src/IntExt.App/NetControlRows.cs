@@ -148,7 +148,7 @@ public sealed class KnownProgramRow(IntExt.Core.Programs.KnownProgramDto dto) : 
         (_dto.Signature?.Note is { } note ? $" · {note}" : "") +
         (_dto.Signature?.CheckedAt is { } at ? $"\nFirma controllata il {at.ToLocalTime():dd/MM/yyyy HH:mm}" : "") +
         (_dto.FirstDestination is { } d ? $"\nPrima destinazione: {d}" : "") +
-        "\nTasto destro: Blocca, Va bene, Verifica su VirusTotal";
+        "";
 
     public string SearchText => $"{Program} {Path} {SignatureText} {DecisionText} {FirstDestination}";
 

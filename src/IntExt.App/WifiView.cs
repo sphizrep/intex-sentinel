@@ -158,7 +158,7 @@ public sealed class WifiView : UserControl
         // ---- Colonna destra: eventi, reti conosciute, opzioni ----
         var right = new StackPanel();
         right.Children.Add(Card(Stack(_events, Header("Eventi del Wi-Fi"))).CardId("events"));
-        var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute", Caption("tasto destro: dimentica, avvisi")))).CardId("networks");
+        var networksCard = Card(Stack(_networks, Header("Reti Wi-Fi conosciute"))).CardId("networks");
         networksCard.Margin = new Thickness(0, 12, 0, 0);
         right.Children.Add(networksCard);
         var options = OptionsCard();

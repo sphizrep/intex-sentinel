@@ -308,7 +308,7 @@ public sealed class AppRow(AppUsage app, bool followed) : LiveRow, ISearchable
     public string ToolTipText =>
         $"{Name} · {Processes} {(Processes == 1 ? "processo" : "processi")}\n" +
         (Path ?? "Percorso non leggibile (processo di sistema o protetto)") +
-        (Followed ? "\nSeguita nei grafici (doppio clic per smettere)" : "\nDoppio clic per seguirla nei grafici");
+        (Followed ? "\nSeguita nei grafici" : "");
 
     public string SearchText => $"{Name} {Path}";
 

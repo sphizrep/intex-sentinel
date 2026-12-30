@@ -104,9 +104,8 @@ public sealed class VettedRow(VettedDto dto) : INotifyPropertyChanged, ISearchab
         $"{(Host.Length > 0 ? Host + "\n" : "")}Ultimo programma: {Program}\nSegnalato da: {Blacklists}\nDeciso il {DecidedAtText}"
         + (_dto.AlertAgain ? "\nSbloccata: alla prossima connessione ricompare l'alert con Blocca e Consenti.\n" +
                               "Anche con la lista in blocco automatico non viene ribloccata da sola: decidi tu dall'avviso" : "")
-        + (IsTemporary ? $"\nBlocco automatico: scade il {_dto.ExpiresAt!.Value.LocalDateTime:dd/MM/yyyy HH:mm} se non lo confermi (tasto destro)" : "")
-        + (Attempts > 0 ? $"\nTentativi bloccati: {Attempts:N0}, l'ultimo il {LastAttemptText}" : "")
-        + "\nTasto destro: dettagli e grafico dei tentativi";
+        + (IsTemporary ? $"\nBlocco automatico: scade il {_dto.ExpiresAt!.Value.LocalDateTime:dd/MM/yyyy HH:mm} se non lo confermi" : "")
+        + (Attempts > 0 ? $"\nTentativi bloccati: {Attempts:N0}, l'ultimo il {LastAttemptText}" : "");
 
     /// <summary>Testo del pulsante: inverte lo stato attuale.</summary>
     public string ToggleText => IsBlocked ? "Sblocca" : "Blocca";

@@ -477,7 +477,7 @@ public sealed class RouterPortRow(RouterPort port, Func<string, string?> deviceN
         (Port.Enabled ? "" : "\nMappatura disattivata nel router") +
         $"\nVista la prima volta il {FirstSeenText}" + (Port.Baseline ? " (era già aperta alla prima lettura del router)" : "") +
         (Port.Present ? "" : $"\nChiusa: non c'è più dal {Port.LastSeen.ToLocalTime():dd/MM/yyyy HH:mm}") +
-        (IsToReview ? "\nTasto destro → È normale, non avvisarmi più" : "") +
+        "" +
         "\nPer chiuderla: pannello del router, oppure spegni UPnP sul dispositivo.";
 
     public string SearchText => $"{Port.Protocol} {Port.ExternalPort} {Port.InternalClient} {Port.InternalPort} {Port.Description} {Device} {StatusText}";
@@ -521,7 +521,7 @@ public sealed class RouterEventRow(RouterEvent e) : LiveRow, ISearchable
     public string Text => Event.Text;
 
     public string ToolTipText => $"{Event.Title}\n{Event.Text}\n{WhenText}" +
-                                 (IsToReview ? "\nTasto destro → È normale, non avvisarmi più" : "");
+                                 "";
 
     public string SearchText => $"{Event.Title} {Event.Text} {KindText}";
 }

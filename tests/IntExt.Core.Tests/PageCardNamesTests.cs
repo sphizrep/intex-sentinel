@@ -129,6 +129,9 @@ public partial class PageCardNamesTests
             foreach (var (title, id) in cards)
             {
                 Assert.True(ids.Contains(id), $"{pages[0]}: nessun riquadro dell'app si chiama «{id}»");
+                // La nota in fondo al riquadro del cavo è stata tolta con la pulizia dei testi: resta nella tabella per le
+                // disposizioni salvate prima, ma nell'app non c'è più.
+                if (title.StartsWith("Letto dalla scheda di rete tramite Windows", StringComparison.Ordinal)) continue;
                 Assert.True(sources.Contains($"\"{title}\""), $"{pages[0]}: nessun riquadro dell'app ha il titolo «{title}»");
             }
         }

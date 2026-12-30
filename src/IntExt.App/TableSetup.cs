@@ -260,8 +260,7 @@ public sealed partial class TableSetup
         {
             Content = "Seleziona tutti", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Seleziona tutte le righe visibili (Ctrl+A), poi tasto destro per agire su tutte insieme.\n" +
-                      "Ctrl+clic aggiunge o toglie una riga, Maiusc+clic prende un intervallo, Esc deseleziona.",
+            ToolTip = "Seleziona tutte le righe visibili (Ctrl+A)",
         };
         button.Click += (_, _) => SelectAll();
         return button;

@@ -276,7 +276,7 @@ public sealed class SentinelRow(SentinelEvent e) : LiveRow, ISearchable
     public string ToolTipText =>
         $"{Event.Title}\n{Event.Text}\n\nVista la prima volta il {Event.At.ToLocalTime():dd/MM/yyyy HH:mm}" +
         (Event.Count > 1 ? $", l'ultima il {WhenText} ({Event.Count} volte)" : "") +
-        (Event.Status == SentinelStatus.ToReview ? "\nTasto destro → È normale, non avvisarmi più" : "");
+        "";
 
     public string SearchText => $"{Event.Title} {Event.Text} {KindText} {StatusText} {NetworkText}";
 }

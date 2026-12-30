@@ -77,7 +77,6 @@ public sealed class LanRow(LanDevice device, LanDeviceBook book) : LiveRow, ISea
         Device.Known ? "Conosciuto" : "Non ancora segnato come conosciuto",
         Likely is { } p ? $"Sembra «{LanDeviceBook.DisplayName(p, LanMonitor.VendorOf(p))}» con un MAC nuovo: {Device.LikelyReason}." : null,
         Device.PreviousMacs.Count > 0 ? "MAC usati in passato: " + string.Join(", ", Device.PreviousMacs) : null,
-        "Doppio clic: scheda del dispositivo",
     }.Where(l => l is not null));
 
     public string SearchText => $"{Name} {Device.Ip} {Ipv6Text} {Device.Mac} {string.Join(" ", Device.PreviousMacs)} {VendorText} {HostName} {StateText} {RoleText} " +
