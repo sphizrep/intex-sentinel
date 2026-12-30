@@ -188,6 +188,11 @@ La mappa sta sullo sfondo della pagina, senza un riquadro, e si può vedere in q
 (esagoni) e **Mattonelle**. I primi tre sono lo stesso disegno, con gli stessi posti. In Mattonelle ogni disco è un rettangolo
 diviso fra partizioni e cartelle in proporzione allo spazio: i posti sono fissi e non si trascina niente.
 
+Per un volume con la lettera o una cartella, il pannello dei dettagli ha **Esplora file**, che apre la cartella in Windows, e
+**Copia percorso**. Dopo l'analisi elenca anche i file più grandi che contiene, fino a cinque, presi fra i cento più grandi
+del volume: da ognuno si apre Esplora file con il file già scelto o se ne copia il percorso. Sono azioni fatte come l'utente
+che usa il PC, senza permessi di amministratore; InteX non apre, sposta o elimina file.
+
 La mappa è solo da guardare: InteX non crea, formatta o ridimensiona partizioni. Per farlo, un pulsante apre *Gestione disco*
 di Windows.
 
