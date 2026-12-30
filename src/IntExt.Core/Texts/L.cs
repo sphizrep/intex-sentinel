@@ -84,8 +84,8 @@ public static class L
             .Select(p => current[p.Key].Split('{', '|')[0].TrimEnd()).Where(t => t.Length > 0).Distinct().ToList();
 
         var same = Where(t => t == italian);
-        if (same.Count == 0) same = Where(t => t.StartsWith(italian, StringComparison.Ordinal));
-        return same.Count > 0 ? same : [italian];
+        // Senza un testo uguale vale anche la parola com'è: «PIN» e «DNS» si scrivono così in ogni lingua e non hanno un nome.
+        return same.Count > 0 ? same : [.. Where(t => t.StartsWith(italian, StringComparison.Ordinal)), italian];
     }
 
     /// <summary>Un testo salvato tempo fa è quello con questo nome, in qualunque lingua fosse allora l'app?</summary>

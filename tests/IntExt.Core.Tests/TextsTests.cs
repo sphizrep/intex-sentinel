@@ -189,6 +189,7 @@ public sealed class LanguageSwitchTests : IDisposable
     public void An_italian_anchor_finds_what_is_on_screen()
     {
         Assert.Contains("Total traffic", L.Shown("Traffico totale"));
+        Assert.Contains("PIN", L.Shown("PIN"));
         L.Use(Languages.Italian);
         Assert.Contains("Traffico totale", L.Shown("Traffico totale"));
     }
