@@ -1,0 +1,23 @@
+{
+  "quick-actions.couldnt-open": "Non si è aperto {0}: {1}",
+  "quick-actions.remote-desktop-isnt-available": "Desktop remoto non disponibile: {0}",
+  "quick-actions.pc-isnt-connected-to-home-network": "Il PC non è collegato a una rete di casa.",
+  "quick-actions.wake-up-request-sent-to-it": "Richiesta di accensione inviata a {0} ({1}).\n\nFunziona solo se il dispositivo ha il Wake-on-LAN attivo (nel BIOS o nelle impostazioni della scheda di rete) ed è collegato alla corrente. Il pacchetto resta nella rete di casa. Dopo qualche secondo puoi controllare con un ping.",
+  "quick-actions.wake-up-request-not-sent": "Richiesta di accensione non inviata: {0}",
+  "quick-actions.quick-actions": "Azioni rapide",
+  "quick-actions.open-web-page": "Apri la pagina web",
+  "quick-actions.opens-http-in-browser-routers-printers": "Apre http://{0} nel browser: router, stampanti, NAS e telecamere hanno spesso una pagina di gestione.",
+  "quick-actions.open-shared-folders": "Apri le cartelle condivise",
+  "quick-actions.opens-in-file-explorer-shares-from": "Apre \\\\{0} in Esplora file (condivisioni di Windows o di un NAS).",
+  "quick-actions.remote-desktop": "Desktop remoto",
+  "quick-actions.opens-windows-remote-desktop-connection-to": "Apre Connessione Desktop remoto di Windows verso il dispositivo (porta 3389).",
+  "quick-actions.wake-remotely-wake-on-lan": "Accendi da remoto (Wake-on-LAN)",
+  "quick-actions.turns-on-pcs-and-nas-drives": "Accende PC e NAS che hanno il Wake-on-LAN attivo.",
+  "quick-actions.traceroute": "Traceroute",
+  "quick-actions.quick-port-scan": "Analisi rapida delle porte",
+  "quick-actions.about-ports-most-common-services-in": "Circa {0} porte dei servizi più comuni, in Strumenti › Porte.",
+  "quick-actions.full-port-scan": "Analisi completa delle porte",
+  "quick-actions.ports-1-1024-plus-common-services": "Le porte 1-1024 più i servizi comuni ({0:N0} porte), in Strumenti › Porte.",
+  "quick-actions.throughput-test": "Test di throughput…",
+  "quick-actions.opens-tools-throughput-with-address-already": "Apre Strumenti › Throughput con l'indirizzo già scritto."
+}

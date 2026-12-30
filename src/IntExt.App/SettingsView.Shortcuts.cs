@@ -28,7 +28,7 @@ public sealed partial class SettingsView
 
     private StackPanel ShortcutEditor()
     {
-        var panel = Page("Scorciatoie", "Clicca i tasti di un'azione e premi la nuova combinazione (Esc annulla).");
+        var panel = Page(L.T("settings.shortcuts"), L.T("settings.click-actions-keys-and-press-new"));
         TextBlock? note = null;
         if (_shortcutNote.Length > 0)
         {
@@ -57,7 +57,7 @@ public sealed partial class SettingsView
             {
                 Content = Shortcuts.Display(gesture), Margin = new Thickness(0, 3, 8, 3), Padding = new Thickness(10, 3, 10, 3),
                 IsEnabled = !action.Fixed, HorizontalContentAlignment = HorizontalAlignment.Left,
-                ToolTip = action.Fixed ? "Tasto di Windows: non si cambia" : "Clicca, poi premi la nuova combinazione",
+                ToolTip = action.Fixed ? L.T("settings.windows-key-it-cant-be-changed") : L.T("settings.click-then-press-new-combination"),
             };
             ToolTipService.SetShowOnDisabled(keys, true);
             AutomationProperties.SetName(keys, $"{action.Label}: {Shortcuts.Display(gesture)}");
@@ -67,33 +67,33 @@ public sealed partial class SettingsView
             if (action.Id == _shortcutFocus) focus = keys;
             if (action.Fixed) continue;
 
-            var reset = Button("Predefinita", () =>
+            var reset = Button(L.T("settings.default"), () =>
             {
                 Shortcuts.Set(_settings, a, null);
-                ShortcutsChanged(a, $"«{a.Label}»: {Shortcuts.Display(a.Default)}.");
+                ShortcutsChanged(a, L.T("settings.text", a.Label, Shortcuts.Display(a.Default)));
             });
             reset.IsEnabled = !Shortcuts.Same(gesture, action.Default);
             reset.Margin = new Thickness(0, 3, 8, 3);
-            reset.ToolTip = $"Torna a {Shortcuts.Display(action.Default)}";
-            AutomationProperties.SetName(reset, $"{action.Label}: torna alla scorciatoia predefinita");
+            reset.ToolTip = L.T("settings.back-to", Shortcuts.Display(action.Default));
+            AutomationProperties.SetName(reset, L.T("settings.back-to-default-shortcut", action.Label));
             grid.Children.Add(At(reset, row, 2));
-            var none = Button("Nessuna", () =>
+            var none = Button(L.T("settings.none"), () =>
             {
                 Shortcuts.Set(_settings, a, "");
-                ShortcutsChanged(a, $"«{a.Label}»: nessuna scorciatoia.");
+                ShortcutsChanged(a, L.T("settings.no-shortcut", a.Label));
             });
             none.IsEnabled = gesture.Length > 0;
             none.Margin = new Thickness(0, 3, 0, 3);
-            AutomationProperties.SetName(none, $"{action.Label}: togli la scorciatoia");
+            AutomationProperties.SetName(none, L.T("settings.remove-shortcut", action.Label));
             grid.Children.Add(At(none, row, 3));
         }
         panel.Children.Add(grid);
 
-        var all = Button("Tutte come all'inizio", () =>
+        var all = Button(L.T("settings.reset-all-2"), () =>
         {
             _settings.Shortcuts.Clear();
             _settings.Save();
-            ShortcutsChanged(null, "Scorciatoie tornate a quelle predefinite.");
+            ShortcutsChanged(null, L.T("settings.shortcuts-are-back-to-their-defaults"));
         });
         all.HorizontalAlignment = HorizontalAlignment.Left;
         all.Margin = new Thickness(0);
@@ -125,7 +125,7 @@ public sealed partial class SettingsView
         _capturing = action;
         _captureButton = button;
         _captureText = button.Content;
-        button.Content = "Premi i tasti…";
+        button.Content = L.T("settings.press-keys");
         button.LostKeyboardFocus += OnCaptureLost;
         // I tasti passano di qui prima che la finestra li prenda per una scorciatoia (vedi MainWindow.ShortcutCapture).
         _owner.ShortcutCapture = OnCaptureKey;
@@ -178,25 +178,25 @@ public sealed partial class SettingsView
         }
         if (Shortcuts.Parse(gesture) is { Modifiers: ModifierKeys.None or ModifierKeys.Shift, Key: < Key.F1 or > Key.F24 })
         {
-            ShortcutsChanged(action, "Usa Ctrl, Alt o un tasto F1–F12: le lettere da sole servono a scrivere.");
+            ShortcutsChanged(action, L.T("settings.use-ctrl-alt-or-one-f1"));
             return true;
         }
         if (Shortcuts.IsReserved(gesture))
         {
-            ShortcutsChanged(action, $"{Shortcuts.Display(gesture)} è una combinazione di Windows e non si può usare.");
+            ShortcutsChanged(action, L.T("settings.is-windows-combination-and-cant-be", Shortcuts.Display(gesture)));
             return true;
         }
         if (Shortcuts.Actions.FirstOrDefault(x => x.Fixed && Shortcuts.Same(x.Default, gesture)) is { } fixedAction)
         {
-            ShortcutsChanged(action, $"{Shortcuts.Display(gesture)} è già «{fixedAction.Label}» e non si può usare.");
+            ShortcutsChanged(action, L.T("settings.is-already-and-cant-be-used", Shortcuts.Display(gesture), fixedAction.Label));
             return true;
         }
         var taken = Shortcuts.Find(_settings, gesture);
         if (taken is not null && taken.Id != action.Id) Shortcuts.Set(_settings, taken, "");
         Shortcuts.Set(_settings, action, gesture);
         ShortcutsChanged(action, taken is not null && taken.Id != action.Id
-            ? $"«{action.Label}»: {Shortcuts.Display(gesture)} (tolta da «{taken.Label}», che ora non ha scorciatoia)."
-            : $"«{action.Label}»: {Shortcuts.Display(gesture)}.");
+            ? L.T("settings.taken-from-which-now-has-no", action.Label, Shortcuts.Display(gesture), taken.Label)
+            : L.T("settings.text", action.Label, Shortcuts.Display(gesture)));
         return true;
     }
 }

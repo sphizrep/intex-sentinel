@@ -9,7 +9,7 @@ namespace IntExt.App;
 public static class StartPageChoice
 {
     public const string MyPageNav = "NavMyPage";
-    private const string Header = "Rendi pagina iniziale";
+    private static string Header => L.T("start-page-choice.set-as-start-page");
     private const string First = "NavNetOverview";
 
     /// <summary>Scheda che si apre all'avvio (nome del pulsante «Nav…»).</summary>
@@ -37,7 +37,7 @@ public static class StartPageChoice
         var already = Current(settings) == nav &&
                       (nav != MyPageNav || (page is null ? !settings.MyPages.Any(p => p.OpenAtStart) : page.OpenAtStart));
         return already
-            ? MenuGrammar.Unavailable(Header, "lo è già", MenuBand.Page)
+            ? MenuGrammar.Unavailable(Header, L.T("start-page-choice.already-set"), MenuBand.Page)
             : MenuGrammar.Item(Header, () => Set(settings, nav, page), MenuBand.Page);
     }
 }

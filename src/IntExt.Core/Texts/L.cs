@@ -70,6 +70,24 @@ public static class L
         return originals[shown].FirstOrDefault() ?? shown;
     }
 
+    /// <summary>
+    /// Com'è scritto adesso a schermo un testo che il codice conosce in italiano (gli agganci dei tutorial): prima i testi
+    /// uguali, altrimenti quelli che iniziano così, fino al primo valore variabile. Un testo che non è dell'app resta com'è.
+    /// </summary>
+    public static IReadOnlyList<string> Shown(string italian)
+    {
+        var language = _current;
+        if (language == Languages.Italian) return [italian];
+        var current = Table(language.Code);
+        List<string> Where(Func<string, bool> match) => Table(Languages.Italian.Code)
+            .Where(p => match(p.Value) && current.ContainsKey(p.Key)).OrderBy(p => p.Value.Length).ThenBy(p => p.Key, StringComparer.Ordinal)
+            .Select(p => current[p.Key].Split('{', '|')[0].TrimEnd()).Where(t => t.Length > 0).Distinct().ToList();
+
+        var same = Where(t => t == italian);
+        if (same.Count == 0) same = Where(t => t.StartsWith(italian, StringComparison.Ordinal));
+        return same.Count > 0 ? same : [italian];
+    }
+
     /// <summary>Un testo salvato tempo fa è quello con questo nome, in qualunque lingua fosse allora l'app?</summary>
     public static bool IsText(string? saved, string key) =>
         saved is not null && Languages.All.Any(l => Table(l.Code).TryGetValue(key, out var text) && text == saved);

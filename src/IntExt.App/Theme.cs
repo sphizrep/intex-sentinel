@@ -57,17 +57,17 @@ public static class ThemeManager
     /// </summary>
     public static readonly IReadOnlyList<AppTheme> Themes =
     [
-        T("graphite", "Grafite (predefinita)", true, "#0D0F13", "#15171C", "#14FFFFFF", "#2A2E38", "#262A32",
+        T("graphite", L.T("theme.graphite-default"), true, "#0D0F13", "#15171C", "#14FFFFFF", "#2A2E38", "#262A32",
             "#3987E5", "#9085E9", "#C98500", "#199E70", "#3987E5"),
-        D("midnight", "Mezzanotte", "#060A14", "#4DA3FF", "#9D7BFF", "#FFB547", "#2EE6A8", "#FF6FB1", 0.24),
-        D("obsidian", "Ossidiana", "#050506", "#00D1FF", "#B18CFF", "#FFC24B", "#3DFFA2", "#FF5E8A", 0.14),
-        D("abyss", "Abisso", "#02090D", "#19D3C5", "#5B8CFF", "#F7B500", "#00E68A", "#FF6B4A", 0.22),
-        D("amethyst", "Ametista", "#0B0614", "#C77DFF", "#7B9CFF", "#FFB86B", "#4DF2C2", "#FF5DA2", 0.24),
-        D("aurora", "Aurora boreale", "#03100D", "#3CF0B4", "#7AA8FF", "#E8D44D", "#5CE1E6", "#B98BFF", 0.22),
-        D("ember", "Brace", "#0E0806", "#FF7A2F", "#C792EA", "#FFD166", "#5FD3A7", "#FF4F6D", 0.2),
-        D("crimson", "Cremisi", "#0D0507", "#FF4D6A", "#FF9F6B", "#FFD36B", "#57E3B0", "#7FA8FF", 0.2),
-        D("steel", "Acciaio", "#0A0C10", "#7DD3FC", "#A5B4FC", "#FCD34D", "#6EE7B7", "#F9A8D4", 0.12),
-        T("light", "Chiara", false, "#F2F3F6", "#FFFFFF", "#1A0D0F13", "#FFFFFF", "#E6E8EE",
+        D("midnight", L.T("theme.midnight"), "#060A14", "#4DA3FF", "#9D7BFF", "#FFB547", "#2EE6A8", "#FF6FB1", 0.24),
+        D("obsidian", L.T("theme.obsidian"), "#050506", "#00D1FF", "#B18CFF", "#FFC24B", "#3DFFA2", "#FF5E8A", 0.14),
+        D("abyss", L.T("theme.abyss"), "#02090D", "#19D3C5", "#5B8CFF", "#F7B500", "#00E68A", "#FF6B4A", 0.22),
+        D("amethyst", L.T("theme.amethyst"), "#0B0614", "#C77DFF", "#7B9CFF", "#FFB86B", "#4DF2C2", "#FF5DA2", 0.24),
+        D("aurora", L.T("theme.northern-lights"), "#03100D", "#3CF0B4", "#7AA8FF", "#E8D44D", "#5CE1E6", "#B98BFF", 0.22),
+        D("ember", L.T("theme.ember"), "#0E0806", "#FF7A2F", "#C792EA", "#FFD166", "#5FD3A7", "#FF4F6D", 0.2),
+        D("crimson", L.T("theme.crimson"), "#0D0507", "#FF4D6A", "#FF9F6B", "#FFD36B", "#57E3B0", "#7FA8FF", 0.2),
+        D("steel", L.T("theme.steel"), "#0A0C10", "#7DD3FC", "#A5B4FC", "#FCD34D", "#6EE7B7", "#F9A8D4", 0.12),
+        T("light", L.T("theme.light"), false, "#F2F3F6", "#FFFFFF", "#1A0D0F13", "#FFFFFF", "#E6E8EE",
             "#257DE0", "#6A4CE2", "#D99A00", "#00A383", "#257DE0"),
     ];
 

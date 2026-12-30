@@ -16,18 +16,18 @@ namespace IntExt.App;
 /// </summary>
 public sealed partial class SettingsView
 {
-    private const string FileFilter = "Impostazioni di InteX Sentinel (*.json)|*.json";
+    private static string FileFilter => L.T("settings.intex-sentinel-settings-json");
 
     private readonly TextBlock _fileState = Caption("", wrap: true);
 
     private Grid FileRow()
     {
         var stack = new StackPanel();
-        stack.Children.Add(Inline(Button("Salva le impostazioni su file…", SaveToFile), Button("Carica da file…", LoadFromFile)));
+        stack.Children.Add(Inline(Button(L.T("settings.save-settings-to-file"), SaveToFile), Button(L.T("settings.load-from-file"), LoadFromFile)));
         _fileState.Margin = new Thickness(0, 6, 0, 0);
         _fileState.Visibility = _fileState.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         stack.Children.Add(Free(_fileState));
-        return Row("Salva e carica", stack, "Il PIN non entra nel file.");
+        return Row(L.T("settings.save-and-load"), stack, L.T("settings.pin-isnt-included-in-file"));
     }
 
     private void FileState(string? text)
@@ -40,25 +40,25 @@ public sealed partial class SettingsView
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Salva le impostazioni su file",
-            FileName = $"InteX-Sentinel-impostazioni-{DateTime.Now:yyyy-MM-dd}.json",
+            Title = L.T("settings.save-settings-to-file-2"),
+            FileName = L.T("settings.intex-sentinel-settings-json-2", DateTime.Now),
             Filter = FileFilter,
         };
         if (dialog.ShowDialog(_owner) != true) return;
         try
         {
             Preferences.Export(_settings, dialog.FileName);
-            FileState("Impostazioni salvate nel file (senza il PIN).");
+            FileState(L.T("settings.settings-saved-to-file-without-pin"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            FileState("Salvataggio non riuscito: " + ex.Message);
+            FileState(L.T("settings.couldnt-save", ex.Message));
         }
     }
 
     private void LoadFromFile()
     {
-        var dialog = new OpenFileDialog { Title = "Carica le impostazioni da un file", Filter = FileFilter };
+        var dialog = new OpenFileDialog { Title = L.T("settings.load-settings-from-file"), Filter = FileFilter };
         if (dialog.ShowDialog(_owner) != true) return;
         var (json, problem) = Preferences.ReadExport(dialog.FileName);
         if (json is null)
@@ -69,7 +69,7 @@ public sealed partial class SettingsView
         var changes = Preferences.Compare(_settings, json);
         if (changes.Count == 0)
         {
-            FileState("Il file contiene le stesse impostazioni di adesso: non cambia nulla.");
+            FileState(L.T("settings.file-has-same-settings-you-have"));
             return;
         }
         if (ConfirmLoad(changes) is not { } protective) return;
@@ -84,11 +84,11 @@ public sealed partial class SettingsView
     private Grid ResetRow()
     {
         var stack = new StackPanel();
-        stack.Children.Add(Inline(Button("Ripristina tutte le pagine", ResetPages)));
+        stack.Children.Add(Inline(Button(L.T("settings.reset-all-pages"), ResetPages)));
         _resetState.Margin = new Thickness(0, 6, 0, 0);
         _resetState.Visibility = _resetState.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         stack.Children.Add(Free(_resetState));
-        return Row("Ripristina", stack, "Non tocca La mia pagina, tema, avvisi e liste.");
+        return Row(L.T("settings.reset"), stack, L.T("settings.leaves-my-page-theme-alerts-and"));
     }
 
     /// <summary>
@@ -97,13 +97,9 @@ public sealed partial class SettingsView
     /// </summary>
     private void ResetPages()
     {
-        const string question =
-            "Tutte le pagine tornano come appena installate: disposizione e misure dei riquadri, colonne, ordinamento e filtri " +
-            "delle tabelle, aspetto dei grafici, intervalli e spunte delle pagine.\n\n" +
-            "Restano come sono: La mia pagina, la barra delle schede, tema e colori, avvisi e soglie, liste, unità, " +
-            "accessibilità e scorciatoie.\n\n" +
-            "La finestra si chiude e si riapre subito. Non si può annullare. Continuare?";
-        if (!NetControlDialogs.Confirm(_owner, question, "Ripristina tutte le pagine")) return;
+        var question =
+            L.T("settings.every-page-goes-back-to-how");
+        if (!NetControlDialogs.Confirm(_owner, question, L.T("settings.reset-all-pages"))) return;
         if (Application.Current is App app) app.RebuildDashboard(_settings.ResetPages, static window => window.ShowPagesReset());
     }
 
@@ -111,7 +107,7 @@ public sealed partial class SettingsView
     internal void PagesReset()
     {
         Open(Section.General);
-        ResetState("Fatto: tutte le pagine sono tornate come appena installate.");
+        ResetState(L.T("settings.done-every-page-is-back-to"));
         // Il pulsante sta in fondo alla sezione: la finestra si riapre lì, dove lo si è premuto, con la conferma a vista.
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => _resetState.BringIntoView());
     }
@@ -127,7 +123,7 @@ public sealed partial class SettingsView
     {
         var window = new Window
         {
-            Owner = _owner, Icon = _owner.Icon, Title = "Carica le impostazioni", Width = 520, SizeToContent = SizeToContent.Height,
+            Owner = _owner, Icon = _owner.Icon, Title = L.T("settings.load-settings"), Width = 520, SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
         };
         window.SetResourceReference(BackgroundProperty, "AppPageBrush");
@@ -139,27 +135,27 @@ public sealed partial class SettingsView
         }
         var normal = changes.Where(c => !c.Protective).Select(c => c.Label).ToList();
         var protective = changes.Where(c => c.Protective).Select(c => c.Label).ToList();
-        if (normal.Count > 0) List("Con questo file cambiano:", normal);
-        var include = new CheckBox { Content = "Carica anche queste", Margin = new Thickness(8, 8, 0, 0) };
+        if (normal.Count > 0) List(L.T("settings.this-file-will-change"), normal);
+        var include = new CheckBox { Content = L.T("settings.load-these-as-well"), Margin = new Thickness(8, 8, 0, 0) };
         if (protective.Count > 0)
         {
-            List("Il file cambia anche quando l'app ti avvisa:", protective);
+            List(L.T("settings.file-also-changes-when-app-alerts"), protective);
             panel.Children.Add(include);
-            var note = Caption("Mettila solo se il file è tuo o di una persona di cui ti fidi.", wrap: true);
+            var note = Caption(L.T("settings.tick-this-only-if-file-is"), wrap: true);
             note.Margin = new Thickness(8, 4, 0, 0);
             panel.Children.Add(note);
         }
-        var after = Caption("Dopo il caricamento InteX Sentinel si chiude e si riapre da solo.", wrap: true);
+        var after = Caption(L.T("settings.after-loading-intex-sentinel-closes-and"), wrap: true);
         after.Margin = new Thickness(0, 14, 0, 0);
         panel.Children.Add(after);
-        var ok = Button("Carica", () => window.DialogResult = true, accent: true);
+        var ok = Button(L.T("settings.load"), () => window.DialogResult = true, accent: true);
         ok.IsDefault = true;
         if (normal.Count == 0)
         {
             ok.IsEnabled = false; // solo voci con la spunta: senza, non ci sarebbe niente da caricare
             include.Click += (_, _) => ok.IsEnabled = include.IsChecked == true;
         }
-        var cancel = Button("Annulla", () => window.DialogResult = false);
+        var cancel = Button(L.T("settings.cancel"), () => window.DialogResult = false);
         cancel.IsCancel = true;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
         buttons.Children.Add(ok);

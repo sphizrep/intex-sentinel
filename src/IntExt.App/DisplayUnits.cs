@@ -56,8 +56,8 @@ public static class DisplayUnits
         if (TimeStyle == "day")
         {
             var days = (DateTime.Today - local.Date).Days;
-            if (days == 0) return "oggi " + clock;
-            if (days == 1) return "ieri " + clock;
+            if (days == 0) return L.T("display-units.today", clock);
+            if (days == 1) return L.T("display-units.yesterday", clock);
         }
         return local.ToString("dd/MM ", It) + clock;
     }
@@ -65,7 +65,7 @@ public static class DisplayUnits
     /// <summary>Come When, da mettere dopo "l'ultimo": "il 11/12 14:32:05" o "oggi 14:32:05".</summary>
     public static string WhenPhrase(DateTimeOffset time)
     {
-        var text = When(time);
-        return text.StartsWith("oggi", StringComparison.Ordinal) || text.StartsWith("ieri", StringComparison.Ordinal) ? text : "il " + text;
+        var days = (DateTime.Today - time.ToLocalTime().Date).Days;
+        return TimeStyle == "day" && days is (0 or 1) ? When(time) : L.T("display-units.on", When(time));
     }
 }

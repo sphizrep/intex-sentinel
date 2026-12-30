@@ -19,14 +19,14 @@ public partial class MainWindow
 
     private void SetupPulse()
     {
-        _pulseConnections = ConnPulse.Add("Connessioni attive",
-            "Connessioni aperte adesso, con quanti programmi e quante destinazioni diverse. La linea mostra gli ultimi 5 minuti.");
+        _pulseConnections = ConnPulse.Add(L.T("main.active-connections"),
+            L.T("main.connections-open-now-with-how-many"));
         _pulseDown = ConnPulse.Add("Download",
-            "Velocità di ricezione di tutti i programmi. Clic per i grafici del traffico.", () => NavTraffic.IsChecked = true);
+            L.T("main.download-speed-all-programs-click-for"), () => NavTraffic.IsChecked = true);
         _pulseUp = ConnPulse.Add("Upload",
-            "Velocità di invio di tutti i programmi. Clic per i grafici del traffico.", () => NavTraffic.IsChecked = true);
-        _pulsePending = ConnPulse.Add("Da vagliare",
-            "Destinazioni in blacklist in attesa di una tua decisione. Clic per vederle in Rete › Protezione.", ShowPendingAlerts);
+            L.T("main.upload-speed-all-programs-click-for"), () => NavTraffic.IsChecked = true);
+        _pulsePending = ConnPulse.Add(L.T("main.to-review-2"),
+            L.T("main.blacklisted-destinations-waiting-for-your-decision"), ShowPendingAlerts);
     }
 
     private void UpdatePulse(Snapshot s)
@@ -46,7 +46,7 @@ public partial class MainWindow
         Push(_pendingTrend, pending.Count);
         var detail = pending.Count > 0
             ? $"{pending[0].ProcessName} → {pending[0].Host ?? pending[0].RemoteAddress}"
-            : "nessuna destinazione in attesa";
+            : L.T("main.no-destinations-waiting");
         _pulsePending.Set(pending.Count.ToString("N0"), "alert",
             pending.Count > 0 ? UiParts.AlertColor : PulseCalm, detail, _pendingTrend.ToArray());
     }
@@ -73,7 +73,7 @@ public partial class MainWindow
 
     private void ShowConnectionCounts((int Connections, int Programs, int Destinations) counts) =>
         _pulseConnections?.Set(counts.Connections.ToString("N0"), "", PulseConnections,
-            $"{Counted.Of(counts.Programs, "programma", "programmi")} · {Counted.Of(counts.Destinations, "destinazione", "destinazioni")}",
+            $"{L.N("main.program", counts.Programs)} · {L.N("main.destination", counts.Destinations)}",
             _connectionsTrend.ToArray());
 
     /// <summary>Solo i numeri delle connessioni, senza un nuovo punto nella linea: al cambio di livello o quando l'elenco è pronto.</summary>
@@ -83,12 +83,12 @@ public partial class MainWindow
     {
         if (!available)
         {
-            item.Set("—", "", color, "contatori del traffico non disponibili", null);
+            item.Set("—", "", color, L.T("main.traffic-counters-not-available"), null);
             return;
         }
         var (value, unit) = SplitRate(history.Last);
         var peak = history.Stats(PulseSeconds)?.Max ?? 0;
-        item.Set(value, unit, color, $"picco 5 min {ByteFormat.Format((long)peak)}/s", history.Range(PulseSeconds, 120).Values);
+        item.Set(value, unit, color, L.T("main.5-min-peak-s", ByteFormat.Format((long)peak)), history.Range(PulseSeconds, 120).Values);
     }
 
     /// <summary>"2,2 KB" → ("2,2", "KB/s"), per mostrare l'unità più piccola accanto al numero.</summary>

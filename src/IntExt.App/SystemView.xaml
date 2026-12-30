@@ -15,7 +15,7 @@
                     BorderBrush="{DynamicResource AppHairlineBrush}" BorderThickness="1" VerticalAlignment="Center">
                 <StackPanel x:Name="RangeBar" Orientation="Horizontal" VerticalAlignment="Center" />
             </Border>
-            <TextBlock DockPanel.Dock="Left" Text="Risorse" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock DockPanel.Dock="Left" Text="{local:Text system.resources}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
             <TextBlock x:Name="Subtitle" Style="{StaticResource Caption}" Margin="14,4,14,0" HorizontalAlignment="Left"
                        TextTrimming="CharacterEllipsis" />
         </DockPanel>

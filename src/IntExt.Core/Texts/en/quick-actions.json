@@ -1,0 +1,23 @@
+{
+  "quick-actions.couldnt-open": "Couldn't open {0}: {1}",
+  "quick-actions.remote-desktop-isnt-available": "Remote Desktop isn't available: {0}",
+  "quick-actions.pc-isnt-connected-to-home-network": "The PC isn't connected to a home network.",
+  "quick-actions.wake-up-request-sent-to-it": "Wake-up request sent to {0} ({1}).\n\nIt only works if the device has Wake-on-LAN turned on (in the BIOS or in the network adapter settings) and is plugged in. The packet stays on your home network. After a few seconds you can check with a ping.",
+  "quick-actions.wake-up-request-not-sent": "Wake-up request not sent: {0}",
+  "quick-actions.quick-actions": "Quick actions",
+  "quick-actions.open-web-page": "Open web page",
+  "quick-actions.opens-http-in-browser-routers-printers": "Opens http://{0} in the browser: routers, printers, NAS drives and cameras often have a page for managing them.",
+  "quick-actions.open-shared-folders": "Open shared folders",
+  "quick-actions.opens-in-file-explorer-shares-from": "Opens \\\\{0} in File Explorer (shares from Windows or a NAS).",
+  "quick-actions.remote-desktop": "Remote Desktop",
+  "quick-actions.opens-windows-remote-desktop-connection-to": "Opens Windows Remote Desktop Connection to the device (port 3389).",
+  "quick-actions.wake-remotely-wake-on-lan": "Wake remotely (Wake-on-LAN)",
+  "quick-actions.turns-on-pcs-and-nas-drives": "Turns on PCs and NAS drives that have Wake-on-LAN enabled.",
+  "quick-actions.traceroute": "Traceroute",
+  "quick-actions.quick-port-scan": "Quick port scan",
+  "quick-actions.about-ports-most-common-services-in": "About {0} ports of the most common services, in Tools › Ports.",
+  "quick-actions.full-port-scan": "Full port scan",
+  "quick-actions.ports-1-1024-plus-common-services": "Ports 1-1024 plus common services ({0:N0} ports), in Tools › Ports.",
+  "quick-actions.throughput-test": "Throughput test…",
+  "quick-actions.opens-tools-throughput-with-address-already": "Opens Tools › Throughput with the address already filled in."
+}

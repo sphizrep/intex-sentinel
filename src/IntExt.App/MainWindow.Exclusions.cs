@@ -41,13 +41,13 @@ public partial class MainWindow
         var panel = new StackPanel { Width = 340 };
         panel.Children.Add(new TextBlock
         {
-            Text = "Indirizzi esclusi dalla tabella",
+            Text = L.T("main.addresses-left-out-table"),
             FontWeight = FontWeights.SemiBold,
             FontSize = 14,
         });
         var hint = new TextBlock
         {
-            Text = "Togli la spunta per mostrare di nuovo un indirizzo senza cancellarlo.",
+            Text = L.T("main.untick-address-to-show-it-again"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 4, 0, 8),
             FontSize = 12,
@@ -64,8 +64,8 @@ public partial class MainWindow
         });
 
         var bulk = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        bulk.Children.Add(SmallButton("Attiva tutti", () => SetAllExclusions(true)));
-        bulk.Children.Add(SmallButton("Disattiva tutti", () => SetAllExclusions(false)));
+        bulk.Children.Add(SmallButton(L.T("main.turn-all-on"), () => SetAllExclusions(true)));
+        bulk.Children.Add(SmallButton(L.T("main.turn-all-off"), () => SetAllExclusions(false)));
         panel.Children.Add(bulk);
 
         var add = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
@@ -73,9 +73,9 @@ public partial class MainWindow
         {
             MinHeight = 30,
             VerticalContentAlignment = VerticalAlignment.Center,
-            ToolTip = "Uno o più indirizzi separati da virgola. Esempi: 127.0.0.1, ::1, 192.168., 10.0.0.0/8",
+            ToolTip = L.T("main.one-or-more-addresses-separated-by"),
         };
-        var addButton = SmallButton("Aggiungi", () => { AddExclusions(box.Text); box.Clear(); box.Focus(); });
+        var addButton = SmallButton(L.T("main.add"), () => { AddExclusions(box.Text); box.Clear(); box.Focus(); });
         addButton.Margin = new Thickness(6, 0, 0, 0);
         DockPanel.SetDock(addButton, Dock.Right);
         box.KeyDown += (_, e) =>
@@ -88,7 +88,7 @@ public partial class MainWindow
         add.Children.Add(addButton);
         add.Children.Add(box);
         panel.Children.Add(add);
-        var example = new TextBlock { Text = "Esempi: 127.0.0.1, ::1, 192.168., 10.0.0.0/8", FontSize = 11, Margin = new Thickness(0, 4, 0, 0) };
+        var example = new TextBlock { Text = L.T("main.examples-127-0-0-1-1"), FontSize = 11, Margin = new Thickness(0, 4, 0, 0) };
         example.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
         panel.Children.Add(example);
 
@@ -119,7 +119,7 @@ public partial class MainWindow
         _exclusionsRows.Children.Clear();
         if (_settings.ExcludedAddresses.Count == 0)
         {
-            var empty = new TextBlock { Text = "Nessun indirizzo escluso.", FontStyle = FontStyles.Italic, Margin = new Thickness(0, 2, 0, 2) };
+            var empty = new TextBlock { Text = L.T("main.no-addresses-left-out"), FontStyle = FontStyles.Italic, Margin = new Thickness(0, 2, 0, 2) };
             empty.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
             _exclusionsRows.Children.Add(empty);
             return;
@@ -131,7 +131,7 @@ public partial class MainWindow
             {
                 Content = "",
                 Padding = new Thickness(6, 2, 6, 2),
-                ToolTip = $"Togli {entry.Pattern} dall'elenco",
+                ToolTip = L.T("main.remove-from-list", entry.Pattern),
                 Background = System.Windows.Media.Brushes.Transparent,
                 BorderThickness = new Thickness(0),
             };

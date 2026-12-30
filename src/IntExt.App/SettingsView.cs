@@ -22,9 +22,9 @@ public sealed partial class SettingsView : UserControl
 
     private static readonly (Section Id, string Label)[] Sections =
     [
-        (Section.General, "Generale"), (Section.Look, "Aspetto"), (Section.Alerts, "Avvisi e soglie"), (Section.Lists, "Liste e database"),
-        (Section.Pin, "PIN"), (Section.Updates, "Aggiornamenti"), (Section.Shortcuts, "Scorciatoie"), (Section.Accessibility, "Accessibilità"),
-        (Section.Guide, "Guida e glossario"),
+        (Section.General, L.T("settings.general")), (Section.Look, L.T("settings.appearance")), (Section.Alerts, L.T("settings.alerts-and-thresholds")), (Section.Lists, L.T("settings.lists-and-databases")),
+        (Section.Pin, "PIN"), (Section.Updates, L.T("settings.updates")), (Section.Shortcuts, L.T("settings.shortcuts")), (Section.Accessibility, L.T("settings.accessibility")),
+        (Section.Guide, L.T("settings.guide-and-glossary")),
     ];
 
     private readonly MainWindow _owner;
@@ -54,7 +54,7 @@ public sealed partial class SettingsView : UserControl
             _tabs[id] = tab;
             nav.Children.Add(tab);
         }
-        var header = Header("Impostazioni", Caption("valgono per tutta l'app"));
+        var header = Header(L.T("settings.settings"), Caption(L.T("settings.these-apply-to-whole-app")));
         header.Margin = new Thickness(0, 0, 0, 6);
         var scroll = new ScrollViewer
         {
@@ -155,7 +155,7 @@ public sealed partial class SettingsView : UserControl
 
     private StackPanel General()
     {
-        var panel = Page("Generale", "");
+        var panel = Page(L.T("settings.general"), "");
         var start = new ComboBox { MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (var (name, label) in Preferences.Pages) start.Items.Add(new ComboBoxItem { Content = label, Tag = name });
         var current = NavAliases.Resolve(_settings.StartPage ?? "NavNetOverview");
@@ -166,28 +166,28 @@ public sealed partial class SettingsView : UserControl
             StartPageChoice.Set(_settings, name);
         };
         if (Languages.ChoiceAvailable) panel.Children.Add(LanguageRow());
-        panel.Children.Add(Row("Guida al primo avvio", GuideButton(),
+        panel.Children.Add(Row(L.T("settings.welcome-guide"), GuideButton(),
             ""));
-        panel.Children.Add(Row("Scheda all'apertura", start, "Se è in una sezione nascosta si apre la prima sezione visibile."));
-        var sectionsTitle = Title("Sezioni nella barra in alto");
+        panel.Children.Add(Row(L.T("settings.start-page"), start, L.T("settings.if-its-in-hidden-section-first")));
+        var sectionsTitle = Title(L.T("settings.sections-in-top-bar"));
         sectionsTitle.Margin = new Thickness(0, 6, 0, 2);
         panel.Children.Add(sectionsTitle);
-        var sectionsNote = Caption("La mia pagina resta sempre.", wrap: true);
+        var sectionsNote = Caption(L.T("settings.my-page-is-always-there"), wrap: true);
         sectionsNote.Margin = new Thickness(0, 0, 0, 10);
         panel.Children.Add(sectionsNote);
         var picker = (FrameworkElement)SectionPicker.Build(_settings, columns: 4, _owner.ApplyHiddenSections, barOrder: true);
         picker.Margin = new Thickness(0, 0, 0, 18);
         panel.Children.Add(picker);
         panel.Children.Add(UnitsRow());
-        panel.Children.Add(Row("Periodi degli storici", HistoryPeriods.Toggle(HistoryPeriods.SettingText, indent: false), HistoryPeriods.SettingHelp));
+        panel.Children.Add(Row(L.T("settings.history-periods"), HistoryPeriods.Toggle(HistoryPeriods.SettingText, indent: false), HistoryPeriods.SettingHelp));
         panel.Children.Add(FileRow());
         panel.Children.Add(ResetRow());
-        panel.Children.Add(Row("Memoria a finestra chiusa", Toggle("Libera la memoria quando chiudi la finestra", _settings.ReleaseDashboardOnClose, on =>
+        panel.Children.Add(Row(L.T("settings.memory-when-window-is-closed"), Toggle(L.T("settings.free-up-memory-when-you-close"), _settings.ReleaseDashboardOnClose, on =>
         {
             _settings.ReleaseDashboardOnClose = on;
             _settings.Save();
             _owner.ReleaseOnClose = on;
-        }), "Acceso: la finestra chiusa libera memoria e si riapre in 1-2 secondi in più."));
+        }), L.T("settings.on-closing-window-frees-memory-and")));
         panel.Children.Add(DeviceFormRow());
         panel.Children.Add(Row(WriteSplitSetting.RowName, WriteSplitSetting.Control(_model), WriteSplitSetting.Note));
         return panel;
@@ -216,24 +216,24 @@ public sealed partial class SettingsView : UserControl
             ChartLooks.RedrawAll();
         }
         var bytes = Choice(_settings.ByteUnits, v => Set(() => _settings.ByteUnits = v),
-            ("binary", "Byte in base 1024: KB, MB (come Windows)"), ("decimal", "Byte in base 1000: kB, MB (come dischi e operatori)"),
-            ("iec", "Byte in base 1024: KiB, MiB"));
-        AutomationProperties.SetName(bytes, "Byte");
+            ("binary", L.T("settings.bytes-in-multiples-1024-kb-mb")), ("decimal", L.T("settings.bytes-in-multiples-1000-kb-mb")),
+            ("iec", L.T("settings.bytes-in-multiples-1024-kib-mib")));
+        AutomationProperties.SetName(bytes, L.T("settings.bytes"));
         bytes.Margin = new Thickness(0, 0, 0, 8);
         var stack = new StackPanel();
         stack.Children.Add(bytes);
         foreach (var box in new[]
                  {
-                     Toggle("Velocità in bit al secondo (Mbit/s, come l'operatore)", _settings.RatesInBits, on => Set(() => _settings.RatesInBits = on)),
-                     Toggle("Temperature in °F", _settings.TemperatureUnit == "F", on => Set(() => _settings.TemperatureUnit = on ? "F" : "C")),
-                     Toggle("Orari come «oggi 14:32» invece della data", _settings.TimeStyle == "day", on => Set(() => _settings.TimeStyle = on ? "day" : "date")),
+                     Toggle(L.T("settings.speeds-in-bits-per-second-mbit"), _settings.RatesInBits, on => Set(() => _settings.RatesInBits = on)),
+                     Toggle(L.T("settings.temperatures-in-f"), _settings.TemperatureUnit == "F", on => Set(() => _settings.TemperatureUnit = on ? "F" : "C")),
+                     Toggle(L.T("settings.times-as-today-14-32-instead"), _settings.TimeStyle == "day", on => Set(() => _settings.TimeStyle = on ? "day" : "date")),
                  })
         {
             box.Margin = new Thickness(0, 0, 0, 6);
             box.HorizontalAlignment = HorizontalAlignment.Left;
             stack.Children.Add(box);
         }
-        return Row("Unità e orari", stack, "");
+        return Row(L.T("settings.units-and-times"), stack, "");
     }
 
     /// <summary>
@@ -243,7 +243,7 @@ public sealed partial class SettingsView : UserControl
     private Grid DeviceFormRow()
     {
         var box = new ComboBox { MinWidth = 220, HorizontalAlignment = HorizontalAlignment.Left };
-        foreach (var (value, text) in new[] { (DeviceForm.Auto, "Automatico"), (DeviceForm.Desktop, "PC fisso"), (DeviceForm.Laptop, "Portatile") })
+        foreach (var (value, text) in new[] { (DeviceForm.Auto, L.T("settings.automatic")), (DeviceForm.Desktop, L.T("settings.desktop-pc")), (DeviceForm.Laptop, L.T("settings.laptop")) })
             box.Items.Add(new ComboBoxItem { Content = text, Tag = value });
         var current = DeviceForm.Normalize(_settings.DeviceForm);
         box.SelectedItem = box.Items.OfType<ComboBoxItem>().First(i => (string)i.Tag == current);
@@ -251,7 +251,7 @@ public sealed partial class SettingsView : UserControl
         void ShowVerdict()
         {
             var v = PowerState.Form(_settings);
-            verdict.Text = $"Adesso: {(v.IsLaptop ? "portatile" : "PC fisso")} ({v.Reason}).";
+            verdict.Text = L.T("settings.now", v.IsLaptop ? L.T("settings.laptop-2") : L.T("settings.desktop-pc-2"), v.Reason);
         }
         box.SelectionChanged += (_, _) =>
         {
@@ -266,13 +266,13 @@ public sealed partial class SettingsView : UserControl
         stack.Children.Add(box);
         verdict.Margin = new Thickness(0, 6, 0, 0);
         stack.Children.Add(verdict);
-        return Row("Tipo di PC", stack,
-            "Sui portatili la Panoramica mostra la batteria al posto dell'alimentatore.");
+        return Row(L.T("settings.type-pc"), stack,
+            L.T("settings.on-laptops-overview-shows-battery-instead"));
     }
 
     private StackPanel Look()
     {
-        var panel = Page("Aspetto", "");
+        var panel = Page(L.T("settings.appearance"), "");
         var themes = new WrapPanel();
         foreach (var theme in ThemeManager.Themes)
         {
@@ -281,21 +281,21 @@ public sealed partial class SettingsView : UserControl
             b.Checked += (_, _) => ThemeManager.Select(theme);
             themes.Children.Add(b);
         }
-        panel.Children.Add(Row("Tema", themes));
-        panel.Children.Add(Row("Colori delle misure", Button("Ripristina i colori delle schede", ThemeManager.ResetColors),
+        panel.Children.Add(Row(L.T("settings.theme"), themes));
+        panel.Children.Add(Row(L.T("settings.measurement-colours"), Button(L.T("settings.restore-card-colours"), ThemeManager.ResetColors),
             ""));
-        panel.Children.Add(Row("Spessore delle linee", Choice(LineWidths.Select(w => w.Value).OrderBy(v => Math.Abs(v - _settings.ChartLineWidth)).First(), width =>
+        panel.Children.Add(Row(L.T("settings.line-thickness"), Choice(LineWidths.Select(w => w.Value).OrderBy(v => Math.Abs(v - _settings.ChartLineWidth)).First(), width =>
         {
             _settings.ChartLineWidth = IntExt.Core.Charts.ChartLook.GlobalLineWidth = width;
             _settings.Save();
             ChartLooks.RedrawAll();
-        }, LineWidths), "Uno solo, per tutti i grafici dell'app."));
-        panel.Children.Add(Row("Dettaglio dei grafici", Toggle("Dettaglio su tutti i grafici insieme", _settings.ChartHoverAll, on =>
+        }, LineWidths), L.T("settings.one-setting-for-every-chart-in")));
+        panel.Children.Add(Row(L.T("settings.chart-details"), Toggle(L.T("settings.show-details-on-all-charts-together"), _settings.ChartHoverAll, on =>
         {
             _settings.ChartHoverAll = ChartHover.Sync = on;
             _settings.Save();
-        }), "Acceso: il dettaglio compare su tutti i grafici della pagina nello stesso istante."));
-        panel.Children.Add(Row("Logo in filigrana", Toggle("Logo dietro le Panoramiche e gli Strumenti", _settings.ShowBrandWatermark, on =>
+        }), L.T("settings.on-details-appear-on-every-chart")));
+        panel.Children.Add(Row(L.T("settings.watermark-logo"), Toggle(L.T("settings.logo-behind-overviews-and-tools"), _settings.ShowBrandWatermark, on =>
         {
             _settings.ShowBrandWatermark = on;
             _settings.Save();
@@ -306,24 +306,24 @@ public sealed partial class SettingsView : UserControl
 
     /// <summary>Spessori delle linee dei grafici, in pixel (0 = quello normale di ogni grafico).</summary>
     private static readonly (double Value, string Text)[] LineWidths =
-        [(0.0, "Normale"), (1.0, "Sottile"), (2.5, "Medio"), (3.0, "Spesso"), (4.0, "Molto spesso")];
+        [(0.0, L.T("settings.normal")), (1.0, L.T("settings.thin")), (2.5, L.T("settings.medium")), (3.0, L.T("settings.thick")), (4.0, L.T("settings.extra-thick"))];
 
     private StackPanel Alerts()
     {
-        var panel = Page("Avvisi e soglie", "Le soglie si regolano accanto a ciò che misurano:");
-        panel.Children.Add(Row("Traffico", Button("Soglie di traffico…", () => _owner.OpenNav("NavNetwork")),
-            "Rete › Protezione › Firewall e soglie: avviso se un programma o la linea superano una velocità per un certo tempo."));
-        panel.Children.Add(Row("Quote", Button("Quote di traffico…", () => _owner.OpenNav("NavNetControl")),
-            "Rete › Protezione › Programmi e quote: avviso all'80% e al superamento, con blocco facoltativo."));
+        var panel = Page(L.T("settings.alerts-and-thresholds"), L.T("settings.thresholds-are-set-next-to-what"));
+        panel.Children.Add(Row(L.T("settings.traffic"), Button(L.T("settings.traffic-thresholds"), () => _owner.OpenNav("NavNetwork")),
+            L.T("settings.network-protection-firewall-and-thresholds-alert")));
+        panel.Children.Add(Row(L.T("settings.data-limits-2"), Button(L.T("settings.data-limits"), () => _owner.OpenNav("NavNetControl")),
+            L.T("settings.network-protection-programs-and-data-limits")));
         panel.Children.Add(ProgramWatchRow());
-        panel.Children.Add(Row("Blacklist", Button("Comportamento delle liste…", () => _owner.OpenNav("NavBlacklist")),
-            "Per ogni lista: spenta, solo nota, avviso con Blocca e Consenti, oppure blocco automatico."));
-        panel.Children.Add(Row("Sensori", Button("Soglie dei sensori…", () => _owner.OpenNav("NavSensors")),
-            "Sistema › Sensori: temperature e ventole oltre una soglia per un certo tempo."));
-        panel.Children.Add(Row("Dischi", Button("Soglie dei dischi…", () => _owner.OpenNav("NavDisks")),
-            "Sistema › Dischi: usura e temperatura di un disco oltre una soglia, settori riallocati."));
-        panel.Children.Add(Row("Wi-Fi", Button("Avvisi del Wi-Fi…", () => _owner.OpenNav("NavOpsWifi")),
-            "Rete di casa › Collegamento: reti aperte, protezione più debole, segnale debole, cambi di access point."));
+        panel.Children.Add(Row(L.T("settings.blacklists"), Button(L.T("settings.list-behaviour"), () => _owner.OpenNav("NavBlacklist")),
+            L.T("settings.for-each-list-off-note-only")));
+        panel.Children.Add(Row(L.T("settings.sensors"), Button(L.T("settings.sensor-thresholds"), () => _owner.OpenNav("NavSensors")),
+            L.T("settings.system-sensors-temperatures-and-fans-past")));
+        panel.Children.Add(Row(L.T("settings.disks"), Button(L.T("settings.disk-thresholds"), () => _owner.OpenNav("NavDisks")),
+            L.T("settings.system-disks-disks-wear-or-temperature")));
+        panel.Children.Add(Row("Wi-Fi", Button(L.T("settings.wi-fi-alerts"), () => _owner.OpenNav("NavOpsWifi")),
+            L.T("settings.home-network-link-open-networks-weaker")));
         return panel;
     }
 
@@ -331,7 +331,7 @@ public sealed partial class SettingsView : UserControl
     private Grid ProgramWatchRow()
     {
         var enabled = _model.Last?.ProgramWatchEnabled;
-        var box = Toggle("Avvisa quando un programma nuovo o modificato usa la rete", enabled ?? true, _ => { });
+        var box = Toggle(L.T("settings.tell-me-when-new-or-modified"), enabled ?? true, _ => { });
         box.IsEnabled = enabled is not null;
         box.Click += async (_, _) =>
         {
@@ -341,21 +341,20 @@ public sealed partial class SettingsView : UserControl
             box.IsEnabled = true;
             if (response is { Ok: true }) return;
             box.IsChecked = !on;
-            MessageBox.Show(Window.GetWindow(this)!, response?.Error ?? "Il servizio di InteX Sentinel non risponde: impostazione non cambiata.",
+            MessageBox.Show(Window.GetWindow(this)!, response?.Error ?? L.T("settings.intex-sentinel-service-isnt-responding-setting"),
                 "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         };
-        return Row("Programmi nuovi in rete", Inline(box, Button("Elenco dei programmi…", () => _owner.OpenNav("NavNetControl"))),
-            (enabled is null ? "Servizio non raggiungibile o precedente alla 1.1.0. " : "") +
-            "Avviso quando un programma mai visto usa la rete, o quando uno conosciuto cambia firma o file.");
+        return Row(L.T("settings.new-programs-on-network"), Inline(box, Button(L.T("settings.program-list"), () => _owner.OpenNav("NavNetControl"))),
+            L.T("settings.alert-when-program-never-seen-before", enabled is null ? L.T("settings.service-not-reachable-or-older-than") : ""));
     }
 
     private StackPanel Lists()
     {
-        var panel = Page("Liste e database", "Nulla si scarica da solo: liste e database si aggiornano solo quando premi un pulsante.");
-        var all = Button("Aggiorna tutto", () => _ = UpdateAllAsync(), accent: true);
+        var panel = Page(L.T("settings.lists-and-databases"), L.T("settings.nothing-downloads-by-itself-lists-and"));
+        var all = Button(L.T("settings.update-everything"), () => _ = UpdateAllAsync(), accent: true);
         all.HorizontalAlignment = HorizontalAlignment.Left;
         all.Margin = new Thickness(0, 0, 0, 12);
-        all.ToolTip = "Scarica adesso le blacklist accese, il database ASN e il database geografico";
+        all.ToolTip = L.T("settings.downloads-enabled-blacklists-asn-database-and");
         panel.Children.Add(all);
         // Le stesse barre della guida al primo avvio (1.1.4): una per lista e per database, anche per gli «Aggiorna» dei riquadri.
         _progress ??= new DownloadProgress(_model) { Follow = true, Margin = new Thickness(0, 0, 0, 12) };
@@ -363,8 +362,8 @@ public sealed partial class SettingsView : UserControl
         panel.Children.Add(Free(_progress));
 
         var lists = new StackPanel();
-        lists.Children.Add(Header("Blacklist", Caption("segnalare e bloccare le destinazioni pericolose"),
-            Inline(Button("Aggiorna", () => _ = UpdateListsAsync()), Button("Comportamento delle liste…", () => _owner.OpenNav("NavBlacklist")))));
+        lists.Children.Add(Header(L.T("settings.blacklists"), Caption(L.T("settings.flag-and-block-dangerous-destinations")),
+            Inline(Button(L.T("settings.update"), () => _ = UpdateListsAsync()), Button(L.T("settings.list-behaviour"), () => _owner.OpenNav("NavBlacklist")))));
         _listsState.Margin = new Thickness(0, 6, 0, 0);
         lists.Children.Add(Free(_listsState));
         panel.Children.Add(Card(lists));
@@ -381,24 +380,24 @@ public sealed partial class SettingsView : UserControl
 
     private StackPanel Pin()
     {
-        var panel = Page("PIN", "Un PIN chiesto all'apertura della dashboard.");
+        var panel = Page("PIN", L.T("settings.pin-to-enter-when-dashboard-opens"));
         // Come le altre sezioni: etichetta nella colonna di sinistra, pulsanti e stato in quella di destra.
         var buttons = new WrapPanel();
         var stack = new StackPanel();
         stack.Children.Add(buttons);
         _pinState.Margin = new Thickness(0, 6, 0, 0);
         stack.Children.Add(Free(_pinState));
-        panel.Children.Add(Row("PIN della dashboard", stack));
+        panel.Children.Add(Row(L.T("settings.dashboard-pin"), stack));
         void Refresh()
         {
             buttons.Children.Clear();
-            _pinState.Text = _settings.Pin is null ? "Nessun PIN: la dashboard si apre subito." : "PIN attivo: la dashboard lo chiede all'apertura.";
+            _pinState.Text = _settings.Pin is null ? L.T("settings.no-pin-dashboard-opens-straight-away") : L.T("settings.pin-on-dashboard-asks-for-it");
             if (_settings.Pin is null)
-                buttons.Children.Add(Button("Imposta un PIN…", () => { PinWindow.SetNew(_settings, _owner); Refresh(); }, accent: true));
+                buttons.Children.Add(Button(L.T("settings.set-pin"), () => { PinWindow.SetNew(_settings, _owner); Refresh(); }, accent: true));
             else
             {
-                buttons.Children.Add(Button("Cambia PIN…", () => { if (PinWindow.Unlock(_settings)) PinWindow.SetNew(_settings, _owner); Refresh(); }));
-                buttons.Children.Add(Button("Rimuovi PIN…", () =>
+                buttons.Children.Add(Button(L.T("settings.change-pin"), () => { if (PinWindow.Unlock(_settings)) PinWindow.SetNew(_settings, _owner); Refresh(); }));
+                buttons.Children.Add(Button(L.T("settings.remove-pin"), () =>
                 {
                     if (!PinWindow.Unlock(_settings)) return;
                     _settings.Pin = null;
@@ -415,18 +414,18 @@ public sealed partial class SettingsView : UserControl
 
     private StackPanel Updates()
     {
-        var panel = Page("Aggiornamenti", "Le versioni nuove arrivano dalla pagina Releases di InteX Sentinel su GitHub.");
+        var panel = Page(L.T("settings.updates"), L.T("settings.new-versions-come-from-intex-sentinel"));
         var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
-        panel.Children.Add(Row("Versione installata", new TextBlock { Text = version is null ? "—" : $"{version.Major}.{version.Minor}.{version.Build}", VerticalAlignment = VerticalAlignment.Center }));
-        panel.Children.Add(Row("Versione nuova", Button("Cerca aggiornamenti…", () => UpdateWindow.Open(_owner), accent: true),
+        panel.Children.Add(Row(L.T("settings.installed-version"), new TextBlock { Text = version is null ? "—" : $"{version.Major}.{version.Minor}.{version.Build}", VerticalAlignment = VerticalAlignment.Center }));
+        panel.Children.Add(Row(L.T("settings.new-version"), Button(L.T("settings.check-for-updates"), () => UpdateWindow.Open(_owner), accent: true),
             UpdateNotice.StillSkipped(_settings.SkippedVersion, UpdateWindow.CurrentVersion()) is { } skipped
-                ? $"Hai scelto di saltare la {skipped}: l'avviso torna con la versione successiva. Con il pulsante puoi installarla lo stesso."
+                ? L.T("settings.you-chose-to-skip-youll-be", skipped)
                 : null));
-        panel.Children.Add(Row("Avviso all'avvio", Toggle("Avvisami quando esce una versione nuova", _settings.CheckUpdatesAtStart, on =>
+        panel.Children.Add(Row(L.T("settings.notice-at-start-up"), Toggle(L.T("settings.tell-me-when-new-version-is"), _settings.CheckUpdatesAtStart, on =>
         {
             _settings.CheckUpdatesAtStart = on;
             _settings.Save();
-        }), "A ogni avvio del servizio l'app chiede a GitHub le versioni: GitHub vede l'IP del PC e la versione installata."));
+        }), L.T("settings.each-time-service-starts-app-asks")));
         return panel;
     }
 
@@ -436,15 +435,14 @@ public sealed partial class SettingsView : UserControl
     {
         if (_model.Last is not { } s)
         {
-            _listsState.Text = "In attesa del servizio…";
+            _listsState.Text = L.T("settings.waiting-for-service");
             return;
         }
         var loaded = s.Blacklists.Where(b => b.Ranges > 0).ToList();
         var last = loaded.Select(b => b.LastUpdate).Where(t => t is not null).DefaultIfEmpty(null).Max();
         _listsState.Text = loaded.Count == 0
-            ? "Nessuna lista scaricata: l'app non può riconoscere le destinazioni pericolose finché non premi «Aggiorna»."
-            : $"{IntExt.Core.Counted.Of(loaded.Count, "lista", "liste")} sul PC · {IntExt.Core.Counted.Of(loaded.Sum(b => (long)b.Ranges), "voce", "voci")} · ultimo aggiornamento {(last is { } t ? DisplayUnits.WhenPhrase(t) : "sconosciuto")}" +
-              (last is { } l && DateTimeOffset.Now - l > TimeSpan.FromDays(7) ? " · più di 7 giorni fa: conviene aggiornare" : "");
+            ? L.T("settings.no-lists-downloaded-app-cant-recognise")
+            : L.T("settings.on-this-pc-last-updated", L.N("settings.list", loaded.Count), L.N("settings.entry", loaded.Sum(b => (long)b.Ranges)), last is { } t ? DisplayUnits.WhenPhrase(t) : L.T("settings.at-unknown-time"), last is { } l && DateTimeOffset.Now - l > TimeSpan.FromDays(7) ? L.T("settings.more-than-7-days-ago-worth") : "");
     }
 
     private async Task UpdateListsAsync()
@@ -452,11 +450,11 @@ public sealed partial class SettingsView : UserControl
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.UpdateBlacklists, null, null));
         if (response is { Ok: true })
         {
-            _listsState.Text = "Download delle liste avviato.";
+            _listsState.Text = L.T("settings.list-download-started");
             _progress?.Start(lists: true, asn: false, geo: false);
             return;
         }
-        MessageBox.Show(_owner, response?.Error ?? "Il servizio non risponde: nessun download avviato.", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageBox.Show(_owner, response?.Error ?? L.T("settings.service-isnt-responding-no-download-started"), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     /// <summary>«Aggiorna tutto»: blacklist (dal servizio), database ASN e geografico (dall'app), uno dopo l'altro.</summary>
@@ -471,22 +469,22 @@ public sealed partial class SettingsView : UserControl
     /// <summary>Riapre la guida al primo avvio (1.0: richiamo permanente). Riaprirla non scarica nulla da sola.</summary>
     private Button GuideButton()
     {
-        var b = Button("Riapri la guida al primo avvio", () => new FirstRunWindow(_owner, _model, _settings).ShowDialog(), accent: true);
+        var b = Button(L.T("settings.reopen-welcome-guide"), () => new FirstRunWindow(_owner, _model, _settings).ShowDialog(), accent: true);
         b.HorizontalAlignment = HorizontalAlignment.Left;
         return b;
     }
 
     private StackPanel Guide()
     {
-        var panel = Page("Guida e glossario", "");
+        var panel = Page(L.T("settings.guide-and-glossary"), "");
         if (Languages.ChoiceAvailable) panel.Children.Add(LanguageRow());
-        panel.Children.Add(Row("Guida al primo avvio", GuideButton(),
-            "Le cinque schermate del primo avvio."));
+        panel.Children.Add(Row(L.T("settings.welcome-guide"), GuideButton(),
+            L.T("settings.five-screens-shown-at-first-start")));
 
-        var tutorialsTitle = Title("Tutorial guidati");
+        var tutorialsTitle = Title(L.T("settings.guided-tutorials"));
         tutorialsTitle.Margin = new Thickness(0, 10, 0, 2);
         panel.Children.Add(tutorialsTitle);
-        panel.Children.Add(Caption("Si aprono anche dal pulsante «?» in alto.", wrap: true));
+        panel.Children.Add(Caption(L.T("settings.you-can-also-open-them-with"), wrap: true));
         foreach (var (group, items) in IntExt.Core.Help.Tutorials.Grouped)
         {
             var groupTitle = new TextBlock { Text = group, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 2) };
@@ -494,18 +492,18 @@ public sealed partial class SettingsView : UserControl
             foreach (var tutorial in items)
             {
                 var id = tutorial.Id;
-                var start = Button("Avvia", () => _owner.StartTutorial(id));
+                var start = Button(L.T("settings.start"), () => _owner.StartTutorial(id));
                 start.HorizontalAlignment = HorizontalAlignment.Left;
-                start.ToolTip = $"Avvia il tutorial «{tutorial.Title}» ({tutorial.Steps.Count} passi)";
-                panel.Children.Add(Row(tutorial.Title, start, $"{tutorial.Summary} {tutorial.Steps.Count} passi."));
+                start.ToolTip = L.T("settings.start-tutorial-steps", tutorial.Title, tutorial.Steps.Count);
+                panel.Children.Add(Row(tutorial.Title, start, L.T("settings.steps", tutorial.Summary, tutorial.Steps.Count)));
             }
         }
 
-        var glossaryTitle = Title("Glossario");
+        var glossaryTitle = Title(L.T("settings.glossary"));
         glossaryTitle.Margin = new Thickness(0, 10, 0, 6);
         panel.Children.Add(glossaryTitle);
         var search = new SearchField { MaxWidth = 360, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 12) };
-        search.Box.ToolTip = "Cerca un termine";
+        search.Box.ToolTip = L.T("settings.search-for-term");
         var list = new StackPanel();
         void Fill()
         {
@@ -513,7 +511,7 @@ public sealed partial class SettingsView : UserControl
             var found = IntExt.Core.Help.Glossary.Search(search.Text);
             if (found.Count == 0)
             {
-                list.Children.Add(Caption("Nessun termine trovato: prova con un'altra parola.", wrap: true));
+                list.Children.Add(Caption(L.T("settings.no-terms-found-try-another-word"), wrap: true));
                 return;
             }
             foreach (var entry in found)
@@ -521,7 +519,7 @@ public sealed partial class SettingsView : UserControl
                 var item = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
                 item.Children.Add(new TextBlock { Text = entry.Term, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
                 item.Children.Add(new TextBlock { Text = entry.Meaning, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
-                var where = Caption("Dove: " + entry.Where, wrap: true);
+                var where = Caption(L.T("settings.where", entry.Where), wrap: true);
                 where.Margin = new Thickness(0, 2, 0, 0);
                 item.Children.Add(where);
                 list.Children.Add(item);

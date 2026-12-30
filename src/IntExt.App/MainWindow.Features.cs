@@ -54,8 +54,8 @@ public partial class MainWindow
         AttachMenu<AlertRow>(AlertsGrid, AlertMenu, row => OpenDestinationDetails(row.Address));
         AttachMenu<ProgramRow>(ProgramsGrid, (menu, row) =>
         {
-            menu.Items.Add(Item("Dettagli e grafico del programma…", () => OpenProgramDetails(row.Program), bold: true));
-            menu.Items.Add(Item($"Mostra solo le connessioni di {row.Program}", () => ConnectionsSearch.Box.Text = row.Program));
+            menu.Items.Add(Item(L.T("main.program-details-and-chart"), () => OpenProgramDetails(row.Program), bold: true));
+            menu.Items.Add(Item(L.T("main.show-only-connections-from", row.Program), () => ConnectionsSearch.Box.Text = row.Program));
             AddProgramControlItems(menu, row.Program, row.Path);
         }, row => OpenProgramDetails(row.Program));
 
@@ -83,14 +83,14 @@ public partial class MainWindow
             nameof(ConnectionRow.State));
 
         var hiddenStates = _settings.HiddenStates.Count;
-        StatesButtonText.Text = hiddenStates == 0 ? "Stati: tutti" : $"Stati: {IntExt.Core.Counted.Of(hiddenStates, "nascosto", "nascosti")}";
+        StatesButtonText.Text = hiddenStates == 0 ? L.T("main.states-all") : L.T("main.states", L.N("main.hidden-2", hiddenStates));
         var total = _settings.ExcludedAddresses.Count;
         var active = _settings.ExcludedAddresses.Count(x => x.Enabled);
-        ExclusionsButtonText.Text = total == 0 ? "Indirizzi esclusi: nessuno"
-            : active == total ? $"Indirizzi esclusi: {total}"
-            : $"Indirizzi esclusi: {active} di {total} attivi";
+        ExclusionsButtonText.Text = total == 0 ? L.T("main.excluded-addresses-none")
+            : active == total ? L.T("main.excluded-addresses", total)
+            : L.T("main.excluded-addresses-on", active, total);
         HiddenInfo.Visibility = ShowHiddenButton.Visibility = _hiddenKeys.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        HiddenInfo.Text = _hiddenKeys.Count == 1 ? "1 riga nascosta" : $"{_hiddenKeys.Count} righe nascoste";
+        HiddenInfo.Text = _hiddenKeys.Count == 1 ? L.T("main.1-row-hidden") : L.T("main.rows-hidden", _hiddenKeys.Count);
         if (_connectionsTable is { } t) t.ShowCount(ConnectionsCount, t.CountText);
         else ConnectionsCount.Text = "";
     }
@@ -98,10 +98,10 @@ public partial class MainWindow
     private void StatesButton_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = StatesButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        menu.Items.Add(Item("Mostra tutti gli stati", () => SetHiddenStates([])));
-        menu.Items.Add(Item("Solo connessioni attive (ESTABLISHED e UDP)",
+        menu.Items.Add(Item(L.T("main.show-all-states"), () => SetHiddenStates([])));
+        menu.Items.Add(Item(L.T("main.active-connections-only-established-and-udp"),
             () => SetHiddenStates(ConnectionFilter.KnownStates.Where(s => s != "ESTABLISHED" && s != ConnectionFilter.UdpState))));
-        menu.Items.Add(Item("Nascondi TIME_WAIT e CLOSE_WAIT", () => SetHiddenStates(["TIME_WAIT", "CLOSE_WAIT"])));
+        menu.Items.Add(Item(L.T("main.hide-time-wait-and-close-wait"), () => SetHiddenStates(["TIME_WAIT", "CLOSE_WAIT"])));
         menu.Items.Add(new Separator());
         foreach (var state in ConnectionFilter.KnownStates)
         {
@@ -109,8 +109,8 @@ public partial class MainWindow
             {
                 Header = state switch
                 {
-                    ConnectionFilter.UdpState => "UDP con interlocutore",
-                    "LISTENING" => "LISTENING (endpoint UDP aperti)",
+                    ConnectionFilter.UdpState => L.T("main.udp-with-peer"),
+                    "LISTENING" => L.T("main.listening-open-udp-endpoints"),
                     _ => state,
                 },
                 IsCheckable = true,
@@ -195,30 +195,30 @@ public partial class MainWindow
     private void ConnectionMenu(ContextMenu menu, ConnectionRow row)
     {
         var ip = row.RemoteAddress;
-        menu.Items.Add(Item("Grafico e dettagli della connessione…", () => OpenConnectionDetails(row), bold: true));
-        menu.Items.Add(Item($"Dettagli del programma {row.Program}…", () => OpenProgramDetails(row.Program)));
+        menu.Items.Add(Item(L.T("main.connection-chart-and-details"), () => OpenConnectionDetails(row), bold: true));
+        menu.Items.Add(Item(L.T("main.details-for", row.Program), () => OpenProgramDetails(row.Program)));
         AddBlockDestinationItem(menu, ip);
         AddProgramControlItems(menu, row.Program, row.ProgramPath);
-        var highlight = new MenuItem { Header = $"Evidenzia le connessioni verso {ip}", IsCheckable = true, IsChecked = _highlighted.Contains(ip) };
+        var highlight = new MenuItem { Header = L.T("main.highlight-connections-to", ip), IsCheckable = true, IsChecked = _highlighted.Contains(ip) };
         highlight.Click += (_, _) => ToggleHighlight(ip);
         menu.Items.Add(highlight);
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Nascondi questa riga", () =>
+        menu.Items.Add(Item(L.T("main.hide-this-row"), () =>
         {
             _hiddenKeys.Add(row.Key);
             ApplyConnectionFilter();
         }));
-        menu.Items.Add(Item($"Escludi {ip} dalla tabella", () => AddExclusions(ip)));
+        menu.Items.Add(Item(L.T("main.leave-out-table", ip), () => AddExclusions(ip)));
         menu.Items.Add(new Separator());
         if (_model.Last?.Vetted.Any(v => v.Address == ip) == true)
-            menu.Items.Add(Item("Dettagli della destinazione e tentativi bloccati…", () => OpenDestinationDetails(ip)));
+            menu.Items.Add(Item(L.T("main.destination-details-and-blocked-attempts"), () => OpenDestinationDetails(ip)));
         if (IPAddress.TryParse(ip, out var parsed) && IpClassifier.IsPublic(parsed) && !row.IsBlacklisted)
-            menu.Items.Add(Item($"Aggiungi {ip} alla blacklist manuale…", () => _ = AddManualFromConnectionAsync(row, row.RemoteAddress)));
+            menu.Items.Add(Item(L.T("main.add-to-manual-blacklist", ip), () => _ = AddManualFromConnectionAsync(row, row.RemoteAddress)));
         if (DomainName.TryNormalize(row.Host, out var domain) && !row.IsBlacklisted)
-            menu.Items.Add(Item($"Aggiungi il dominio {domain} alla blacklist manuale…", () => _ = AddManualFromConnectionAsync(row, domain)));
+            menu.Items.Add(Item(L.T("main.add-domain-to-manual-blacklist", domain), () => _ = AddManualFromConnectionAsync(row, domain)));
         if (GeoStore.Enabled && IPAddress.TryParse(ip, out var onMap) && IpClassifier.IsPublic(onMap))
-            menu.Items.Add(Item("Mostra sulla mappa", () => ShowOnMap(ip)));
-        menu.Items.Add(Item($"Copia l'indirizzo {ip}", () => QuickActions.Copy(ip)).In(MenuBand.Copy));
+            menu.Items.Add(Item(L.T("main.show-on-map"), () => ShowOnMap(ip)));
+        menu.Items.Add(Item(L.T("main.copy-address", ip), () => QuickActions.Copy(ip)).In(MenuBand.Copy));
     }
 
     /// <summary>«Blocca questa destinazione…» (0.23.0): solo per indirizzi pubblici non ancora bloccati.</summary>
@@ -233,30 +233,30 @@ public partial class MainWindow
     private void AddProgramControlItems(ContextMenu menu, string program, string? path)
     {
         if (path is null) return;
-        menu.Items.Add(Item($"Blocca {program} in rete…", () => _ = NetControlDialogs.BlockProgramAsync(this, _model, path)));
-        menu.Items.Add(Item($"Quota di traffico per {program}…", () => _ = NetControlDialogs.EditQuotaAsync(this, _model, path: path)));
+        menu.Items.Add(Item(L.T("main.block-from-network", program), () => _ = NetControlDialogs.BlockProgramAsync(this, _model, path)));
+        menu.Items.Add(Item(L.T("main.data-limit-for", program), () => _ = NetControlDialogs.EditQuotaAsync(this, _model, path: path)));
         ProgramActions.AddVirusTotalItem(menu, this, path);
     }
 
     private void VettedMenu(ContextMenu menu, VettedRow row)
     {
-        menu.Items.Add(Item("Dettagli e tentativi bloccati…", () => OpenDestinationDetails(row.Address), bold: true));
-        menu.Items.Add(Item(row.IsBlocked ? "Sblocca (consenti)" : "Blocca", () =>
+        menu.Items.Add(Item(L.T("main.details-and-blocked-attempts"), () => OpenDestinationDetails(row.Address), bold: true));
+        menu.Items.Add(Item(row.IsBlocked ? L.T("main.unblock-allow") : L.T("main.block"), () =>
             _ = DecideAsync(row.IsBlocked ? IpcRequestKind.Allow : IpcRequestKind.Block, row.Address)));
         if (row.IsTemporary)
-            menu.Items.Add(Item("Conferma il blocco (non scade più)", () => _ = DecideAsync(IpcRequestKind.Block, row.Address)));
+            menu.Items.Add(Item(L.T("main.make-block-permanent-no-expiry"), () => _ = DecideAsync(IpcRequestKind.Block, row.Address)));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item($"Copia l'indirizzo {row.Address}", () => QuickActions.Copy(row.Address)).In(MenuBand.Copy));
+        menu.Items.Add(Item(L.T("main.copy-address", row.Address), () => QuickActions.Copy(row.Address)).In(MenuBand.Copy));
     }
 
     /// <summary>Più connessioni scelte insieme.</summary>
     private void ConnectionsMenu(ContextMenu menu, IReadOnlyList<ConnectionRow> rows)
     {
         var addresses = rows.Select(r => r.RemoteAddress).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        menu.Items.Add(MenuGrammar.Header($"{rows.Count} connessioni selezionate ({IntExt.Core.Counted.Of(addresses.Count, "indirizzo", "indirizzi")})"));
+        menu.Items.Add(MenuGrammar.Header(L.T("main.connections-selected", rows.Count, L.N("main.address", addresses.Count))));
         var allHighlighted = addresses.All(_highlighted.Contains);
-        menu.Items.Add(Item(allHighlighted ? IntExt.Core.Counted.Word(addresses.Count, "Togli l'evidenziazione da questo indirizzo", "Togli l'evidenziazione da questi indirizzi")
-            : IntExt.Core.Counted.Word(addresses.Count, "Evidenzia le connessioni verso questo indirizzo", "Evidenzia le connessioni verso questi indirizzi"), () =>
+        menu.Items.Add(Item(allHighlighted ? L.N("main.remove-highlight-from-this-address", addresses.Count)
+            : L.N("main.highlight-connections-to-this-address", addresses.Count), () =>
         {
             foreach (var ip in addresses)
                 if (allHighlighted) _highlighted.Remove(ip); else _highlighted.Add(ip);
@@ -265,14 +265,14 @@ public partial class MainWindow
             foreach (var r in _model.Connections.Rows) r.IsHighlighted = _highlighted.Contains(r.RemoteAddress);
         }));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item($"Nascondi queste {rows.Count} righe", () =>
+        menu.Items.Add(Item(L.T("main.hide-these-rows", rows.Count), () =>
         {
             foreach (var r in rows) _hiddenKeys.Add(r.Key);
             ApplyConnectionFilter();
         }));
-        menu.Items.Add(Item(addresses.Count == 1 ? "Escludi questo indirizzo dalla tabella" : $"Escludi questi {addresses.Count} indirizzi dalla tabella", () => AddExclusions(string.Join(",", addresses))));
+        menu.Items.Add(Item(addresses.Count == 1 ? L.T("main.leave-this-address-out-table") : L.T("main.leave-these-addresses-out-table", addresses.Count), () => AddExclusions(string.Join(",", addresses))));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Copia gli indirizzi", () => QuickActions.Copy(string.Join(Environment.NewLine, addresses))).In(MenuBand.Copy));
+        menu.Items.Add(Item(L.T("main.copy-addresses"), () => QuickActions.Copy(string.Join(Environment.NewLine, addresses))).In(MenuBand.Copy));
         if (_connectionsTable is { } table) menu.Items.Add(table.SelectAllMenuItem());
     }
 
@@ -281,15 +281,15 @@ public partial class MainWindow
     {
         var toBlock = rows.Where(r => !r.IsBlocked).ToList();
         var toAllow = rows.Where(r => r.IsBlocked).ToList();
-        menu.Items.Add(MenuGrammar.Header($"{rows.Count} destinazioni selezionate"));
-        var block = Item($"Blocca ({toBlock.Count})", () => _ = DecideManyAsync(IpcRequestKind.Block, toBlock));
+        menu.Items.Add(MenuGrammar.Header(L.T("main.destinations-selected", rows.Count)));
+        var block = Item(L.T("main.block-2", toBlock.Count), () => _ = DecideManyAsync(IpcRequestKind.Block, toBlock));
         block.IsEnabled = toBlock.Count > 0;
         menu.Items.Add(block);
-        var allow = Item($"Sblocca, consenti ({toAllow.Count})", () => _ = DecideManyAsync(IpcRequestKind.Allow, toAllow));
+        var allow = Item(L.T("main.unblock-and-allow", toAllow.Count), () => _ = DecideManyAsync(IpcRequestKind.Allow, toAllow));
         allow.IsEnabled = toAllow.Count > 0;
         menu.Items.Add(allow);
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Copia gli indirizzi", () => QuickActions.Copy(string.Join(Environment.NewLine, rows.Select(r => r.Address)))).In(MenuBand.Copy));
+        menu.Items.Add(Item(L.T("main.copy-addresses"), () => QuickActions.Copy(string.Join(Environment.NewLine, rows.Select(r => r.Address)))).In(MenuBand.Copy));
         menu.Items.Add(_tables[3].Table.SelectAllMenuItem());
     }
 
@@ -297,15 +297,10 @@ public partial class MainWindow
     {
         if (rows.Count == 0) return;
         var block = kind == IpcRequestKind.Block;
-        var message = $"{(block ? "Bloccare" : "Sbloccare")} {IntExt.Core.Counted.Of(rows.Count, "destinazione", "destinazioni")}?\n\n" +
-                      BulkText.List(rows.Select(r => r.Host.Length > 0 ? $"{r.Address} ({r.Host})" : r.Address)) + "\n\n" +
-                      (block
-                          ? "Per ogni indirizzo il servizio di InteX Sentinel (amministratore) crea due regole del Firewall di Windows, " +
-                            "in entrata e in uscita, chiamate «IntExtMonitor – Blocca <indirizzo>»: è lo stesso blocco del pulsante «Blocca», ripetuto per ognuna."
-                          : "Per ogni indirizzo il servizio di InteX Sentinel (amministratore) rimuove le regole del Firewall di Windows " +
-                            "«IntExtMonitor – Blocca <indirizzo>» che aveva creato. Alla prossima connessione verso questi indirizzi l'alert ricomparirà.") +
-                      "\n\nPuoi cambiare idea in ogni momento dalla lista Vagliate.";
-        var answer = MessageBox.Show(this, message, block ? "Blocca destinazioni" : "Sblocca destinazioni",
+        var message = L.T("main.you-can-change-your-mind-at", block ? L.T("main.block-3") : L.T("main.unblock"), L.N("main.destination", rows.Count), BulkText.List(rows.Select(r => r.Host.Length > 0 ? $"{r.Address} ({r.Host})" : r.Address)), block
+                          ? L.T("main.for-each-address-intex-sentinel-service")
+                          : L.T("main.for-each-address-intex-sentinel-service-2"));
+        var answer = MessageBox.Show(this, message, block ? L.T("main.block-destinations") : L.T("main.unblock-destinations"),
             MessageBoxButton.YesNo, block ? MessageBoxImage.Question : MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
         if (await _model.ConfirmAsync(rows.Select(r => new IpcRequest(kind, r.Address)).ToArray()) is { } refused)
@@ -322,16 +317,16 @@ public partial class MainWindow
             if (error is not null) failed.Add((row.Address, error));
             else done++;
         }
-        if (BulkText.Summary(done, block ? "destinazioni bloccate" : "destinazioni sbloccate", Array.Empty<(string, string)>(), failed) is { } summary)
+        if (BulkText.Summary(done, block ? L.T("main.destinations-blocked") : L.T("main.destinations-unblocked"), Array.Empty<(string, string)>(), failed) is { } summary)
             MessageBox.Show(this, summary, "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private void AlertMenu(ContextMenu menu, AlertRow row)
     {
-        menu.Items.Add(Item("Dettagli della destinazione…", () => OpenDestinationDetails(row.Address), bold: true));
+        menu.Items.Add(Item(L.T("main.destination-details"), () => OpenDestinationDetails(row.Address), bold: true));
         AddBlockDestinationItem(menu, row.Address);
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item($"Copia l'indirizzo {row.Address}", () => QuickActions.Copy(row.Address)).In(MenuBand.Copy));
+        menu.Items.Add(Item(L.T("main.copy-address", row.Address), () => QuickActions.Copy(row.Address)).In(MenuBand.Copy));
     }
 
     private void ToggleHighlight(string ip)
@@ -348,15 +343,14 @@ public partial class MainWindow
 
     private async Task AddManualFromConnectionAsync(ConnectionRow row, string entry)
     {
-        var what = entry == row.RemoteAddress ? "questo indirizzo" : "questo dominio e i suoi sottodomini";
+        var what = entry == row.RemoteAddress ? L.T("main.this-address") : L.T("main.this-domain-and-its-subdomains");
         var answer = MessageBox.Show(this,
-            $"Aggiungere {entry} alla blacklist manuale?\n\nLe prossime connessioni verso {what} saranno trattate " +
-            "come quelle verso le liste pubbliche, con il comportamento scelto per «Aggiunti a mano». Puoi toglierlo in ogni momento da Rete › Protezione › Liste.",
+            L.T("main.add-to-manual-blacklist-from-now", entry, what),
             "InteX Sentinel", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
-        var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.AddManualEntry, entry, $"Da una connessione di {row.Program}"));
+        var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.AddManualEntry, entry, L.T("main.from-connection-made-by", row.Program)));
         if (response is not { Ok: true })
-            MessageBox.Show(this, response?.Error ?? "Il servizio non risponde.", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, response?.Error ?? L.T("main.service-isnt-responding"), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         _blacklistLoaded = false;
     }
 
@@ -365,8 +359,7 @@ public partial class MainWindow
     /// <summary>Tentativi bloccati (prima un chip a parte nella barra in alto): ora nel suggerimento del chip Protezione.</summary>
     private static string? BlockedSummary(Snapshot s) =>
         s.BlockedAttemptsTotal == 0 && s.BlockCounterProblem is null ? null :
-        $"Tentativi fermati: ultime 24 ore {s.BlockedAttemptsLastDay:N0} · in totale {s.BlockedAttemptsTotal:N0}" +
-        (s.BlockCounterProblem is null ? "" : $"\nAttenzione: {s.BlockCounterProblem}.");
+        L.T("main.attempts-stopped-last-24-hours-total", s.BlockedAttemptsLastDay, s.BlockedAttemptsTotal, s.BlockCounterProblem is null ? "" : L.T("main.warning", s.BlockCounterProblem));
 
     /// <summary>Destinazioni vagliate ordinate per ultimo tentativo bloccato.</summary>
     private void ShowBlockedAttempts()
@@ -390,18 +383,18 @@ public partial class MainWindow
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.GetBlacklistEntries, null, BlacklistSearch.Text));
         if (response is not { Ok: true, Browse: { } browse })
         {
-            BlacklistCount.Text = "servizio non in esecuzione";
+            BlacklistCount.Text = L.T("main.service-not-running");
             BlacklistEntriesGrid.ItemsSource = null;
-            TableEmptyState.SetEmptyText(BlacklistEntriesGrid, "Liste non lette", "Il servizio non è in esecuzione");
+            TableEmptyState.SetEmptyText(BlacklistEntriesGrid, L.T("main.lists-not-read"), L.T("main.service-isnt-running"));
             _blacklistLoaded = false;
             return;
         }
         BlacklistEntriesGrid.ItemsSource = browse.Entries;
-        if (BlacklistSearch.Text.Length > 0) TableEmptyState.SetEmptyText(BlacklistEntriesGrid, "Nessuna corrispondenza", "Non è in nessuna lista");
+        if (BlacklistSearch.Text.Length > 0) TableEmptyState.SetEmptyText(BlacklistEntriesGrid, L.T("main.no-matches"), L.T("main.it-isnt-on-any-list"));
         else TableEmptyState.ClearEmptyText(BlacklistEntriesGrid);
         BlacklistCount.Text = browse.Total > browse.Entries.Count
-            ? $"{browse.Entries.Count:N0} di {browse.Total:N0}: affina la ricerca per vederle tutte"
-            : browse.Total == 0 && BlacklistSearch.Text.Length > 0 ? "nessuna corrispondenza: non è in nessuna lista" : $"{browse.Total:N0}";
+            ? L.T("main.narrow-your-search-to-see-them", browse.Entries.Count, browse.Total)
+            : browse.Total == 0 && BlacklistSearch.Text.Length > 0 ? L.T("main.no-matches-it-isnt-on-any") : $"{browse.Total:N0}";
         ShowManual(response.ManualEntries ?? []);
     }
 
@@ -425,7 +418,7 @@ public partial class MainWindow
         var response = await _model.SendAsync(new IpcRequest(IpcRequestKind.AddManualEntry, address, ManualNoteBox.Text));
         if (response is not { Ok: true })
         {
-            ManualError.Text = response?.Error ?? "Il servizio non risponde: impossibile aggiungere.";
+            ManualError.Text = response?.Error ?? L.T("main.service-isnt-responding-nothing-was-added");
             ManualError.Visibility = Visibility.Visible;
             return;
         }

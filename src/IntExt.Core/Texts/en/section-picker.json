@@ -1,0 +1,11 @@
+{
+  "section-picker.protection-stays-on-even-with-network": "Protection stays on even with “Network” turned off.",
+  "section-picker.show-all": "Show all",
+  "section-picker.turns-all-four-sections-back-on": "Turns all four sections back on.",
+  "section-picker.ping-1-1-1-1-12": "ping 1.1.1.1\n12 ms · 11 ms · 13 ms\ntraceroute · 8 hops",
+  "section-picker.phone": "Phone",
+  "section-picker.printer": "Printer",
+  "section-picker.show": "Show {0}",
+  "section-picker.shown-in-bar-at-top": "{0}: shown in the bar at the top",
+  "section-picker.hidden": "{0}: hidden"
+}

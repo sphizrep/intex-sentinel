@@ -1,0 +1,14 @@
+{
+  "write-split-setting.tell-temporary-from-permanent-writes-in": "Tell temporary from permanent writes in History",
+  "write-split-setting.service-keeps-light-watch-on-disk": "The service keeps a light watch on the disk, even with the app closed: usually less than 1% of CPU.",
+  "write-split-setting.intex-sentinel-service-isnt-responding": "The InteX Sentinel service isn't responding.",
+  "write-split-setting.setting-not-saved": "Setting not saved.",
+  "write-split-setting.status-not-available-service-isnt-responding": "Status not available: the service isn't responding.",
+  "write-split-setting.off": "Off.",
+  "write-split-setting.on-from-now-on-history-records": "On: from now on, History records temporary and permanent writes.",
+  "write-split-setting.on-but-disk-watch-didnt-start": "On, but the disk watch didn't start ({0}). The service will keep trying.",
+  "write-split-setting.on": "On.",
+  "write-split-setting.disk-writes": "Disk writes",
+  "write-split-setting.takes-effect-immediately-even-with-app": "Takes effect immediately, even with the app closed. {0}",
+  "write-split-setting.reading-status": "Reading the status…"
+}

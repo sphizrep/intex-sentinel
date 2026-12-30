@@ -12,7 +12,7 @@ namespace IntExt.App;
 /// </summary>
 public partial class MainWindow
 {
-    private const string TutorialMenuHeader = "Tutorial di questa pagina";
+    private static string TutorialMenuHeader => L.T("main.tutorial-for-this-page");
 
     private TutorialGuide? _tutorialGuide;
 
@@ -39,15 +39,15 @@ public partial class MainWindow
     {
         var menu = new ContextMenu();
         if (Tutorials.ForPage(TutorialNav()) is { } here)
-            menu.Items.Add(MenuGrammar.Item($"Tutorial di questa pagina: {here.Title}", () => StartTutorial(here.Id), bold: true));
+            menu.Items.Add(MenuGrammar.Item(L.T("main.tutorial-for-this-page-2", here.Title), () => StartTutorial(here.Id), bold: true));
         else
-            menu.Items.Add(MenuGrammar.Unavailable(TutorialMenuHeader, "non ancora disponibile"));
+            menu.Items.Add(MenuGrammar.Unavailable(TutorialMenuHeader, L.T("main.not-available-yet")));
         foreach (var t in Tutorials.Common)
         {
             var id = t.Id;
             menu.Items.Add(MenuGrammar.Item(t.Title, () => StartTutorial(id), MenuBand.Page));
         }
-        menu.Items.Add(MenuGrammar.Item("Tutti i tutorial e il glossario…", OpenTutorialList, MenuBand.Customize));
+        menu.Items.Add(MenuGrammar.Item(L.T("main.all-tutorials-and-glossary"), OpenTutorialList, MenuBand.Customize));
         MenuGrammar.Normalize(menu);
         MenuGrammar.OpenUnder(menu, TutorialButton);
     }
@@ -67,6 +67,7 @@ public partial class MainWindow
     private FrameworkElement? ResolveTutorialAnchor(TutorialAnchor anchor)
     {
         var page = CurrentPage();
+        var names = L.Shown(anchor.Value); // i titoli dei tutorial sono in italiano: a schermo possono essere in un'altra lingua
         switch (anchor.Kind)
         {
             case TutorialAnchorKind.Page:
@@ -78,16 +79,16 @@ public partial class MainWindow
             case TutorialAnchorKind.Card:
                 if (page is null) return null;
                 var regions = PageEditor.Regions(page).Where(r => r.Element.IsVisible).ToList();
-                var region = regions.FirstOrDefault(r => string.Equals(r.Title, anchor.Value, StringComparison.CurrentCultureIgnoreCase))
-                             ?? regions.FirstOrDefault(r => r.Title.StartsWith(anchor.Value, StringComparison.CurrentCultureIgnoreCase));
+                var region = regions.FirstOrDefault(r => names.Any(n => string.Equals(r.Title, n, StringComparison.CurrentCultureIgnoreCase)))
+                             ?? regions.FirstOrDefault(r => names.Any(n => r.Title.StartsWith(n, StringComparison.CurrentCultureIgnoreCase)));
                 // Un titolo che non è di un riquadro riconosciuto (sezione senza bordo): ci si aggancia al titolo stesso.
                 return region?.Element ?? ResolveTutorialAnchor(new TutorialAnchor(TutorialAnchorKind.Text, anchor.Value));
             case TutorialAnchorKind.Text:
                 if (page is null) return null;
                 var texts = Descendants(page).OfType<TextBlock>().Where(t => t.IsVisible).ToList();
-                var text = texts.FirstOrDefault(t => string.Equals(t.Text, anchor.Value, StringComparison.CurrentCulture))
-                           ?? texts.FirstOrDefault(t => t.Text.StartsWith(anchor.Value, StringComparison.CurrentCulture))
-                           ?? texts.FirstOrDefault(t => string.Equals(t.Text, anchor.Value, StringComparison.CurrentCultureIgnoreCase)); // titoli di sezione in maiuscolo
+                var text = texts.FirstOrDefault(t => names.Any(n => string.Equals(t.Text, n, StringComparison.CurrentCulture)))
+                           ?? texts.FirstOrDefault(t => names.Any(n => t.Text.StartsWith(n, StringComparison.CurrentCulture)))
+                           ?? texts.FirstOrDefault(t => names.Any(n => string.Equals(t.Text, n, StringComparison.CurrentCultureIgnoreCase))); // titoli di sezione in maiuscolo
                 return text is null ? null : ControlOf(text);
             case TutorialAnchorKind.Table:
                 return page is null ? null : Descendants(page).OfType<DataGrid>().FirstOrDefault(g => g.IsVisible);

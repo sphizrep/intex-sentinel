@@ -15,7 +15,7 @@ namespace IntExt.App;
 /// </summary>
 public partial class MainWindow
 {
-    private const string HiddenNote = "nascosta";
+    private static string HiddenNote => L.T("main.hidden");
     private readonly Dictionary<Panel, TextBlock> _moreMarks = new();
     private TextBlock? _sectionMark;
 
@@ -41,7 +41,7 @@ public partial class MainWindow
         {
             var menu = SectionMine.ContextMenu;
             menu.Items.Clear();
-            menu.Items.Add(MenuGrammar.Item("Apri La mia pagina", () => SectionMine.IsChecked = true, bold: true));
+            menu.Items.Add(MenuGrammar.Item(L.T("main.open-my-page"), () => SectionMine.IsChecked = true, bold: true));
             menu.Items.Add(StartPageChoice.Item(_settings, StartPageChoice.MyPageNav));
             AddSectionManageItems(menu);
             MenuGrammar.Normalize(menu);
@@ -101,7 +101,7 @@ public partial class MainWindow
             var menu = group.ContextMenu;
             menu.Items.Clear();
             var label = _tabOriginalNames.GetValueOrDefault(group.Name)?.ToString() ?? group.Content?.ToString() ?? "";
-            menu.Items.Add(MenuGrammar.Item($"Apri {group.Content}", () => group.IsChecked = true, bold: true));
+            menu.Items.Add(MenuGrammar.Item(L.T("main.open", group.Content), () => group.IsChecked = true, bold: true));
             menu.Items.Add(StartPageChoice.Item(_settings, StartTabOf(group).Name));
             AddTabCustomItems(menu, group, group.Name, label, detach: false);
             MenuGrammar.Normalize(menu);
@@ -128,8 +128,8 @@ public partial class MainWindow
     }
 
     private string RowLabel(Panel row) =>
-        row == NetTabs ? "Rete" : row == HomeTabs ? "Rete di casa" : row == SysTabs ? "Sistema" : row == OpsTabs ? "Strumenti"
-        : Groups().FirstOrDefault(g => g.Row == row).Group?.Content?.ToString() ?? "questa riga";
+        row == NetTabs ? L.T("main.network") : row == HomeTabs ? L.T("main.home-network") : row == SysTabs ? L.T("main.system") : row == OpsTabs ? L.T("main.tools")
+        : Groups().FirstOrDefault(g => g.Row == row).Group?.Content?.ToString() ?? L.T("main.this-row");
 
     private static List<string> TabNamesOf(Panel row) => row.Children.OfType<RadioButton>().Select(t => t.Name).ToList();
 
@@ -150,7 +150,7 @@ public partial class MainWindow
         var label = RowLabel(row);
         var tabs = row.Children.OfType<RadioButton>().ToList();
         if (tabs.Count == 0) return;
-        menu.Items.Add(new MenuItem { Header = $"Schede di {label}", IsEnabled = false, FontWeight = FontWeights.SemiBold }.In(MenuBand.Page));
+        menu.Items.Add(new MenuItem { Header = L.T("main.tabs", label), IsEnabled = false, FontWeight = FontWeights.SemiBold }.In(MenuBand.Page));
         foreach (var tab in tabs)
         {
             var name = tab.Name;
@@ -167,18 +167,18 @@ public partial class MainWindow
                 item!.InputGestureText = visible ? "" : HiddenNote;
             }, MenuBand.Page, staysOpen: true);
             item.InputGestureText = shown ? "" : HiddenNote;
-            item.ToolTip = "Con la spunta la scheda è nella riga; senza è nascosta. L'ultima scheda visibile non si può togliere.";
+            item.ToolTip = L.T("main.ticked-tabs-are-in-row-others");
             menu.Items.Add(item);
         }
         var names = tabs.Select(t => t.Name).ToList();
         if (names.Any(_settings.HiddenTabs.Contains))
-            menu.Items.Add(MenuGrammar.Item("Mostra tutte le schede", () =>
+            menu.Items.Add(MenuGrammar.Item(L.T("main.show-all-tabs"), () =>
             {
                 _settings.HiddenTabs.RemoveAll(names.Contains);
                 SaveTabs();
             }, MenuBand.Page));
         if (TabRowReset.HasCustom(_settings.TabNames, _settings.HiddenTabs, _settings.TabOrder, row.Name, names))
-            menu.Items.Add(MenuGrammar.Item($"Rimetti le schede di {label} come all'inizio", () =>
+            menu.Items.Add(MenuGrammar.Item(L.T("main.reset-tabs", label), () =>
             {
                 TabRowReset.Apply(_settings.TabNames, _settings.TabNameOrigins, _settings.HiddenTabs, _settings.TabOrder, row.Name, names);
                 RestoreRowOrder(row);
@@ -192,7 +192,7 @@ public partial class MainWindow
     /// </summary>
     private void AddSectionManageItems(ContextMenu menu)
     {
-        menu.Items.Add(new MenuItem { Header = "Sezioni nella barra", IsEnabled = false, FontWeight = FontWeights.SemiBold }.In(MenuBand.Page));
+        menu.Items.Add(new MenuItem { Header = L.T("main.sections-in-bar"), IsEnabled = false, FontWeight = FontWeights.SemiBold }.In(MenuBand.Page));
         foreach (var id in MainSections.BarOrder)
         {
             var section = MainSections.All.First(s => s.Id == id);
@@ -208,11 +208,11 @@ public partial class MainWindow
                 item!.InputGestureText = visible ? "" : HiddenNote;
             }, MenuBand.Page, staysOpen: true);
             item.InputGestureText = shown ? "" : HiddenNote;
-            item.ToolTip = section.Description + "\nNascondere una sezione toglie solo il pulsante: protezione, avvisi e storici continuano.";
+            item.ToolTip = L.T("main.hiding-section-only-removes-its-button", section.Description);
             menu.Items.Add(item);
         }
         if (_settings.HiddenSections.Count > 0)
-            menu.Items.Add(MenuGrammar.Item("Mostra tutte le sezioni", () =>
+            menu.Items.Add(MenuGrammar.Item(L.T("main.show-all-sections"), () =>
             {
                 _settings.HiddenSections.Clear();
                 _settings.Save();
@@ -256,7 +256,7 @@ public partial class MainWindow
     /// «⋯» in fondo a un pannello: visibile solo se c'è qualcosa di nascosto. Una volta creato resta nel pannello
     /// (invisibile ma al suo posto), così un menu aperto da lì non perde l'elemento a cui è agganciato.
     /// </summary>
-    private static void PlaceMark(Panel panel, TextBlock mark, int hidden, string one, string many)
+    private static void PlaceMark(Panel panel, TextBlock mark, int hidden, string text)
     {
         if (panel.Children.Count == 0 || !ReferenceEquals(panel.Children[^1], mark))
         {
@@ -264,7 +264,7 @@ public partial class MainWindow
             panel.Children.Add(mark);
         }
         mark.Visibility = hidden > 0 ? Visibility.Visible : Visibility.Hidden;
-        if (hidden > 0) Describe(mark, hidden == 1 ? one : string.Format(many, hidden));
+        if (hidden > 0) Describe(mark, text);
     }
 
     /// <summary>Mette in fondo a ogni riga di schede il «⋯», secondo le schede nascoste.</summary>
@@ -278,7 +278,7 @@ public partial class MainWindow
                 if (hidden == 0) continue;
                 _moreMarks[row] = mark = MoreMark(m => OpenBelow(m, menu => AddRowManageItems(menu, row)));
             }
-            PlaceMark(row, mark, hidden, "1 scheda nascosta in questa riga: clic per rimetterla", "{0} schede nascoste in questa riga: clic per rimetterle");
+            PlaceMark(row, mark, hidden, L.N("main.tab-hidden-in-this-row-click", hidden));
         }
     }
 
@@ -292,6 +292,6 @@ public partial class MainWindow
             _sectionMark = MoreMark(m => OpenBelow(m, AddSectionManageItems));
             _sectionMark.Padding = new Thickness(8, 0, 8, 0);
         }
-        PlaceMark(SectionBar, _sectionMark, hidden, "1 sezione nascosta: clic per rimetterla", "{0} sezioni nascoste: clic per rimetterle");
+        PlaceMark(SectionBar, _sectionMark, hidden, L.N("main.section-hidden-click-to-bring-it", hidden));
     }
 }

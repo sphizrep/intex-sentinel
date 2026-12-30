@@ -41,7 +41,7 @@
                             </LinearGradientBrush>
                         </Run.Foreground></Run><Run Text=" SENTINEL" FontWeight="Light" FontSize="12" Typography.Capitals="Normal" />
                     </TextBlock>
-                    <TextBlock Text="Con chi parla il tuo PC" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{local:Text main.see-who-your-pc-is-talking}" Style="{StaticResource Caption}" />
                 </StackPanel>
             </StackPanel>
 
@@ -49,17 +49,17 @@
             <StackPanel x:Name="SectionBar" DockPanel.Dock="Left" Orientation="Horizontal" Margin="36,0,0,0" VerticalAlignment="Center">
                 <!-- La mia pagina: elementi scelti da pagine diverse, senza schede sotto -->
                 <RadioButton x:Name="SectionMine" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             AutomationProperties.Name="La mia pagina" Checked="Section_Checked" ToolTip="La mia pagina: i riquadri che scegli tu">
+                             AutomationProperties.Name="{local:Text main.my-page}" Checked="Section_Checked" ToolTip="{local:Text main.my-page-cards-you-choose}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                        <TextBlock Text="La mia pagina" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{local:Text main.my-page}" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="SectionNet" GroupName="section" Style="{StaticResource NavItem}" IsChecked="True" FontSize="15"
-                             AutomationProperties.Name="Rete" Checked="Section_Checked" ToolTip="Dove vanno le connessioni, traffico, protezione e storico">
+                             AutomationProperties.Name="{local:Text main.network}" Checked="Section_Checked" ToolTip="{local:Text main.where-connections-go-traffic-protection-and}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE774;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                        <TextBlock Text="Rete" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{local:Text main.network}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         <Border x:Name="NetBadge" Visibility="Collapsed" Background="#FFE03E3E" CornerRadius="9" MinWidth="18" Height="18"
                                 Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center">
                             <TextBlock x:Name="NetBadgeText" Foreground="White" FontSize="11" FontWeight="SemiBold"
@@ -68,17 +68,17 @@
                     </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="SectionHome" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             AutomationProperties.Name="Rete di casa" Checked="Section_Checked" ToolTip="Dispositivi della rete di casa, Sentinella, router e Wi-Fi">
+                             AutomationProperties.Name="{local:Text main.home-network}" Checked="Section_Checked" ToolTip="{local:Text main.devices-on-your-home-network-sentinel}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                        <TextBlock Text="Rete di casa" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{local:Text main.home-network}" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </RadioButton>
                 <RadioButton x:Name="SectionSys" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             AutomationProperties.Name="Sistema" Checked="Section_Checked" ToolTip="Risorse del PC, processi, dischi, avvio, sensori e storico">
+                             AutomationProperties.Name="{local:Text main.system}" Checked="Section_Checked" ToolTip="{local:Text main.pc-resources-processes-disks-startup-sensors}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                        <TextBlock Text="Sistema" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{local:Text main.system}" Margin="8,0,0,0" VerticalAlignment="Center" />
                         <Border x:Name="SysBadge" Visibility="Collapsed" Background="#FFE03E3E" CornerRadius="9" MinWidth="18" Height="18"
                                 Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center">
                             <TextBlock x:Name="SysBadgeText" Foreground="White" FontSize="11" FontWeight="SemiBold"
@@ -88,46 +88,46 @@
                 </RadioButton>
                 <!-- Strumenti (ex Net-Ops Center): prove di rete da lanciare a mano -->
                 <RadioButton x:Name="SectionOps" GroupName="section" Style="{StaticResource NavItem}" FontSize="15"
-                             AutomationProperties.Name="Strumenti" Checked="Section_Checked" ToolTip="Strumenti: ping, traceroute, DNS, porte e RiR Query">
+                             AutomationProperties.Name="{local:Text main.tools}" Checked="Section_Checked" ToolTip="{local:Text main.tools-ping-traceroute-dns-ports-and}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                        <TextBlock Text="Strumenti" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{local:Text main.tools}" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </RadioButton>
             </StackPanel>
 
             <Button x:Name="A11yButton" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="10,6"
-                    VerticalAlignment="Center" Click="A11y_Click" ToolTip="Accessibilità: dimensione del testo, contrasto, animazioni"
-                    AutomationProperties.Name="Accessibilità">
+                    VerticalAlignment="Center" Click="A11y_Click" ToolTip="{local:Text main.accessibility-text-size-contrast-motion}"
+                    AutomationProperties.Name="{local:Text main.accessibility}">
                 <TextBlock Text="Aa" FontWeight="SemiBold" VerticalAlignment="Center" />
             </Button>
             <!-- Tutorial guidati: quello della pagina aperta, quelli comuni e l'elenco completo -->
             <Button x:Name="TutorialButton" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="12,6"
-                    VerticalAlignment="Center" Click="Tutorial_Click" ToolTip="Tutorial: la guida a passi di questa pagina e l'elenco di tutti i tutorial"
+                    VerticalAlignment="Center" Click="Tutorial_Click" ToolTip="{local:Text main.tutorial-step-by-step-guide-to}"
                     AutomationProperties.Name="Tutorial">
                 <TextBlock Text="?" FontWeight="SemiBold" VerticalAlignment="Center" />
             </Button>
             <Button x:Name="SettingsButton" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="10,6"
-                    VerticalAlignment="Center" Click="Settings_Click" ToolTip="Impostazioni: generale, aspetto, avvisi e soglie, liste e database, PIN, aggiornamenti"
-                    AutomationProperties.Name="Impostazioni">
+                    VerticalAlignment="Center" Click="Settings_Click" ToolTip="{local:Text main.settings-general-appearance-alerts-and-thresholds}"
+                    AutomationProperties.Name="{local:Text main.settings}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="SettingsButtonText" Text="Impostazioni" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="SettingsButtonText" Text="{local:Text main.settings}" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
             <!-- Centro avvisi: tutti gli avvisi in un elenco solo; diventa rosso quando una destinazione aspetta una decisione -->
             <Button x:Name="AlertsButton" DockPanel.Dock="Right" Margin="10,0,0,0" Padding="10,6"
-                    VerticalAlignment="Center" Click="AlertsButton_Click" ToolTip="Centro avvisi: blacklist, traffico, quote, sensori, dischi, rete di casa e Wi-Fi">
+                    VerticalAlignment="Center" Click="AlertsButton_Click" ToolTip="{local:Text main.alert-centre-blacklists-traffic-data-limits-2}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="AlertsButtonIcon" Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="AlertsButtonText" Text="Avvisi" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="AlertsButtonText" Text="{local:Text main.alerts-2}" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
             <!-- Stato della protezione: clic = Rete › Protezione -->
             <Border x:Name="ServiceChip" DockPanel.Dock="Right" Style="{StaticResource Chip}" Cursor="Hand" MouseLeftButtonUp="ServiceChip_Click">
                 <StackPanel Orientation="Horizontal">
                     <Ellipse x:Name="ServiceDot" Width="8" Height="8" Fill="Gray" VerticalAlignment="Center" />
-                    <TextBlock x:Name="ServiceChipText" Text="Connessione al servizio…" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ServiceChipText" Text="{local:Text main.connecting-to-service}" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
         </DockPanel>
@@ -142,50 +142,50 @@
             <Grid HorizontalAlignment="Left">
                 <StackPanel x:Name="NetTabs" Orientation="Horizontal">
                     <RadioButton x:Name="NavNetOverview" GroupName="nav" Style="{StaticResource Tab}" IsChecked="True"
-                                 Content="Panoramica" Checked="Nav_Checked" ToolTip="Mappa delle connessioni, traffico, destinazioni da vagliare e ultimi avvisi" />
+                                 Content="{local:Text main.overview}" Checked="Nav_Checked" ToolTip="{local:Text main.connection-map-traffic-destinations-to-review}" />
                     <!-- Schede con una seconda riga: gruppo proprio per restare accese sopra di essa -->
                     <RadioButton x:Name="NavConnGroup" GroupName="navgroup.conn" Style="{StaticResource Tab}"
-                                 Content="Connessioni" Checked="Group_Checked" ToolTip="Connessioni attive e traffico per programma, in tabella o in grafici" />
+                                 Content="{local:Text main.connections}" Checked="Group_Checked" ToolTip="{local:Text main.active-connections-and-traffic-by-program}" />
                     <RadioButton x:Name="NavProtection" GroupName="navgroup.prot" Style="{StaticResource Tab}"
-                                 Content="Protezione" Checked="Group_Checked" ToolTip="Destinazioni vagliate, liste, firewall e soglie, programmi bloccati e quote" />
+                                 Content="{local:Text main.protection}" Checked="Group_Checked" ToolTip="{local:Text main.reviewed-destinations-lists-firewall-and-thresholds}" />
                     <RadioButton x:Name="NavHistory" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Storico" Checked="Nav_Checked" ToolTip="Report giornalieri e settimanali del traffico per programma e destinazione" />
+                                 Content="{local:Text main.history}" Checked="Nav_Checked" ToolTip="{local:Text main.daily-and-weekly-traffic-reports-by}" />
                 </StackPanel>
                 <StackPanel x:Name="HomeTabs" Orientation="Horizontal" Visibility="Collapsed">
                     <RadioButton x:Name="NavLan" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Dispositivi" Checked="Nav_Checked" ToolTip="Dispositivi collegati alla rete di casa: nome, tipo, produttore, quando sono stati visti" />
+                                 Content="{local:Text main.devices}" Checked="Nav_Checked" ToolTip="{local:Text main.devices-on-your-home-network-name}" />
                     <RadioButton x:Name="NavHomeRouter" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Sentinella e router" Checked="Nav_Checked" ToolTip="Sentinella, linea, IP pubblico, porte UPnP e DHCP" />
+                                 Content="{local:Text main.sentinel-and-router}" Checked="Nav_Checked" ToolTip="{local:Text main.sentinel-internet-connection-public-ip-upnp}" />
                     <RadioButton x:Name="NavOpsWifi" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Collegamento" Checked="Nav_Checked" ToolTip="Collegamento attivo, via cavo o Wi-Fi: velocità, segnale, protezione e avvisi" />
+                                 Content="{local:Text main.link}" Checked="Nav_Checked" ToolTip="{local:Text main.active-link-wired-or-wi-fi}" />
                 </StackPanel>
                 <StackPanel x:Name="SysTabs" Orientation="Horizontal" Visibility="Collapsed">
                     <RadioButton x:Name="NavSysOverview" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Panoramica" Checked="Nav_Checked" ToolTip="Stato del PC e avvisi dei sensori" />
+                                 Content="{local:Text main.overview}" Checked="Nav_Checked" ToolTip="{local:Text main.pc-status-and-sensor-alerts}" />
                     <RadioButton x:Name="NavResGroup" GroupName="navgroup.res" Style="{StaticResource Tab}"
-                                 Content="Risorse" Checked="Group_Checked" ToolTip="Tutti i grafici del PC; Processore e GPU in dettaglio" />
+                                 Content="{local:Text main.resources}" Checked="Group_Checked" ToolTip="{local:Text main.all-pcs-charts-processor-and-gpu}" />
                     <RadioButton x:Name="NavProcGroup" GroupName="navgroup.proc" Style="{StaticResource Tab}"
-                                 Content="Processi" Checked="Group_Checked" ToolTip="Programmi in esecuzione, uno per uno o raggruppati per programma con i loro grafici" />
+                                 Content="{local:Text main.processes}" Checked="Group_Checked" ToolTip="{local:Text main.running-programs-one-by-one-or}" />
                     <RadioButton x:Name="NavDiskGroup" GroupName="navgroup.disk" Style="{StaticResource Tab}"
-                                 Content="Dischi" Checked="Group_Checked" ToolTip="Spazio, salute e pulizia dei dischi; la mappa di dischi, partizioni e cartelle" />
+                                 Content="{local:Text main.disks}" Checked="Group_Checked" ToolTip="{local:Text main.disk-space-health-and-clean-up}" />
                     <RadioButton x:Name="NavStartup" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Avvio e servizi" Checked="Nav_Checked" ToolTip="Programmi che partono all'accesso e servizi di Windows" />
+                                 Content="{local:Text main.startup-and-services}" Checked="Nav_Checked" ToolTip="{local:Text main.programs-that-start-when-you-sign}" />
                     <RadioButton x:Name="NavSensors" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Sensori" Checked="Nav_Checked" ToolTip="Temperature, ventole e soglie" />
+                                 Content="{local:Text main.sensors}" Checked="Nav_Checked" ToolTip="{local:Text main.temperatures-fans-and-thresholds}" />
                     <RadioButton x:Name="NavSysHistory" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Storico" Checked="Nav_Checked" ToolTip="CPU, memoria, disco, rete e app più pesanti dei giorni passati" />
+                                 Content="{local:Text main.history}" Checked="Nav_Checked" ToolTip="{local:Text main.cpu-memory-disk-network-and-heaviest}" />
                 </StackPanel>
                 <StackPanel x:Name="OpsTabs" Orientation="Horizontal" Visibility="Collapsed">
                     <RadioButton x:Name="NavOpsPing" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Ping e percorso" Checked="Nav_Checked" ToolTip="Ping e traceroute, anche ripetuti" />
+                                 Content="{local:Text main.ping-and-route}" Checked="Nav_Checked" ToolTip="{local:Text main.ping-and-traceroute-one-off-or}" />
                     <RadioButton x:Name="NavOpsPorts" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Porte" Checked="Nav_Checked" ToolTip="Servizi accesi su un dispositivo della rete di casa" />
+                                 Content="{local:Text main.ports}" Checked="Nav_Checked" ToolTip="{local:Text main.services-running-on-device-on-your}" />
                     <RadioButton x:Name="NavSpeedGroup" GroupName="navgroup.speed" Style="{StaticResource Tab}"
-                                 Content="Throughput" Checked="Group_Checked" ToolTip="Quanti dati passano davvero: tra due PC di casa, o tra questo PC e Internet" />
+                                 Content="Throughput" Checked="Group_Checked" ToolTip="{local:Text main.how-much-data-really-gets-through}" />
                     <RadioButton x:Name="NavOpsRir" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="RiR, BGP e DNS" Checked="Nav_Checked" ToolTip="RiR e BGP di un indirizzo, un prefisso o un ASN; ricerca DNS confrontata con le blacklist" />
+                                 Content="{local:Text main.rir-bgp-and-dns}" Checked="Nav_Checked" ToolTip="{local:Text main.rir-and-bgp-for-address-prefix}" />
                     <RadioButton x:Name="NavOpsLog" GroupName="nav" Style="{StaticResource Tab}"
-                                 Content="Registro" Checked="Nav_Checked" ToolTip="Le prove degli ultimi 90 giorni" />
+                                 Content="{local:Text main.log}" Checked="Nav_Checked" ToolTip="{local:Text main.tests-from-last-90-days}" />
                 </StackPanel>
             </Grid>
             <!-- «Personalizza»: l'unico posto in cui si sistemano i riquadri della pagina aperta. Sta in fondo alla riga delle
@@ -195,61 +195,61 @@
                  sempre a destra: vedi PlaceCustomizeButton. -->
             <Button x:Name="CustomizeButton" Grid.Column="1" VerticalAlignment="Top" Margin="12,0,0,6" Padding="10,4"
                     Click="Customize_Click" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True"
-                    AutomationProperties.Name="Personalizza questa pagina">
+                    AutomationProperties.Name="{local:Text main.customise-this-page}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                    <TextBlock Text="Personalizza" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{local:Text main.customise}" Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
         </Grid>
         <!-- Pagine senza scheda in alto: La mia pagina, Avvisi e Impostazioni si aprono dai pulsanti della barra -->
         <StackPanel x:Name="MineTabs" Visibility="Collapsed">
-            <RadioButton x:Name="NavMyPage" GroupName="nav" Style="{StaticResource Tab}" Content="La mia pagina" Checked="Nav_Checked" />
-            <RadioButton x:Name="NavAlerts" GroupName="nav" Style="{StaticResource Tab}" Content="Avvisi" Checked="Nav_Checked" />
-            <RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource Tab}" Content="Impostazioni" Checked="Nav_Checked" />
+            <RadioButton x:Name="NavMyPage" GroupName="nav" Style="{StaticResource Tab}" Content="{local:Text main.my-page}" Checked="Nav_Checked" />
+            <RadioButton x:Name="NavAlerts" GroupName="nav" Style="{StaticResource Tab}" Content="{local:Text main.alerts-2}" Checked="Nav_Checked" />
+            <RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource Tab}" Content="{local:Text main.settings}" Checked="Nav_Checked" />
         </StackPanel>
         <!-- Seconde righe di schede, rientrate sotto la scheda che le apre -->
         <StackPanel x:Name="ConnTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
             <RadioButton x:Name="NavConnections" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Tabella" Checked="Nav_Checked" ToolTip="Connessioni attive e traffico per programma in tabella" />
+                         Content="{local:Text main.table}" Checked="Nav_Checked" ToolTip="{local:Text main.active-connections-and-traffic-by-program-2}" />
             <RadioButton x:Name="NavTraffic" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Grafici" Checked="Nav_Checked" ToolTip="Traffico, connessioni attive e tentativi bloccati nel tempo" />
+                         Content="{local:Text main.charts}" Checked="Nav_Checked" ToolTip="{local:Text main.traffic-active-connections-and-blocked-attempts}" />
         </StackPanel>
         <StackPanel x:Name="ProtTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
             <RadioButton x:Name="NavVetted" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Destinazioni vagliate" Checked="Nav_Checked" ToolTip="Alert delle blacklist con Blocca e Consenti, e le destinazioni già decise (bloccate o consentite)" />
+                         Content="{local:Text main.reviewed-destinations}" Checked="Nav_Checked" ToolTip="{local:Text main.blacklist-alerts-with-block-and-allow}" />
             <RadioButton x:Name="NavBlacklist" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Liste" Checked="Nav_Checked" ToolTip="Blacklist pubbliche, comportamento di ogni lista, ricerca nelle liste e blacklist manuale" />
+                         Content="{local:Text main.lists-3}" Checked="Nav_Checked" ToolTip="{local:Text main.public-blacklists-how-each-list-behaves}" />
             <RadioButton x:Name="NavNetwork" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Firewall e soglie" Checked="Nav_Checked" ToolTip="Regole del firewall create dall'app e soglie degli avvisi di traffico" />
+                         Content="{local:Text main.firewall-and-thresholds}" Checked="Nav_Checked" ToolTip="{local:Text main.firewall-rules-created-by-app-and}" />
             <RadioButton x:Name="NavNetControl" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Programmi e quote" Checked="Nav_Checked" ToolTip="Programmi bloccati in rete e quote di traffico" />
+                         Content="{local:Text main.programs-and-data-limits}" Checked="Nav_Checked" ToolTip="{local:Text main.programs-blocked-from-network-and-data}" />
         </StackPanel>
         <StackPanel x:Name="ResTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
             <RadioButton x:Name="NavSystem" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Tutte le risorse" Checked="Nav_Checked" ToolTip="Tutti i grafici del PC: CPU, memoria, disco, rete, temperature e ventole" />
+                         Content="{local:Text main.all-resources}" Checked="Nav_Checked" ToolTip="{local:Text main.all-pcs-charts-cpu-memory-disk}" />
             <RadioButton x:Name="NavCpu" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Processore" Checked="Nav_Checked" ToolTip="Core, frequenza, temperatura e NPU" />
+                         Content="{local:Text main.processor}" Checked="Nav_Checked" ToolTip="{local:Text main.cores-frequency-temperature-and-npu}" />
             <RadioButton x:Name="NavGpu" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="GPU" Checked="Nav_Checked" ToolTip="Schede video: uso per motore, memoria, temperatura e programmi" />
+                         Content="GPU" Checked="Nav_Checked" ToolTip="{local:Text main.graphics-cards-usage-by-engine-memory}" />
         </StackPanel>
         <StackPanel x:Name="ProcTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
             <RadioButton x:Name="NavProcesses" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Tutti i processi" Checked="Nav_Checked" ToolTip="Programmi in esecuzione: CPU, memoria, disco e rete per processo" />
+                         Content="{local:Text main.all-processes}" Checked="Nav_Checked" ToolTip="{local:Text main.running-programs-cpu-memory-disk-and}" />
             <RadioButton x:Name="NavApps" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Raggruppa per programma" Checked="Nav_Checked" ToolTip="Consumo di CPU, memoria, disco e rete per programma, con i quattro grafici" />
+                         Content="{local:Text main.group-by-program}" Checked="Nav_Checked" ToolTip="{local:Text main.cpu-memory-disk-and-network-usage}" />
         </StackPanel>
         <StackPanel x:Name="DiskTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
             <RadioButton x:Name="NavDisks" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Salute e spazio" Checked="Nav_Checked" ToolTip="Spazio e salute dei dischi (SMART) e pulizia dei file temporanei" />
+                         Content="{local:Text main.health-and-space}" Checked="Nav_Checked" ToolTip="{local:Text main.disk-space-and-health-smart-and}" />
             <RadioButton x:Name="NavDiskMap" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Mappa" Checked="Nav_Checked" ToolTip="Dischi, partizioni e cartelle come sfere collegate" />
+                         Content="{local:Text main.map}" Checked="Nav_Checked" ToolTip="{local:Text main.disks-partitions-and-folders-as-linked}" />
         </StackPanel>
         <StackPanel x:Name="SpeedTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
             <RadioButton x:Name="NavOpsSpeed" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Rete di casa" Checked="Nav_Checked" ToolTip="Quanti dati passano tra questo PC e un altro PC di casa (iperf3)" />
+                         Content="{local:Text main.home-network}" Checked="Nav_Checked" ToolTip="{local:Text main.how-much-data-gets-through-between}" />
             <RadioButton x:Name="NavNetSpeed" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="Internet" Checked="Nav_Checked" ToolTip="Download, upload e ping della linea verso un server pubblico" />
+                         Content="Internet" Checked="Nav_Checked" ToolTip="{local:Text main.download-upload-and-ping-your-connection}" />
         </StackPanel>
         <!-- Rete › Protezione: avviso del firewall di terze parti, sopra tutte le sue schede -->
         <TextBlock x:Name="FirewallBanner" Visibility="Collapsed" TextWrapping="Wrap" Margin="24,0,20,8" FontSize="12.5" />
@@ -297,7 +297,7 @@
 
                 <!-- 1.2.5 «Mostra tutto»: una frase che riassume e il pulsante tra livello essenziale e pagina completa (MainWindow.Essential.cs) -->
                 <DockPanel Grid.Row="0" Margin="2,0,2,10">
-                    <Button x:Name="ConnLevelButton" DockPanel.Dock="Right" Content="Mostra tutto" Padding="16,6" MinHeight="36"
+                    <Button x:Name="ConnLevelButton" DockPanel.Dock="Right" Content="{local:Text main.show-everything}" Padding="16,6" MinHeight="36"
                             Click="ConnLevelButton_Click" />
                     <TextBlock x:Name="ConnSentence" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
                 </DockPanel>
@@ -320,23 +320,23 @@
                             <local:HeaderRow DockPanel.Dock="Top">
                                 <local:SearchField x:Name="ConnectionsSearch" DockPanel.Dock="Right" MaxWidth="220" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Connessioni attive" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{local:Text main.active-connections}" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="ConnectionsCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </local:HeaderRow>
                             <!-- Filtri: stati da mostrare, indirizzi da escludere, righe nascoste -->
                             <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,0" Orientation="Horizontal">
                                 <Button x:Name="StatesButton" Padding="10,4" Margin="0,0,8,0" Click="StatesButton_Click"
-                                        ToolTip="Scegli quali stati delle connessioni mostrare">
+                                        ToolTip="{local:Text main.choose-which-connection-states-to-show}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE71C;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="StatesButtonText" Text="Stati: tutti" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="StatesButtonText" Text="{local:Text main.states-all}" Margin="6,0,0,0" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="ExclusionsButton" Padding="10,4" Margin="0,0,8,0" Click="ExclusionsButton_Click"
-                                        ToolTip="Indirizzi da non mostrare nella tabella">
+                                        ToolTip="{local:Text main.addresses-to-leave-out-table}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE8D8;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="ExclusionsButtonText" Text="Indirizzi esclusi: nessuno" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="ExclusionsButtonText" Text="{local:Text main.excluded-addresses-none}" Margin="6,0,0,0" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <!-- Filtri per singola colonna (mostra solo, escludi, evidenzia): il pulsante lo crea SetupFeatures -->
@@ -344,14 +344,14 @@
                                 <!-- Pausa e intervallo delle tabelle dal vivo (connessioni e traffico per programma) -->
                                 <local:TablePaceBar x:Name="ConnectionsPace" Margin="0,0,8,0" />
                                 <TextBlock x:Name="HiddenInfo" Style="{StaticResource Caption}" Margin="12,0,6,0" Visibility="Collapsed" />
-                                <Button x:Name="ShowHiddenButton" Content="Mostra nascoste" Padding="10,4" Visibility="Collapsed"
+                                <Button x:Name="ShowHiddenButton" Content="{local:Text main.show-hidden}" Padding="10,4" Visibility="Collapsed"
                                         Click="ShowHidden_Click" />
                             </WrapPanel>
                             <DataGrid x:Name="ConnectionsGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
                                     <!-- Le larghezze minime dicono fin dove una colonna si può stringere quando la finestra è stretta
                                          (WPF toglie spazio in parti uguali alle colonne a larghezza fissa): sotto, la tabella scorre di lato. -->
-                                    <DataGridTemplateColumn Header="Programma" Width="170" MinWidth="140" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
+                                    <DataGridTemplateColumn Header="{local:Text main.program-2}" Width="170" MinWidth="140" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <DockPanel Margin="2,0,4,0">
@@ -372,7 +372,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <!-- Destinazione: indirizzo e porta insieme, la porta più tenue (come nel mockup) -->
-                                    <DataGridTemplateColumn Header="Destinazione" Width="*" MinWidth="150" SortMemberPath="RemoteAddress" ClipboardContentBinding="{Binding Destination}">
+                                    <DataGridTemplateColumn Header="{local:Text main.destination-2}" Width="*" MinWidth="150" SortMemberPath="RemoteAddress" ClipboardContentBinding="{Binding Destination}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock Style="{StaticResource MonoText}" Margin="2,0,4,0" ToolTip="{Binding Destination}">
@@ -383,16 +383,16 @@
                                     </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="Host" Binding="{Binding Host}" Width="*" MinWidth="90" ElementStyle="{StaticResource SoftText}" />
                                     <!-- Paese dal database geografico sul PC (0.21); vuoto con la mappa spenta -->
-                                    <DataGridTextColumn Header="Paese" Binding="{Binding CountryName, Mode=OneWay}" Width="100" MinWidth="80" ElementStyle="{StaticResource SoftText}" />
+                                    <DataGridTextColumn Header="{local:Text main.country}" Binding="{Binding CountryName, Mode=OneWay}" Width="100" MinWidth="80" ElementStyle="{StaticResource SoftText}" />
                                     <!-- Stato in italiano con un pallino del suo colore (rosso se la destinazione è in blacklist) -->
-                                    <DataGridTemplateColumn Header="Stato" Width="120" MinWidth="100" SortMemberPath="StateText" ClipboardContentBinding="{Binding StateText}">
+                                    <DataGridTemplateColumn Header="{local:Text main.state}" Width="120" MinWidth="100" SortMemberPath="StateText" ClipboardContentBinding="{Binding StateText}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <local:StateDot Text="{Binding StateText}" Tone="{Binding StateTone}" ToolTip="{Binding StateTip}" Margin="2,0" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTemplateColumn Header="Traffico" Width="170" MinWidth="120" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
+                                    <DataGridTemplateColumn Header="{local:Text main.traffic}" Width="170" MinWidth="120" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <local:TrafficCell Margin="2,0,6,0" Sent="{Binding BytesSent}" Received="{Binding BytesReceived}"
@@ -408,7 +408,7 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Locale" Binding="{Binding Local}" Width="150" MinWidth="120" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTextColumn Header="{local:Text main.local}" Binding="{Binding Local}" Width="150" MinWidth="120" ElementStyle="{StaticResource MonoDim}" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -422,11 +422,11 @@
                                 <ContentControl x:Name="ProgramsColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <ContentControl x:Name="ProgramsGroupSlot" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock x:Name="ProgramsTitle" Text="Traffico per programma" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="ProgramsTitle" Text="{local:Text main.traffic-by-program}" Style="{StaticResource CardTitle}" TextTrimming="CharacterEllipsis" />
                             </local:HeaderRow>
                             <DataGrid x:Name="ProgramsGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="Programma" Width="*" SortMemberPath="Program" MinWidth="110" ClipboardContentBinding="{Binding Program}">
+                                    <DataGridTemplateColumn Header="{local:Text main.program-2}" Width="*" SortMemberPath="Program" MinWidth="110" ClipboardContentBinding="{Binding Program}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <DockPanel Margin="2,0,4,0">
@@ -437,7 +437,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="Conn." Binding="{Binding Connections}" Width="56" ElementStyle="{StaticResource MonoDim}" />
-                                    <DataGridTemplateColumn Header="Traffico" Width="170" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
+                                    <DataGridTemplateColumn Header="{local:Text main.traffic}" Width="170" SortMemberPath="BytesTotal" ClipboardContentBinding="{Binding Traffic}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <local:TrafficCell Margin="2,0,6,0" Sent="{Binding BytesSent}" Received="{Binding BytesReceived}"
@@ -468,13 +468,13 @@
                                 <local:SearchField x:Name="AlertsSearch" DockPanel.Dock="Right" MaxWidth="220" />
                                 <ContentControl x:Name="AlertsColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Alert recenti" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{local:Text main.recent-alerts}" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="AlertsCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </local:HeaderRow>
                             <DataGrid x:Name="AlertsGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Quando" Binding="{Binding TimeText}" Width="128" SortMemberPath="Time" ElementStyle="{StaticResource MonoDim}" />
-                                    <DataGridTemplateColumn Header="Programma" Width="150" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
+                                    <DataGridTextColumn Header="{local:Text main.when}" Binding="{Binding TimeText}" Width="128" SortMemberPath="Time" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTemplateColumn Header="{local:Text main.program-2}" Width="150" SortMemberPath="Program" ClipboardContentBinding="{Binding Program}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <DockPanel Margin="2,0,4,0">
@@ -484,9 +484,9 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Destinazione" Binding="{Binding Destination}" Width="*" MinWidth="140" ElementStyle="{StaticResource MonoText}" />
-                                    <DataGridTextColumn Header="Segnalato da" Binding="{Binding Blacklists}" Width="130" ElementStyle="{StaticResource SoftText}" />
-                                    <DataGridTemplateColumn Header="Stato" Width="104" SortMemberPath="Status" ClipboardContentBinding="{Binding Status}">
+                                    <DataGridTextColumn Header="{local:Text main.destination-2}" Binding="{Binding Destination}" Width="*" MinWidth="140" ElementStyle="{StaticResource MonoText}" />
+                                    <DataGridTextColumn Header="{local:Text main.reported-by}" Binding="{Binding Blacklists}" Width="130" ElementStyle="{StaticResource SoftText}" />
+                                    <DataGridTemplateColumn Header="{local:Text main.state}" Width="104" SortMemberPath="Status" ClipboardContentBinding="{Binding Status}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <local:Pill Text="{Binding Status}" Margin="2,0" ToolTip="{Binding Details}" />
@@ -508,13 +508,13 @@
                                                             </Style.Triggers>
                                                         </Style>
                                                     </StackPanel.Style>
-                                                    <Button Content="Blocca" Padding="10,2" Margin="0,0,6,0" Click="AlertBlock_Click"
+                                                    <Button Content="{local:Text main.block}" Padding="10,2" Margin="0,0,6,0" Click="AlertBlock_Click"
                                                             Style="{DynamicResource DangerButtonStyle}" />
-                                                    <Button Content="Consenti" Padding="10,2" Click="AlertAllow_Click" />
+                                                    <Button Content="{local:Text main.allow}" Padding="10,2" Click="AlertAllow_Click" />
                                                 </StackPanel>
                                                 <!-- Blocco deciso dallo scudo: solo Consenti, per sbloccarlo -->
-                                                <Button Content="Consenti" Padding="10,2" HorizontalAlignment="Left" Click="AlertAllow_Click"
-                                                        ToolTip="Sblocca la destinazione (toglie le regole create in automatico)">
+                                                <Button Content="{local:Text main.allow}" Padding="10,2" HorizontalAlignment="Left" Click="AlertAllow_Click"
+                                                        ToolTip="{local:Text main.unblocks-destination-removes-rules-created-automatically}">
                                                     <Button.Style>
                                                         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                             <Setter Property="Visibility" Value="Collapsed" />
@@ -541,21 +541,21 @@
                                 <local:SearchField x:Name="VettedSearch" DockPanel.Dock="Right" MaxWidth="150" />
                                 <ContentControl x:Name="VettedColumnFilters" DockPanel.Dock="Right" Margin="0,0,6,0" Focusable="False" VerticalAlignment="Center" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Vagliate" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{local:Text main.reviewed}" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="VettedCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </local:HeaderRow>
                             <DataGrid x:Name="VettedGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Indirizzo" Binding="{Binding Address}" Width="*" MinWidth="100" ElementStyle="{StaticResource MonoText}" />
-                                    <DataGridTemplateColumn Header="Stato" Width="100" SortMemberPath="Status" ClipboardContentBinding="{Binding Status}">
+                                    <DataGridTextColumn Header="{local:Text main.address-2}" Binding="{Binding Address}" Width="*" MinWidth="100" ElementStyle="{StaticResource MonoText}" />
+                                    <DataGridTemplateColumn Header="{local:Text main.state}" Width="100" SortMemberPath="Status" ClipboardContentBinding="{Binding Status}">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <local:Pill Text="{Binding Status}" Margin="2,0" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="Tentativi" Binding="{Binding AttemptsText}" Width="80" SortMemberPath="Attempts" ElementStyle="{StaticResource MonoDim}" />
-                                    <DataGridTextColumn Header="Ultimo" Binding="{Binding LastAttemptText}" Width="100" SortMemberPath="LastAttempt" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTextColumn Header="{local:Text main.attempts}" Binding="{Binding AttemptsText}" Width="80" SortMemberPath="Attempts" ElementStyle="{StaticResource MonoDim}" />
+                                    <DataGridTextColumn Header="{local:Text main.last}" Binding="{Binding LastAttemptText}" Width="100" SortMemberPath="LastAttempt" ElementStyle="{StaticResource MonoDim}" />
                                     <DataGridTemplateColumn Header="" Width="90" CanUserSort="False">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -584,7 +584,7 @@
                             BorderBrush="{DynamicResource AppHairlineBrush}" BorderThickness="1" VerticalAlignment="Center">
                         <StackPanel x:Name="TrafficRangeBar" Orientation="Horizontal" VerticalAlignment="Center" />
                     </Border>
-                    <TextBlock DockPanel.Dock="Left" Text="Grafici di rete" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Left" Text="{local:Text main.network-charts}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <TextBlock x:Name="TrafficSubtitle" Style="{StaticResource Caption}" Margin="14,4,14,0" HorizontalAlignment="Left"
                                TextTrimming="CharacterEllipsis" />
                 </DockPanel>
@@ -592,26 +592,26 @@
                 <UniformGrid Grid.Row="1" Columns="4" Margin="0,4,0,16">
                     <Border Style="{StaticResource KpiCell}">
                         <StackPanel>
-                            <TextBlock Text="Upload adesso" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                            <TextBlock Text="{local:Text main.upload-now}" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
                             <TextBlock x:Name="KpiUp" Text="—" Style="{StaticResource BigValue}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCell}">
                         <StackPanel>
-                            <TextBlock Text="Download adesso" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                            <TextBlock Text="{local:Text main.download-now}" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
                             <TextBlock x:Name="KpiDown" Text="—" Style="{StaticResource BigValue}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCell}">
                         <StackPanel>
-                            <TextBlock x:Name="KpiPeakLabel" Text="Picco nell'intervallo" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="KpiPeakLabel" Text="{local:Text main.peak-in-interval}" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
                             <TextBlock x:Name="KpiPeak" Text="—" Style="{StaticResource BigValue}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCellLast}" Cursor="Hand" MouseLeftButtonUp="KpiTop_Click"
-                            ToolTip="Clic per i dettagli del programma">
+                            ToolTip="{local:Text main.click-for-programs-details}">
                         <StackPanel>
-                            <TextBlock Text="Programma più attivo" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                            <TextBlock Text="{local:Text main.busiest-program}" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
                             <TextBlock x:Name="KpiTop" Text="—" Style="{StaticResource BigValue}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
@@ -623,8 +623,8 @@
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Traffico totale" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="TotalCaption" Text="ultimi 5 minuti · tutti i programmi" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                                <TextBlock Text="{local:Text main.total-traffic}" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="TotalCaption" Text="{local:Text main.last-5-minutes-all-programs}" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </DockPanel>
                             <local:LineChart x:Name="TotalChart" LookKey="traffic.total" Margin="0,10,0,0" />
                         </DockPanel>
@@ -633,18 +633,18 @@
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Connessioni attive" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{local:Text main.active-connections}" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="ConnCountCaption" Style="{StaticResource Caption}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
-                            <local:LineChart x:Name="ConnCountChart" LookKey="traffic.connections" Margin="0,10,0,0" ByteScale="False" EmptyText="Nessuna connessione nel periodo" />
+                            <local:LineChart x:Name="ConnCountChart" LookKey="traffic.connections" Margin="0,10,0,0" ByteScale="False" EmptyText="{local:Text main.no-connections-in-this-period}" />
                         </DockPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Per programma" Style="{StaticResource CardTitle}" />
-                                <TextBlock x:Name="ProgramsCaption" Text="i 5 più attivi" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                                <TextBlock Text="{local:Text main.by-program}" Style="{StaticResource CardTitle}" />
+                                <TextBlock x:Name="ProgramsCaption" Text="{local:Text main.5-busiest}" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </DockPanel>
                             <local:LineChart x:Name="ProgramsChart" LookKey="traffic.programs" Margin="0,10,0,0" />
                         </DockPanel>
@@ -653,8 +653,8 @@
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Totale per programma" Style="{StaticResource CardTitle}" />
-                                <TextBlock Text="da quando l'app è aperta" Style="{StaticResource Caption}" Margin="10,0,0,0" />
+                                <TextBlock Text="{local:Text main.total-by-program}" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{local:Text main.since-app-was-opened}" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </DockPanel>
                             <local:BarChart x:Name="TopChart" LookKey="traffic.top" Margin="0,10,0,0" />
                         </DockPanel>
@@ -663,10 +663,10 @@
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Tentativi bloccati" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{local:Text main.blocked-attempts}" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="BlockedCaption" Style="{StaticResource Caption}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
-                            <local:LineChart x:Name="BlockedChart" LookKey="traffic.blocked" Margin="0,10,0,0" ByteScale="False" EmptyText="Nessun tentativo bloccato nel periodo" />
+                            <local:LineChart x:Name="BlockedChart" LookKey="traffic.blocked" Margin="0,10,0,0" ByteScale="False" EmptyText="{local:Text main.no-blocked-attempts-in-this-period}" />
                         </DockPanel>
                     </Border>
                 </Grid>
@@ -683,9 +683,9 @@
                 </Grid.RowDefinitions>
                 <!-- Aggiornamento solo a mano (0.20.0): data dell'ultimo download, avviso oltre 7 giorni, pulsante (MainWindow.Shield.cs) -->
                 <DockPanel Grid.Row="0" Margin="0,0,0,10">
-                    <Button x:Name="BlacklistUpdateAll" DockPanel.Dock="Right" Content="Aggiorna tutte le liste" Click="BlacklistUpdateAll_Click"
+                    <Button x:Name="BlacklistUpdateAll" DockPanel.Dock="Right" Content="{local:Text main.update-all-lists}" Click="BlacklistUpdateAll_Click"
                             Style="{DynamicResource AccentButtonStyle}" Padding="14,5" VerticalAlignment="Center" Margin="12,0,0,0"
-                            ToolTip="Scarica adesso tutte le liste accese" />
+                            ToolTip="{local:Text main.downloads-all-enabled-lists-now}" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="BlacklistUpdateSummary" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" />
                         <TextBlock x:Name="BlacklistStaleBanner" Visibility="Collapsed" TextWrapping="Wrap" FontSize="12.5" Margin="0,4,0,0" Foreground="#F59E0B" />
@@ -693,7 +693,7 @@
                 </DockPanel>
                 <!-- Le schede delle liste nascono dai dati del servizio: per «Personalizza» sono un riquadro solo, tutte insieme.
                      Senza liste (servizio fermo) il riquadro non c'è -->
-                <ItemsControl x:Name="ListSummary" Grid.Row="1" Margin="0,0,0,12" local:PageCard.Id="lists" local:PageCard.Title="Liste">
+                <ItemsControl x:Name="ListSummary" Grid.Row="1" Margin="0,0,0,12" local:PageCard.Id="lists" local:PageCard.Title="{local:Text main.lists-3}">
                     <ItemsControl.Style>
                         <Style TargetType="ItemsControl">
                             <Style.Triggers>
@@ -723,8 +723,8 @@
                                         <TextBlock Text="{Binding CategoryText}" Style="{StaticResource Caption}" HorizontalAlignment="Left" Opacity="0.7" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding RangesText}" Style="{StaticResource BigValue}" />
                                         <DockPanel>
-                                            <Button DockPanel.Dock="Right" Content="Aggiorna" Click="ListUpdate_Click" IsEnabled="{Binding CanUpdate}" Padding="10,1" FontSize="12"
-                                                    Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Scarica adesso questa lista" />
+                                            <Button DockPanel.Dock="Right" Content="{local:Text main.update-2}" Click="ListUpdate_Click" IsEnabled="{Binding CanUpdate}" Padding="10,1" FontSize="12"
+                                                    Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="{local:Text main.downloads-this-list-now}" />
                                             <TextBlock Text="{Binding UpdatedText}" HorizontalAlignment="Left" TextWrapping="Wrap"
                                                        ToolTip="{Binding UpdatedTip}" VerticalAlignment="Center">
                                                 <TextBlock.Style>
@@ -739,23 +739,23 @@
                                             </TextBlock>
                                         </DockPanel>
                                         <ComboBox Margin="0,8,0,0" SelectedIndex="{Binding ModeIndex, Mode=TwoWay}" IsEnabled="{Binding CanChange}"
-                                                  ToolTip="Che cosa fa l'app quando il PC si collega a una destinazione di questa lista">
-                                            <ComboBoxItem Content="Spenta" ToolTip="Non viene scaricata né confrontata" />
-                                            <ComboBoxItem Content="Solo nota" ToolTip="La connessione mostra la lista, senza avvisi" />
-                                            <ComboBoxItem Content="Avviso" ToolTip="Notifica con Blocca e Consenti (predefinito)" />
-                                            <ComboBoxItem Content="Blocco automatico" ToolTip="Blocca alla prima connessione, che può riuscire, e avvisa dopo; le destinazioni sbloccate a mano non vengono ribloccate." />
+                                                  ToolTip="{local:Text main.what-app-does-when-pc-connects}">
+                                            <ComboBoxItem Content="{local:Text main.off-2}" ToolTip="{local:Text main.neither-downloaded-nor-checked}" />
+                                            <ComboBoxItem Content="{local:Text main.note-only-2}" ToolTip="{local:Text main.connection-shows-list-with-no-alerts}" />
+                                            <ComboBoxItem Content="{local:Text main.alert-2}" ToolTip="{local:Text main.notification-with-block-and-allow-default}" />
+                                            <ComboBoxItem Content="{local:Text main.automatic-blocking-2}" ToolTip="{local:Text main.blocks-at-first-connection-which-may}" />
                                         </ComboBox>
                                         <CheckBox Margin="0,6,0,0" Content="{Binding PreventiveLabel}" IsChecked="{Binding Preventive, Mode=TwoWay}"
                                                   IsEnabled="{Binding CanPreventive}" ToolTip="{Binding PreventiveTip}" />
                                         <TextBlock Text="{Binding PreventiveText}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding ApplyVisibility}">
-                                            <Button Content="Applica" Click="ListApply_Click" IsEnabled="{Binding CanChange}" Padding="12,3"
-                                                    ToolTip="Manda la scelta al servizio; finché non premi «Applica» resta in vigore quella salvata" />
-                                            <Button Content="Annulla" Click="ListDiscard_Click" IsEnabled="{Binding CanChange}" Padding="12,3" Margin="6,0,0,0"
-                                                    ToolTip="Torna alla scelta salvata" />
+                                            <Button Content="{local:Text main.apply}" Click="ListApply_Click" IsEnabled="{Binding CanChange}" Padding="12,3"
+                                                    ToolTip="{local:Text main.sends-your-choice-to-service-until}" />
+                                            <Button Content="{local:Text main.cancel}" Click="ListDiscard_Click" IsEnabled="{Binding CanChange}" Padding="12,3" Margin="6,0,0,0"
+                                                    ToolTip="{local:Text main.goes-back-to-saved-choice}" />
                                         </StackPanel>
                                         <TextBlock Text="{Binding AppliedText}" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,4,0,0"
-                                                   ToolTip="Letto dal servizio: è la scelta davvero in vigore" />
+                                                   ToolTip="{local:Text main.read-from-service-this-is-choice}" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
@@ -774,15 +774,15 @@
                             <local:HeaderRow DockPanel.Dock="Top">
                                 <local:SearchField x:Name="BlacklistSearch" DockPanel.Dock="Right" MaxWidth="240" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Destinazioni pericolose" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{local:Text main.dangerous-destinations}" Style="{StaticResource CardTitle}" />
                                 <TextBlock x:Name="BlacklistCount" Style="{StaticResource Caption}" Margin="10,0,0,0" />
                             </local:HeaderRow>
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,8,0,0"
-                                       Text="Cerca un IP, un dominio, parte di un prefisso o il nome di una lista." />
+                                       Text="{local:Text main.search-for-ip-domain-part-prefix}" />
                             <DataGrid x:Name="BlacklistEntriesGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Prefisso / indirizzo / dominio" Binding="{Binding Range}" Width="*" MinWidth="160" />
-                                    <DataGridTextColumn Header="Lista" Binding="{Binding ListName}" Width="190" />
+                                    <DataGridTextColumn Header="{local:Text main.prefix-address-domain}" Binding="{Binding Range}" Width="*" MinWidth="160" />
+                                    <DataGridTextColumn Header="{local:Text main.list-3}" Binding="{Binding ListName}" Width="190" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
@@ -790,15 +790,15 @@
                     <Border Grid.Column="2" Style="{StaticResource Card}" local:PageCard.Id="manual">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
-                                <Button DockPanel.Dock="Right" Content="Esporta…" Padding="12,3" Margin="6,0,0,0" Click="ManualExport_Click"
-                                        ToolTip="Salva la blacklist manuale in un file di testo (una voce per riga, nota dopo #)" />
-                                <Button DockPanel.Dock="Right" Content="Importa…" Padding="12,3" Click="ManualImport_Click"
-                                        ToolTip="Aggiunge le voci di un file di testo o CSV: IP, prefissi o domini, uno per riga" />
+                                <Button DockPanel.Dock="Right" Content="{local:Text main.export}" Padding="12,3" Margin="6,0,0,0" Click="ManualExport_Click"
+                                        ToolTip="{local:Text main.saves-manual-blacklist-to-text-file}" />
+                                <Button DockPanel.Dock="Right" Content="{local:Text main.import}" Padding="12,3" Click="ManualImport_Click"
+                                        ToolTip="{local:Text main.adds-entries-from-text-or-csv}" />
                                 <local:BeaconDot DockPanel.Dock="Left" />
-                                <TextBlock Text="Aggiunti a mano" Style="{StaticResource CardTitle}" HorizontalAlignment="Left" />
+                                <TextBlock Text="{local:Text main.added-by-you-2}" Style="{StaticResource CardTitle}" HorizontalAlignment="Left" />
                             </DockPanel>
                             <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" HorizontalAlignment="Left" TextWrapping="Wrap" Margin="0,8,0,0"
-                                       Text="IP, prefissi CIDR pubblici o domini: valgono come una lista in più. Un dominio vale anche per i suoi sottodomini." />
+                                       Text="{local:Text main.ips-public-cidr-prefixes-or-domains}" />
                             <Grid DockPanel.Dock="Top" Margin="0,10,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -806,10 +806,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBox x:Name="ManualAddressBox" Grid.Column="0" MinHeight="30" Margin="0,0,8,0" VerticalContentAlignment="Center"
-                                         ToolTip="IP, prefisso o dominio, es. 45.33.32.156, 45.33.32.0/24 oppure esempio-malevolo.com" KeyDown="ManualBox_KeyDown" />
+                                         ToolTip="{local:Text main.ip-prefix-or-domain-e-g}" KeyDown="ManualBox_KeyDown" />
                                 <TextBox x:Name="ManualNoteBox" Grid.Column="1" MinHeight="30" Margin="0,0,8,0" VerticalContentAlignment="Center"
-                                         ToolTip="Nota facoltativa (es. perché lo aggiungi)" KeyDown="ManualBox_KeyDown" />
-                                <Button Grid.Column="2" Content="Aggiungi" Padding="14,5" Click="ManualAdd_Click"
+                                         ToolTip="{local:Text main.optional-note-e-g-why-youre}" KeyDown="ManualBox_KeyDown" />
+                                <Button Grid.Column="2" Content="{local:Text main.add}" Padding="14,5" Click="ManualAdd_Click"
                                         Style="{DynamicResource AccentButtonStyle}" />
                             </Grid>
                             <Grid DockPanel.Dock="Top" Margin="0,2,0,0">
@@ -818,19 +818,19 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Indirizzo, prefisso o dominio" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
-                                <TextBlock Grid.Column="1" Text="Nota (facoltativa)" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                                <TextBlock Grid.Column="0" Text="{local:Text main.address-prefix-or-domain}" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                                <TextBlock Grid.Column="1" Text="{local:Text main.note-optional}" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
                             </Grid>
                             <TextBlock x:Name="ManualError" DockPanel.Dock="Top" Foreground="#FFE03E3E" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed" />
                             <DataGrid x:Name="ManualGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Voce" Binding="{Binding Range}" Width="*" MinWidth="120" />
-                                    <DataGridTextColumn Header="Nota" Binding="{Binding Note}" Width="*" />
-                                    <DataGridTextColumn Header="Aggiunto il" Binding="{Binding AddedText}" Width="110" SortMemberPath="AddedAt" />
+                                    <DataGridTextColumn Header="{local:Text main.entry-2}" Binding="{Binding Range}" Width="*" MinWidth="120" />
+                                    <DataGridTextColumn Header="{local:Text main.note}" Binding="{Binding Note}" Width="*" />
+                                    <DataGridTextColumn Header="{local:Text main.added-on}" Binding="{Binding AddedText}" Width="110" SortMemberPath="AddedAt" />
                                     <DataGridTemplateColumn Header="" Width="90" CanUserSort="False">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <Button Content="Rimuovi" Padding="10,2" Click="ManualRemove_Click" />
+                                                <Button Content="{local:Text main.remove-3}" Padding="10,2" Click="ManualRemove_Click" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -852,7 +852,7 @@
         <!-- Barra in basso leggibile (0.23.0): servizio, data delle liste, ora dell'ultimo dato; i contatori tecnici nel suggerimento -->
         <StackPanel x:Name="StatusBar" Grid.Row="2" Margin="22,8,22,12" Orientation="Horizontal" HorizontalAlignment="Left" Background="Transparent">
             <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="Gray" VerticalAlignment="Center" Margin="0,0,7,0" />
-            <TextBlock x:Name="StatusService" Style="{StaticResource Caption}" VerticalAlignment="Center" Text="Connessione al servizio…" />
+            <TextBlock x:Name="StatusService" Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{local:Text main.connecting-to-service}" />
             <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="  ·  " />
             <TextBlock x:Name="StatusLists" Style="{StaticResource Caption}" VerticalAlignment="Center" />
             <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="  ·  " />

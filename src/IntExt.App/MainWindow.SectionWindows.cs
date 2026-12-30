@@ -34,7 +34,7 @@ public partial class MainWindow
     private bool InDetachedSection(RadioButton tab) => _sectionWindows.Count > 0 && SectionOf(tab) is { } s && IsDetached(s);
 
     private static string SectionLabel(RadioButton section) =>
-        MainSections.All.FirstOrDefault(s => s.Id == section.Name)?.Name ?? "Sezione";
+        MainSections.All.FirstOrDefault(s => s.Id == section.Name)?.Name ?? L.T("main.section");
 
     /// <summary>Riga di schede, seconde righe, pagine e prima scheda di una sezione.</summary>
     private (Panel Row, Panel[] SubRows, FrameworkElement[] Pages, FrameworkElement[] Extras, RadioButton First) PartsOf(RadioButton section) =>
@@ -63,13 +63,13 @@ public partial class MainWindow
                 var label = SectionLabel(section);
                 if (IsDetached(section))
                 {
-                    menu.Items.Add(MenuGrammar.Item($"Mostra la finestra di {label}", () => FocusSectionWindow(section), bold: true));
-                    menu.Items.Add(MenuGrammar.Item("Riporta la sezione nella finestra principale", () => ReturnSection(section, open: true)));
+                    menu.Items.Add(MenuGrammar.Item(L.T("main.show-window", label), () => FocusSectionWindow(section), bold: true));
+                    menu.Items.Add(MenuGrammar.Item(L.T("main.bring-section-back-into-main-window"), () => ReturnSection(section, open: true)));
                 }
                 else
                 {
-                    menu.Items.Add(MenuGrammar.Item($"Apri {label}", () => section.IsChecked = true, bold: true));
-                    menu.Items.Add(MenuGrammar.Item("Apri in una finestra a parte", () => DetachSection(section)));
+                    menu.Items.Add(MenuGrammar.Item(L.T("main.open", label), () => section.IsChecked = true, bold: true));
+                    menu.Items.Add(MenuGrammar.Item(L.T("main.open-in-separate-window"), () => DetachSection(section)));
                 }
                 menu.Items.Add(StartPageChoice.Item(_settings, StartTabOf(section).Name));
                 AddSectionManageItems(menu);
@@ -190,8 +190,8 @@ public partial class MainWindow
     private Window BuildSectionWindow(RadioButton section, string label, (Panel Row, Panel[] SubRows, FrameworkElement[] Pages, FrameworkElement[] Extras, RadioButton First) parts, List<FrameworkElement> holders)
     {
         var title = new TextBlock { Text = label, FontSize = 17, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        var back = UiParts.Button("Riporta nella finestra principale", () => ReturnSection(section, open: true));
-        back.ToolTip = "Riporta la sezione nella finestra principale. Puoi anche trascinare questa finestra sulla barra in alto della finestra principale, o chiuderla.";
+        var back = UiParts.Button(L.T("main.bring-back-into-main-window"), () => ReturnSection(section, open: true));
+        back.ToolTip = L.T("main.bring-section-back-into-main-window-2");
         var heading = new DockPanel { Margin = new Thickness(22, 12, 20, 4), LastChildFill = false };
         DockPanel.SetDock(title, Dock.Left);
         DockPanel.SetDock(back, Dock.Right);

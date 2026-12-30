@@ -1,0 +1,6 @@
+{
+  "app.something-went-wrong-on-one-pages": "Si è verificato un errore in una pagina. Il monitoraggio continua; i dettagli sono in crash.log.",
+  "app.couldnt-restart-app-close-it-from": "Non riesco a riavviare l'app: {0}\nChiudila dal menu dell'icona e riaprila.",
+  "app.couldnt-change-settings-theyve-been-left": "Non sono riuscito a cambiare le impostazioni: sono rimaste quelle di prima.\n{0}",
+  "app.intex-sentinel-keeps-running": "{0}\n\nInteX Sentinel resta acceso."
+}

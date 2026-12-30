@@ -18,10 +18,10 @@ internal sealed class TrayIcon : IDisposable
         _image = LoadIcon();
 
         var menu = new Forms.ContextMenuStrip();
-        var open = menu.Items.Add("Apri dashboard", null, (_, _) => openDashboard());
+        var open = menu.Items.Add(L.T("tray-icon.open-dashboard"), null, (_, _) => openDashboard());
         open.Font = new System.Drawing.Font(open.Font, System.Drawing.FontStyle.Bold);
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Esci", null, (_, _) => exit());
+        menu.Items.Add(L.T("tray-icon.exit"), null, (_, _) => exit());
 
         _icon = new Forms.NotifyIcon
         {

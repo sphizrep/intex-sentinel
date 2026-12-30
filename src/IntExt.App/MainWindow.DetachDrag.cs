@@ -139,7 +139,7 @@ public partial class MainWindow
             Panel.SetZIndex(_dropHint, 1000);
             root.Children.Add(_dropHint);
         }
-        _dropHintText!.Text = $"Rilascia qui per riportare «{label}» nella finestra principale";
+        _dropHintText!.Text = L.T("main.drop-here-to-bring-back-into", label);
         _dropHint.Visibility = Visibility.Visible;
     }
 

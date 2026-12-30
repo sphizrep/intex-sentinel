@@ -1,0 +1,6 @@
+{
+  "app.something-went-wrong-on-one-pages": "Something went wrong on one of the pages. Monitoring continues; the details are in crash.log.",
+  "app.couldnt-restart-app-close-it-from": "Couldn't restart the app: {0}\nClose it from the icon's menu and open it again.",
+  "app.couldnt-change-settings-theyve-been-left": "Couldn't change the settings: they've been left as they were.\n{0}",
+  "app.intex-sentinel-keeps-running": "{0}\n\nInteX Sentinel keeps running."
+}

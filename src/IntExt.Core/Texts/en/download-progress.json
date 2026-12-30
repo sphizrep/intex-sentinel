@@ -1,0 +1,11 @@
+{
+  "download-progress.downloading": "downloading…",
+  "download-progress.done-entries": "done · {0:N0} entries",
+  "download-progress.failed": "failed: {0}",
+  "download-progress.not-downloaded": "not downloaded",
+  "download-progress.not-updated-this-time": "not updated this time",
+  "download-progress.waiting": "waiting…",
+  "download-progress.done": "done",
+  "download-progress.geographic-database": "Geographic database",
+  "download-progress.asn-database": "ASN database"
+}

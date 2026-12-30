@@ -56,10 +56,10 @@ public partial class MainWindow
         }
         ConnTopGrid.Visibility = essential ? Visibility.Collapsed : Visibility.Visible;
         ConnEssentialHost.Visibility = essential ? Visibility.Visible : Visibility.Collapsed;
-        ConnLevelButton.Content = essential ? "Mostra tutto" : "Mostra l’essenziale";
+        ConnLevelButton.Content = essential ? L.T("main.show-everything") : L.T("main.show-essentials");
         ConnLevelButton.ToolTip = essential
-            ? "Pagina completa: PID, protocollo, porte, stato e filtri"
-            : "Torna alla vista semplice: una riga per programma, i siti in parole e la sicurezza";
+            ? L.T("main.full-page-pid-protocol-ports-state")
+            : L.T("main.back-to-simple-view-one-row");
         UpdateEssential(_model.Last);
     }
 
@@ -96,8 +96,8 @@ public partial class MainWindow
         if (!_connectionsEssential)
         {
             var count = s.Connections.Select(c => c.ProcessName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-            var names = count == 1 ? "1 programma" : $"{count:N0} programmi";
-            return s.Connections.Count == 1 ? $"1 connessione attiva di {names}." : $"{s.Connections.Count:N0} connessioni attive di {names}.";
+            var names = count == 1 ? L.T("main.1-program") : L.T("main.programs", count);
+            return s.Connections.Count == 1 ? L.T("main.1-active-connection-from", names) : L.T("main.active-connections-from", s.Connections.Count, names);
         }
         return EssentialConnections.Sentence(programs ?? [], full: false, s.Connections.Count);
     }

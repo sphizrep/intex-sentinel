@@ -63,9 +63,9 @@ internal sealed class TutorialGuide
         _count = UiParts.Caption("");
         _count.Margin = new Thickness(10, 0, 0, 0);
         _count.VerticalAlignment = VerticalAlignment.Bottom;
-        _hint = UiParts.Caption("Fai clic sull'elemento evidenziato, oppure premi «Avanti».", wrap: true);
+        _hint = UiParts.Caption(L.T("tutorial-guide.click-highlighted-item-or-press-next"), wrap: true);
         _hint.Margin = new Thickness(0, 6, 0, 0);
-        _absent = UiParts.Caption("Questa parte adesso non è a schermo: compare quando ci sono dati da mostrare.", wrap: true);
+        _absent = UiParts.Caption(L.T("tutorial-guide.this-part-isnt-on-screen-right"), wrap: true);
         _absent.Margin = new Thickness(0, 6, 0, 0);
         _absent.Visibility = Visibility.Collapsed;
         _termMeaning = UiParts.Caption("", wrap: true);
@@ -77,10 +77,10 @@ internal sealed class TutorialGuide
         head.Children.Add(_count);
         head.Children.Add(_title);
 
-        var skip = new Button { Content = "Salta", Padding = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Chiude il tutorial (Esc). Si riapre dal pulsante «?» in alto." };
+        var skip = new Button { Content = L.T("tutorial-guide.skip"), Padding = new Thickness(8, 4, 8, 4), VerticalAlignment = VerticalAlignment.Center, ToolTip = L.T("tutorial-guide.closes-tutorial-esc-reopen-it-with") };
         skip.Click += (_, _) => Close();
-        _back = UiParts.Button("Indietro", () => Go(_index - 1));
-        _next = UiParts.Button("Avanti", () => Go(_index + 1), accent: true);
+        _back = UiParts.Button(L.T("tutorial-guide.back"), () => Go(_index - 1));
+        _next = UiParts.Button(L.T("tutorial-guide.next"), () => Go(_index + 1), accent: true);
         var buttons = new DockPanel { Margin = new Thickness(0, 12, 0, 0), LastChildFill = false };
         DockPanel.SetDock(skip, Dock.Left);
         DockPanel.SetDock(_next, Dock.Right);
@@ -170,11 +170,11 @@ internal sealed class TutorialGuide
         if (tutorial.PageAt(_index) is { } page && _currentNav() != page) _openNav(page);
 
         _title.Text = step.Title;
-        _count.Text = $"{_index + 1} di {tutorial.Steps.Count}";
+        _count.Text = L.T("tutorial-guide.text", _index + 1, tutorial.Steps.Count);
         _text.Text = step.Text;
         _hint.Visibility = step.Advance == TutorialAdvance.Click ? Visibility.Visible : Visibility.Collapsed;
         _back.Visibility = _index > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _next.Content = _index == tutorial.Steps.Count - 1 ? "Fine" : "Avanti";
+        _next.Content = _index == tutorial.Steps.Count - 1 ? L.T("tutorial-guide.finish") : L.T("tutorial-guide.next");
         ShowTerm(step.Term);
 
         _absent.Visibility = Visibility.Collapsed;
@@ -196,7 +196,7 @@ internal sealed class TutorialGuide
             _termLink.Visibility = Visibility.Collapsed;
             return;
         }
-        var link = new Hyperlink(new Run($"Che cosa vuol dire «{entry.Term}»?")) { ToolTip = "Dal glossario (Impostazioni › Guida e glossario)" };
+        var link = new Hyperlink(new Run(L.T("tutorial-guide.what-does-mean", entry.Term))) { ToolTip = L.T("tutorial-guide.from-glossary-settings-guide-and-glossary") };
         link.SetResourceReference(TextElement.ForegroundProperty, "AppAccentBrush");
         link.Click += (_, _) =>
         {

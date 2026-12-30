@@ -128,8 +128,8 @@ public partial class MainWindow
         CustomizeButton.IsEnabled = CanCustomize();
         var keys = Shortcuts.MenuText("edit");
         CustomizeButton.ToolTip = CustomizeButton.IsEnabled
-            ? "Sposta, ridimensiona e nascondi i riquadri di questa pagina" + (keys.Length > 0 ? $" ({keys})" : "")
-            : "Questa pagina è aperta in una finestra a parte: riportala qui per personalizzarla";
+            ? L.T("main.move-resize-and-hide-cards-on", keys.Length > 0 ? $" ({keys})" : "")
+            : L.T("main.this-page-is-open-in-separate");
     }
 
     /// <summary>
@@ -169,7 +169,7 @@ public partial class MainWindow
     internal string? CurrentNav() =>
         Preferences.Pages.Select(p => FindName(p.Name)).OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true && !InDetachedSection(r))?.Name;
 
-    private static string PageLabel(string? nav) => Preferences.Pages.FirstOrDefault(p => p.Name == nav).Label ?? "questa pagina";
+    private static string PageLabel(string? nav) => Preferences.Pages.FirstOrDefault(p => p.Name == nav).Label ?? L.T("main.this-page");
 
     /// <summary>Dopo ogni cambio di scheda: applica alla pagina aperta la sua disposizione salvata.</summary>
     private void ApplyPageEdits()
@@ -344,19 +344,19 @@ public partial class MainWindow
     {
         var header = (Panel)ConnTabs.Parent;
         var dock = new DockPanel { LastChildFill = true };
-        var done = UiParts.Button("Fine", () => FinishEdit(save: true), accent: true);
+        var done = UiParts.Button(L.T("main.done"), () => FinishEdit(save: true), accent: true);
         done.Margin = new Thickness(8, 0, 0, 0);
         DockPanel.SetDock(done, Dock.Right);
-        var cancel = UiParts.Button("Annulla", () => FinishEdit(save: false));
+        var cancel = UiParts.Button(L.T("main.cancel"), () => FinishEdit(save: false));
         cancel.Margin = new Thickness(8, 0, 0, 0);
         DockPanel.SetDock(cancel, Dock.Right);
-        var reset = _editResetButton = UiParts.Button("Ripristina la pagina", ResetEditedPage);
+        var reset = _editResetButton = UiParts.Button(L.T("main.reset-page"), ResetEditedPage);
         reset.Margin = new Thickness(8, 0, 0, 0);
         ToolTipService.SetShowOnDisabled(reset, true); // il perché sta nel suggerimento (UpdateEditBanner)
         DockPanel.SetDock(reset, Dock.Right);
         var density = _editDensityButton = new Button
         {
-            Content = "Righe delle tabelle ▾", Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(8, 0, 0, 0),
+            Content = L.T("main.table-rows"), Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(8, 0, 0, 0),
         };
         density.Click += (_, _) =>
         {
@@ -395,7 +395,7 @@ public partial class MainWindow
 
         _hiddenStripItems = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
         var stripDock = new DockPanel();
-        var label = _hiddenStripLabel = UiParts.Caption("Riquadri nascosti");
+        var label = _hiddenStripLabel = UiParts.Caption(L.T("main.hidden-cards"));
         label.Margin = new Thickness(0, 0, 14, 0);
         label.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(label, Dock.Left);
@@ -420,16 +420,15 @@ public partial class MainWindow
         if (_editBannerTitle is not null)
         {
             _editBannerTitle.Inlines.Clear();
-            _editBannerTitle.Inlines.Add(new Run("✎  Stai personalizzando "));
+            _editBannerTitle.Inlines.Add(new Run(L.T("main.customising")));
             _editBannerTitle.Inlines.Add(new Run(EditPageName()) { FontWeight = FontWeights.SemiBold });
-            _editBannerTitle.ToolTip = "Con la tastiera: Tab porta su un riquadro, Alt più una freccia lo sposta, Canc lo " +
-                                       (_myPageEdit is null ? "nasconde." : "toglie.");
+            _editBannerTitle.ToolTip = L.T("main.with-keyboard-tab-goes-to-card", _myPageEdit is null ? L.T("main.hides-it") : L.T("main.removes-it"));
         }
         if (_editBannerHint is not null) _editBannerHint.Text = EditHint();
         if (_editDensityButton is not null)
         {
             var name = PageEditor.DensityName(_editWorking.Density);
-            _editDensityButton.ToolTip = $"Spazio tra le righe delle tabelle di questa pagina. Adesso: {char.ToLowerInvariant(name[0])}{name[1..]}.";
+            _editDensityButton.ToolTip = L.T("main.row-spacing-for-tables-on-this", char.ToLowerInvariant(name[0]), name[1..]);
         }
         if (_editResetButton is not null)
         {
@@ -437,15 +436,15 @@ public partial class MainWindow
             var changed = _myPageEdit is null && !_editWorking.IsEmpty;
             _editResetButton.IsEnabled = changed;
             _editResetButton.ToolTip = changed
-                ? "Rimette la pagina com'era all'inizio"
-                : "La pagina è già com'era all'inizio";
+                ? L.T("main.puts-page-back-as-it-was")
+                : L.T("main.page-is-already-as-it-was");
         }
 
         if (_hiddenStripItems is null) return;
         _hiddenStripItems.Children.Clear();
         // In La mia pagina la × toglie: il riquadro resta qui solo finché si personalizza.
         var tiles = _myPageEdit;
-        if (_hiddenStripLabel is not null) _hiddenStripLabel.Text = tiles is null ? "Riquadri nascosti" : "Riquadri tolti";
+        if (_hiddenStripLabel is not null) _hiddenStripLabel.Text = tiles is null ? L.T("main.hidden-cards") : L.T("main.removed-cards");
         var back = tiles is not null
             ? tiles.RemovedHere().Select(r => (r.Title, Restore: (Action)(() => RestoreTile(r.Key)))).ToList()
             : HiddenHere().Select(r => (r.Title, Restore: (Action)(() => ShowRegion(r, true)))).ToList();
@@ -456,16 +455,16 @@ public partial class MainWindow
         if (back.Count == 0)
         {
             _hiddenStripItems.Children.Add(UiParts.Caption(tiles is null
-                ? "nessuno"
-                : "nessuno"));
+                ? L.T("main.none")
+                : L.T("main.none")));
             return;
         }
         foreach (var (title, restore) in back)
         {
             var add = UiParts.Button("+ " + title, restore);
             add.Margin = new Thickness(0, 2, 8, 2);
-            add.ToolTip = tiles is null ? "Rimetti il riquadro nella pagina, dov'era" : "Rimetti il riquadro nella pagina (dopo «Fine» non si può più)";
-            System.Windows.Automation.AutomationProperties.SetName(add, $"Rimetti {title} nella pagina");
+            add.ToolTip = tiles is null ? L.T("main.put-card-back-where-it-was") : L.T("main.put-card-back-on-page-not");
+            System.Windows.Automation.AutomationProperties.SetName(add, L.T("main.put-back-on-page", title));
             KeyboardNavigation.SetTabIndex(add, EditTabHidden);
             _hiddenStripItems.Children.Add(add);
         }
@@ -501,17 +500,17 @@ public partial class MainWindow
         var shown = _editRegions.Where(r => r.Element.IsVisible).ToList();
         if (_myPageEdit is not null)
             return shown.Count > 0
-                ? "trascina un riquadro per spostarlo · i bordi per ridimensionare · × per togliere"
-                : "questa pagina è ancora vuota: i riquadri si aggiungono con «+ Aggiungi riquadro»";
+                ? L.T("main.drag-card-to-move-it-drag")
+                : L.T("main.this-page-is-still-empty-add");
         if (shown.Count == 0)
-            return HiddenHere().Count > 0 ? "hai nascosto tutti i riquadri di questa pagina: li rimetti dalla lista in basso"
-                : _editRegions.Count > 0 ? "adesso la pagina non mostra riquadri da sistemare: compaiono quando ha qualcosa da mostrare"
-                : _editDensityButton is { Visibility: Visibility.Visible } ? "in questa pagina non ci sono riquadri: puoi scegliere lo spazio tra le righe della tabella"
-                : "in questa pagina non ci sono riquadri da sistemare";
-        if (!shown.Any(CanMove)) return "in questa pagina i riquadri non si spostano: puoi nasconderli con la ×";
+            return HiddenHere().Count > 0 ? L.T("main.youve-hidden-every-card-on-this")
+                : _editRegions.Count > 0 ? L.T("main.no-cards-to-arrange-right-now")
+                : _editDensityButton is { Visibility: Visibility.Visible } ? L.T("main.there-are-no-cards-on-this")
+                : L.T("main.there-are-no-cards-to-arrange");
+        if (!shown.Any(CanMove)) return L.T("main.cards-on-this-page-cant-be");
         return shown.Count == 1
-            ? "qui c'è un riquadro solo: dal bordo in basso ne cambi l'altezza"
-            : "trascina un riquadro per spostarlo · i bordi per ridimensionare · × per nascondere";
+            ? L.T("main.theres-only-one-card-here-drag")
+            : L.T("main.drag-card-to-move-it-drag-2");
     }
 
     /// <summary>
@@ -531,7 +530,7 @@ public partial class MainWindow
         var menu = new ContextMenu();
         var current = _editWorking.Density;
         var global = MenuGrammar.Check(PageEditor.DensityName(null), current is null, _ => SetEditDensity(null));
-        global.ToolTip = "Lo spazio tra le righe scelto in Impostazioni › Accessibilità, uguale per tutte le tabelle";
+        global.ToolTip = L.T("main.row-spacing-chosen-in-settings-accessibility");
         menu.Items.Add(global);
         menu.Items.Add(new Separator());
         foreach (var (id, name) in PageEditor.Densities)
@@ -716,9 +715,9 @@ public partial class MainWindow
             };
             System.Windows.Automation.AutomationProperties.SetName(this, region.Title);
             System.Windows.Automation.AutomationProperties.SetHelpText(this, tile
-                ? "Alt più una freccia per spostarlo, Canc per toglierlo"
-                : rows ? "Alt più una freccia per spostarlo, Canc per nasconderlo"
-                : "Canc per nasconderlo");
+                ? L.T("main.alt-plus-arrow-key-to-move")
+                : rows ? L.T("main.alt-plus-arrow-key-to-move-2")
+                : L.T("main.delete-to-hide-it"));
             // Quello che sta sotto una cornice che si trascina non si usa finché si personalizza: con il mouse lo copre la
             // cornice, e Tab lo salta (va da un riquadro all'altro). All'uscita torna com'era (Release).
             if (rows && region.Element.ReadLocalValue(KeyboardNavigation.TabNavigationProperty) == DependencyProperty.UnsetValue)
@@ -804,8 +803,8 @@ public partial class MainWindow
             {
                 Content = "×", Padding = new Thickness(0),
                 ToolTip = tile
-                    ? $"Togli «{region.Title}» dalla pagina (fino a «Fine» lo rimetti dalla lista in basso)"
-                    : $"Nascondi «{region.Title}» (lo ritrovi in basso, fra i riquadri nascosti)",
+                    ? L.T("main.remove-from-page-until-done-you", region.Title)
+                    : L.T("main.hide-youll-find-it-below-with", region.Title),
                 IsTabStop = false, // con la tastiera c'è Canc sul riquadro: Tab passa da un riquadro all'altro senza fermarsi qui
             };
             if (tile)
@@ -856,11 +855,11 @@ public partial class MainWindow
                 _tabs.Children.Add(close);
                 _root.Children.Add(_tabs);
             }
-            System.Windows.Automation.AutomationProperties.SetName(close, (tile ? "Togli " : "Nascondi ") + region.Title);
+            System.Windows.Automation.AutomationProperties.SetName(close, (tile ? L.T("main.remove") : L.T("main.hide")) + region.Title);
             if (!owner.CanHide(region))
             {
                 close.IsEnabled = false;
-                close.ToolTip = "È l'ultimo riquadro a schermo: almeno uno resta";
+                close.ToolTip = L.T("main.this-is-last-card-on-screen");
                 ToolTipService.SetShowOnDisabled(close, true);
             }
             close.Click += (_, _) => _owner.ShowRegion(Region, false);
@@ -915,8 +914,8 @@ public partial class MainWindow
         {
             protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() =>
                 System.Windows.Automation.Peers.AutomationControlType.Group;
-            protected override string GetLocalizedControlTypeCore() => "riquadro";
-            protected override string GetClassNameCore() => "Riquadro";
+            protected override string GetLocalizedControlTypeCore() => L.T("main.card");
+            protected override string GetClassNameCore() => L.T("main.card-2");
         }
 
         protected override int VisualChildrenCount => _visuals.Count;

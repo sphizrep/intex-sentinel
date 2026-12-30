@@ -29,9 +29,9 @@ public partial class MainWindow
         var span = MetricChart.Span(_trafficRange);
         TrafficSubtitle.Text = rates.SecondsCollected >= _trafficRange
             ? SystemView.StepNote(_trafficRange).TrimStart(' ', '·')
-            : $"raccolti finora {MetricChart.Span(Math.Max(1, rates.SecondsCollected))}";
-        TotalCaption.Text = "tutti i programmi";
-        KpiPeakLabel.Text = $"Picco negli ultimi {span}";
+            : L.T("main.collected-so-far", MetricChart.Span(Math.Max(1, rates.SecondsCollected)));
+        TotalCaption.Text = L.T("main.all-programs");
+        KpiPeakLabel.Text = L.T("main.peak-in-last", span);
 
         var sent = rates.TotalSentLong.Range(_trafficRange);
         var received = rates.TotalReceivedLong.Range(_trafficRange);
@@ -41,8 +41,8 @@ public partial class MainWindow
         TotalChart.StepSeconds = ProgramsChart.StepSeconds = sent.StepSeconds;
         TotalChart.Series =
         [
-            ChartSeries.From("Inviati", sent, ChartPalette.Sent),
-            ChartSeries.From("Ricevuti", received, ChartPalette.Received),
+            ChartSeries.From(L.T("main.sent"), sent, ChartPalette.Sent),
+            ChartSeries.From(L.T("main.received"), received, ChartPalette.Received),
         ];
 
         var top = rates.TopPrograms(5, _trafficRange);
@@ -65,7 +65,7 @@ public partial class MainWindow
         KpiUp.Text = available ? $"{ByteFormat.Format((long)rates.TotalSentLong.Last)}/s" : "—";
         KpiDown.Text = available ? $"{ByteFormat.Format((long)rates.TotalReceivedLong.Last)}/s" : "—";
         KpiPeak.Text = available && peak is { } pk ? $"{ByteFormat.Format((long)pk)}/s" : "—";
-        KpiPeak.ToolTip = "Somma dei picchi di upload e download nell'intervallo";
+        KpiPeak.ToolTip = L.T("main.sum-upload-and-download-peaks-in");
         KpiTop.Text = top.Count > 0 ? top[0] : "—";
         UpdateNetworkCharts();
     }

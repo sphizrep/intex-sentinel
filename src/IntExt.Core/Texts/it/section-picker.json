@@ -1,0 +1,11 @@
+{
+  "section-picker.protection-stays-on-even-with-network": "La protezione resta attiva anche con «Rete» spenta.",
+  "section-picker.show-all": "Mostra tutte",
+  "section-picker.turns-all-four-sections-back-on": "Riaccende tutte e quattro le sezioni.",
+  "section-picker.ping-1-1-1-1-12": "ping 1.1.1.1\n12 ms · 11 ms · 13 ms\ntraceroute · 8 passi",
+  "section-picker.phone": "Telefono",
+  "section-picker.printer": "Stampante",
+  "section-picker.show": "Mostra {0}",
+  "section-picker.shown-in-bar-at-top": "{0}: visibile nella barra in alto",
+  "section-picker.hidden": "{0}: nascosta"
+}

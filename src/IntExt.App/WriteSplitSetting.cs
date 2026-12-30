@@ -11,10 +11,10 @@ namespace IntExt.App;
 /// </summary>
 public static class WriteSplitSetting
 {
-    public const string Label = "Distingui scritture temporanee e permanenti nello Storico";
+    public static string Label => L.T("write-split-setting.tell-temporary-from-permanent-writes-in");
 
-    public const string Cost =
-        "Il servizio tiene acceso un ascolto leggero del disco, anche con l'app chiusa: di solito meno dell'1% di CPU.";
+    public static string Cost =>
+        L.T("write-split-setting.service-keeps-light-watch-on-disk");
 
     public static async Task<WriteSplitStatusDto?> ReadAsync(DashboardModel model) =>
         (await model.SendAsync(new IpcRequest(IpcRequestKind.GetWriteSplit)))?.WriteSplit;
@@ -23,25 +23,25 @@ public static class WriteSplitSetting
     public static async Task<(WriteSplitStatusDto? Status, string? Error)> SetAsync(DashboardModel model, bool on)
     {
         var response = await model.SendAsync(new IpcRequest(IpcRequestKind.SetWriteSplit) { Enabled = on });
-        if (response is null) return (null, "Il servizio di InteX Sentinel non risponde.");
-        return response.Ok ? (response.WriteSplit, null) : (null, response.Error ?? "Impostazione non salvata.");
+        if (response is null) return (null, L.T("write-split-setting.intex-sentinel-service-isnt-responding"));
+        return response.Ok ? (response.WriteSplit, null) : (null, response.Error ?? L.T("write-split-setting.setting-not-saved"));
     }
 
     /// <summary>Una riga di stato per chi ha acceso lo storico: se l'ascolto gira o perché no.</summary>
     public static string Describe(WriteSplitStatusDto? status) => status switch
     {
-        null => "Stato non disponibile: il servizio non risponde.",
-        { Enabled: false } => "Spento.",
-        { Running: true } => "Acceso: lo Storico registra le scritture temporanee e permanenti da adesso.",
-        { Problem: { } p } => $"Acceso, ma l'ascolto non è partito ({p}). Il servizio riprova da solo.",
-        _ => "Acceso.",
+        null => L.T("write-split-setting.status-not-available-service-isnt-responding"),
+        { Enabled: false } => L.T("write-split-setting.off"),
+        { Running: true } => L.T("write-split-setting.on-from-now-on-history-records"),
+        { Problem: { } p } => L.T("write-split-setting.on-but-disk-watch-didnt-start", p),
+        _ => L.T("write-split-setting.on"),
     };
 
     /// <summary>Nome della riga in Impostazioni › Generale.</summary>
-    public const string RowName = "Scritture su disco";
+    public static string RowName => L.T("write-split-setting.disk-writes");
 
     /// <summary>Nota della riga: di chi è l'impostazione e quanto costa tenerla accesa.</summary>
-    public const string Note = "Vale subito, anche con l'app chiusa. " + Cost;
+    public static string Note => L.T("write-split-setting.takes-effect-immediately-even-with-app", Cost);
 
     /// <summary>
     /// Contenuto della riga di Impostazioni › Generale: casella e stato. L'etichetta e la nota le mette la riga, come
@@ -50,7 +50,7 @@ public static class WriteSplitSetting
     public static FrameworkElement Control(DashboardModel model)
     {
         var box = new CheckBox { Content = Label, IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
-        var state = UiParts.Caption("Lettura dello stato…", wrap: true);
+        var state = UiParts.Caption(L.T("write-split-setting.reading-status"), wrap: true);
         state.Margin = new Thickness(0, 4, 0, 0);
         var panel = new StackPanel();
         panel.Children.Add(box);

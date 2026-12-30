@@ -273,7 +273,7 @@ public partial class App : Application
         // Al massimo un avviso al minuto, per non riempire lo schermo.
         if (DateTime.UtcNow - _lastErrorNotice < TimeSpan.FromMinutes(1)) return;
         _lastErrorNotice = DateTime.UtcNow;
-        _tray?.ShowNotice("InteX Sentinel", "Si è verificato un errore in una pagina. Il monitoraggio continua; i dettagli sono in crash.log.");
+        _tray?.ShowNotice("InteX Sentinel", L.T("app.something-went-wrong-on-one-pages"));
     }
 
     private TrayPanel? _trayPanel;
@@ -424,7 +424,7 @@ public partial class App : Application
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentNullException)
         {
-            MessageBox.Show("Non riesco a riavviare l'app: " + ex.Message + "\nChiudila dal menu dell'icona e riaprila.",
+            MessageBox.Show(L.T("app.couldnt-restart-app-close-it-from", ex.Message),
                 "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -460,7 +460,7 @@ public partial class App : Application
             catch (Exception ex)
             {
                 CrashLog.Write("Impostazioni non cambiate", ex);
-                MessageBox.Show("Non sono riuscito a cambiare le impostazioni: sono rimaste quelle di prima.\n" + ex.Message,
+                MessageBox.Show(L.T("app.couldnt-change-settings-theyve-been-left", ex.Message),
                     "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
                 ShowDashboard();
                 return;
@@ -509,7 +509,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             CrashLog.Write("Impostazioni non cambiate", ex);
-            MessageBox.Show("Non sono riuscito a cambiare le impostazioni: sono rimaste quelle di prima.\n" + ex.Message,
+            MessageBox.Show(L.T("app.couldnt-change-settings-theyve-been-left", ex.Message),
                 "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
@@ -542,7 +542,7 @@ public partial class App : Application
             if (_model is not null && await _model.ConfirmAsync(new IpcRequest(IpcRequestKind.Shutdown)) is { } refused)
             {
                 _exiting = false;
-                MessageBox.Show(refused + "\n\nInteX Sentinel resta acceso.", "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(L.T("app.intex-sentinel-keeps-running", refused), "InteX Sentinel", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
         }

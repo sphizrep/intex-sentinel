@@ -1,0 +1,11 @@
+{
+  "download-progress.downloading": "download in corso…",
+  "download-progress.done-entries": "fatto · {0:N0} voci",
+  "download-progress.failed": "non riuscito: {0}",
+  "download-progress.not-downloaded": "non scaricata",
+  "download-progress.not-updated-this-time": "non aggiornata questa volta",
+  "download-progress.waiting": "in attesa…",
+  "download-progress.done": "fatto",
+  "download-progress.geographic-database": "Database geografico",
+  "download-progress.asn-database": "Database ASN"
+}
