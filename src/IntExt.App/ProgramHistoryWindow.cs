@@ -130,7 +130,7 @@ public sealed class ProgramHistoryWindow : Window
                             (peak is null || peak.Sent + peak.Received == 0 ? " · nessun traffico registrato"
                                 : " · picco " + ByteFormat.Format(peak.Sent + peak.Received) + " " +
                                   (report.Kind == ReportKind.Day ? $"dalle {peak.Start.LocalDateTime:HH:mm}"
-                                      : peak.Start.LocalDateTime.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("it-IT")))) +
+                                      : peak.Start.LocalDateTime.ToString("dddd d MMMM", L.Culture))) +
                             (report.Kind == ReportKind.Day ? " · grafico per ora" : " · grafico per giorno");
             _status.Text = "";
         }

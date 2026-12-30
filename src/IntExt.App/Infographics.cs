@@ -692,7 +692,7 @@ public sealed class TrafficCell : FrameworkElement
             dc.DrawRoundedRectangle(ChartShapes.Solid(c), null, new Rect(0, barY, len, h), 1.5, 1.5);
         }
         var ink = Color.FromRgb((byte)(c.R + (255 - c.R) * 0.4), (byte)(c.G + (255 - c.G) * 0.4), (byte)(c.B + (255 - c.B) * 0.4));
-        var t = new FormattedText(text, System.Globalization.CultureInfo.GetCultureInfo("it-IT"), FlowDirection.LeftToRight, Mono, 11,
+        var t = new FormattedText(text, L.Culture, FlowDirection.LeftToRight, Mono, 11,
             ChartShapes.Solid(ink), VisualTreeHelper.GetDpi(this).PixelsPerDip);
         dc.DrawText(t, new Point(barW + 8, y + 5.5 - t.Height / 2));
     }

@@ -19,7 +19,7 @@ namespace IntExt.App;
 public sealed class AppUsageView : UserControl
 {
     public const int MaxFollowed = 8;
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
 
     private readonly AppUsageMonitor? _monitor;
     private readonly UiSettings _settings;
@@ -286,7 +286,7 @@ public sealed class AppUsageView : UserControl
 /// <summary>Una riga della tabella di Sistema · App.</summary>
 public sealed class AppRow(AppUsage app, bool followed) : LiveRow, ISearchable
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private AppUsage _app = app;
 
     public string Key => _app.Key;

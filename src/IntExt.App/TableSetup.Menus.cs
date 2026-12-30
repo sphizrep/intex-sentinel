@@ -207,7 +207,7 @@ public sealed partial class TableSetup
     {
         _key = key;
         if (UiSettings.Current is not { } settings || !settings.TableColumns.TryGetValue(key, out var state) || state is null) return;
-        var byName = _grid.Columns.Where(c => HeaderOf(c).Length > 0).GroupBy(HeaderOf).ToDictionary(g => g.Key, g => g.First());
+        var byName = _grid.Columns.Where(c => SavedName(c).Length > 0).GroupBy(SavedName).ToDictionary(g => g.Key, g => g.First());
         var index = 0;
         foreach (var name in state.Order)
             if (byName.TryGetValue(name, out var column) && index < _grid.Columns.Count)
@@ -223,10 +223,10 @@ public sealed partial class TableSetup
         if (_key is null || UiSettings.Current is not { } settings) return;
         var state = new TableColumnState
         {
-            Hidden = _grid.Columns.Where(c => c.Visibility != Visibility.Visible).Select(HeaderOf).Where(h => h.Length > 0).ToList(),
-            Order = _grid.Columns.OrderBy(c => c.DisplayIndex).Select(HeaderOf).Where(h => h.Length > 0).ToList(),
+            Hidden = _grid.Columns.Where(c => c.Visibility != Visibility.Visible).Select(SavedName).Where(h => h.Length > 0).ToList(),
+            Order = _grid.Columns.OrderBy(c => c.DisplayIndex).Select(SavedName).Where(h => h.Length > 0).ToList(),
         };
-        var original = _originalOrder.Select(HeaderOf).Where(h => h.Length > 0).ToList();
+        var original = _originalOrder.Select(SavedName).Where(h => h.Length > 0).ToList();
         if (state.Hidden.Count == 0 && state.Order.SequenceEqual(original)) settings.TableColumns.Remove(_key);
         else settings.TableColumns[_key] = state;
         settings.Save();
@@ -269,6 +269,9 @@ public sealed partial class TableSetup
         text = Clean(text).Trim();
         return text.Length <= 40 ? text : text[..39] + "…";
     }
+
+    /// <summary>Il nome della colonna nelle impostazioni: lo stesso in ogni lingua.</summary>
+    private static string SavedName(DataGridColumn column) => L.SavedName(HeaderOf(column));
 
     private static string HeaderOf(DataGridColumn column) => column.Header as string ?? "";
 

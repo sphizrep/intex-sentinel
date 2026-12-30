@@ -193,7 +193,7 @@ public static class IperfWire
     /// <summary>"942 Mbit/s", "38,4 Mbit/s", "1,25 Gbit/s".</summary>
     public static string FormatMbps(double mbps)
     {
-        var it = CultureInfo.GetCultureInfo("it-IT");
+        var it = L.Culture;
         if (mbps >= 1000) return (mbps / 1000).ToString("0.00", it) + " Gbit/s";
         return (mbps >= 100 ? mbps.ToString("0", it) : mbps.ToString("0.0", it)) + " Mbit/s";
     }

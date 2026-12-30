@@ -213,6 +213,9 @@ public sealed record IpcRequest(IpcRequestKind Kind, string? Address = null, str
     /// <summary>ConfirmAction: firma del numero casuale fatta con la chiave protetta dal PIN di Windows.</summary>
     public byte[]? Signature { get; init; }
 
+    /// <summary>GetSnapshot: lingua dell'app ("it", "en"). Il servizio scrive in questa lingua gli avvisi e gli errori che l'app mostra.</summary>
+    public string? Language { get; init; }
+
     /// <summary>StageUpdate: impronta dell'installer verificato dall'app.</summary>
     public string? Sha256 { get; init; }
 }
@@ -447,7 +450,7 @@ public sealed record BlacklistBrowseResult(IReadOnlyList<BlacklistEntryDto> Entr
 public sealed record ManualEntryDto(string Range, string? Note, DateTimeOffset AddedAt);
 
 /// <summary>Una regola del Firewall di Windows creata dall'app.</summary>
-public sealed record FirewallRuleDto(string Name, string Direction, string RemoteAddresses, bool Enabled, string Action)
+public sealed record FirewallRuleDto(string Name, bool Outbound, string RemoteAddresses, bool Enabled, bool Blocks)
 {
     /// <summary>Programma a cui si applica la regola (regole per programma), altrimenti null.</summary>
     public string? Program { get; init; }

@@ -1,0 +1,23 @@
+{
+  "sensors.group.motherboard": "Motherboard",
+  "sensors.group.storage": "Drives",
+  "sensors.group.fans": "Fans",
+  "sensors.group.memory": "Memory",
+  "sensors.group.psu": "Power supply",
+  "sensors.group.other": "Other",
+  "sensors.kind.temperature": "Temperature",
+  "sensors.kind.fan": "Fan",
+  "sensors.kind.fan-control": "Fan control",
+  "decision.blocked": "Blocked",
+  "decision.allowed": "Allowed",
+  "decision.pending": "To review",
+  "rule.outbound": "Outbound",
+  "rule.inbound": "Inbound",
+  "rule.block": "Block",
+  "rule.allow": "Allow",
+  "sensors.kinds.temperature": "Temperatures",
+  "sensors.kinds.fan": "Fans",
+  "sensors.kinds.fan-control": "Fan controls",
+  "settings.language": "Language",
+  "settings.language.note": "The window closes and reopens when you change it."
+}

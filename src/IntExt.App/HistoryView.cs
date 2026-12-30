@@ -262,7 +262,7 @@ public sealed class HistoryView : UserControl
         _kpiPeak.Text = peak is null || peak.Sent + peak.Received == 0 ? "—" : ByteFormat.Format(peak.Sent + peak.Received);
         _kpiPeakDetail.Text = peak is null || peak.Sent + peak.Received == 0 ? "nessun traffico registrato"
             : report.Kind == ReportKind.Day ? $"dalle {peak.Start.LocalDateTime:HH:mm} alle {peak.Start.LocalDateTime.AddHours(1):HH:mm}"
-            : peak.Start.LocalDateTime.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("it-IT"));
+            : peak.Start.LocalDateTime.ToString("dddd d MMMM", L.Culture);
 
         _chart.Show(report.Timeline, report.Kind);
         _chartCaption.Text = report.Kind == ReportKind.Day ? "per ora · inviati e ricevuti" : "per giorno · inviati e ricevuti";
@@ -464,7 +464,7 @@ public sealed class HistoryChart : FrameworkElement
     {
         var when = _kind == ReportKind.Day
             ? $"{b.Start.LocalDateTime:HH:mm}–{b.Start.LocalDateTime.AddHours(1):HH:mm}"
-            : b.Start.LocalDateTime.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("it-IT"));
+            : b.Start.LocalDateTime.ToString("dddd d MMMM", L.Culture);
         ChartHover.DrawBox(this, dc, x, area, when,
         [
             (UpColor, "Inviati  " + ByteFormat.Format(b.Sent)),
@@ -557,7 +557,7 @@ public sealed class HistoryChart : FrameworkElement
             if (i % every != 0) continue;
             var b = _buckets[i];
             var dayFormat = _buckets.Count > 14 ? "d/M" : "ddd d";
-            var label = Format(_kind == ReportKind.Day ? b.Start.LocalDateTime.ToString("HH") : b.Start.LocalDateTime.ToString(dayFormat, CultureInfo.GetCultureInfo("it-IT")), text, dpi);
+            var label = Format(_kind == ReportKind.Day ? b.Start.LocalDateTime.ToString("HH") : b.Start.LocalDateTime.ToString(dayFormat, L.Culture), text, dpi);
             dc.DrawText(label, new Point(Left + i * slot + (slot - label.Width) / 2, h - Bottom + 4));
         }
 

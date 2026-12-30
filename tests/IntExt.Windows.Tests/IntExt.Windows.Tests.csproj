@@ -19,4 +19,7 @@
     <ProjectReference Include="..\..\src\IntExt.Windows\IntExt.Windows.csproj" />
     <ProjectReference Include="..\..\src\IntExt.App\IntExt.App.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="IntExt.Core.Texts" />
+  </ItemGroup>
 </Project>

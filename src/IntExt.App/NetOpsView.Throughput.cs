@@ -369,7 +369,7 @@ public sealed partial class NetOpsView
         var text = $"Media {IperfWire.FormatMbps(r.Mbps)} misurata da chi riceveva, in {r.DurationSeconds:0.#} s ({ByteFormat.Format(r.Bytes)})";
         if (r.PerSecond.Length > 0) text += $" · secondo più lento {IperfWire.FormatMbps(r.MinMbps)}, più veloce {IperfWire.FormatMbps(r.PeakMbps)}";
         if (r.Udp)
-            text += $" · jitter {(r.JitterMs is { } j ? j.ToString("0.00", System.Globalization.CultureInfo.GetCultureInfo("it-IT")) + " ms" : "—")}" +
+            text += $" · jitter {(r.JitterMs is { } j ? j.ToString("0.00", L.Culture) + " ms" : "—")}" +
                     $" · persi {r.LostPackets ?? 0} su {r.Packets ?? 0} ({r.LossPercent ?? 0:0.##}%)";
         text += ".";
         if (!r.Udp && r.Mbps is > 850 and < 1000) text += " È il massimo pratico di un collegamento a 1 Gbit/s.";
@@ -680,7 +680,7 @@ public sealed class ThroughputRow(NetOpsEntry e, string? deviceName = null) : Li
     public double Peak => R.PeakMbps;
     public string PeakText => Entry.Ok && R.PerSecond.Length > 0 && !R.Udp ? IperfWire.FormatMbps(R.PeakMbps) : "";
     public double Jitter => R.JitterMs ?? -1;
-    public string JitterText => R.JitterMs is { } j ? j.ToString(j < 10 ? "0.00" : "0.0", System.Globalization.CultureInfo.GetCultureInfo("it-IT")) + " ms" : "";
+    public string JitterText => R.JitterMs is { } j ? j.ToString(j < 10 ? "0.00" : "0.0", L.Culture) + " ms" : "";
     public double Loss => R.LossPercent ?? -1;
     public string LossText => R.LossPercent is { } l ? $"{l:0.##}%" : "";
     /// <summary>Con che programma rispondeva l'altro capo: «InteX» o «iperf3» (il nome sta nella colonna del dispositivo); «ricevuta» se la prova è partita dall'altro PC.</summary>

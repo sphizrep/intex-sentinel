@@ -18,7 +18,7 @@ public sealed class HistoryViewState
     /// <summary>Interruttore in <see cref="UiSettings.Toggles"/>: true = periodo intero, false (di base) = sui dati.</summary>
     public const string FullPeriodKey = "syshistory.fullperiod";
 
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private readonly RadioButton _fit, _full;
     private readonly Button _reset;
     private readonly TextBlock _zoomText = Caption("");

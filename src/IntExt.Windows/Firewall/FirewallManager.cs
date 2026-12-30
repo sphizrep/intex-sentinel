@@ -38,12 +38,12 @@ public sealed partial class FirewallManager : IDisposable
         var restored = 0;
         foreach (var rule in ListRules())
         {
-            if (!rule.Enabled || rule.Action != "Blocca") continue;
+            if (!rule.Enabled || !rule.Blocks) continue;
             var addresses = rule.RemoteAddresses is { Length: > 0 } text && text != "*"
                 ? text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 : [];
             if (addresses.Length == 0 && rule.Program is null) continue; // mai un filtro che blocca tutto
-            _wfp.Set(rule.Name, addresses, rule.Program, rule.Direction == "Uscita");
+            _wfp.Set(rule.Name, addresses, rule.Program, rule.Outbound);
             if (_wfp.Has(rule.Name)) restored++;
         }
         return restored;
@@ -241,10 +241,10 @@ public sealed partial class FirewallManager : IDisposable
                 if (!string.Equals((string?)rule.Grouping, AppIdentity.FirewallRulePrefix, StringComparison.Ordinal)) continue;
                 result.Add(new IntExt.Core.Ipc.FirewallRuleDto(
                     (string)rule.Name,
-                    (int)rule.Direction == DirectionOut ? "Uscita" : "Entrata",
+                    (int)rule.Direction == DirectionOut,
                     (string?)rule.RemoteAddresses ?? "",
                     (bool)rule.Enabled,
-                    (int)rule.Action == ActionBlock ? "Blocca" : "Consenti")
+                    (int)rule.Action == ActionBlock)
                 {
                     Program = (string?)rule.ApplicationName is { Length: > 0 } app ? app : null,
                 });

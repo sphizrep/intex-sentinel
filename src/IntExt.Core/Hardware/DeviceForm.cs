@@ -70,7 +70,7 @@ public static class DeviceForm
     /// <summary>Testo della salute, es. «salute 87% · 41,2 di 47,5 Wh · 312 cicli».</summary>
     public static string HealthText(long? fullChargeMilliwattHours, long? designMilliwattHours, int? cycles)
     {
-        var it = CultureInfo.GetCultureInfo("it-IT");
+        var it = L.Culture;
         var parts = new List<string>();
         if (HealthPercent(fullChargeMilliwattHours, designMilliwattHours) is { } h)
             parts.Add($"salute {h.ToString("0", it)}% · {(fullChargeMilliwattHours!.Value / 1000.0).ToString("0.0", it)} di {(designMilliwattHours!.Value / 1000.0).ToString("0.0", it)} Wh");

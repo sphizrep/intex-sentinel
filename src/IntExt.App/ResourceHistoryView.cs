@@ -20,7 +20,7 @@ namespace IntExt.App;
 /// </summary>
 public sealed class ResourceHistoryView : UserControl
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private readonly DashboardModel _model;
     private readonly HistorySpanBar _span = new("resKind", preferenceKey: "sys-history.period");
     private readonly TextBlock _periodLabel = new() { FontSize = 16, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 10, 0), MinWidth = 230, TextAlignment = TextAlignment.Center };
@@ -541,7 +541,7 @@ public sealed class ResourceHistoryView : UserControl
 /// <summary>Una riga della tabella "App che hanno consumato di più" dello Storico di sistema.</summary>
 public sealed class ResourceAppRow(AppTotalDto dto, int recordedMinutes) : ISearchable
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     public AppTotalDto Dto => dto;
     public string Name => dto.Name;
     public double Cpu => dto.CpuAvg;

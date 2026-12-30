@@ -10,4 +10,7 @@
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <ProjectReference Include="..\IntExt.Core\IntExt.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="IntExt.Core.Texts" />
+  </ItemGroup>
 </Project>

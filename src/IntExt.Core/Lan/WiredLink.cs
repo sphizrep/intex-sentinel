@@ -52,7 +52,7 @@ public sealed record WiredLink(
         if (count == 0) return $"0 {many}";
         if (packets <= 0) return $"{count:N0} {word}";
         var pct = 100.0 * count / packets;
-        return $"{count:N0} {word} ({(pct < 0.01 ? "meno dello 0,01" : pct.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("it-IT")))}% dei pacchetti)";
+        return $"{count:N0} {word} ({(pct < 0.01 ? "meno dello 0,01" : pct.ToString("0.##", L.Culture))}% dei pacchetti)";
     }
 
     /// <summary>

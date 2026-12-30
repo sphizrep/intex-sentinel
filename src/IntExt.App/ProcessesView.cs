@@ -20,7 +20,7 @@ namespace IntExt.App;
 /// </summary>
 public sealed class ProcessesView : UserControl
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private readonly DashboardModel _model;
     private readonly AppUsageMonitor? _monitor;
     private readonly Action<string> _showConnections;

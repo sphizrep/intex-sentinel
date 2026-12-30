@@ -8,7 +8,7 @@ namespace IntExt.Core;
 /// </summary>
 public static class Counted
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
 
     /// <summary>La parola giusta per <paramref name="n"/>: il singolare solo per 1 (in italiano «0 voci»).</summary>
     public static string Word(long n, string one, string many) => n == 1 ? one : many;

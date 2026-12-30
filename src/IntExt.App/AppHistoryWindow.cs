@@ -15,7 +15,7 @@ namespace IntExt.App;
 /// </summary>
 public sealed class AppHistoryWindow : Window
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
 
     private readonly DashboardModel _model;
     private readonly string _app;

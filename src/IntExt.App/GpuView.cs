@@ -15,7 +15,7 @@ public sealed record GpuProcess(int Pid, string Name, double Usage);
 
 public sealed class GpuProcessRow(GpuProcess item) : LiveRow, ISearchable
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private GpuProcess _item = item;
 
     public string Name => _item.Name;
@@ -39,7 +39,7 @@ public sealed class GpuProcessRow(GpuProcess item) : LiveRow, ISearchable
 /// </summary>
 public sealed class GpuView : UserControl
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private readonly UiSettings _settings;
     private readonly SensorMonitor? _sensors;
     private readonly MetricCard _usage = new();

@@ -580,7 +580,7 @@ public static class MyPage
                          .Where(s => SensorGroups.HasHistory(s.Sensor) && s.Sensor.Kind is SensorGroups.Temperature or SensorGroups.Fan)
                          .GroupBy(s => SensorGroups.ComponentOf(s.Sensor)))
             {
-                var sub = new MenuItem { Header = group.Key };
+                var sub = new MenuItem { Header = SensorGroups.Label(group.Key) };
                 foreach (var (_, key) in group) Value(sub, "sensor:" + key);
                 valueSensors.Items.Add(sub);
             }

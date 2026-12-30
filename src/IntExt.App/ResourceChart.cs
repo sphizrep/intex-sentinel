@@ -219,7 +219,7 @@ public sealed class ResourceChart : FrameworkElement
     {
         var start = _starts[i].LocalDateTime;
         var end = start.AddSeconds(_bucketSeconds);
-        var it = CultureInfo.GetCultureInfo("it-IT");
+        var it = L.Culture;
         return _bucketSeconds >= 86400 ? start.ToString("dddd d MMMM", it)
             : start.Date == DateTime.Today ? $"{start:HH:mm}–{end:HH:mm}"
             : $"{start.ToString("ddd d MMM", it)} {start:HH:mm}–{end:HH:mm}";

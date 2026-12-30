@@ -165,6 +165,7 @@ public sealed partial class SettingsView : UserControl
             if (start.SelectedItem is not ComboBoxItem { Tag: string name }) return;
             StartPageChoice.Set(_settings, name);
         };
+        if (Languages.ChoiceAvailable) panel.Children.Add(LanguageRow());
         panel.Children.Add(Row("Guida al primo avvio", GuideButton(),
             ""));
         panel.Children.Add(Row("Scheda all'apertura", start, "Se è in una sezione nascosta si apre la prima sezione visibile."));
@@ -191,6 +192,18 @@ public sealed partial class SettingsView : UserControl
         panel.Children.Add(Row(WriteSplitSetting.RowName, WriteSplitSetting.Control(_model), WriteSplitSetting.Note));
         return panel;
     }
+
+    /// <summary>Lingua dell'app: la scelta chiude e riapre la finestra, il servizio non si ferma.</summary>
+    private Grid LanguageRow() => Row(L.T("settings.language"),
+        Choice(L.Current.Code, code =>
+        {
+            if (code != L.Current.Code && Application.Current is App app) app.RestartAfter(() =>
+            {
+                _settings.Language = code;
+                _settings.Save();
+            });
+        }, Languages.All.Select(l => (l.Code, l.Name)).ToArray()),
+        L.T("settings.language.note"));
 
     /// <summary>Unità di misura e orari: valgono subito in tutta l'app.</summary>
     private Grid UnitsRow()
@@ -466,6 +479,7 @@ public sealed partial class SettingsView : UserControl
     private StackPanel Guide()
     {
         var panel = Page("Guida e glossario", "");
+        if (Languages.ChoiceAvailable) panel.Children.Add(LanguageRow());
         panel.Children.Add(Row("Guida al primo avvio", GuideButton(),
             "Le cinque schermate del primo avvio."));
 

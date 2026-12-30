@@ -1,0 +1,23 @@
+{
+  "sensors.group.motherboard": "Scheda madre",
+  "sensors.group.storage": "Dischi",
+  "sensors.group.fans": "Ventole",
+  "sensors.group.memory": "Memoria",
+  "sensors.group.psu": "Alimentatore",
+  "sensors.group.other": "Altro",
+  "sensors.kind.temperature": "Temperatura",
+  "sensors.kind.fan": "Ventola",
+  "sensors.kind.fan-control": "Controllo ventola",
+  "decision.blocked": "Bloccata",
+  "decision.allowed": "Consentita",
+  "decision.pending": "Da vagliare",
+  "rule.outbound": "Uscita",
+  "rule.inbound": "Entrata",
+  "rule.block": "Blocca",
+  "rule.allow": "Consenti",
+  "sensors.kinds.temperature": "Temperature",
+  "sensors.kinds.fan": "Ventole",
+  "sensors.kinds.fan-control": "Controllo ventole",
+  "settings.language": "Lingua",
+  "settings.language.note": "Cambiandola, la finestra si chiude e si riapre."
+}

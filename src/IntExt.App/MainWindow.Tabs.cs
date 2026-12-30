@@ -27,7 +27,7 @@ public partial class MainWindow
         foreach (var row in TabRows())
             _rowOriginalOrder[row.Name] = row.Children.OfType<RadioButton>().Select(t => t.Name).ToList();
         // Nomi scelti per pagine che nel frattempo hanno cambiato nome o sono state unite (es. «Gestione Rete»): via.
-        var originals = _tabOriginalNames.ToDictionary(t => t.Key, t => t.Value?.ToString() ?? "");
+        var originals = _tabOriginalNames.ToDictionary(t => t.Key, t => L.SavedName(t.Value?.ToString() ?? "")); // un cambio di lingua non è un cambio di pagina
         if (IntExt.Core.Preferences.TabNameCleanup.Clean(_settings.TabNames, _settings.TabNameOrigins, originals).Changed) _settings.Save();
         ApplyTabCustomisation();
         SetupTabDrag();
@@ -169,7 +169,7 @@ public partial class MainWindow
         else
         {
             _settings.TabNames[name] = text;
-            _settings.TabNameOrigins[name] = original ?? label;
+            _settings.TabNameOrigins[name] = L.SavedName(original ?? label);
         }
         SaveTabs();
     }

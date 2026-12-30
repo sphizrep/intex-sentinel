@@ -51,6 +51,7 @@ internal sealed class InternetSpeedView : UserControl
     private readonly DataGrid _grid = new() { MinHeight = 120 };
 
     private CancellationTokenSource? _running;
+    private static readonly string StopText = "Ferma";
     private readonly List<double> _downNow = new(), _upNow = new();
     private int _secondsNow;
 
@@ -213,7 +214,7 @@ internal sealed class InternetSpeedView : UserControl
         _secondsNow = Seconds;
         _downNow.Clear();
         _upNow.Clear();
-        _run.Content = "Ferma";
+        _run.Content = StopText;
         _server.IsEnabled = _seconds.IsEnabled = false;
         _status.ClearValue(TextBlock.ForegroundProperty);
         _progress.IsIndeterminate = true;
@@ -252,7 +253,7 @@ internal sealed class InternetSpeedView : UserControl
             _running = null;
             _server.IsEnabled = _seconds.IsEnabled = true;
             _progress.Visibility = Visibility.Collapsed;
-            if (_run.Content as string == "Ferma") _run.Content = "Avvia";
+            if (_run.Content as string == StopText) _run.Content = "Avvia";
         }
     }
 
@@ -393,7 +394,7 @@ internal sealed class InternetSpeedView : UserControl
         _upNow.Clear();
         ShowRunning();
         _progress.Visibility = Visibility.Visible;
-        _run.Content = "Ferma";
+        _run.Content = StopText;
         foreach (var v in down) OnProgress(new(InternetSpeedPhase.Download, InternetServers.All[0], v, 16, ExampleData.SpeedServer));
         foreach (var v in up) OnProgress(new(InternetSpeedPhase.Upload, InternetServers.All[0], v, 16, ExampleData.SpeedServer));
     }

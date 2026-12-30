@@ -45,6 +45,17 @@ public partial class App : Application
     /// <summary>True quando l'app parte con l'accesso a Windows: niente finestra all'avvio.</summary>
     public bool StartInTray { get; init; }
 
+    /// <summary>Formati regionali e lingua di Windows, letti prima che l'app passi ai suoi: servono per il Paese di casa e per il primo avvio.</summary>
+    internal static readonly System.Globalization.CultureInfo WindowsCulture = System.Globalization.CultureInfo.CurrentCulture;
+    internal static readonly System.Globalization.CultureInfo WindowsUiCulture = System.Globalization.CultureInfo.CurrentUICulture;
+
+    /// <summary>Numeri, date e ordine alfabetico seguono la lingua dell'app, anche negli elenchi che usano la cultura del thread.</summary>
+    private static void UseLanguageCulture()
+    {
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.CurrentCulture = L.Culture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = System.Globalization.CultureInfo.CurrentUICulture = L.Culture;
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -53,6 +64,7 @@ public partial class App : Application
         // Se il servizio era stato fermato da un "Esci" precedente, riavvialo (permesso concesso all'installazione).
         Task.Run(ServiceControl.TryStart);
         _settings = UiSettings.Load();
+        UseLanguageCulture();
         ThemeManager.Initialize(_settings);
         Accessibility.Initialize(_settings);
         DisplayUnits.Apply(_settings);

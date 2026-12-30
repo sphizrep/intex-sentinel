@@ -106,7 +106,7 @@ public static class ChartLooks
         ChangedEvent.Handlers?.Invoke();
     }
 
-    private static string ColorKey(string scope, string series) => scope + "|" + series;
+    private static string ColorKey(string scope, string series) => scope + "|" + L.SavedName(series);
 
     /// <summary>Colore della serie scelto a mano, se c'è.</summary>
     public static Color? CustomColor(string? scope, string series) =>

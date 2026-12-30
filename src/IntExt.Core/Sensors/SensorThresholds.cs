@@ -35,8 +35,8 @@ public sealed class SensorThresholdRule
     // Valori calcolati: non vanno nel file delle impostazioni.
     [JsonIgnore]
     public string Label => Kind == SensorGroups.Temperature
-        ? $"{Component}: temperatura oltre"
-        : Below ? $"{Component}: velocità sotto" : $"{Component}: velocità oltre";
+        ? $"{SensorGroups.Label(Component)}: temperatura oltre"
+        : Below ? $"{SensorGroups.Label(Component)}: velocità sotto" : $"{SensorGroups.Label(Component)}: velocità oltre";
 
     [JsonIgnore]
     public string Unit => SensorGroups.Unit(Kind);
@@ -48,7 +48,7 @@ public sealed class SensorThresholdRule
 public sealed record SensorAlert(SensorThresholdRule Rule, SensorDto Sensor, double Value, DateTimeOffset Since)
 {
     public string Title => Rule.Kind == SensorGroups.Temperature
-        ? $"{Rule.Component}: temperatura alta"
+        ? $"{SensorGroups.Label(Rule.Component)}: temperatura alta"
         : Rule.Below ? "Ventola ferma o troppo lenta" : "Ventola molto veloce";
 
     public string Text =>

@@ -190,7 +190,7 @@ internal static class ChartShapes
 internal static class ChartText
 {
     public static FormattedText Make(Visual v, string text, double size, Brush brush, bool bold = false) =>
-        new(text, CultureInfo.GetCultureInfo("it-IT"), FlowDirection.LeftToRight,
+        new(text, L.Culture, FlowDirection.LeftToRight,
             new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal,
                 bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
             size, brush, VisualTreeHelper.GetDpi(v).PixelsPerDip);

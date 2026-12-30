@@ -50,5 +50,5 @@ public static class WifiSignal
         return (Math.Abs(dbm - whole) < 0.05 ? whole.ToString("0", Italian) : dbm.ToString("0.0", Italian)) + " dBm";
     }
 
-    private static readonly CultureInfo Italian = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo Italian => L.Culture;
 }

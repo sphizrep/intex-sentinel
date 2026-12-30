@@ -19,7 +19,7 @@ public static class HistorySpans
 {
     public static readonly HistorySpan[] All = [HistorySpan.Day, HistorySpan.Week, HistorySpan.TwoWeeks, HistorySpan.Month, HistorySpan.ThreeMonths];
 
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
 
     /// <summary>
     /// True (predefinito) = intervalli reali (ultimi 7 giorni…); false = periodi di calendario (settimana da lunedì…).

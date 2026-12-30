@@ -4,6 +4,10 @@ using IntExt.Core.Ipc;
 namespace IntExt.Core.Sensors;
 
 /// <summary>Raggruppa i sensori per componente del PC (CPU, GPU, scheda madre, dischi, ventole…).</summary>
+/// <remarks>
+/// Componenti e tipi sono codici, non testi: stanno nelle soglie, nei grafici e nelle pagine salvate, quindi non cambiano mai,
+/// nemmeno con la lingua. A schermo si scrivono con <see cref="Label"/>.
+/// </remarks>
 public static partial class SensorGroups
 {
     public const string Cpu = "CPU";
@@ -24,6 +28,21 @@ public static partial class SensorGroups
 
     /// <summary>Ordine in cui mostrare i tipi di sensore.</summary>
     public static readonly IReadOnlyList<string> KindOrder = [Temperature, Fan, FanControl];
+
+    /// <summary>Il nome da mostrare di un componente o di un tipo di sensore.</summary>
+    public static string Label(string id) => id switch
+    {
+        Motherboard => L.T("sensors.group.motherboard"),
+        Storage => L.T("sensors.group.storage"),
+        Fans => L.T("sensors.group.fans"),
+        Memory => L.T("sensors.group.memory"),
+        Psu => L.T("sensors.group.psu"),
+        Other => L.T("sensors.group.other"),
+        Temperature => L.T("sensors.kind.temperature"),
+        Fan => L.T("sensors.kind.fan"),
+        FanControl => L.T("sensors.kind.fan-control"),
+        _ => id,
+    };
 
     /// <summary>Chiave stabile di un sensore (componente, nome e tipo).</summary>
     public static string Key(SensorDto s) => $"{s.Hardware}|{s.Name}|{s.Kind}";

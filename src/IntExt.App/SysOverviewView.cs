@@ -22,7 +22,7 @@ public sealed class SysOverviewView : UserControl
     /// <summary>Pagine a cui la panoramica può portare.</summary>
     public enum Target { Resources, Sensors, Charts }
 
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
 
     private readonly SystemPanel _system = SystemPanel.Shared;
     private readonly SensorMonitor? _sensors;
@@ -525,7 +525,7 @@ public sealed class SysOverviewView : UserControl
         _hottest.Text = DisplayUnits.Temp(hot?.Value);
         _hottestDetail.Text = hot is null
             ? (s.DriverInstalled ? "nessuna temperatura letta" : "driver PawnIO non installato: solo GPU e dischi")
-            : $"{SensorGroups.ComponentOf(hot)} · {hot.Hardware} · {hot.Name}";
+            : $"{SensorGroups.Label(SensorGroups.ComponentOf(hot))} · {hot.Hardware} · {hot.Name}";
         _hottestDetail.ToolTip = _hottestDetail.Text;
 
         var fans = s.Sensors.Where(x => x.Kind == SensorGroups.Fan).ToList();
@@ -570,7 +570,7 @@ public sealed class SysOverviewView : UserControl
         var now = DateTimeOffset.Now;
         foreach (var (sensor, rule) in over.OrderByDescending(o => o.Sensor.Value))
             target.Children.Add(OverviewMode.EventRow(UiParts.AlertBrush, now,
-                $"{SensorGroups.ComponentOf(sensor)}: {sensor.Value?.ToString("0", It)} {rule.Unit} adesso",
+                $"{SensorGroups.Label(SensorGroups.ComponentOf(sensor))}: {sensor.Value?.ToString("0", It)} {rule.Unit} adesso",
                 $"{sensor.Name} ({sensor.Hardware}) · soglia {rule.Value.ToString("0", It)} {rule.Unit}", null, null));
         foreach (var alert in recent.Take(_settings.OverviewDynamic ? 8 : 50))
             target.Children.Add(OverviewMode.EventRow(UiParts.WarnBrush, alert.Time, alert.Title, alert.Text, null, null));
@@ -627,7 +627,7 @@ public sealed class SysOverviewView : UserControl
             threshold.Margin = new Thickness(0, 0, 10, 0);
             DockPanel.SetDock(threshold, Dock.Right);
             head.Children.Add(threshold);
-            head.Children.Add(new TextBlock { Text = group.Key, TextTrimming = TextTrimming.CharacterEllipsis });
+            head.Children.Add(new TextBlock { Text = SensorGroups.Label(group.Key), TextTrimming = TextTrimming.CharacterEllipsis });
 
             // Barra: la parte piena è la temperatura rispetto alla soglia (o a 100 °C se non c'è soglia).
             var track = new Grid { Height = 6, Margin = new Thickness(0, 6, 0, 14) };

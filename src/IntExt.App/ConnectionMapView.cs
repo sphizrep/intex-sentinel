@@ -120,7 +120,7 @@ public sealed class ConnectionMapView : Grid
         _openGeoSettings = openGeoSettings;
         try
         {
-            if (new RegionInfo(CultureInfo.CurrentCulture.Name).TwoLetterISORegionName is { Length: 2 } region) _homeCountry = region;
+            if (new RegionInfo(App.WindowsCulture.Name).TwoLetterISORegionName is { Length: 2 } region) _homeCountry = region;
         }
         catch (ArgumentException)
         {
@@ -299,10 +299,18 @@ public sealed class ConnectionMapView : Grid
     /// <summary>Liste che segnalano la voce, o «bloccata a mano» se la si è bloccata senza che una lista la segnalasse.</summary>
     private static string ListsText(MapFlow flow) => flow.Lists.Count > 0 ? string.Join(", ", flow.Lists) : "Bloccata a mano (nessuna lista)";
 
+    private static string? DecisionText(VettedStatus? decision) => decision switch
+    {
+        null => null,
+        VettedStatus.Blocked => L.T("decision.blocked"),
+        VettedStatus.Allowed => L.T("decision.allowed"),
+        _ => L.T("decision.pending"),
+    };
+
     /// <summary>Riga dei tentativi fermati di una destinazione bloccata; null se non è bloccata.</summary>
     private static string? BlockedText(MapFlow flow)
     {
-        if (flow.Decision != "Bloccata") return null;
+        if (flow.Decision != VettedStatus.Blocked) return null;
         var attempts = flow.BlockedAttempts > 0
             ? $"{flow.BlockedAttempts.ToString("N0", CultureInfo.CurrentCulture)} tentativi fermati" +
               (flow.LastBlocked is { } last ? $", l'ultimo il {last.LocalDateTime:dd/MM HH:mm}" : "")
@@ -499,14 +507,9 @@ public sealed class ConnectionMapView : Grid
         Rebuild();
     }
 
-    private static Dictionary<string, string> Decisions(Snapshot snapshot) => snapshot.Vetted
+    private static Dictionary<string, VettedStatus?> Decisions(Snapshot snapshot) => snapshot.Vetted
         .GroupBy(v => v.Address, StringComparer.OrdinalIgnoreCase)
-        .ToDictionary(g => g.Key, g => g.First().Status switch
-        {
-            VettedStatus.Blocked => "Bloccata",
-            VettedStatus.Allowed => "Consentita",
-            _ => "Da vagliare",
-        }, StringComparer.OrdinalIgnoreCase);
+        .ToDictionary(g => g.Key, g => (VettedStatus?)g.First().Status, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Periodi dello storico: totali per destinazione dal database del servizio (stesse regole di Rete · Storico).</summary>
     private async Task LoadHistoryAsync()
@@ -533,7 +536,7 @@ public sealed class ConnectionMapView : Grid
             }
             _status.Text = "";
             var snapshot = _model.Last;
-            var decisions = snapshot is null ? new Dictionary<string, string>() : Decisions(snapshot);
+            var decisions = snapshot is null ? new Dictionary<string, VettedStatus?>() : Decisions(snapshot);
             var lists = snapshot?.Vetted.GroupBy(v => v.Address, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.First().Blacklists, StringComparer.OrdinalIgnoreCase)
                 ?? new Dictionary<string, IReadOnlyList<string>>();
@@ -818,7 +821,7 @@ public sealed class ConnectionMapView : Grid
         right.Children.Add(traffic);
         var state = new TextBlock
         {
-            Text = flow.Blacklisted ? flow.Decision ?? "In blacklist" : flow.Decision ?? (_period == Period.Now ? "Attiva" : ""),
+            Text = flow.Blacklisted ? DecisionText(flow.Decision) ?? "In blacklist" : DecisionText(flow.Decision) ?? (_period == Period.Now ? "Attiva" : ""),
             HorizontalAlignment = HorizontalAlignment.Right, FontSize = 11.5,
             Foreground = ChartShapes.Solid(flow.Blacklisted ? AlertColor : flow.Decision is null ? GoodColor : MapColors.WireColor),
         };
@@ -848,9 +851,9 @@ public sealed class ConnectionMapView : Grid
     private ContextMenu FlowMenu(MapFlow flow)
     {
         var menu = new ContextMenu();
-        if (flow.Decision != "Bloccata")
+        if (flow.Decision != VettedStatus.Blocked)
             menu.Items.Add(MenuGrammar.Plain(DestinationBlock.MenuText, () => _ = DecideAsync(IpcRequestKind.Block, flow.Address)));
-        if (flow.Blacklisted && flow.Decision != "Consentita")
+        if (flow.Blacklisted && flow.Decision != VettedStatus.Allowed)
             menu.Items.Add(MenuGrammar.Plain($"Consenti {flow.Address}", () => _ = DecideAsync(IpcRequestKind.Allow, flow.Address)));
         menu.Items.Add(MenuGrammar.Plain("Dettagli…", () => OpenDetails(flow)));
         menu.Items.Add(MenuGrammar.Plain("Mostra in Rete · Connessioni", () => _showConnections(flow.Address)));
@@ -906,7 +909,7 @@ public sealed class ConnectionMapView : Grid
             };
             var body = new StackPanel();
             var top = new DockPanel();
-            var decision = new TextBlock { Text = flow.Decision ?? "Da vagliare", Foreground = ChartShapes.Solid(flow.Decision == "Bloccata" ? AlertColor : MapColors.HeavyColor) };
+            var decision = new TextBlock { Text = DecisionText(flow.Decision ?? VettedStatus.Pending), Foreground = ChartShapes.Solid(flow.Decision == VettedStatus.Blocked ? AlertColor : MapColors.HeavyColor) };
             DockPanel.SetDock(decision, Dock.Right);
             top.Children.Add(decision);
             top.Children.Add(new TextBlock { Text = place.Label, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -917,14 +920,14 @@ public sealed class ConnectionMapView : Grid
             body.Children.Add(Caption(ListsText(flow) + (AsnLabel(flow.Address) is { } asn ? " · " + asn : ""), wrap: true));
             if (BlockedText(flow) is { } blockedText) body.Children.Add(Caption(blockedText, wrap: true));
             var buttons = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-            if (flow.Decision != "Bloccata")
+            if (flow.Decision != VettedStatus.Blocked)
             {
                 var block = Button("Blocca", () => _ = DecideAsync(IpcRequestKind.Block, flow.Address));
                 block.SetResourceReference(StyleProperty, "DangerButtonStyle");
                 block.Margin = new Thickness(0, 0, 6, 0);
                 buttons.Children.Add(block);
             }
-            if (flow.Decision != "Consentita")
+            if (flow.Decision != VettedStatus.Allowed)
             {
                 var allow = Button("Consenti", () => _ = DecideAsync(IpcRequestKind.Allow, flow.Address));
                 allow.Margin = new Thickness(0, 0, 6, 0);
@@ -975,7 +978,7 @@ public sealed class ConnectionMapView : Grid
             {
                 GeoCountries.Name(country), place?.City ?? "", f.Program ?? "", f.Address, f.Port > 0 ? f.Port.ToString(CultureInfo.InvariantCulture) : "",
                 f.Host ?? "", f.Received.ToString(CultureInfo.InvariantCulture), f.Sent.ToString(CultureInfo.InvariantCulture),
-                string.Join(", ", f.Lists), f.Decision ?? "",
+                string.Join(", ", f.Lists), DecisionText(f.Decision) ?? "",
             }.Select(Cell)));
         }
         try

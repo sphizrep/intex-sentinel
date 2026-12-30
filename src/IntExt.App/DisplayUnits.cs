@@ -9,7 +9,7 @@ namespace IntExt.App;
 /// </summary>
 public static class DisplayUnits
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
 
     public static bool Fahrenheit { get; private set; }
 

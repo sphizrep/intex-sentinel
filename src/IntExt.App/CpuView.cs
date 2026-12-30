@@ -13,7 +13,7 @@ namespace IntExt.App;
 /// </summary>
 public sealed class CpuView : UserControl
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private readonly UiSettings _settings;
     private readonly SensorMonitor? _sensors;
     private readonly MetricCard _usage = new(), _npu = new();

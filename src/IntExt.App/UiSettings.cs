@@ -21,6 +21,9 @@ public sealed class UiSettings
     /// </summary>
     public int SettingsVersion { get; set; } = SettingsMigration.Current;
 
+    /// <summary>Lingua dell'app ("it", "en"); null solo in un file di prima che si potesse scegliere (vedi <see cref="Languages.AtStart"/>).</summary>
+    public string? Language { get; set; }
+
     public PinHash? Pin { get; set; }
 
     /// <summary>
@@ -285,6 +288,9 @@ public sealed class UiSettings
     public static UiSettings Load()
     {
         Current = Read();
+        // «Installazione nuova» è solo un file che non c'era: chi aggiorna, o ha un file rovinato, resta in italiano.
+        L.Use(Languages.AtStart(Current.Language, newInstall: !Current.FirstRunDone && Current.Language is null, App.WindowsUiCulture));
+        Current.Language = L.Current.Code;
         IntExt.Core.HistorySpans.Rolling = Current.HistoryRealPeriods;
         return Current;
     }

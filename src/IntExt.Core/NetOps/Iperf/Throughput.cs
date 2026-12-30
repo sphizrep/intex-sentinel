@@ -67,7 +67,7 @@ public sealed class ThroughputResult
     {
         get
         {
-            var it = CultureInfo.GetCultureInfo("it-IT");
+            var it = L.Culture;
             // Picco solo se ci sono i secondi: le prove ricevute fino alla 1.1.0 non li salvavano (era «picco 0,0»).
             var text = IperfWire.FormatMbps(Mbps) + (Udp || PerSecond.Length == 0 ? "" : $" (picco {IperfWire.FormatMbps(PeakMbps)})");
             if (Udp && JitterMs is { } j) text += $" · jitter {j.ToString(j < 10 ? "0.00" : "0.0", it)} ms";

@@ -13,4 +13,7 @@
     <ProjectReference Include="..\IntExt.Core\IntExt.Core.csproj" />
     <ProjectReference Include="..\IntExt.Windows\IntExt.Windows.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="IntExt.Core.Texts" />
+  </ItemGroup>
 </Project>

@@ -90,7 +90,7 @@ public sealed class DashboardModel : IDisposable
         _refreshing = true;
         try
         {
-            var response = await _client.RequestAsync(new IpcRequest(IpcRequestKind.GetSnapshot));
+            var response = await _client.RequestAsync(new IpcRequest(IpcRequestKind.GetSnapshot) { Language = L.Current.Code });
             ServiceConnected = response is { Ok: true, Snapshot: not null };
             var snapshot = ServiceConnected ? response!.Snapshot! : await Task.Run(_local.Read);
 

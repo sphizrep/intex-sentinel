@@ -110,7 +110,7 @@ public sealed class PublicIpWindow : Window
 public sealed class PublicIpRow(PublicIpReading reading, PublicIpReading? previous) : LiveRow, ISearchable
 {
     public DateTimeOffset Time => reading.Time;
-    public string TimeText => reading.Time.ToLocalTime().ToString("ddd dd/MM/yyyy HH:mm", CultureInfo.GetCultureInfo("it-IT"));
+    public string TimeText => reading.Time.ToLocalTime().ToString("ddd dd/MM/yyyy HH:mm", L.Culture);
     public string Ip => reading.Ip;
     public string Network => reading.Network ?? "";
     public bool Changed => previous is not null && previous.Ip != reading.Ip;

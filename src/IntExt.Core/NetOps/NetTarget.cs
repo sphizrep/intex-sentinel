@@ -111,12 +111,12 @@ public sealed record NetTarget(string Text, IPAddress? Address, string? HostName
         : (a.AddressFamily == AddressFamily.InterNetwork ? "4" : "6") + Convert.ToHexString(a.GetAddressBytes());
 
     public static string Ms(double? ms) => ms is { } v
-        ? (v < 10 ? v.ToString("0.0", CultureInfo.GetCultureInfo("it-IT")) : v.ToString("0", CultureInfo.InvariantCulture)) + " ms"
+        ? (v < 10 ? v.ToString("0.0", L.Culture) : v.ToString("0", CultureInfo.InvariantCulture)) + " ms"
         : "—";
 
     /// <summary>
     /// Latenza per la colonna di una tabella: sempre con un decimale, così nella stessa colonna non si leggono «8,0 ms» e
     /// «17 ms» (revisione della 1.3.0). <see cref="Ms"/> resta per le frasi, i riepiloghi e gli assi, dove conta la brevità.
     /// </summary>
-    public static string MsColumn(double? ms) => ms is { } v ? v.ToString("0.0", CultureInfo.GetCultureInfo("it-IT")) + " ms" : "—";
+    public static string MsColumn(double? ms) => ms is { } v ? v.ToString("0.0", L.Culture) + " ms" : "—";
 }

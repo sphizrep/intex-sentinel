@@ -8,7 +8,7 @@ namespace IntExt.App;
 /// <summary>Una riga della pagina Processi: testi pronti per le colonne, numeri per l'ordinamento.</summary>
 public sealed class ProcessRow(ProcessDto dto) : LiveRow, ISearchable
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private ProcessDto _dto = dto;
 
     public static string KeyOf(ProcessDto d) => $"{d.ProcessId}:{d.CreateTime}";

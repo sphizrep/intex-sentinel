@@ -29,7 +29,7 @@ public class ProgramFirewallSmokeTests
                 string.Equals(r.Program, path, StringComparison.OrdinalIgnoreCase)).ToList();
             Assert.Equal(2, rules.Count);
             Assert.All(rules, r => Assert.True(ProgramRules.IsProgramRuleName(r.Name)));
-            Assert.All(rules, r => Assert.Equal("Blocca", r.Action));
+            Assert.All(rules, r => Assert.True(r.Blocks));
 
             firewall.BlockProgram(path, BlockDirection.Outbound); // cambia direzione: l'entrata si toglie
             Assert.Equal(BlockDirection.Outbound, firewall.ProgramRulesPresent(path));

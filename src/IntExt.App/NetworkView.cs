@@ -15,7 +15,7 @@ namespace IntExt.App;
 /// </summary>
 public sealed class NetworkView : UserControl
 {
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private readonly DashboardModel _model;
     private readonly UiSettings _settings;
     private readonly DataGrid _rules = new();
@@ -317,10 +317,10 @@ public sealed class NetworkView : UserControl
 public sealed class FirewallRuleRow(FirewallRuleDto dto)
 {
     public string Name => dto.Name;
-    public string Direction => dto.Direction;
+    public string Direction => dto.Outbound ? L.T("rule.outbound") : L.T("rule.inbound");
     public string Address => dto.Program is { } p ? "programma " + IntExt.Core.NetControl.ProgramRules.FileName(p) : CleanAddress(dto.RemoteAddresses);
     public string? Program => dto.Program;
-    public string Action => dto.Action;
+    public string Action => dto.Blocks ? L.T("rule.block") : L.T("rule.allow");
     public string EnabledText => dto.Enabled ? "Sì" : "No";
 
     /// <summary>Il firewall restituisce "1.2.3.4/255.255.255.255": si mostra solo l'IP.</summary>

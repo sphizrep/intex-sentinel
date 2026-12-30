@@ -22,7 +22,7 @@ namespace IntExt.App;
 public sealed class SensorsView : UserControl
 {
     private const int MaxSeries = 6;
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private static readonly Brush AlertBrush = ChartShapes.Solid(Color.FromRgb(0xE0, 0x3E, 0x3E));
 
     private readonly UiSettings _settings;
@@ -286,7 +286,7 @@ public sealed class SensorsView : UserControl
         var hot = temps.MaxBy(x => x.Value);
         // Il nome da solo spesso non dice nulla ("Temperature"): si indica anche il componente e il suo modello.
         _hottest.Text = Temp(hot?.Value);
-        _hottestName.Text = hot is null ? "" : $"{SensorGroups.ComponentOf(hot)} · {hot.Hardware} · {hot.Name}";
+        _hottestName.Text = hot is null ? "" : $"{SensorGroups.Label(SensorGroups.ComponentOf(hot))} · {hot.Hardware} · {hot.Name}";
         _hottestName.ToolTip = _hottestName.Text;
         var fans = s.Sensors.Where(x => x.Kind == SensorGroups.Fan).ToList();
         _fans.Text = fans.Count == 0 ? "—" : $"{fans.Count(f => f.Value > 0)} di {fans.Count} {Counted.Word(fans.Count, "attiva", "attive")}";
@@ -312,8 +312,8 @@ public sealed class SensorsView : UserControl
     private void UpdateList(IReadOnlyList<SensorDto> sensors)
     {
         var byKind = _settings.SensorsByKind;
-        string GroupOf(SensorDto x) => byKind ? Plural(x.Kind) : SensorGroups.ComponentOf(x);
-        string SubGroupOf(SensorDto x) => byKind ? SensorGroups.ComponentOf(x) + " · " + x.Hardware : x.Hardware;
+        string GroupOf(SensorDto x) => byKind ? KindGroup(x.Kind) : SensorGroups.ComponentOf(x);
+        string SubGroupOf(SensorDto x) => byKind ? SensorGroups.Label(SensorGroups.ComponentOf(x)) + " · " + x.Hardware : x.Hardware;
 
         var keyed = SensorGroups.UniqueKeys(sensors);
         var signature = (byKind ? "K|" : "C|") + string.Join("\n", keyed.Select(k => k.Key));
@@ -323,7 +323,7 @@ public sealed class SensorsView : UserControl
             _groups.Children.Clear();
             _lines.Clear();
             _summaries.Clear();
-            var order = byKind ? SensorGroups.KindOrder.Select(Plural).ToList() : SensorGroups.Order.ToList();
+            var order = byKind ? SensorGroups.KindOrder.Select(KindGroup).ToList() : SensorGroups.Order.ToList();
             foreach (var group in keyed.GroupBy(k => GroupOf(k.Sensor)).OrderBy(g => order.IndexOf(g.Key)))
             {
                 var body = new StackPanel { Margin = new Thickness(0, 2, 0, 6) };
@@ -350,7 +350,7 @@ public sealed class SensorsView : UserControl
                     }
                 }
 
-                var name = new TextBlock { Text = group.Key, FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                var name = new TextBlock { Text = byKind ? KindGroupText(group.Key) : SensorGroups.Label(group.Key), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
                 var summary = Caption("");
                 summary.Margin = new Thickness(10, 0, 0, 0);
                 _summaries[group.Key] = summary;
@@ -441,8 +441,8 @@ public sealed class SensorsView : UserControl
         _chartCaption.Text = shown.Count == 0
             ? "scegli uno o più sensori dalla lista"
             : partial
-                ? $"{Plural(kind).ToLower(It)} · raccolti {soFar} su {span}"
-                : $"{Plural(kind).ToLower(It)} · ultimi {span}";
+                ? $"{KindGroupText(KindGroup(kind)).ToLower(It)} · raccolti {soFar} su {span}"
+                : $"{KindGroupText(KindGroup(kind)).ToLower(It)} · ultimi {span}";
         _chartCaption.ToolTip = partial ? $"Il grafico copre gli ultimi {span}: finora ne sono stati raccolti {soFar}." : null;
     }
 
@@ -642,11 +642,19 @@ public sealed class SensorsView : UserControl
 
     private static string Temp(float? v) => DisplayUnits.Temp(v);
 
-    private static string Plural(string kind) => kind switch
+    /// <summary>Codice del gruppo di un tipo di sensore: sta in SensorCollapsed, quindi non cambia con la lingua.</summary>
+    private static string KindGroup(string kind) => kind switch
     {
         SensorGroups.Temperature => "Temperature",
         SensorGroups.Fan => "Ventole",
         _ => "Controllo ventole",
+    };
+
+    private static string KindGroupText(string group) => group switch
+    {
+        "Temperature" => L.T("sensors.kinds.temperature"),
+        "Ventole" => L.T("sensors.kinds.fan"),
+        _ => L.T("sensors.kinds.fan-control"),
     };
 
     private static RadioButton Segment(string text, bool isChecked, Action onChecked)
@@ -792,7 +800,7 @@ public sealed class SensorsView : UserControl
             _name.Text = threshold ? sensor.Name + " · soglia" : margin ? sensor.Name + " · margine" : sensor.Name;
             ToolTip = threshold
                 ? $"{sensor.Hardware} · limite fissato dal produttore, non una lettura"
-                : (margin ? $"{sensor.Hardware} · gradi che mancano al limite del processore" : $"{sensor.Hardware} · {sensor.Kind}") + (chartColor is null ? " · clic per aggiungerlo al grafico" : " · clic per toglierlo dal grafico") + " · tasto destro per il colore";
+                : (margin ? $"{sensor.Hardware} · gradi che mancano al limite del processore" : $"{sensor.Hardware} · {SensorGroups.Label(sensor.Kind)}") + (chartColor is null ? " · clic per aggiungerlo al grafico" : " · clic per toglierlo dal grafico") + " · tasto destro per il colore";
             Cursor = threshold ? Cursors.Arrow : Cursors.Hand;
             _value.Text = (over ? "▲ " : "") + Format(sensor, sensor.Value);
             if (over) _value.Foreground = AlertBrush;

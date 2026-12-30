@@ -18,7 +18,7 @@ public partial class SystemView : UserControl
     /// <summary>Intervalli disponibili, in secondi.</summary>
     public static readonly int[] Ranges = [60, 300, 900, 3600, 4 * 3600, 24 * 3600];
 
-    private static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    private static CultureInfo It => L.Culture;
     private readonly SystemPanel _system = SystemPanel.Shared;
     private UiSettings? _settings;
     private int _range = Ranges[0];
@@ -265,8 +265,8 @@ public partial class SystemView : UserControl
             var values = SeriesMath.MaxAligned(ranges.Select(r => r.Values));
             hottestPerPoint.Add(values);
             temps.Add(ranges.All(r => r.HasBand)
-                ? new ChartSeries(component, values, color, Min: SeriesMath.MaxAligned(ranges.Select(r => r.Min!)), Max: SeriesMath.MaxAligned(ranges.Select(r => r.Max!)))
-                : new ChartSeries(component, values, color));
+                ? new ChartSeries(SensorGroups.Label(component), values, color, Min: SeriesMath.MaxAligned(ranges.Select(r => r.Min!)), Max: SeriesMath.MaxAligned(ranges.Select(r => r.Max!)))
+                : new ChartSeries(SensorGroups.Label(component), values, color));
             if (Rule(component, SensorGroups.Temperature) is { } rule)
                 temps.Add(new ChartSeries($"soglia {DisplayUnits.Temp(rule.Value)}", SeriesMath.Constant(rule.Value, capacity), color, Dashed: true));
         }
@@ -279,15 +279,16 @@ public partial class SystemView : UserControl
         if (hot?.Value is { } hotValue)
         {
             var component = SensorGroups.ComponentOf(hot);
-            TempsCard.Detail = $"La più alta di ogni componente · ora la più calda: {component}";
+            var name = SensorGroups.Label(component);
+            TempsCard.Detail = $"La più alta di ogni componente · ora la più calda: {name}";
             TempsCard.SetPrimary(DisplayUnits.TempValue(hotValue).ToString("0", It), DisplayUnits.TempUnit);
-            TempsCard.RingCaption = component;
+            TempsCard.RingCaption = name;
             var limit = Rule(component, SensorGroups.Temperature)?.Value;
             TempsCard.RingValue = Math.Clamp(100.0 * hotValue / (limit is > 0 ? limit.Value : 100), 0, 100);
             TempsCard.SetStats(
                 ("Media", Degrees(tempStats?.Average)),
                 ("Picco", Degrees(tempStats?.Max)),
-                ($"Soglia {component}", Degrees(limit)));
+                ($"Soglia {name}", Degrees(limit)));
         }
         else
         {
