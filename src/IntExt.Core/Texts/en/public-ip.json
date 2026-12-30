@@ -1,0 +1,23 @@
+{
+  "public-ip.public-ip-previous-readings": "Public IP · previous readings",
+  "public-ip.when": "When",
+  "public-ip.address": "Address",
+  "public-ip.network": "Network",
+  "public-ip.compared-with-previous-one": "Compared with the previous one",
+  "public-ip.copy": "Copy {0}",
+  "public-ip.public-ip": "Public IP",
+  "public-ip.readings-from-last-90-days-taken": "Readings from the last 90 days, taken from Cloudflare 1.1.1.1 only when you ask. The ones where the address had changed are in orange.",
+  "public-ip.no-readings-yet": "No readings yet.",
+  "public-ip.last": "{0} {1} · {2} {3} · {4} · last {5:dd/MM/yyyy HH:mm}: {6}",
+  "public-ip.reading": "reading",
+  "public-ip.readings": "readings",
+  "public-ip.different-address": "different address",
+  "public-ip.different-addresses": "different addresses",
+  "public-ip.never-changed-between-two-readings": "never changed between two readings",
+  "public-ip.changed-once": "changed once",
+  "public-ip.changed-times": "changed {0} times",
+  "public-ip.first-reading-on-record": "first reading on record",
+  "public-ip.changed-was": "changed (was {0})",
+  "public-ip.same": "the same",
+  "public-ip.address-has-changed-at-reading-on": "The address has changed: at the reading on {0:dd/MM HH:mm} it was {1}."
+}

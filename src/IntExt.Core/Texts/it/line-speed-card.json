@@ -1,0 +1,10 @@
+{
+  "line-speed-card.test-average": "media della prova",
+  "line-speed-card.test-your-connection": "Misura la linea…",
+  "line-speed-card.opens-tools-throughput-internet-test-only": "Apre Strumenti › Throughput › Internet. La prova parte solo da lì, con «Avvia».",
+  "line-speed-card.internet-connection-speed": "Velocità della linea Internet",
+  "line-speed-card.from-pc-to-internet-no-tests": "Dal PC a Internet: nessuna prova ancora. «Misura la linea…» apre la pagina della prova, che parte solo da lì.",
+  "line-speed-card.from-pc-to-internet-last-test": "Dal PC a Internet. Ultima prova: {0:dd/MM/yyyy HH:mm}, server di {1}{2}",
+  "line-speed-card.not-measured": "non misurato",
+  "line-speed-card.under-full-load": "{0} a linea piena"
+}

@@ -52,7 +52,7 @@ public sealed class RouterMonitor : IDisposable
     public string? Network { get; private set; }
 
     public bool Reading { get; private set; }
-    public string Status { get; private set; } = "Prima lettura del router tra pochi secondi.";
+    public string Status { get; private set; } = L.T("router-monitor.first-router-reading-in-few-seconds");
 
     private readonly ScopedEvent<Action> _updatedEvent = new();
 
@@ -99,7 +99,7 @@ public sealed class RouterMonitor : IDisposable
             var body = await http.GetStringAsync(PublicIpTrace.Url, _stopped);
             if (PublicIpTrace.ParseIp(body) is not { } ip)
             {
-                PublicIpError = "Risposta non valida: nessun indirizzo pubblico, lettura scartata.";
+                PublicIpError = L.T("router-monitor.invalid-reply-no-public-address-reading");
                 NetOpsLogStore.RecordPublicIp(null, null, PublicIpError);
                 return;
             }
@@ -115,7 +115,7 @@ public sealed class RouterMonitor : IDisposable
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
-            PublicIpError = "Lettura non riuscita: " + (ex is TaskCanceledException ? "nessuna risposta in 10 secondi." : ex.Message);
+            PublicIpError = L.T("router-monitor.reading-failed", ex is TaskCanceledException ? L.T("router-monitor.no-reply-within-10-seconds") : ex.Message);
             NetOpsLogStore.RecordPublicIp(null, null, PublicIpError);
         }
         finally
@@ -181,7 +181,7 @@ public sealed class RouterMonitor : IDisposable
         // se è lo stesso di prima e non risponde a UPnP. Altrimenti la frase del caso restava lì per sempre.
         if (!Watch.Data.Enabled)
         {
-            Status = "Sorveglianza del router spenta: nessuna domanda al router.";
+            Status = L.T("router-monitor.router-monitoring-is-off-nothing-is");
             Network = network;
             _triedKey = null;
             _updatedEvent.Handlers?.Invoke();
@@ -189,7 +189,7 @@ public sealed class RouterMonitor : IDisposable
         }
         if (lan?.Gateway is not { } gateway || network is null)
         {
-            Status = "Il PC non è collegato a una rete di casa con un router.";
+            Status = L.T("router-monitor.pc-isnt-connected-to-home-network");
             Network = null;
             _triedKey = null;
             _updatedEvent.Handlers?.Invoke();
@@ -197,7 +197,7 @@ public sealed class RouterMonitor : IDisposable
         }
         if (!_lan.CurrentTrusted)
         {
-            Status = "Rete non confermata come rete di casa: il router non viene interrogato.";
+            Status = L.T("router-monitor.network-not-confirmed-as-home-network");
             Network = network;
             _triedKey = null;
             _updatedEvent.Handlers?.Invoke();
@@ -224,13 +224,12 @@ public sealed class RouterMonitor : IDisposable
             var raised = Watch.Apply(network, gateway.ToString(), reading, DateTimeOffset.Now);
             Watch.Save(FilePath);
             Status = reading.UpnpFound
-                ? $"Router {gateway} · ultima lettura alle {DateTimeOffset.Now:HH:mm:ss} · prossima tra un minuto" +
-                  (Current?.MappingsReadable == true ? "; porte aperte rilette ogni 5 minuti" : "")
+                ? L.T("router-monitor.router-last-read-at-next-in", gateway, DateTimeOffset.Now, Current?.MappingsReadable == true ? L.T("router-monitor.open-ports-are-read-again-every") : "")
                 : !Watch.UpnpSilent(network, gateway.ToString())
-                    ? $"Il router {gateway} non ha risposto a UPnP alle {DateTimeOffset.Now:HH:mm:ss}; riprovo tra un minuto."
+                    ? L.T("router-monitor.router-didnt-reply-to-upnp-at", gateway, DateTimeOffset.Now)
                 : Current?.LastOkAt is { } ok && DateTimeOffset.Now - ok < RouterWatch.RebootWindow
-                    ? $"Il router {gateway} non risponde più a UPnP dalle {DateTimeOffset.Now:HH:mm}; riprovo ogni 10 minuti per un'ora."
-                    : $"Il router {gateway} non risponde a UPnP (ultima prova alle {DateTimeOffset.Now:HH:mm}).";
+                    ? L.T("router-monitor.router-hasnt-replied-to-upnp-since", gateway, DateTimeOffset.Now)
+                    : L.T("router-monitor.router-doesnt-reply-to-upnp-last", gateway, DateTimeOffset.Now);
             foreach (var e in raised) _raisedEvent.Handlers?.Invoke(e);
         }
         catch (OperationCanceledException)
@@ -238,7 +237,7 @@ public sealed class RouterMonitor : IDisposable
         }
         catch (Exception ex)
         {
-            Status = "Lettura del router non riuscita: " + ex.Message;
+            Status = L.T("router-monitor.couldnt-read-router", ex.Message);
         }
         finally
         {

@@ -28,9 +28,10 @@ public static class Counted
         return n is 8 or 11 or (>= 80 and <= 89) or (>= 800 and <= 899);
     }
 
-    /// <summary>«i» o «gli» davanti a un numero di cose al maschile: «i 3 processi», «gli 8 processi», «gli 11 processi».</summary>
-    public static string The(long n) => VowelStart(n) ? "gli" : "i";
+    /// <summary>«i» o «gli» davanti a un numero di cose al maschile: «i 3 processi», «gli 8 processi», «gli 11 processi». Vuoto nelle
+    /// altre lingue, dove l'articolo sta già nel testo.</summary>
+    public static string The(long n) => L.Current != Languages.Italian ? "" : VowelStart(n) ? "gli" : "i";
 
     /// <summary>«sui» o «sugli» davanti a un numero: «sui 5 percorsi», «sugli 8 percorsi».</summary>
-    public static string OnThe(long n) => VowelStart(n) ? "sugli" : "sui";
+    public static string OnThe(long n) => L.Current != Languages.Italian ? "" : VowelStart(n) ? "sugli" : "sui";
 }

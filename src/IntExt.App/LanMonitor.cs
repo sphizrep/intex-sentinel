@@ -58,7 +58,7 @@ public sealed class LanMonitor : IDisposable
     public string? CurrentNetwork { get; private set; }
 
     public bool Scanning { get; private set; }
-    public string Status { get; private set; } = "Lettura della rete tra pochi secondi.";
+    public string Status { get; private set; } = L.T("lan-monitor.reading-network-in-few-seconds");
 
     private readonly ScopedEvent<Action> _updatedEvent = new();
 
@@ -167,7 +167,7 @@ public sealed class LanMonitor : IDisposable
                 CurrentNetwork = null;
                 Book.SetHere(null);
                 await WatchAsync(null, [], null);
-                Status = "Il PC non è collegato a una rete di casa (nessun indirizzo IPv4 privato).";
+                Status = L.T("lan-monitor.pc-isnt-connected-to-home-network");
                 if (mode == Mode.Manual) Report(LanScanStep.Failed);
                 return;
             }
@@ -245,8 +245,8 @@ public sealed class LanMonitor : IDisposable
 
             var online = Book.Devices.Count(d => d.Network == network && Book.IsOnline(d, DateTimeOffset.Now));
             Status = !Book.IsTrusted(network)
-                ? $"Rete {lan.Description} non confermata come rete di casa: nessuna scansione né avviso finché non premi «Scansiona ora»."
-                : (Book.NetworkState(network)?.LastSweepEnd is { } end ? $"Ultima scansione alle {end:HH:mm}" : "Scansione in corso") +
+                ? L.T("lan-monitor.network-isnt-confirmed-as-home-network", lan.Description)
+                : (Book.NetworkState(network)?.LastSweepEnd is { } end ? L.T("lan-monitor.last-scan-at", end) : L.T("lan-monitor.scanning")) +
                   (LastMerge is { } note ? "\n" + note : "");
             if (sweep)
             {
@@ -267,7 +267,7 @@ public sealed class LanMonitor : IDisposable
         catch (Exception ex)
         {
             // Un controllo non riuscito non deve fermare l'app: si riprova al giro successivo.
-            Status = "Controllo della rete non riuscito: " + ex.Message;
+            Status = L.T("lan-monitor.network-check-failed", ex.Message);
             if (sweep) Report(LanScanStep.Failed);
         }
         finally
@@ -326,8 +326,7 @@ public sealed class LanMonitor : IDisposable
     {
         if (merges.Count == 0) return;
         var m = merges[^1];
-        LastMerge = $"Alle {DateTimeOffset.Now:HH:mm} riconosciuto {LanDeviceBook.DisplayName(m.Device, VendorOf(m.Device))} con un MAC nuovo " +
-                    $"({m.OldMac} → {m.Device.Mac}): {m.Reason}.";
+        LastMerge = L.T("lan-monitor.at-recognised-with-new-mac", DateTimeOffset.Now, LanDeviceBook.DisplayName(m.Device, VendorOf(m.Device)), m.OldMac, m.Device.Mac, m.Reason);
     }
 
     /// <summary>Nome del dispositivo conosciuto a cui somiglia (per l'avviso con "È lui").</summary>

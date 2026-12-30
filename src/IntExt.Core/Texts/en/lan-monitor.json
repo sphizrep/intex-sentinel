@@ -1,0 +1,9 @@
+{
+  "lan-monitor.reading-network-in-few-seconds": "Reading the network in a few seconds.",
+  "lan-monitor.pc-isnt-connected-to-home-network": "The PC isn't connected to a home network (no private IPv4 address).",
+  "lan-monitor.network-isnt-confirmed-as-home-network": "Network {0} isn't confirmed as a home network: no scans or alerts until you press “Scan now”.",
+  "lan-monitor.last-scan-at": "Last scan at {0:HH:mm}",
+  "lan-monitor.scanning": "Scanning",
+  "lan-monitor.network-check-failed": "Network check failed: {0}",
+  "lan-monitor.at-recognised-with-new-mac": "At {0:HH:mm} recognised {1} with a new MAC ({2} → {3}): {4}."
+}

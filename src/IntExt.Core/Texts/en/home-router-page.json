@@ -1,0 +1,10 @@
+{
+  "home-router-page.what-gave-pc-its-address-on": "What gave the PC its address on the home network, usually the router.",
+  "home-router-page.sentinel": "Sentinel",
+  "home-router-page.none-address-set-by-hand": "none (address set by hand)",
+  "home-router-page.router": " · the router",
+  "home-router-page.pc-address": "PC address",
+  "home-router-page.network": "Network",
+  "home-router-page.seen-in-past": "Seen in the past",
+  "home-router-page.dhcp-server": "DHCP server"
+}

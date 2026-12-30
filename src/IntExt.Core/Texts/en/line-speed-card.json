@@ -1,0 +1,10 @@
+{
+  "line-speed-card.test-average": "test average",
+  "line-speed-card.test-your-connection": "Test your connection…",
+  "line-speed-card.opens-tools-throughput-internet-test-only": "Opens Tools › Throughput › Internet. The test only starts from there, with “Start”.",
+  "line-speed-card.internet-connection-speed": "Internet connection speed",
+  "line-speed-card.from-pc-to-internet-no-tests": "From the PC to the Internet: no tests yet. “Test your connection…” opens the test page; the test only starts from there.",
+  "line-speed-card.from-pc-to-internet-last-test": "From the PC to the Internet. Last test: {0:dd/MM/yyyy HH:mm}, server in {1}{2}",
+  "line-speed-card.not-measured": "not measured",
+  "line-speed-card.under-full-load": "{0} under full load"
+}
