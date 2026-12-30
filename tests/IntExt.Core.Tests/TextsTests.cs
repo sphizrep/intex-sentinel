@@ -38,6 +38,18 @@ public sealed partial class TextsTests
             AssertNone(L.All(language).Where(p => string.IsNullOrWhiteSpace(p.Value) || !Valid(p.Value)).Select(p => p.Key), $"vuoti o con graffe sbagliate in Texts/{language.Code}");
     }
 
+    /// <summary>
+    /// Una durata scritta male ({0:mm:ss}, o con una barra di troppo nel json) si legge senza errori e fallisce solo quando la
+    /// pagina la mostra: qui ogni formato viene provato con un valore del suo tipo.
+    /// </summary>
+    [Fact]
+    public void Every_number_date_and_duration_can_be_written()
+    {
+        foreach (var language in Languages.All)
+            AssertNone(L.All(language).Where(p => Format().Matches(p.Value.Replace("{{", "").Replace("}}", ""))
+                .Any(m => !CanWrite(m.Groups[1].Value, language.Culture))).Select(p => p.Key), $"con un formato sbagliato in Texts/{language.Code}");
+    }
+
     [Theory, MemberData(nameof(Others))]
     public void Translations_have_the_same_values_and_plurals(string code)
     {
@@ -112,6 +124,22 @@ public sealed partial class TextsTests
         }
     }
 
+    /// <summary>H, M e y ci sono solo nelle date; h, m e s da soli sono una durata; il resto è un numero.</summary>
+    private static bool CanWrite(string format, CultureInfo culture)
+    {
+        IFormattable value = format.IndexOfAny(['H', 'M', 'y']) >= 0 ? new DateTimeOffset(2026, 12, 30, 21, 49, 2, TimeSpan.Zero)
+            : format.IndexOfAny(['d', 'h', 'm', 's', 'f']) >= 0 ? new TimeSpan(0, 1, 2, 3)
+            : 5;
+        try
+        {
+            return !value.ToString(format, culture).Contains('\\');
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
     private static HashSet<string> Values(string text) => Value().Matches(text.Replace("{{", "").Replace("}}", "")).Select(m => m.Groups[1].Value).ToHashSet();
 
     private static IEnumerable<string> Names(string file)
@@ -132,6 +160,9 @@ public sealed partial class TextsTests
 
     [GeneratedRegex(@"\{(\d+)")]
     private static partial Regex Value();
+
+    [GeneratedRegex(@"\{\d+(?:,-?\d+)?:([^{}]+)\}")]
+    private static partial Regex Format();
 
     [GeneratedRegex("""\bL\.(?:T|N|IsText)\((?:[^()"]*, )?"([^"]+)"[,)]""")]
     private static partial Regex InCode();
