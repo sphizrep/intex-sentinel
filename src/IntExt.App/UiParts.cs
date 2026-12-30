@@ -16,6 +16,10 @@ internal static class UiParts
     public static readonly Brush LossLowBrush = ChartShapes.Solid(Color.FromRgb(0xFA, 0xCC, 0x15));
     public static readonly Brush LossHighBrush = ChartShapes.Solid(Color.FromRgb(0xF9, 0x73, 0x16));
 
+    /// <summary>Gli stessi due colori come sfondo di una riga intera.</summary>
+    public static readonly Brush LossLowRowBrush = ChartShapes.Solid(Color.FromArgb(0x48, 0xFA, 0xCC, 0x15));
+    public static readonly Brush LossHighRowBrush = ChartShapes.Solid(Color.FromArgb(0x58, 0xF9, 0x73, 0x16));
+
     /// <summary>Barretta di un router intermedio che non risponde: grigia, non è un problema.</summary>
     public static readonly Brush LossQuietBrush = ChartShapes.Solid(Color.FromArgb(0x70, 0x94, 0xA3, 0xB8));
 
