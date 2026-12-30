@@ -358,7 +358,7 @@ public partial class App
                 }
                 try
                 {
-                    if (Box("Dischi ›") is not { } inSensors) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Sensori NON TROVATA"); return; }
+                    if (Box("della pagina Dischi") is not { } inSensors) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Sensori NON TROVATA"); return; }
                     Console.WriteLine($"Esempio, soglia dei dischi all'inizio: {Both()} · casella di Sensori «{inSensors.Text}»");
                     Type(inSensors, "72");
                     Console.WriteLine($"Esempio, soglia dei dischi dopo aver scritto 72 in Sensori: {Both()} · casella di Sensori «{inSensors.Text}»");
@@ -369,7 +369,7 @@ public partial class App
 
                     window.OpenNav("NavDisks");
                     await Task.Delay(1500);
-                    if (Box("Sensori ›") is not { } inDisks) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Dischi NON TROVATA"); return; }
+                    if (Box("della pagina Sensori") is not { } inDisks) { Console.WriteLine("Esempio, soglia dei dischi: casella della pagina Dischi NON TROVATA"); return; }
                     Console.WriteLine($"Esempio, soglia dei dischi, pagina Dischi riaperta: casella «{inDisks.Text}»");
                     inDisks.Text = "58";
                     if (window.SelfTestVisible<Button>().FirstOrDefault(b => b.Content as string == "Salva soglie") is not { } save)
@@ -383,7 +383,7 @@ public partial class App
 
                     window.OpenNav("NavSensors");
                     await Task.Delay(1500);
-                    Console.WriteLine($"Esempio, soglia dei dischi, pagina Sensori riaperta: casella «{Box("Dischi ›")?.Text ?? "NON TROVATA"}»");
+                    Console.WriteLine($"Esempio, soglia dei dischi, pagina Sensori riaperta: casella «{Box("della pagina Dischi")?.Text ?? "NON TROVATA"}»");
                     Photo("96-esempio-07-sensori-b-soglia-dei-dischi-58");
                 }
                 finally

@@ -56,7 +56,7 @@ public sealed class RouterPanel
     private bool? _upnp;
 
     private const string NoUpnpNote =
-        "Il router non risponde a UPnP, che è la scelta più prudente: qui resta quello che il PC sa da solo.";
+        "Il router non risponde a UPnP: qui resta quello che il PC sa da solo.";
     private readonly Button _readIp;
 
     public Border Card { get; }
