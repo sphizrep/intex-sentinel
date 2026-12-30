@@ -331,7 +331,7 @@ public partial class App
                     {
                         styles.ShowStyle(id);
                         await Task.Delay(600);
-                        if (scene.All().FirstOrDefault(i => i.Name == "Video") is not { } deep) { break; // senza analisi (la prova in inglese non la avvia) non c'è niente da misurare }
+                        if (scene.All().FirstOrDefault(i => i.Name == "Video") is not { } deep) break; // senza analisi (la prova in inglese non la avvia) non c'è niente da misurare
                         // Si scende un livello alla volta, come con il doppio clic, e ogni tre livelli si misura.
                         for (var level = 0; level <= ExampleData.DeepLevels; level++)
                         {
