@@ -26,7 +26,7 @@
   "resource-history.columns": "Colonne",
   "resource-history.lines": "Linee",
   "resource-history.areas": "Aree",
-  "resource-history.history-not-available": "Storico non disponibile: {0}",
+  "resource-history.history-not-available": "Storico non disponibile. {0}",
   "resource-history.intex-sentinel-service-isnt-responding-history": "Il servizio di InteX Sentinel non risponde: storico non disponibile.",
   "resource-history.only": "Solo {0}",
   "resource-history.one-point-every": "un punto ogni {0} {1}",

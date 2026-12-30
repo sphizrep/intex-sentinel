@@ -22,7 +22,7 @@
   "history.smooth-lines-handy-for-seeing-trend": "Linee morbide, comode per vedere l'andamento",
   "history.areas": "Aree",
   "history.lines-with-area-below-filled-in": "Linee con l'area sotto colorata",
-  "history.history-not-available": "Storico non disponibile: {0}",
+  "history.history-not-available": "Storico non disponibile. {0}",
   "history.intex-sentinel-service-isnt-responding-history": "Il servizio di InteX Sentinel non risponde: storico non disponibile.",
   "history.only": "Solo {0}",
   "history.program-2": "{0:N0} programma|{0:N0} programmi",

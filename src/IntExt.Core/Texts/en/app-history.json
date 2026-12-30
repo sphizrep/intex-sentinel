@@ -4,7 +4,7 @@
   "app-history.memory": "Memory",
   "app-history.disk": "Disk",
   "app-history.network": "Network",
-  "app-history.history-not-available": "History not available: {0}",
+  "app-history.history-not-available": "History not available. {0}",
   "app-history.intex-sentinel-service-isnt-responding-history": "The InteX Sentinel service isn't responding: history not available.",
   "app-history.where-app-wasnt-among-heaviest-value": "Where the app wasn't among the heaviest, the value is zero.",
   "app-history.private-memory": "Private memory",

@@ -1,4 +1,4 @@
 {
-  "app-usage-monitor.service-couldnt-read-processes": "The service couldn't read the processes: {0}",
+  "app-usage-monitor.service-couldnt-read-processes": "The service couldn't read the processes. {0}",
   "app-usage-monitor.intex-sentinel-service-isnt-responding-process": "The InteX Sentinel service isn't responding: the process list isn't available."
 }

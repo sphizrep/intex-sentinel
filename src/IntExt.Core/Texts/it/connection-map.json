@@ -58,7 +58,7 @@
   "connection-map.map-and-location-destinations-is-off": "«Mappa e posizione delle destinazioni» è spento in Impostazioni › Liste e database.",
   "connection-map.turn-map-on": "Attiva la mappa",
   "connection-map.reading-history": "Lettura dello storico…",
-  "connection-map.history-not-available": "Storico non disponibile: {0}",
+  "connection-map.history-not-available": "Storico non disponibile. {0}",
   "connection-map.intex-sentinel-service-isnt-responding-history": "Il servizio di InteX Sentinel non risponde: storico non disponibile.",
   "connection-map.all-programs": "Tutti i programmi",
   "connection-map.active-connections": "connessioni attive",

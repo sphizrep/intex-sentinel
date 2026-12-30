@@ -160,7 +160,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         var map = data is null ? [] : DiskMap.Build(data);
         _empty.Text = map.Count > 0 ? "" : _monitor.Error is { } error ? L.T("disk-map.disk-data-didnt-arrive", error) : data is null ? L.T("disk-map.reading-disks") : L.T("disk-map.no-readable-disk");
         _panel.Visibility = map.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _status.Text = (data is null ? "" : L.T("disk-map.disks-read-at", data.Time.ToLocalTime())) + (map.Count > 0 && _monitor.Error is { } e ? L.T("disk-map.service-isnt-responding-right-now", e) : "");
+        _status.Text = (data is null ? "" : L.T("disk-map.disks-read-at", data.Time.ToLocalTime())) + (map.Count > 0 && _monitor.Error is { } e ? L.T("disk-map.latest-reading-failed", e) : "");
         if (data is null) return;
         foreach (var (key, at) in DiskMap.Arrange(map, _places)) _places[key] = at;
         _scene.SetDisks(map, _places, _places);

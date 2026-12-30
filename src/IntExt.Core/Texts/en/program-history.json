@@ -8,7 +8,7 @@
   "program-history.copy-address": "Copy address {0}",
   "program-history.today": "Today",
   "program-history.destinations-in-this-period": "Destinations in this period",
-  "program-history.history-not-available": "History not available: {0}",
+  "program-history.history-not-available": "History not available. {0}",
   "program-history.intex-sentinel-service-isnt-responding-history": "The InteX Sentinel service isn't responding: history not available.",
   "program-history.total-sent-received": "Total {0} · sent {1} · received {2}{3}{4}",
   "program-history.no-traffic-recorded": " · no traffic recorded",

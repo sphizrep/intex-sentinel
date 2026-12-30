@@ -27,7 +27,7 @@
   "startup.read-at": "Read at {0:HH:mm:ss}{1}",
   "startup.services-2": "the services",
   "startup.updated-at-in-orange-automatic-but": "Updated at {0:HH:mm:ss} · in orange: automatic but not running",
-  "startup.service-couldnt-read": "The service couldn't read {0}: {1}",
+  "startup.service-couldnt-read": "The service couldn't read {0}. {1}",
   "startup.intex-sentinel-service-isnt-responding-arent": "The InteX Sentinel service isn't responding: {0} aren't available.",
   "startup.entry": "entry",
   "startup.entries": "entries",

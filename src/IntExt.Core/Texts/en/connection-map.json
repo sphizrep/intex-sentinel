@@ -58,7 +58,7 @@
   "connection-map.map-and-location-destinations-is-off": "“Map and location of destinations” is off in Settings › Lists and databases.",
   "connection-map.turn-map-on": "Turn the map on",
   "connection-map.reading-history": "Reading history…",
-  "connection-map.history-not-available": "History not available: {0}",
+  "connection-map.history-not-available": "History not available. {0}",
   "connection-map.intex-sentinel-service-isnt-responding-history": "The InteX Sentinel service isn't responding: history not available.",
   "connection-map.all-programs": "All programs",
   "connection-map.active-connections": "active connections",

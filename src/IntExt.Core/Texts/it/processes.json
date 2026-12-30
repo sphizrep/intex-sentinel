@@ -10,7 +10,7 @@
   "processes.disk-read-write": "Disco (lettura + scrittura)",
   "processes.network-sent-received": "Rete (invio + ricezione)",
   "processes.processes": "Processi",
-  "processes.service-couldnt-read-processes": "Il servizio non ha potuto leggere i processi: {0}",
+  "processes.service-couldnt-read-processes": "Il servizio non ha potuto leggere i processi. {0}",
   "processes.intex-sentinel-service-isnt-responding-process": "Il servizio di InteX Sentinel non risponde: l'elenco dei processi non è disponibile.",
   "processes.busiest": "il più attivo: {0} ({1:0}%)",
   "processes.logical-processor": "{0:N0} processore logico|{0:N0} processori logici",
