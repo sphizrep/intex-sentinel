@@ -45,6 +45,16 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     private readonly System.Windows.Controls.Primitives.UniformGrid _place = new() { Columns = 2, Margin = new Thickness(0, 8, 0, 0) };
     private readonly TextBlock _filesTitle = Caption(L.T("disk-map.largest-files"));
     private readonly StackPanel _files = new();
+    private readonly ScrollViewer _filesScroll = new() { MaxHeight = 264, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+    private readonly Button _list = new() { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 10, 0, 0) };
+    private readonly TextBlock _listNote = Caption("");
+
+    /// <summary>La sfera di cui è aperto l'elenco dei file, e i file letti per lei (nulli mentre si leggono).</summary>
+    private string? _listFor;
+    private IReadOnlyList<LargeFileDto>? _listed;
+
+    /// <summary>Chi legge i file di una cartella: nella prova con i dati d'esempio non c'è un disco vero da leggere.</summary>
+    internal static Func<string, (IReadOnlyList<LargeFileDto> Files, int Total)> ReadFiles { get; set; } = folder => DiskFiles.Direct(folder);
     private readonly System.Windows.Controls.Primitives.UniformGrid _change = new() { Columns = 2, Margin = new Thickness(0, 6, 0, 0) };
     private readonly Button _newFolder, _rename, _confirm;
     private readonly DockPanel _edit = new() { Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
@@ -219,7 +229,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         }
         if (_scan is { } scan && VolumeOf(scan) is { Children.Count: 0 } volume)
         {
-            _scene.SetFolders(volume, scan.Children); // una chiavetta tornata al suo posto ritrova anche le cartelle
+            _scene.SetFolders(volume, scan.Children, scan.Path.Length == 0 ? scan.PathFolders : 0); // una chiavetta tornata al suo posto ritrova anche le cartelle
             _ = FillAsync(volume);
         }
         ApplyLabels();
@@ -349,7 +359,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             else _scanTimer.Stop();
             if (VolumeOf(scan) is { } volume)
             {
-                _scene.SetFolders(volume, scan.Children);
+                _scene.SetFolders(volume, scan.Children, scan.Path.Length == 0 ? scan.PathFolders : 0);
                 ApplyLabels();
                 if (!running)
                 {
@@ -383,7 +393,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             if (folder.Folder is not { HasChildren: true, IsFilesHere: false } || !_asked.Add(folder.Key)) return;
             var response = await _monitor.SendAsync(new IpcRequest(IpcRequestKind.GetDiskScan, Text: folder.Path));
             if (response is { Ok: true, DiskScan: { } inside } && inside.Root == scan.Root && string.Equals(inside.Path, folder.Path, StringComparison.OrdinalIgnoreCase))
-                _scene.SetFolders(folder, inside.Children);
+                _scene.SetFolders(folder, inside.Children, inside.PathFolders);
             else _asked.Remove(folder.Key);
         }
     }
@@ -441,7 +451,11 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _scanNote.Margin = new Thickness(0, 10, 0, 0);
         var stack = new StackPanel { Margin = new Thickness(16, 14, 16, 16) };
         _filesTitle.Margin = new Thickness(0, 16, 0, 2);
-        foreach (var part in new UIElement[] { _name, _why, _facts, _scanNote, _enter, _analyze, _stop, _place, _change, _protected, _edit, _editNote, _filesTitle, _files, labelsTitle, _labels, row }) stack.Children.Add(part);
+        _filesScroll.Content = _files;
+        _listNote.Margin = new Thickness(0, 6, 0, 0);
+        _listNote.TextWrapping = TextWrapping.Wrap;
+        _list.Click += async (_, _) => await ToggleListAsync();
+        foreach (var part in new UIElement[] { _name, _why, _facts, _scanNote, _enter, _analyze, _stop, _place, _change, _protected, _edit, _editNote, _list, _listNote, _filesTitle, _filesScroll, labelsTitle, _labels, row }) stack.Children.Add(part);
         var panel = new Border
         {
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(Edge),
@@ -495,7 +509,9 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             var inside = item.Parent == volume ? volume.Name : $"{item.Parent!.Name}, {volume.Name}";
             _why.Text = folder.IsFilesHere ? L.T("disk-map.grouped-in", inside) : L.T("disk-map.folder-in", inside);
             Fact(L.T("disk-map.size"), ByteFormat.Format(folder.Bytes));
-            Fact(L.T("common.file-count"), folder.Files.ToString("N0"));
+            Fact(L.T("disk-map.files-in-total"), folder.Files.ToString("N0"));
+            if (FoldersIn(item) is { } folders) Fact(L.T("disk-map.folders-here"), folders.ToString("N0"));
+            if (FilesIn(item) is { } files) Fact(L.T("disk-map.files-here"), files.ToString("N0"));
             if (volume.Part!.Partition.TotalBytes is > 0 and var all) Fact(L.T("disk-map.share-volume"), $"{(double)folder.Bytes / all:P0}");
         }
 
@@ -520,7 +536,16 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _rename.Visibility = Show(here is not null && item.IsFolder && DiskFileRules.CanRename(here, Places));
         _change.Visibility = Show(_newFolder.Visibility == Visibility.Visible || _rename.Visibility == Visibility.Visible);
         _protected.Visibility = Show(here is not null && DiskFileRules.IsProtected(here, Places));
-        ShowFiles(place is { } at && scanned is not null ? DiskFiles.Under(scanned.Largest, at.Folder, at.LooseOnly) : []);
+        // Un volume mostra i suoi file più grandi; di una cartella si apre l'elenco dei file che stanno lì.
+        var direct = place is { LooseOnly: false } ? FilesIn(item) : null;
+        if (_listFor != item.Key) (_listFor, _listed) = (null, null);
+        _list.Visibility = Show(direct > 0);
+        _list.Content = L.T("disk-map.files-button", direct ?? 0);
+        if (_listFor is null) _listNote.Text = "";
+        _listNote.Visibility = Show(_listNote.Text.Length > 0);
+        _filesTitle.Text = L.T("disk-map.largest-files");
+        if (_listFor is not null) ShowFiles(_listed ?? [], titled: false);
+        else ShowFiles(item.IsPart && place is { } at && scanned is not null ? DiskFiles.Under(scanned.Largest, at.Folder, at.LooseOnly) : []);
 
         static Visibility Show(bool yes) => yes ? Visibility.Visible : Visibility.Collapsed;
 
@@ -547,9 +572,10 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     }
 
     /// <summary>I file più grandi dentro la sfera scelta: il clic su uno apre le stesse due azioni della cartella.</summary>
-    private void ShowFiles(IReadOnlyList<LargeFileDto> files)
+    private void ShowFiles(IReadOnlyList<LargeFileDto> files, bool titled = true)
     {
-        _filesTitle.Visibility = _files.Visibility = files.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _filesScroll.Visibility = files.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _filesTitle.Visibility = files.Count > 0 && titled ? Visibility.Visible : Visibility.Collapsed;
         var now = string.Join("|", files.Select(f => Real(f.Path)));
         if (_files.Tag is string shown && shown == now) return; // gli stessi di prima: un menu aperto resta aperto
         _files.Tag = now;
@@ -580,6 +606,43 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             };
             _files.Children.Add(row);
         }
+    }
+
+    /// <summary>Le cartelle direttamente dentro una sfera: zero per una cartella senza sottocartelle, nullo se non si sa ancora.</summary>
+    private static int? FoldersIn(DiskMapItem item) => item.Folder is { IsFilesHere: true } ? null : item.FoldersInside ?? (item.Folder is { HasChildren: false } ? 0 : null);
+
+    /// <summary>I file direttamente dentro una sfera: tutti i suoi per una cartella senza sottocartelle, nullo se non si sa ancora.</summary>
+    private static long? FilesIn(DiskMapItem item) => item.Folder is { IsFilesHere: true } ? null : item.FilesInside ?? (item.Folder is { HasChildren: false } f ? f.Files : null);
+
+    /// <summary>Apre o chiude l'elenco dei file della cartella scelta. Li legge dal disco in quel momento, con i permessi di chi usa il PC.</summary>
+    private async Task ToggleListAsync()
+    {
+        if (_scene.Selected is not { } item || PlaceOf(item) is not { LooseOnly: false } place) return;
+        if (_listFor == item.Key)
+        {
+            (_listFor, _listed) = (null, null);
+            ShowDetails();
+            return;
+        }
+        (_listFor, _listed) = (item.Key, null);
+        _listNote.Text = "";
+        ShowDetails();
+        var folder = Real(place.Folder);
+        try
+        {
+            var read = ReadFiles;
+            var (files, total) = await Task.Run(() => read(folder));
+            if (_listFor != item.Key) return; // nel frattempo è stata scelta un'altra sfera
+            _listed = files;
+            _listNote.Text = total == 0 ? L.T("disk-map.no-files-here") : total > files.Count ? L.T("disk-map.largest-of", files.Count, total) : "";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            if (_listFor != item.Key) return;
+            _listed = [];
+            _listNote.Text = L.T("disk-map.folder-not-readable");
+        }
+        ShowDetails();
     }
 
     // ---------------- Nuova cartella e Rinomina ----------------
@@ -833,6 +896,10 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     }
 
     internal string SelfTestChange => $"nuova cartella {(_newFolder.IsVisible ? "sì" : "no")}, rinomina {(_rename.IsVisible ? "sì" : "no")}, protetta {(_protected.IsVisible ? "sì" : "no")}";
+
+    /// <summary>Apre l'elenco dei file della sfera scelta, come il clic sul pulsante.</summary>
+    internal Task SelfTestList() => ToggleListAsync();
+    internal void SelfTestCancelEdit() => CancelEdit();
 
     internal string SelfTestFiles => $"{(_place.Visibility == Visibility.Visible ? "pulsanti della cartella visibili" : "PULSANTI DELLA CARTELLA NASCOSTI")}, {_files.Children.Count} file più grandi";
 

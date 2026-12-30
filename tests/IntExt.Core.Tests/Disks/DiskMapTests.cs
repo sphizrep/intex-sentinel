@@ -140,6 +140,35 @@ public class DiskMapTests
     }
 
     [Fact]
+    public void Loose_files_are_not_a_sphere()
+    {
+        var shown = DiskMap.Biggest([new("a", 3 * Gb, 10, HasChildren: true), new(FolderEntryDto.FilesHere, 9 * Gb, 4, IsFilesHere: true), new("b", Gb, 2)]);
+        Assert.Equal(["a", "b"], shown.Select(f => f.Name));
+    }
+
+    [Fact]
+    public void The_files_of_a_folder_are_listed_from_the_largest_without_its_subfolders()
+    {
+        var folder = Directory.CreateTempSubdirectory("intex-map-").FullName;
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder, "small.txt"), new byte[10]);
+            File.WriteAllBytes(Path.Combine(folder, "big.bin"), new byte[3000]);
+            File.WriteAllBytes(Path.Combine(folder, "middle.bin"), new byte[200]);
+            Directory.CreateDirectory(Path.Combine(folder, "inside"));
+            File.WriteAllBytes(Path.Combine(folder, "inside", "huge.bin"), new byte[9000]);
+            var (files, total) = DiskFiles.Direct(folder, 2);
+            Assert.Equal(3, total);
+            Assert.Equal(["big.bin", "middle.bin"], files.Select(f => Path.GetFileName(f.Path)));
+            Assert.Equal(3000, files[0].Bytes);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
     public void Every_kind_of_partition_has_a_name_and_an_explanation()
     {
         foreach (var kind in Enum.GetValues<PartitionKind>())

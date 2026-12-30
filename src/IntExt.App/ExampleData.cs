@@ -339,7 +339,7 @@ internal static class ExampleData
                 new("Video", 142 * gb, 1_930, HasChildren: true), new("Immagini", 88 * gb, 61_200), new("Download", 41 * gb, 870),
                 new("Documenti", 25 * gb, 338_100),
             ]
-            : first && path.Length > 0 ? [new("Esempio", 6 * gb, 1_100), new("Altro", 2 * gb, 140)]
+            : first && path.Length > 0 ? [new("Esempio", 6 * gb, 1_100), new("Altro", 2 * gb, 140), new(FolderEntryDto.FilesHere, 1501 * mb, 4, IsFilesHere: true)]
             : first
             ?
             [
@@ -377,7 +377,7 @@ internal static class ExampleData
         var here = path.Length == 0 ? total : children.Sum(c => c.Bytes);
         return new DiskScanDto(root, DiskScanState.Done, _scanStarted, _scanStarted.AddSeconds(first ? 94 : 1),
             Files: first ? 946_746 : 3, Folders: first ? 118_204 : 4, Bytes: total, Inaccessible: first ? 3 : 0, LinksSkipped: first ? 12 : 0,
-            Path: path, PathBytes: here, Children: children, Extensions: types, Largest: largest);
+            Path: path, PathBytes: here, Children: children, Extensions: types, Largest: largest) { PathFolders = children.Count(c => !c.IsFilesHere) };
     }
 
     private static ServicesDto Services()

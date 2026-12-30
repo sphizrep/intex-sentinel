@@ -108,5 +108,12 @@
   "disk-map.link-not-changed-here": "È un collegamento a un'altra cartella: da qui non si modifica.",
   "disk-map.folder-wasnt-created": "La cartella non è stata creata: {0}",
   "disk-map.name-wasnt-changed": "Il nome non è cambiato: {0}",
-  "disk-map.folder-created": "Cartella creata: {0}"
+  "disk-map.folder-created": "Cartella creata: {0}",
+  "disk-map.files-in-total": "File in totale",
+  "disk-map.folders-here": "Cartelle qui dentro",
+  "disk-map.files-here": "File qui dentro",
+  "disk-map.files-button": "File ({0:N0})",
+  "disk-map.no-files-here": "Nessun file direttamente qui.",
+  "disk-map.largest-of": "I {0:N0} più grandi di {1:N0}.",
+  "disk-map.folder-not-readable": "Windows non lascia leggere questa cartella."
 }

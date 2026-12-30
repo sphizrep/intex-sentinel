@@ -224,10 +224,11 @@ public static class DiskMap
         return r.Select((radius, i) => (new MapPoint(x[i], y[i]), radius)).ToArray();
     }
 
-    /// <summary>Le cartelle più grandi di un elenco, con le altre riunite in una voce sola che non si apre.</summary>
+    /// <summary>Le cartelle più grandi di un elenco, con le altre riunite in una voce sola che non si apre. I file sciolti restano fuori.</summary>
     public static IReadOnlyList<FolderEntryDto> Biggest(IReadOnlyList<FolderEntryDto> folders, int max = 14)
     {
-        var sorted = folders.Where(f => f.Bytes > 0).OrderByDescending(f => f.Bytes).ToList();
+        // I file che stanno direttamente nella cartella non sono una sfera: si leggono nell'elenco della cartella.
+        var sorted = folders.Where(f => f.Bytes > 0 && f.Name != FolderEntryDto.FilesHere).OrderByDescending(f => f.Bytes).ToList();
         if (sorted.Count <= max) return sorted;
         var rest = sorted.Skip(max - 1).ToList();
         return [.. sorted.Take(max - 1), new FolderEntryDto(L.T("disk-map.others", rest.Count), rest.Sum(f => f.Bytes), rest.Sum(f => f.Files), IsFilesHere: true)];
@@ -430,6 +431,23 @@ public static class DiskFiles
             .OrderByDescending(f => f.Bytes)
             .Take(max)
             .ToList();
+    }
+
+    /// <summary>Quanti file elenca al massimo l'elenco di una cartella.</summary>
+    public const int Listed = 200;
+
+    /// <summary>
+    /// I file che stanno direttamente in una cartella, dal più grande, letti adesso dal disco (solo nomi e dimensioni).
+    /// <c>Total</c> dice quanti sono in tutto, anche oltre <paramref name="max"/>. Una cartella che non si lascia leggere
+    /// dà l'errore di Windows a chi chiama.
+    /// </summary>
+    public static (IReadOnlyList<LargeFileDto> Files, int Total) Direct(string folder, int max = Listed)
+    {
+        var all = new DirectoryInfo(folder)
+            .EnumerateFiles("*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0 })
+            .Select(f => new LargeFileDto(f.FullName, f.Length, f.LastWriteTimeUtc))
+            .ToList();
+        return (all.OrderByDescending(f => f.Bytes).ThenBy(f => f.Path, StringComparer.OrdinalIgnoreCase).Take(max).ToList(), all.Count);
     }
 
     /// <summary>Gli argomenti per Esplora file: apre la cartella, oppure (con <paramref name="select"/>) quella che contiene il file, con il file scelto.</summary>

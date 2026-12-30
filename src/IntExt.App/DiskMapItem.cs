@@ -26,6 +26,10 @@ internal sealed class DiskMapItem
     /// <summary>Le partizioni di un disco, o le cartelle di un volume o di una cartella.</summary>
     public List<DiskMapItem> Children { get; } = new();
 
+    /// <summary>Quante cartelle e quanti file stanno direttamente qui dentro; nulli finché l'analisi di questa cartella non è letta.</summary>
+    public int? FoldersInside { get; set; }
+    public long? FilesInside { get; set; }
+
     public bool IsDisk => Disk is not null;
     public bool IsPart => Part is not null;
     public bool IsFolder => Folder is not null;

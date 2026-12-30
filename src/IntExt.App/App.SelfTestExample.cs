@@ -317,6 +317,15 @@ public partial class App
                         view.SelfTestNewFolder("Foto 2026");
                         await Task.Delay(500);
                         Photo("96-esempio-05-mappa-k-nuova-cartella");
+                        view.SelfTestCancelEdit();
+                        // L'elenco dei file della cartella: qui non c'è un disco vero da leggere, i file sono d'esempio.
+                        DiskMapView.ReadFiles = folder => (new[] { ("Installa.exe", 812), ("Dati.cab", 640), ("Guida.pdf", 48), ("Licenza.txt", 1) }
+                            .Select(f => new LargeFileDto(System.IO.Path.Combine(folder, f.Item1), f.Item2 * 1024L * 1024, DateTime.UtcNow)).ToList(), 4);
+                        await view.SelfTestList();
+                        await Task.Delay(500);
+                        Console.WriteLine($"Esempio, mappa dei dischi, elenco dei file: {view.SelfTestFiles}");
+                        Photo("96-esempio-05-mappa-m-elenco-dei-file");
+                        await view.SelfTestList();
                     }
                     if (scene.All().FirstOrDefault(i => i.Name == "Utenti") is { } users)
                     {
