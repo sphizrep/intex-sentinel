@@ -52,7 +52,7 @@ public sealed class PublicIpWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         _grid.Columns.Add(TableCells.Text("Quando", nameof(PublicIpRow.TimeText), nameof(PublicIpRow.Time), new DataGridLength(150)));
-        _grid.Columns.Add(TableCells.Text("Indirizzo", nameof(PublicIpRow.Ip), nameof(PublicIpRow.Ip), new DataGridLength(150)));
+        _grid.Columns.Add(TableCells.Text("Indirizzo", nameof(PublicIpRow.Ip), nameof(PublicIpRow.IpOrder), new DataGridLength(150)));
         _grid.Columns.Add(TableCells.Text("Rete", nameof(PublicIpRow.Network), nameof(PublicIpRow.Network), new DataGridLength(110)));
         _grid.Columns.Add(TableCells.Text("Rispetto alla lettura prima", nameof(PublicIpRow.Change), nameof(PublicIpRow.Change), new DataGridLength(1, DataGridLengthUnitType.Star)));
         _ = new TableSetup(_grid, _rows, null, nameof(PublicIpRow.Time), ListSortDirection.Descending, ownView: true);
@@ -113,6 +113,7 @@ public sealed class PublicIpRow(PublicIpReading reading, PublicIpReading? previo
     public DateTimeOffset Time => reading.Time;
     public string TimeText => reading.Time.ToLocalTime().ToString("ddd dd/MM/yyyy HH:mm", CultureInfo.GetCultureInfo("it-IT"));
     public string Ip => reading.Ip;
+    public string IpOrder => IntExt.Core.NetOps.NetTarget.PrefixKey(reading.Ip);
     public string Network => reading.Network ?? "";
     public bool Changed => previous is not null && previous.Ip != reading.Ip;
     public string Change => previous is null ? "prima lettura archiviata" : Changed ? $"cambiato (prima {previous.Ip})" : "uguale";

@@ -258,4 +258,51 @@ public class RirParsersTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public void I_prefissi_annunciati_escono_in_ordine_di_indirizzo_e_non_di_testo()
+    {
+        static string P(string prefix) => "{\"prefix\":\"" + prefix + "\",\"timelines\":[]}";
+        string[] mixed = ["2a01:8640::/32", "192.106.32.0/19", "2.156.128.0/18", "192.92.126.0/24", "2001:b00::/29", "192.106.0.0/16", "2.156.0.0/18", "31.191.0.0/16", "192.106.0.0/17", "192.104.23.0/24"];
+        var (v4, v6, prefixes) = RirParsers.AnnouncedPrefixes("{\"data\":{\"prefixes\":[" + string.Join(",", mixed.Select(P)) + "]}}");
+        Assert.Equal((8, 2), (v4, v6));
+        Assert.Equal(
+            ["2.156.0.0/18", "2.156.128.0/18", "31.191.0.0/16", "192.92.126.0/24", "192.104.23.0/24", "192.106.0.0/16", "192.106.0.0/17", "192.106.32.0/19", "2001:b00::/29", "2a01:8640::/32"],
+            prefixes.Select(p => p.Prefix));
+    }
+
+    [Fact]
+    public void La_chiave_d_ordine_mette_gli_indirizzi_per_numero_e_i_nomi_in_fondo()
+    {
+        string[] mixed = ["esempio.com", "10.0.0.0/8", "9.0.0.0/8", "::1", "10.0.0.5", "192.168.1.10", "192.168.1.9", "10.1", "Alfa.example"];
+        Assert.Equal(["9.0.0.0/8", "10.0.0.0/8", "10.0.0.5", "192.168.1.9", "192.168.1.10", "::1", "10.1", "Alfa.example", "esempio.com"],
+            mixed.OrderBy(NetTarget.PrefixKey, StringComparer.Ordinal));
+        Assert.Equal(NetTarget.PrefixKey(" 10.0.0.5 "), NetTarget.PrefixKey("10.0.0.5"));
+        Assert.StartsWith("z", NetTarget.PrefixKey(null));
+    }
+
+    [Fact]
+    public void Il_titolare_e_quello_della_registrazione_e_il_registro_solo_come_ripiego()
+    {
+        static RirResult Ip(RirRegistration? reg, string? block = "RIPE NCC (Status: ALLOCATED)") =>
+            new() { Query = "192.0.2.10", Kind = RirQueryKind.Ip, Holder = block, Asn = 64500, AsnHolder = "EXAMPLE-NET", Registration = reg };
+
+        Assert.Equal("Example Telecom S.p.A.", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK", Registrant = "Example Telecom S.p.A." }).HolderShown());
+        // Senza un titolare leggibile: il nome della registrazione, non il registro.
+        Assert.Equal("EXAMPLE-BLOCK", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK" }).HolderShown());
+        Assert.Equal("EXAMPLE-BLOCK", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK", Registrant = "  " }).HolderShown());
+        Assert.Equal("EXAMPLE-BLOCK", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK", Registrant = "REDACTED FOR PRIVACY" }).HolderShown());
+        Assert.Equal("EXAMPLE-BLOCK", Ip(new RirRegistration { Name = "EXAMPLE-BLOCK", Handle = "ORG-EX1-TEST", Registrant = "ORG-EX1-TEST" }).HolderShown());
+        // Nessuna registrazione: il registro, senza lo stato fra parentesi.
+        Assert.Equal("RIPE NCC", Ip(null).HolderShown());
+        Assert.Equal("RIPE NCC", Ip(new RirRegistration { Name = "---" }).HolderShown());
+        Assert.Equal("EXAMPLE-NET", Ip(null, block: null).HolderShown());
+        Assert.Null(new RirResult { Kind = RirQueryKind.Ip }.HolderShown());
+
+        // Per un ASN: titolare della registrazione, poi il nome della rete.
+        var asn = new RirResult { Query = "AS64500", Kind = RirQueryKind.Asn, Asn = 64500, AsnHolder = "EXAMPLE-NET", Registration = new RirRegistration { Name = "EXAMPLE-AS" } };
+        Assert.Equal("EXAMPLE-NET", asn.HolderShown());
+        asn.Registration.Registrant = "Example Telecom S.p.A.";
+        Assert.Equal("Example Telecom S.p.A.", asn.HolderShown());
+    }
 }

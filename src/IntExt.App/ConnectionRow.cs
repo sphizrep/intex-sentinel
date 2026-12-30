@@ -28,6 +28,8 @@ public sealed class ConnectionRow : LiveRow, ISearchable
     public string Protocol => _dto.Protocol;
     public string Local => IntExt.Core.Connections.EndpointText.Of(_dto.LocalAddress, _dto.LocalPort);
     public string RemoteAddress => _dto.RemoteAddress;
+    /// <summary>Ordine della colonna «Destinazione»: per indirizzo e poi per porta, non come testo.</summary>
+    public string RemoteOrder => IntExt.Core.NetOps.NetTarget.PrefixKey(_dto.RemoteAddress) + _dto.RemotePort.ToString("D5");
 
     /// <summary>L'indirizzo remoto come si scrive davanti alla porta: un IPv6 fra parentesi quadre.</summary>
     public string AddressText => IntExt.Core.Connections.EndpointText.Host(_dto.RemoteAddress);
