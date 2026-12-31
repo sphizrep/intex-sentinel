@@ -343,6 +343,22 @@ public partial class App
                         view.SelfTestCancelDelete();
                         Console.WriteLine($"Esempio, mappa dei dischi, sposta in Windows: {view.SelfTestAskMove(@"C:\Windows")}");
                         view.SelfTestCancelEdit();
+                        // Trascinata sopra un'altra cartella: quella si accende e, lasciandola, il pannello chiede conferma.
+                        Console.WriteLine($"Esempio, mappa dei dischi, trascina {plain.Name} sopra: {scene.SelfTestCarry(plain)}");
+                        await Task.Delay(500);
+                        Photo("96-esempio-05-mappa-r-trascina");
+                        scene.SelfTestLetGo(onTarget: true);
+                        await Task.Delay(400);
+                        Console.WriteLine($"Esempio, mappa dei dischi, lasciata sopra: {view.SelfTestQuestion}");
+                        Photo("96-esempio-05-mappa-s-trascina-conferma");
+                        view.SelfTestCancelDelete();
+                        // Lasciata nel vuoto resta dove è stata messa; poi torna al suo posto per le foto che seguono.
+                        var (wasX, wasY) = (plain.X, plain.Y);
+                        scene.SelfTestCarry(plain);
+                        scene.SelfTestLetGo(onTarget: false);
+                        Console.WriteLine($"Esempio, mappa dei dischi, posata: da {wasX:0.00};{wasY:0.00} a {plain.X:0.00};{plain.Y:0.00}");
+                        scene.FolderPlaces.Clear();
+                        (plain.X, plain.Y) = (wasX, wasY);
                     }
                     // Una cartella vuota si vede, e una appena creata compare subito dentro quella scelta.
                     if (scene.All().FirstOrDefault(i => i is { IsFolder: true, Name: "Cartella vuota" }) is { } empty && empty.Parent is { } volumeItem)

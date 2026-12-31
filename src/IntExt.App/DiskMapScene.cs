@@ -123,6 +123,29 @@ internal sealed class DiskMapScene : FrameworkElement
     /// <summary>L'utente ha spostato un disco o una sfera: da salvare.</summary>
     public event Action<DiskMapItem>? Moved;
 
+    /// <summary>Una cartella trascinata è stata lasciata sopra un volume o una cartella che può riceverla.</summary>
+    public event Action<DiskMapItem, DiskMapItem>? Dropped;
+
+    /// <summary>Chi decide se la seconda sfera può ricevere la prima; senza, non si lascia niente da nessuna parte.</summary>
+    public Func<DiskMapItem, DiskMapItem, bool>? CanDrop { get; set; }
+
+    /// <summary>I posti scelti a mano per le cartelle, dentro chi le contiene (raggio 1): valgono più dell'ordine calcolato.</summary>
+    public Dictionary<string, Point> FolderPlaces { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Rimette le cartelle di una sfera nei posti scelti a mano, senza farle uscire dal bordo.</summary>
+    private void Replace(DiskMapItem parent)
+    {
+        foreach (var c in parent.Children)
+            if (FolderPlaces.TryGetValue(c.Key, out var at)) (c.X, c.Y) = Within(at, c.Radius);
+    }
+
+    private static (double X, double Y) Within(Point at, double radius)
+    {
+        var far = Math.Max(0, 1 - radius);
+        var length = Math.Sqrt(at.X * at.X + at.Y * at.Y);
+        return length <= far || length == 0 ? (at.X, at.Y) : (at.X / length * far, at.Y / length * far);
+    }
+
     public void Select(DiskMapItem? item)
     {
         if (item is null || item == _selected) return;
@@ -216,6 +239,7 @@ internal sealed class DiskMapScene : FrameworkElement
             (item.X, item.Y, item.Radius) = (pack[i].At.X, pack[i].At.Y, pack[i].Radius);
             parent.Children.Add(item);
         }
+        Replace(parent);
         if (_selected is { } s && !Present(s)) Select(parent);
         Wake();
     }
@@ -233,6 +257,7 @@ internal sealed class DiskMapScene : FrameworkElement
         var pack = DiskMap.Pack(parent.Children.Select(c => c.Size).ToList(), capacity);
         for (var i = 0; i < parent.Children.Count; i++) (parent.Children[i].X, parent.Children[i].Y, parent.Children[i].Radius) = (pack[i].At.X, pack[i].At.Y, pack[i].Radius);
         parent.FoldersInside = (parent.FoldersInside ?? 0) + 1;
+        Replace(parent);
         Select(item);
         Wake();
         return item;
@@ -514,7 +539,7 @@ internal sealed class DiskMapScene : FrameworkElement
 
     private bool Light(DiskMapItem i, double dt)
     {
-        var want = i == _selected ? 1 : i == _hover ? 0.55 : 0;
+        var want = i == _selected || i == _drop ? 1 : i == _hover ? 0.55 : 0;
         i.Glow = Still ? want : i.Glow + (want - i.Glow) * (1 - Math.Exp(-dt * 12));
         return Math.Abs(want - i.Glow) > 0.01;
     }
@@ -562,6 +587,117 @@ internal sealed class DiskMapScene : FrameworkElement
     // ---------------- Mouse e tastiera ----------------
 
     private DiskMapItem? _held, _pressed;
+
+    /// <summary>La cartella che si sta trascinando, quanto è grande a schermo, e la sfera sotto il mouse che può riceverla.</summary>
+    private DiskMapItem? _carried, _drop;
+    private double _carriedRadius;
+    private Size _carriedBox;
+
+    /// <summary>Una cartella si prende e si porta via solo se è piccola rispetto alla vista: quelle grandi spostano la vista.</summary>
+    private bool Carries(DiskMapItem? item, Point at)
+    {
+        if (item is not { IsFolder: true, Folder.IsFilesHere: false }) return false;
+        double room = Math.Min(ActualWidth, ActualHeight);
+        if (Tiles)
+        {
+            var hit = _tileHits.LastOrDefault(t => t.Item == item);
+            if (hit.Item is null || hit.Box.Width > 0.6 * ActualWidth && hit.Box.Height > 0.6 * ActualHeight) return false;
+            _carriedBox = hit.Box.Size;
+            return true;
+        }
+        var ball = _hits.LastOrDefault(t => t.Item == item);
+        if (ball.Item is null || ball.Radius > 0.3 * room) return false;
+        _carriedRadius = ball.Radius;
+        return true;
+    }
+
+    private static bool Under(DiskMapItem item, DiskMapItem root)
+    {
+        for (var i = item; i is not null; i = i.Parent) if (i == root) return true;
+        return false;
+    }
+
+    /// <summary>La sfera più interna sotto il mouse, esclusa quella trascinata con ciò che contiene, se può riceverla.</summary>
+    private DiskMapItem? DropAt(Point p, DiskMapItem carried)
+    {
+        DiskMapItem? found = null;
+        if (Tiles)
+        {
+            for (var i = _tileHits.Count - 1; i >= 0 && found is null; i--)
+                if (_tileHits[i].Box.Contains(p) && !Under(_tileHits[i].Item, carried)) found = _tileHits[i].Item;
+        }
+        else
+            for (var i = _hits.Count - 1; i >= 0 && found is null; i--)
+                if ((p - _hits[i].At).Length <= _hits[i].Radius && !Under(_hits[i].Item, carried)) found = _hits[i].Item;
+        return found is { IsDisk: false } && CanDrop?.Invoke(carried, found) == true ? found : null;
+    }
+
+    /// <summary>Lasciata nel vuoto, la cartella resta dove è stata messa dentro chi la contiene; i file non si toccano.</summary>
+    private void PlaceAt(DiskMapItem carried, Point p)
+    {
+        if (Tiles || carried.Parent is not { } parent) return;
+        var up = _hits.LastOrDefault(t => t.Item == parent);
+        if (up.Item is null || up.Radius < 1) return;
+        var (x, y) = Within(new Point((p.X - up.At.X) / (up.Radius * Inner), (p.Y - up.At.Y) / (up.Radius * Inner)), carried.Radius);
+        (carried.X, carried.Y) = (x, y);
+        FolderPlaces[carried.Key] = new Point(x, y);
+        Moved?.Invoke(carried);
+    }
+
+    /// <summary>
+    /// Per le foto: prende una cartella e la porta sopra la prima sorella che può riceverla, senza lasciarla.
+    /// Dice su quale si è fermata.
+    /// </summary>
+    internal string SelfTestCarry(DiskMapItem item)
+    {
+        var from = Tiles ? _tileHits.LastOrDefault(t => t.Item == item) is { Item: not null } t ? new Point(t.Box.X + t.Box.Width / 2, t.Box.Y + t.Box.Height / 2) : default(Point?)
+            : _hits.LastOrDefault(b => b.Item == item) is { Item: not null } b ? b.At : null;
+        if (from is not { } start || !Carries(item, start)) return "NON SI PRENDE";
+        foreach (var other in item.Parent!.Children.Where(c => c != item))
+        {
+            var to = Tiles ? _tileHits.LastOrDefault(x => x.Item == other) is { Item: not null } x ? new Point(x.Box.X + x.Box.Width / 2, x.Box.Y + x.Box.Height / 2) : default(Point?)
+                : _hits.LastOrDefault(y => y.Item == other) is { Item: not null } y ? y.At : null;
+            if (to is not { } end || DropAt(end, item) != other) continue;
+            (_carried, _drop, _lastAt) = (item, other, end + new Vector(14, 10));
+            Wake();
+            return other.Name;
+        }
+        return "NESSUNA DESTINAZIONE";
+    }
+
+    /// <summary>Per le foto: lascia la cartella presa. Sopra la destinazione chiede lo spostamento, altrimenti la posa lì.</summary>
+    internal void SelfTestLetGo(bool onTarget)
+    {
+        var (carried, drop, at) = (_carried, _drop, _lastAt);
+        (_carried, _drop) = (null, null);
+        if (carried is null) return;
+        if (onTarget && drop is not null) Dropped?.Invoke(carried, drop);
+        else PlaceAt(carried, at);
+        Wake();
+    }
+
+    /// <summary>L'ombra della cartella trascinata, sopra tutto il resto.</summary>
+    private void DrawCarried(DrawingContext dc)
+    {
+        if (_carried is not { } item) return;
+        var pen = ChartShapes.Pen(ChartShapes.Solid(Alpha(item.Color, 0.9)), 1.6, dashed: true);
+        var fill = ChartShapes.Solid(Alpha(item.Color, 0.22));
+        double below;
+        if (Tiles)
+        {
+            double w = Math.Clamp(_carriedBox.Width, 40, 220), h = Math.Clamp(_carriedBox.Height, 28, 160);
+            dc.DrawRoundedRectangle(fill, pen, new Rect(_lastAt.X - w / 2, _lastAt.Y - h / 2, w, h), 4, 4);
+            below = h / 2;
+        }
+        else
+        {
+            var r = Math.Max(10, _carriedRadius);
+            dc.DrawEllipse(fill, pen, _lastAt, r, r);
+            below = r;
+        }
+        var ink = ThemeManager.Current.Dark ? Color.FromRgb(0xF3, 0xF6, 0xFB) : Color.FromRgb(0x15, 0x19, 0x20);
+        Write(dc, Short(item.Name, 12, true, 220, 4), _lastAt.X, _lastAt.Y + below + 4, 12, true, ink);
+    }
 
     /// <summary>Il fuoco è arrivato dalla tastiera: solo allora si disegna la cornice della mappa.</summary>
     private bool _byKeys;
@@ -629,11 +765,14 @@ internal sealed class DiskMapScene : FrameworkElement
             _moved = true;
             Cursor = Cursors.SizeAll;
             // Una cartella non si stacca dal suo volume; dentro un volume si sposta la vista.
-            _held = Tiles || _zoom > FreeZoom ? null : _pressed?.Volume ?? _pressed;
+            _carried = Carries(_pressed, _downAt) ? _pressed : null;
+            _held = _carried is not null || Tiles || _zoom > FreeZoom ? null : _pressed?.Volume ?? _pressed;
             if (_held is { } h) (_heldX, _heldY) = (h.X, h.Y);
+            else if (_carried is not null) Cursor = Cursors.Hand;
             else _homeWanted = false;
         }
         if (_held is { } held) (held.X, held.Y) = (_heldX + (at.X - _downAt.X) / _zoom, _heldY + (at.Y - _downAt.Y) / _zoom);
+        else if (_carried is { } carried) _drop = DropAt(at, carried);
         else
         {
             var now = _clock.Elapsed;
@@ -654,9 +793,14 @@ internal sealed class DiskMapScene : FrameworkElement
     {
         if (!_down) return;
         e.Handled = true;
-        var (moved, held, pressed) = (_moved, _held, _pressed);
+        var (moved, held, pressed, carried, drop) = (_moved, _held, _pressed, _carried, _drop);
         Release();
         if (!moved) Select(pressed);
+        else if (carried is not null)
+        {
+            if (drop is not null) Dropped?.Invoke(carried, drop);
+            else PlaceAt(carried, e.GetPosition(this));
+        }
         else if (held is not null) Moved?.Invoke(held);
         else if (!Still && (_clock.Elapsed - _lastMove).TotalSeconds < 0.08) _slide = _speed;
         _speed = default;
@@ -665,7 +809,7 @@ internal sealed class DiskMapScene : FrameworkElement
 
     private void Release()
     {
-        (_down, _moved, _held, _pressed) = (false, false, null, null);
+        (_down, _moved, _held, _pressed, _carried, _drop) = (false, false, null, null, null, null);
         Cursor = Cursors.Arrow;
         if (IsMouseCaptured) ReleaseMouseCapture();
     }
@@ -781,6 +925,7 @@ internal sealed class DiskMapScene : FrameworkElement
         var fits = DiskMapLabels.Fit(_plans.Select(p => (p.Box, p.Weight, p.Item == _selected || p.Item == _hover)).ToList());
         for (var i = 0; i < _plans.Count; i++)
             if (fits[i]) Paint(dc, _plans[i]);
+        DrawCarried(dc);
         dc.Pop();
         dc.Pop();
         dc.Pop();
