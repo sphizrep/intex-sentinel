@@ -168,6 +168,8 @@ timed with the system's stopwatch, so correcting the PC's clock doesn't affect t
 
 ## Disk map
 
+The tab carries a **Beta** badge: it's still in development and may change.
+
 *System › Disks › Map* shows each disk as a core with its partitions attached, including hidden ones (boot, reserved, recovery)
 and unallocated space. Disks are compared with each other by capacity, and volumes with volumes: a volume is never drawn larger
 than a disk, even if it holds more. After **Analyse**, the same analysis as in *Health and space*, opening a volume shows its

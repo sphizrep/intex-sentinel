@@ -243,7 +243,22 @@
             <RadioButton x:Name="NavDisks" GroupName="nav" Style="{StaticResource Tab}"
                          Content="{local:Text main.health-and-space}" Checked="Nav_Checked" ToolTip="{local:Text main.disk-space-and-health-smart-and}" />
             <RadioButton x:Name="NavDiskMap" GroupName="nav" Style="{StaticResource Tab}"
-                         Content="{local:Text main.map}" Checked="Nav_Checked" ToolTip="{local:Text main.disks-partitions-and-folders-as-linked}" />
+                         Content="{local:Text main.map}" Checked="Nav_Checked" ToolTip="{local:Text main.disks-partitions-and-folders-as-linked}">
+                <!-- Il nome resta un testo (lo leggono i menu e «Personalizza»); la targhetta «Beta» sta solo nel disegno. -->
+                <RadioButton.ContentTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                            <Border Margin="6,1,0,0" Padding="5,0,5,1" CornerRadius="7" VerticalAlignment="Center"
+                                    BorderThickness="1" BorderBrush="{DynamicResource AppAccentBrush}"
+                                    ToolTip="{local:Text main.beta-in-development}">
+                                <TextBlock Text="{local:Text main.beta}" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AppAccentBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </DataTemplate>
+                </RadioButton.ContentTemplate>
+            </RadioButton>
         </StackPanel>
         <StackPanel x:Name="SpeedTabs" Orientation="Horizontal" Visibility="Collapsed" Margin="40,-6,20,8" Background="Transparent">
             <RadioButton x:Name="NavOpsSpeed" GroupName="nav" Style="{StaticResource Tab}"
