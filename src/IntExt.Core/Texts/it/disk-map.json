@@ -123,5 +123,13 @@
   "disk-map.to-recycle-bin": "Sposta nel Cestino",
   "disk-map.wasnt-deleted": "Non eliminato: {0}",
   "disk-map.in-recycle-bin": "Nel Cestino: {0}",
-  "disk-map.deleted": "Eliminato: {0}"
+  "disk-map.deleted": "Eliminato: {0}",
+  "disk-map.move": "Sposta",
+  "disk-map.where-to-move": "Dove spostare «{0}»",
+  "disk-map.move-question": "Spostare «{0}» in {1}?",
+  "disk-map.not-into-itself": "Una cartella non si sposta dentro se stessa.",
+  "disk-map.already-there": "È già in quella cartella.",
+  "disk-map.nothing-moved-into": "In {0} non si sposta niente da qui.",
+  "disk-map.wasnt-moved": "Non spostato: {0}",
+  "disk-map.moved-to": "Spostato: {0}"
 }

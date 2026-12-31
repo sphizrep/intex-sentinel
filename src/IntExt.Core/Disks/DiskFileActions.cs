@@ -101,6 +101,17 @@ public static class DiskFileRules
     /// <summary>Si può eliminare questa cartella o questo file: valgono le stesse regole del cambio di nome.</summary>
     public static bool CanDelete(string path, ProtectedPlaces places) => CanRename(path, places);
 
+    /// <summary>
+    /// Si può spostare <paramref name="path"/> nella cartella <paramref name="into"/>: ciò che non si rinomina non si
+    /// sposta, in una cartella protetta non entra niente, e una cartella non va dentro se stessa.
+    /// </summary>
+    public static MoveCheck CanMove(string path, string into, ProtectedPlaces places)
+    {
+        if (!CanRename(path, places) || !CanCreateIn(into, places)) return MoveCheck.Protected;
+        if (Inside(into, path)) return MoveCheck.IntoItself;
+        return Same(Up(path), into) ? MoveCheck.SamePlace : MoveCheck.Ok;
+    }
+
     /// <summary>Si può rinominare questa cartella o questo file.</summary>
     public static bool CanRename(string path, ProtectedPlaces places)
     {
@@ -138,7 +149,10 @@ public sealed class PathRewrites
     }
 }
 
-public enum FileActionProblem { None, Name, Exists, Missing, Link, Failed }
+public enum FileActionProblem { None, Name, Exists, Missing, Link, Failed, OtherVolume }
+
+/// <summary>Perché uno spostamento non si può fare, prima ancora di provarci.</summary>
+public enum MoveCheck { Ok, Protected, IntoItself, SamePlace }
 
 /// <summary>L'esito di una creazione o di un cambio di nome: il percorso nuovo, oppure che cosa non è andato.</summary>
 public sealed record FileActionResult(FileActionProblem Problem, string Path = "", FileNameProblem Name = FileNameProblem.None, string Error = "")
@@ -188,6 +202,33 @@ public static class DiskFileActions
             if (!folder) File.Delete(tidy);
             else Directory.Delete(tidy, recursive: !File.GetAttributes(tidy).HasFlag(FileAttributes.ReparsePoint));
             return new(FileActionProblem.None, tidy);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException)
+        {
+            return new(FileActionProblem.Failed, tidy, Error: ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Sposta un file o una cartella dentro un'altra cartella dello stesso volume, con lo stesso nome: non sovrascrive
+    /// niente. Fra due volumi diversi risponde <see cref="FileActionProblem.OtherVolume"/>: lì serve una copia, che fa Windows.
+    /// </summary>
+    public static FileActionResult Move(string path, string into)
+    {
+        var tidy = path.TrimEnd('\\', '/');
+        try
+        {
+            var folder = Directory.Exists(tidy);
+            if (!folder && !File.Exists(tidy)) return new(FileActionProblem.Missing, tidy);
+            if (!Directory.Exists(into)) return new(FileActionProblem.Missing, into);
+            if (File.GetAttributes(tidy).HasFlag(FileAttributes.ReparsePoint) || File.GetAttributes(into).HasFlag(FileAttributes.ReparsePoint)) return new(FileActionProblem.Link, tidy);
+            var to = System.IO.Path.Combine(into, System.IO.Path.GetFileName(tidy));
+            if (Directory.Exists(to) || File.Exists(to)) return new(FileActionProblem.Exists, to);
+            if (!string.Equals(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(tidy)), System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(into)), StringComparison.OrdinalIgnoreCase))
+                return new(FileActionProblem.OtherVolume, to);
+            if (folder) Directory.Move(tidy, to);
+            else File.Move(tidy, to, overwrite: false);
+            return new(FileActionProblem.None, to);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException)
         {

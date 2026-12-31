@@ -212,6 +212,55 @@ public class DiskFileActionsTests
         }
     }
 
+    [Theory]
+    [InlineData(@"D:\Foto\Mare", @"D:\Archivio", MoveCheck.Ok)]
+    [InlineData(@"D:\Foto\Mare", @"E:\", MoveCheck.Ok)]
+    [InlineData(@"D:\Foto\Mare", @"D:\Foto", MoveCheck.SamePlace)]
+    [InlineData(@"D:\Foto", @"D:\Foto\Mare", MoveCheck.IntoItself)]
+    [InlineData(@"D:\Foto", @"D:\Foto", MoveCheck.IntoItself)]
+    [InlineData(@"D:\Foto", @"C:\Windows\Temp", MoveCheck.Protected)]
+    [InlineData(@"C:\Windows\Fonts", @"D:\Archivio", MoveCheck.Protected)]
+    [InlineData(@"D:\", @"E:\", MoveCheck.Protected)]
+    public void Moving_follows_the_rules_of_both_places(string path, string into, MoveCheck expected) =>
+        Assert.Equal(expected, DiskFileRules.CanMove(path, into, Places));
+
+    [Fact]
+    public void Move_keeps_the_name_and_overwrites_nothing()
+    {
+        var root = Directory.CreateTempSubdirectory("intex-file-").FullName;
+        try
+        {
+            var from = Directory.CreateDirectory(Path.Combine(root, "da")).FullName;
+            var into = Directory.CreateDirectory(Path.Combine(root, "a")).FullName;
+            var folder = Directory.CreateDirectory(Path.Combine(from, "Foto")).FullName;
+            File.WriteAllText(Path.Combine(folder, "mare.txt"), "x");
+            var file = Path.Combine(from, "nota.txt");
+            File.WriteAllText(file, "uno");
+
+            var moved = DiskFileActions.Move(folder + Path.DirectorySeparatorChar, into);
+            Assert.True(moved.Ok);
+            Assert.Equal(Path.Combine(into, "Foto"), moved.Path);
+            Assert.True(File.Exists(Path.Combine(into, "Foto", "mare.txt")));
+            Assert.False(Directory.Exists(folder));
+
+            Assert.True(DiskFileActions.Move(file, into).Ok);
+            Assert.Equal("uno", File.ReadAllText(Path.Combine(into, "nota.txt")));
+
+            // Stesso nome già a destinazione: resta tutto com'è.
+            File.WriteAllText(file, "due");
+            Assert.Equal(FileActionProblem.Exists, DiskFileActions.Move(file, into).Problem);
+            Assert.Equal("due", File.ReadAllText(file));
+            Assert.Equal("uno", File.ReadAllText(Path.Combine(into, "nota.txt")));
+
+            Assert.Equal(FileActionProblem.Missing, DiskFileActions.Move(folder, into).Problem);
+            Assert.Equal(FileActionProblem.Missing, DiskFileActions.Move(file, Path.Combine(root, "non-esiste")).Problem);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     [Fact]
     public void Only_fixed_disks_have_a_recycle_bin()
     {

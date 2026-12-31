@@ -56,7 +56,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     /// <summary>Chi legge i file di una cartella: nella prova con i dati d'esempio non c'è un disco vero da leggere.</summary>
     internal static Func<string, (IReadOnlyList<LargeFileDto> Files, int Total)> ReadFiles { get; set; } = folder => DiskFiles.Direct(folder);
     private readonly System.Windows.Controls.Primitives.UniformGrid _change = new() { Columns = 2, Margin = new Thickness(0, 6, 0, 0) };
-    private readonly Button _newFolder, _rename, _confirm, _delete, _askYes;
+    private readonly Button _newFolder, _rename, _confirm, _delete, _move, _askYes;
     private readonly StackPanel _ask = new() { Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
     private readonly TextBlock _askText = new() { TextWrapping = TextWrapping.Wrap };
     private readonly DockPanel _edit = new() { Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
@@ -110,7 +110,9 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _rename.Margin = new Thickness(3, 0, 0, 0);
         _delete = Button(L.T("disk-map.delete"), () => { if (_scene.Selected is { IsFolder: true } s && PlaceOf(s) is { LooseOnly: false } place) AskDelete(Real(place.Folder), s); });
         _delete.Margin = new Thickness(0, 6, 3, 0);
-        _askYes = Button(L.T("disk-map.delete"), async () => await DeleteAsync(), accent: true);
+        _move = Button(L.T("disk-map.move"), () => { if (_scene.Selected is { IsFolder: true } s && PlaceOf(s) is { LooseOnly: false } place) AskMove(Real(place.Folder), s, null); });
+        _move.Margin = new Thickness(3, 6, 0, 0);
+        _askYes = Button(L.T("disk-map.delete"), async () => { if (_moving is null) await DeleteAsync(); else await MoveAsync(); }, accent: true);
         var askNo = Button(L.T("disk-map.cancel"), CancelDelete);
         askNo.Margin = new Thickness(6, 0, 0, 0);
         var askRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
@@ -118,7 +120,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         askRow.Children.Add(askNo);
         _ask.Children.Add(_askText);
         _ask.Children.Add(askRow);
-        foreach (var b in new[] { _newFolder, _rename, _delete })
+        foreach (var b in new[] { _newFolder, _rename, _delete, _move })
         {
             b.HorizontalAlignment = HorizontalAlignment.Stretch;
             b.Padding = new Thickness(6, 4, 6, 4);
@@ -365,7 +367,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
                 _asked.Clear();
                 _renames.Remove(scan.Root); // un'analisi nuova ha già i nomi di adesso
                 _gone.RemoveAll(g => g.StartsWith(scan.Root, StringComparison.OrdinalIgnoreCase));
-                _made.RemoveAll(g => g.StartsWith(scan.Root, StringComparison.OrdinalIgnoreCase));
+                _made.RemoveAll(g => g.Path.StartsWith(scan.Root, StringComparison.OrdinalIgnoreCase));
             }
             _scan = scan;
             var running = scan.State == DiskScanState.Running;
@@ -549,6 +551,8 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _newFolder.Visibility = Show(here is not null && DiskFileRules.CanCreateIn(here, Places));
         _rename.Visibility = Show(here is not null && item.IsFolder && DiskFileRules.CanRename(here, Places));
         _delete.Visibility = Show(here is not null && item.IsFolder && DiskFileRules.CanDelete(here, Places));
+        _move.Visibility = _delete.Visibility;
+        if (_moving is { Item: { } moved } && moved != item) CancelDelete();
         _change.Visibility = Show(_newFolder.Visibility == Visibility.Visible || _rename.Visibility == Visibility.Visible);
         if (_asking is { Item: { } asked } && asked != item) CancelDelete();
         _protected.Visibility = Show(here is not null && DiskFileRules.IsProtected(here, Places));
@@ -619,6 +623,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
                 var menu = new ContextMenu { PlacementTarget = row, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
                 menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.show-in-file-explorer"), () => OpenInExplorer(real, select: true)));
                 if (CanRenameFile(real)) menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.rename"), () => BeginEdit(EditKind.RenameFile, real)));
+                if (CanRenameFile(real)) menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.move"), () => AskMove(real, null, null)));
                 if (CanRenameFile(real)) menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.delete"), () => AskDelete(real, null)));
                 menu.Items.Add(MenuGrammar.Plain(L.T("disk-map.copy-path"), () => CopyPath(real)).In(MenuBand.Copy));
                 menu.IsOpen = true;
@@ -761,7 +766,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         {
             _status.Text = L.T("disk-map.folder-created", result.Path);
             // La cartella nuova compare subito, già scelta: l'analisi la conoscerà solo la prossima volta.
-            _made.Add(result.Path.TrimEnd('\\'));
+            _made.Add((result.Path.TrimEnd('\\'), 0, 0));
             if (_scene.Selected is { IsDisk: false } parent && PlaceOf(parent) is { LooseOnly: false } place && string.Equals(Real(place.Folder).TrimEnd('\\'), target.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
                 && (parent.IsPart || parent.Children.Count > 0 || parent.Folder is { HasChildren: false }))
             {
@@ -797,15 +802,15 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         var here = Real(DiskFiles.FullPath(root, inside));
         var kept = folders.Where(f => f.IsFilesHere || !Gone(Real(DiskFiles.FullPath(root, inside.Length == 0 ? f.Name : inside + "\\" + f.Name)))).ToList();
         // Le cartelle create dopo l'analisi: lei non le conosce ancora.
-        foreach (var made in _made)
+        foreach (var (made, bytes, files) in _made)
             if (string.Equals(Path.GetDirectoryName(made)?.TrimEnd('\\'), here.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) && !Gone(made)
                 && !kept.Any(f => string.Equals(f.Name, Path.GetFileName(made), StringComparison.OrdinalIgnoreCase)))
-                kept.Add(new FolderEntryDto(Path.GetFileName(made), 0, 0));
+                kept.Add(new FolderEntryDto(Path.GetFileName(made), bytes, files));
         return kept;
     }
 
     /// <summary>Le cartelle create dalla mappa dopo l'analisi, con il percorso di adesso.</summary>
-    private readonly List<string> _made = new();
+    private readonly List<(string Path, long Bytes, long Files)> _made = new();
 
     /// <summary>La domanda in attesa: che cosa eliminare, la sfera (per una cartella) e se finisce nel Cestino.</summary>
     private (string Path, DiskMapItem? Item, bool Bin)? _asking;
@@ -822,6 +827,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     {
         if (path.Length < 3 || (item is null ? !CanRenameFile(path) : !DiskFileRules.CanDelete(path, Places))) return;
         CancelEdit();
+        _moving = null;
         var bin = HasBin(path[..3]);
         _asking = (path, item, bin);
         var name = Path.GetFileName(path.TrimEnd('\\'));
@@ -834,8 +840,104 @@ internal sealed class DiskMapView : UserControl, IPageStyles
 
     private void CancelDelete()
     {
+        _moving = null;
         _asking = null;
         _ask.Visibility = Visibility.Collapsed;
+    }
+
+    // ---------------- Sposta ----------------
+
+    /// <summary>Lo spostamento in attesa di conferma: che cosa, la sua sfera (per una cartella) e in quale cartella.</summary>
+    private (string Path, DiskMapItem? Item, string Into)? _moving;
+
+    /// <summary>
+    /// Fa scegliere la cartella di destinazione con la finestra di Windows e poi chiede conferma nel pannello.
+    /// <paramref name="into"/> già dato salta la finestra (nelle prove).
+    /// </summary>
+    private void AskMove(string path, DiskMapItem? item, string? into)
+    {
+        if (path.Length < 3 || (item is null ? !CanRenameFile(path) : !DiskFileRules.CanDelete(path, Places))) return;
+        CancelEdit();
+        CancelDelete();
+        var name = Path.GetFileName(path.TrimEnd('\\'));
+        if (into is null)
+        {
+            var pick = new Microsoft.Win32.OpenFolderDialog { Title = L.T("disk-map.where-to-move", name), InitialDirectory = Path.GetDirectoryName(path.TrimEnd('\\')) ?? path[..3] };
+            if (pick.ShowDialog(Window.GetWindow(this)) != true) return;
+            into = pick.FolderName;
+        }
+        var check = DiskFileRules.CanMove(path, into, Places);
+        if (check != MoveCheck.Ok)
+        {
+            _editNote.Text = check switch
+            {
+                MoveCheck.IntoItself => L.T("disk-map.not-into-itself"),
+                MoveCheck.SamePlace => L.T("disk-map.already-there"),
+                _ => L.T("disk-map.nothing-moved-into", into),
+            };
+            _editNote.Visibility = Visibility.Visible;
+            return;
+        }
+        _moving = (path, item, into);
+        _askText.Text = L.T("disk-map.move-question", name, into);
+        _askYes.Content = L.T("disk-map.move");
+        _editNote.Visibility = Visibility.Collapsed;
+        _ask.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Sposta dopo la conferma, come l'utente che usa il PC: il servizio (amministratore) non c'entra.</summary>
+    private async Task MoveAsync()
+    {
+        if (_moving is not var (path, item, into) || !_askYes.IsEnabled) return;
+        if ((item is null ? !CanRenameFile(path) : !DiskFileRules.CanDelete(path, Places)) || DiskFileRules.CanMove(path, into, Places) != MoveCheck.Ok) { CancelDelete(); return; }
+        _askYes.IsEnabled = false;
+        FileActionResult result;
+        try
+        {
+            result = await Task.Run(() => DiskFileActions.Move(path, into));
+            if (result.Problem == FileActionProblem.OtherVolume)
+            {
+                // Fra due volumi serve una copia: la fa Windows, con la sua finestra di avanzamento.
+                var window = Window.GetWindow(this) is { } w ? new System.Windows.Interop.WindowInteropHelper(w).Handle : IntPtr.Zero;
+                var to = result.Path;
+                var (outcome, code) = await Task.Run(() => DiskRecycle.MoveTo(path, into, window));
+                if (outcome == DiskRecycle.Outcome.Kept) { CancelDelete(); return; } // interrotto dalla finestra di Windows
+                result = outcome == DiskRecycle.Outcome.Moved ? new(FileActionProblem.None, to) : new(FileActionProblem.Failed, path, Error: new Win32Exception(code).Message);
+            }
+        }
+        finally
+        {
+            _askYes.IsEnabled = true;
+        }
+        CancelDelete();
+        if (!result.Ok)
+        {
+            _editNote.Text = result.Problem switch
+            {
+                FileActionProblem.Exists => L.T("disk-map.already-exists", Path.GetFileName(result.Path)),
+                FileActionProblem.Missing => L.T("disk-map.isnt-there-any-more", result.Path),
+                FileActionProblem.Link => L.T("disk-map.link-not-changed-here"),
+                _ => L.T("disk-map.wasnt-moved", result.Error),
+            };
+            _editNote.Visibility = Visibility.Visible;
+            return;
+        }
+        _gone.Add(path.TrimEnd('\\'));
+        _status.Text = L.T("disk-map.moved-to", result.Path);
+        if (_listed is not null) _listed = _listed.Where(f => !Gone(f.Path)).ToList();
+        if (item is { Folder: { } folder })
+        {
+            // La sfera lascia il suo posto e, se la destinazione è sulla mappa, ricompare lì con la sua grandezza.
+            _scene.Remove(item);
+            _made.Add((result.Path.TrimEnd('\\'), folder.Bytes, folder.Files));
+            var target = _scene.All().FirstOrDefault(i => !i.IsDisk && i.Folder is not { IsFilesHere: true } && PlaceOf(i) is { LooseOnly: false } place
+                && string.Equals(Real(place.Folder).TrimEnd('\\'), into.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+            if (target is not null && (target.IsPart || target.Children.Count > 0 || target.Folder is { HasChildren: false }))
+                _scene.AddFolder(target, Path.GetFileName(result.Path), folder.Bytes, folder.Files);
+            ApplyLabels();
+        }
+        ShowDetails();
+        ShowCrumbs();
     }
 
     /// <summary>Elimina dopo la conferma, come l'utente che usa il PC: il servizio (amministratore) non c'entra.</summary>
@@ -1040,6 +1142,13 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     /// <summary>Mette sulla mappa una cartella nuova dentro la sfera scelta, come dopo «Crea»; sul disco non crea niente.</summary>
     internal string SelfTestAdd(string name) => _scene.Selected is { } parent && _scene.AddFolder(parent, name) is { } made && _scene.Selected == made ? $"«{made.Name}» sulla mappa e scelta" : "CARTELLA NUOVA NON COMPARSA";
     internal void SelfTestCancelDelete() => CancelDelete();
+
+    /// <summary>Apre la domanda di «Sposta» per la sfera scelta verso una cartella data, senza la finestra di Windows; non sposta niente.</summary>
+    internal string SelfTestAskMove(string into)
+    {
+        if (_scene.Selected is { IsFolder: true } s && PlaceOf(s) is { LooseOnly: false } place) AskMove(Real(place.Folder), s, into);
+        return _ask.IsVisible ? _askText.Text : _editNote.IsVisible ? "RIFIUTATO: " + _editNote.Text : "DOMANDA NON APERTA";
+    }
 
     internal string SelfTestFiles => $"{(_place.Visibility == Visibility.Visible ? "pulsanti della cartella visibili" : "PULSANTI DELLA CARTELLA NASCOSTI")}, {_files.Children.Count} file più grandi";
 
