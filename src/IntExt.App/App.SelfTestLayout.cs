@@ -1142,10 +1142,11 @@ public partial class App
                 Shot(main, dir, $"00-bgp-e-allungata-{part}", thumb: true);
                 var shorter = main.SelfTestStretch(-420);
                 await Task.Delay(300);
+                var whole = main.SelfTestTables() + " · " + string.Join(" | ", main.SelfTestVisible<System.Windows.Controls.DataGrid>().Select(WholeRows.Facts));
                 Shot(main, dir, $"00-bgp-f-accorciata-{part}", thumb: true);
                 scroll?.ScrollToTop();
                 main.SelfTestFinish(save: false);
-                Console.WriteLine($"RiR e BGP in «Personalizza», {part}: {rows}\n  bordi: {grips}\n  allungata: {longer}\n  accorciata: {shorter}\n  dopo Annulla: {main.SelfTestShown()}");
+                Console.WriteLine($"RiR e BGP in «Personalizza», {part}: {rows}\n  bordi: {grips}\n  allungata: {longer}\n  accorciata: {shorter}\n  righe intere: {whole}\n  dopo Annulla: {main.SelfTestShown()}");
             }
             view.Select(RirResultView.Part.Who);
             tools.SelfTestShowRir(null);

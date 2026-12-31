@@ -39,8 +39,20 @@ internal static class WholeRows
         grid.Dispatcher.BeginInvoke(() =>
         {
             grid.SetValue(PendingProperty, false);
+            // Le misure sono quelle dell'ultima sistemazione: prima del conto si chiude quella ancora in sospeso.
+            grid.UpdateLayout();
             Snap(grid);
         }, DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Le misure del conto, per il registro del collaudo.</summary>
+    internal static string Facts(DataGrid grid)
+    {
+        var scroll = PageEditor.Descendants(grid).OfType<ScrollViewer>().FirstOrDefault();
+        var body = scroll is null ? null : PageEditor.Descendants(scroll).OfType<ScrollContentPresenter>().FirstOrDefault();
+        return scroll is null || body is null
+            ? "senza zona che scorre"
+            : $"zona {body.ActualHeight:0.#}, riga {RowHeight(grid, body):0.#}, margine {(double)scroll.GetValue(AppliedProperty):0.#} ({scroll.Margin.Bottom:0.#}), da scorrere {scroll.ScrollableHeight:0.#}";
     }
 
     public static void Snap(DataGrid grid)
