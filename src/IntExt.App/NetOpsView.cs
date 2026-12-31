@@ -778,11 +778,16 @@ public sealed partial class NetOpsView : UserControl
         _hopGrid.Columns.Add(TableCells.Text(L.T("net-ops.replies"), nameof(HopRow.SentText), nameof(HopRow.SentText), new DataGridLength(80)));
         new TableSetup(_hopGrid, _hopRows, null, nameof(HopRow.Ttl), ListSortDirection.Ascending).Remember("netops-trace").StartWith(L.T("net-ops.start"));
         TableSetup.StyleRows(_hopGrid, nameof(HopRow.Hint));
-        // Ogni riga con perdite è colorata per intero: gialla sotto la metà delle prove perse, arancione dalla metà in su.
-        // Il colore sta nelle celle, sopra lo sfondo della riga: resta anche con il mouse sopra o con la riga selezionata.
-        var hopCell = new Style(typeof(DataGridCell), _hopGrid.CellStyle);
-        hopCell.Setters.Add(new Setter(Control.BackgroundProperty, new Binding(nameof(HopRow.LossRowBrush))));
-        _hopGrid.CellStyle = hopCell;
+        // Le scritte di ogni riga con perdite, in grassetto: gialle sotto la metà delle prove perse, arancioni dalla metà in su.
+        var hopStyle = new Style(typeof(DataGridRow), _hopGrid.RowStyle);
+        foreach (var (level, brush) in new[] { (HopLossLevel.Low, "AppLossLowTextBrush"), (HopLossLevel.High, "AppLossHighTextBrush") })
+        {
+            var trigger = new DataTrigger { Binding = new Binding(nameof(HopRow.LossLevel)), Value = level };
+            trigger.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension(brush)));
+            trigger.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.Bold));
+            hopStyle.Triggers.Add(trigger);
+        }
+        _hopGrid.RowStyle = hopStyle;
         _hopGrid.Margin = new Thickness(0, 10, 0, 0);
         _hopGrid.ContextMenu = new ContextMenu();
         _hopGrid.ContextMenuOpening += (_, e) =>
@@ -1258,9 +1263,13 @@ public sealed partial class NetOpsView : UserControl
         ShowHops(hops);
         _traceVerdict.Text = RouteVerdict.Explain(hops, a => NetTarget.ScopeOf(IPAddress.Parse(a)));
         _hopGrid.UpdateLayout();
-        return string.Join(" | ", _hopRows.Select(r => $"{r.Ttl}: {r.LossText} {r.LossLevel}, riga " +
-            string.Join("+", _hopGrid.Columns.Where(c => c.Visibility == Visibility.Visible)
-                .Select(c => ((c.GetCellContent(r)?.Parent as DataGridCell)?.Background as SolidColorBrush)?.Color.ToString() ?? "NON A SCHERMO").Distinct())));
+        // Colore e spessore veri delle scritte di ogni colonna: devono essere gli stessi in tutta la riga.
+        string Look(HopRow r) => string.Join("+", _hopGrid.Columns.Where(c => c.Visibility == Visibility.Visible)
+            .Select(c => c.GetCellContent(r) is { } cell
+                ? (cell as TextBlock ?? PageEditor.Descendants(cell).OfType<TextBlock>().FirstOrDefault()) is { } text
+                    ? $"{(text.Foreground as SolidColorBrush)?.Color} {text.FontWeight}" : "SENZA SCRITTA"
+                : "NON A SCHERMO").Distinct());
+        return string.Join(" | ", _hopRows.Select(r => $"{r.Ttl}: {r.LossText} {r.LossLevel}, scritte {Look(r)}"));
     }
 
     /// <summary>Prova con le foto: un risultato d'esempio nella pagina RiR, BGP e DNS; null la rimette vuota. Restituisce la vista.</summary>
