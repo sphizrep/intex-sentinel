@@ -223,10 +223,11 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
         under.Children.Add(_more);
         under.Children.Add(_detailBox);
         under.Children.Add(_stats);
-        DockPanel.SetDock(under, Dock.Bottom);
         // «Personalizza» mette le righe in un pannello: da solo dentro la vista il riquadro non aveva bordi da trascinare.
         var page = new StackPanel();
-        page.Children.Add(Card(Stack(tables, header, under)).CardId("rir.routes"));
+        var body = Stack(tables, header, under);
+        DockPanel.SetDock(under, Dock.Bottom); // Stack aggancia tutto in alto: il dettaglio sta sotto la tabella
+        page.Children.Add(Card(body).CardId("rir.routes"));
         Content = page;
     }
 
