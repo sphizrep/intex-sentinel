@@ -22,6 +22,10 @@ internal static class WholeRows
     private static readonly DependencyProperty PendingProperty =
         DependencyProperty.RegisterAttached("Pending", typeof(bool), typeof(WholeRows), new PropertyMetadata(false));
 
+    /// <summary>La zona che scorre avvisa già dei suoi cambi di misura (una zona nuova, dopo un cambio di tema, no).</summary>
+    private static readonly DependencyProperty WatchedProperty =
+        DependencyProperty.RegisterAttached("Watched", typeof(bool), typeof(WholeRows), new PropertyMetadata(false));
+
     public static void Attach(DataGrid grid)
     {
         grid.Loaded += (_, _) => Later(grid);
@@ -39,8 +43,6 @@ internal static class WholeRows
         grid.Dispatcher.BeginInvoke(() =>
         {
             grid.SetValue(PendingProperty, false);
-            // Le misure sono quelle dell'ultima sistemazione: prima del conto si chiude quella ancora in sospeso.
-            grid.UpdateLayout();
             Snap(grid);
         }, DispatcherPriority.Loaded);
     }
@@ -61,6 +63,13 @@ internal static class WholeRows
         var scroll = PageEditor.Descendants(grid).OfType<ScrollViewer>().FirstOrDefault();
         var body = scroll is null ? null : PageEditor.Descendants(scroll).OfType<ScrollContentPresenter>().FirstOrDefault();
         if (scroll is null || body is null) return;
+        // La zona che scorre può cambiare misura con la tabella ferma: mentre si trascina un bordo la barra orizzontale
+        // compare e sparisce, e i suoi 12 pixel tornano alle righe. Il conto toglie il margine già messo, quindi si ferma.
+        if (!(bool)body.GetValue(WatchedProperty))
+        {
+            body.SetValue(WatchedProperty, true);
+            body.SizeChanged += (_, _) => Later(grid);
+        }
         var applied = (double)scroll.GetValue(AppliedProperty);
         var want = scroll.ScrollableHeight > 0 ? Margin(body.ActualHeight + applied, RowHeight(grid, body)) : 0;
         if (Math.Abs(want - applied) < 0.5) return;

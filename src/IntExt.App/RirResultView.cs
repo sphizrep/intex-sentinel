@@ -312,6 +312,7 @@ public sealed class RirResultView : UserControl
             Margin = new Thickness(0, 8, 0, 0), CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Single,
         };
         RowsPanel.FillWhenSized(grid, maxHeight);
+        WholeRows.Attach(grid);
         TableSetup.ApplyHeaderLook(grid); // intestazioni come nelle altre tabelle dell'app
         return grid;
     }

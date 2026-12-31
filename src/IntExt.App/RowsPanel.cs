@@ -74,8 +74,6 @@ internal sealed class RowsPanel : Panel
         // Il suo minimo sono poche righe: da automatica la riga resta alta quanto il contenuto, non quanto nove righe vuote.
         FloorStack.SetMinRows(table, 2);
         WhenSized(table, Set);
-        // Accorciata, la tabella comincia a scorrere solo dopo questo giro: il conto delle righe intere si rifà alla fine.
-        table.SizeChanged += (_, _) => WholeRows.Later(table);
     }
 
     private readonly Dictionary<string, UIElement> _items = new();
