@@ -194,12 +194,14 @@ sono sfere. Il pannello di una cartella dice quante cartelle e quanti file stann
 apre l'elenco, dal più grande (fino a duecento): la dashboard legge la cartella in quel momento, solo nomi e dimensioni. Per
 un volume, dopo l'analisi, il pannello elenca anche i suoi cinque file più grandi. Da ogni file si apre Esplora file con il
 file già scelto o se ne copia il percorso. Sono azioni fatte come l'utente che usa il PC, senza permessi di amministratore;
-InteX non apre, sposta o elimina file.
+InteX non apre file.
 
 Dallo stesso pannello si crea una **Nuova cartella** dentro quella scelta, si **Rinomina** e si **Elimina** una cartella o uno
 dei file dell'elenco. Elimina chiede sempre conferma nel pannello e sposta nel Cestino di Windows; su chiavette, schede e
 cartelle di rete, che il Cestino non l'hanno, elimina per sempre e lo dice prima. La mappa toglie subito la sfera; le
-grandezze di chi la conteneva si aggiornano con l'analisi successiva. Anche queste azioni le fa la dashboard come l'utente, mai il servizio: non sovrascrivono niente e non passano
+grandezze di chi la conteneva si aggiornano con l'analisi successiva. **Sposta** fa scegliere la cartella di destinazione
+con la finestra di Windows e chiede conferma nel pannello; se lì c'è già qualcosa con lo stesso nome non sposta niente, e
+verso un altro disco la copia la fa Windows, con la sua finestra di avanzamento. Anche queste azioni le fa la dashboard come l'utente, mai il servizio: non sovrascrivono niente e non passano
 attraverso collegamenti ad altre cartelle. Restano solo da guardare Windows, le cartelle dei programmi, ProgramData, le
 cartelle di sistema in cima a ogni volume (il Cestino, *System Volume Information*…), i profili degli altri utenti, AppData e
 le cartelle di InteX; la cartella degli utenti, il proprio profilo e le sue cartelle note (Desktop, Documenti…) non si

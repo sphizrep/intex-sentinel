@@ -336,6 +336,13 @@ public partial class App
                         await Task.Delay(400);
                         Photo("96-esempio-05-mappa-o-elimina-per-sempre");
                         view.SelfTestCancelDelete();
+                        // La domanda di «Sposta», senza la finestra di Windows: non si sposta niente.
+                        Console.WriteLine($"Esempio, mappa dei dischi, sposta: {view.SelfTestAskMove(@"C:\Archivio\2026")}");
+                        await Task.Delay(400);
+                        Photo("96-esempio-05-mappa-q-sposta");
+                        view.SelfTestCancelDelete();
+                        Console.WriteLine($"Esempio, mappa dei dischi, sposta in Windows: {view.SelfTestAskMove(@"C:\Windows")}");
+                        view.SelfTestCancelEdit();
                     }
                     // Una cartella vuota si vede, e una appena creata compare subito dentro quella scelta.
                     if (scene.All().FirstOrDefault(i => i is { IsFolder: true, Name: "Cartella vuota" }) is { } empty && empty.Parent is { } volumeItem)

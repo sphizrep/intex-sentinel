@@ -123,5 +123,13 @@
   "disk-map.to-recycle-bin": "Move to Recycle Bin",
   "disk-map.wasnt-deleted": "Not deleted: {0}",
   "disk-map.in-recycle-bin": "In the Recycle Bin: {0}",
-  "disk-map.deleted": "Deleted: {0}"
+  "disk-map.deleted": "Deleted: {0}",
+  "disk-map.move": "Move",
+  "disk-map.where-to-move": "Where to move “{0}”",
+  "disk-map.move-question": "Move “{0}” to {1}?",
+  "disk-map.not-into-itself": "A folder can't be moved into itself.",
+  "disk-map.already-there": "It's already in that folder.",
+  "disk-map.nothing-moved-into": "Nothing can be moved into {0} from here.",
+  "disk-map.wasnt-moved": "Not moved: {0}",
+  "disk-map.moved-to": "Moved: {0}"
 }

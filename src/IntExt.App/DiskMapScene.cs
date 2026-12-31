@@ -221,12 +221,12 @@ internal sealed class DiskMapScene : FrameworkElement
     }
 
     /// <summary>Aggiunge subito una cartella appena creata, vuota, e la sceglie: l'analisi non la conosce ancora.</summary>
-    public DiskMapItem? AddFolder(DiskMapItem parent, string name)
+    public DiskMapItem? AddFolder(DiskMapItem parent, string name, long bytes = 0, long files = 0)
     {
         if (parent.IsDisk || parent.Volume is not { } volume) return null;
         if (parent.Children.FirstOrDefault(c => string.Equals(c.Folder?.Name, name, StringComparison.OrdinalIgnoreCase)) is { } there) { Select(there); return there; }
         var path = parent.Path.Length == 0 ? name : parent.Path + "\\" + name;
-        var item = new DiskMapItem { Key = volume.Key + "|" + path, Parent = parent, Path = path, Name = name, Folder = new FolderEntryDto(name, 0, 0), Color = parent.Color };
+        var item = new DiskMapItem { Key = volume.Key + "|" + path, Parent = parent, Path = path, Name = name, Folder = new FolderEntryDto(name, bytes, files), Size = bytes, Color = parent.Color };
         parent.Children.Add(item);
         // Le sfere si stringono per farle posto; quelle già a schermo si spostano piano.
         var capacity = volume == parent ? parent.Part!.Partition.TotalBytes ?? parent.Size : parent.Size;

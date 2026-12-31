@@ -188,12 +188,14 @@ For a volume with a letter or a folder, the details panel has **File Explorer**,
 how many folders and files sit directly in it, and the **Files** button opens the list, largest first (up to two hundred): the
 dashboard reads the folder at that moment, names and sizes only. For a volume, after the analysis, the panel also lists its
 five largest files. From each file you can open File Explorer with the file already selected, or copy its path. These actions
-run as the person using the PC, without administrator rights; InteX doesn't open, move or delete files.
+run as the person using the PC, without administrator rights; InteX doesn't open files.
 
 From the same panel you can create a **New folder** inside the selected one, and **Rename** or **Delete** a folder or one of
 the listed files. Delete always asks for confirmation in the panel and moves the item to the Windows Recycle Bin; on USB
 sticks, cards and network folders, which have no Recycle Bin, it deletes permanently and says so first. The map removes the
-sphere straight away; the sizes of the folders around it are updated by the next analysis. The dashboard does this too as the person using the PC, never the service: nothing is overwritten and nothing goes
+sphere straight away; the sizes of the folders around it are updated by the next analysis. **Move** lets you pick the destination folder in the
+Windows dialog and asks for confirmation in the panel; if something with the same name is already there nothing is moved,
+and towards another disk Windows does the copying, with its own progress window. The dashboard does this too as the person using the PC, never the service: nothing is overwritten and nothing goes
 through links to other folders. Windows, the program folders, ProgramData, the system folders at the top of each volume (the
 Recycle Bin, *System Volume Information* and so on), other users' profiles, AppData and InteX's own folders stay view-only;
 the users folder, your own profile and its known folders (Desktop, Documents and so on) can't be renamed. A new folder
