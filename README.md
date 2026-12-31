@@ -203,7 +203,7 @@ grandezze di chi la conteneva si aggiornano con l'analisi successiva. Anche ques
 attraverso collegamenti ad altre cartelle. Restano solo da guardare Windows, le cartelle dei programmi, ProgramData, le
 cartelle di sistema in cima a ogni volume (il Cestino, *System Volume Information*…), i profili degli altri utenti, AppData e
 le cartelle di InteX; la cartella degli utenti, il proprio profilo e le sue cartelle note (Desktop, Documenti…) non si
-rinominano. Una cartella nuova è vuota e compare sulla mappa dall'analisi successiva, quando contiene qualcosa.
+rinominano. Una cartella nuova compare subito sulla mappa, già scelta; anche le cartelle vuote hanno la loro sfera, piccola.
 
 La mappa è solo da guardare: InteX non crea, formatta o ridimensiona partizioni. Per farlo, un pulsante apre *Gestione disco*
 di Windows.

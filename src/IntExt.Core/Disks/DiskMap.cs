@@ -228,7 +228,8 @@ public static class DiskMap
     public static IReadOnlyList<FolderEntryDto> Biggest(IReadOnlyList<FolderEntryDto> folders, int max = 14)
     {
         // I file che stanno direttamente nella cartella non sono una sfera: si leggono nell'elenco della cartella.
-        var sorted = folders.Where(f => f.Bytes > 0 && f.Name != FolderEntryDto.FilesHere).OrderByDescending(f => f.Bytes).ToList();
+        // Anche le cartelle vuote sono cartelle: si vedono, alla misura minima.
+        var sorted = folders.Where(f => f.Name != FolderEntryDto.FilesHere).OrderByDescending(f => f.Bytes).ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToList();
         if (sorted.Count <= max) return sorted;
         var rest = sorted.Skip(max - 1).ToList();
         return [.. sorted.Take(max - 1), new FolderEntryDto(L.T("disk-map.others", rest.Count), rest.Sum(f => f.Bytes), rest.Sum(f => f.Files), IsFilesHere: true)];

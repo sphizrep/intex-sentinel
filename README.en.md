@@ -196,8 +196,8 @@ sticks, cards and network folders, which have no Recycle Bin, it deletes permane
 sphere straight away; the sizes of the folders around it are updated by the next analysis. The dashboard does this too as the person using the PC, never the service: nothing is overwritten and nothing goes
 through links to other folders. Windows, the program folders, ProgramData, the system folders at the top of each volume (the
 Recycle Bin, *System Volume Information* and so on), other users' profiles, AppData and InteX's own folders stay view-only;
-the users folder, your own profile and its known folders (Desktop, Documents and so on) can't be renamed. A new folder is
-empty and appears on the map from the next analysis, once it holds something.
+the users folder, your own profile and its known folders (Desktop, Documents and so on) can't be renamed. A new folder
+appears on the map straight away, already selected; empty folders have their own small sphere too.
 
 The map is for looking only: InteX doesn't create, format or resize partitions. For that, a button opens Windows *Disk
 Management*.

@@ -140,6 +140,16 @@ public class DiskMapTests
     }
 
     [Fact]
+    public void Empty_folders_are_shown_too()
+    {
+        // Una cartella appena creata, o con dentro solo file da zero byte, esiste anche se non occupa spazio.
+        var shown = DiskMap.Biggest([new("piena", 3 * Gb, 10), new("vuota", 0, 0), new("solo file vuoti", 0, 2)]);
+        Assert.Equal(["piena", "solo file vuoti", "vuota"], shown.Select(f => f.Name));
+        var pack = DiskMap.Pack(shown.Select(f => f.Bytes).ToList(), 3 * Gb);
+        Assert.All(pack, p => Assert.True(p.Radius >= 0.05));
+    }
+
+    [Fact]
     public void Loose_files_are_not_a_sphere()
     {
         var shown = DiskMap.Biggest([new("a", 3 * Gb, 10, HasChildren: true), new(FolderEntryDto.FilesHere, 9 * Gb, 4, IsFilesHere: true), new("b", Gb, 2)]);
