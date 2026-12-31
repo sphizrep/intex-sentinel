@@ -57,7 +57,7 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
 
     public string CountryText => Asn?.Country ?? "";
 
-    /// <summary>Livello della perdita del passaggio: colora tutta la riga e la barretta «Persi».</summary>
+    /// <summary>Livello della perdita del passaggio: colora le scritte di tutta la riga e la barretta «Persi».</summary>
     public HopLossLevel LossLevel { get; set; }
 
     /// <summary>Giallo sotto la metà delle prove perse, arancione dalla metà in su, spento se il passaggio non va segnalato.</summary>
@@ -66,14 +66,6 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
         HopLossLevel.Low => UiParts.LossLowBrush,
         HopLossLevel.High => UiParts.LossHighBrush,
         _ => UiParts.LossQuietBrush,
-    };
-
-    /// <summary>Sfondo di tutte le celle della riga: gli stessi due colori della barretta, più tenui perché le scritte si leggano in ogni tema.</summary>
-    public Brush LossRowBrush => LossLevel switch
-    {
-        HopLossLevel.Low => UiParts.LossLowRowBrush,
-        HopLossLevel.High => UiParts.LossHighRowBrush,
-        _ => Brushes.Transparent,
     };
 
     public string Hint => (Hop.Addresses.Count > 1 ? L.T("net-ops-rows.addresses-seen-at-this-hop-load", string.Join(", ", Hop.Addresses)) : "") +

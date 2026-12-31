@@ -158,6 +158,9 @@ public static class ThemeManager
         {
             new(WithAlpha(accent, (byte)(dark ? 0x40 : 0x38)), 0), new(WithAlpha(accent, 0x14), 0.7), new(WithAlpha(accent, 0x06), 1),
         }, 0));
+        // Scritte di una riga con perdite (traceroute): gli stessi giallo e arancione della barretta, più scuri sul chiaro.
+        Set(app, "AppLossLowTextBrush", dark ? Color.FromRgb(0xFA, 0xCC, 0x15) : Color.FromRgb(0x8A, 0x65, 0x00));
+        Set(app, "AppLossHighTextBrush", dark ? Color.FromRgb(0xF9, 0x73, 0x16) : Color.FromRgb(0xC2, 0x41, 0x0C));
         Set(app, "AppRowNewBrush", WithAlpha(UiParts.GoodColor, (byte)(Current.Dark ? 0x26 : 0x2E)));
         Set(app, "AppRowMarkBrush", WithAlpha(UiParts.WarnColor, (byte)(Current.Dark ? 0x38 : 0x40)));
 
