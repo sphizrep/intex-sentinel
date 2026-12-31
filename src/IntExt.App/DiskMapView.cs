@@ -209,6 +209,13 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         };
         _scene.Entered += EnterItem;
         _scene.Moved += SavePlace;
+        _scene.CanDrop = (carried, onto) => MoveTarget(carried, onto) is not null;
+        _scene.Dropped += (carried, onto) =>
+        {
+            if (MoveTarget(carried, onto) is not var (path, into)) return;
+            _scene.Select(carried);
+            AskMove(path, carried, into);
+        };
         _monitor.Updated += ShowDisks;
         ThemeManager.Changed += () => { ShowDisks(); PaintPanel(); };
         _scanTimer.Tick += async (_, _) => await LoadScanAsync();
@@ -295,12 +302,23 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     private void LoadPlaces()
     {
         foreach (var (key, at) in _settings.DiskMap.Places)
-            if (at is [var x, var y] && double.IsFinite(x) && double.IsFinite(y)) _places[key] = new MapPoint(x, y);
+            if (at is [var x, var y] && double.IsFinite(x) && double.IsFinite(y))
+            {
+                // Le cartelle (chiave «volume|percorso») hanno il posto dentro chi le contiene; dischi e volumi sulla mappa.
+                if (key.Contains('|')) _scene.FolderPlaces[key] = new Point(x, y);
+                else _places[key] = new MapPoint(x, y);
+            }
     }
 
 
     private void SavePlace(DiskMapItem moved)
     {
+        if (moved.IsFolder)
+        {
+            _settings.DiskMap.Places[moved.Key] = [Math.Round(moved.X, 3), Math.Round(moved.Y, 3)];
+            _settings.Save();
+            return;
+        }
         _places[moved.Key] = new MapPoint(moved.X, moved.Y);
         // Con il primo spostamento si salvano tutti i dischi: alla prossima apertura gli altri non devono cambiare posto.
         foreach (var item in _scene.Disks.Where(d => !d.Leaving).Append(moved))
@@ -311,6 +329,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     private void Tidy()
     {
         _places.Clear();
+        _scene.FolderPlaces.Clear();
         _settings.DiskMap.Places.Clear();
         _settings.Save();
         ShowDisks();
@@ -885,6 +904,14 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _ask.Visibility = Visibility.Visible;
     }
 
+    /// <summary>Il percorso della cartella trascinata e quello di chi la riceverebbe, se lo spostamento è permesso.</summary>
+    private (string Path, string Into)? MoveTarget(DiskMapItem carried, DiskMapItem onto)
+    {
+        if (onto.IsDisk || onto.Folder is { IsFilesHere: true } || PlaceOf(carried) is not { LooseOnly: false } from || PlaceOf(onto) is not { LooseOnly: false } to) return null;
+        var (path, into) = (Real(from.Folder), Real(to.Folder));
+        return path.Length >= 3 && DiskFileRules.CanDelete(path, Places) && DiskFileRules.CanMove(path, into, Places) == MoveCheck.Ok ? (path, into) : null;
+    }
+
     /// <summary>Sposta dopo la conferma, come l'utente che usa il PC: il servizio (amministratore) non c'entra.</summary>
     private async Task MoveAsync()
     {
@@ -1142,6 +1169,9 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     /// <summary>Mette sulla mappa una cartella nuova dentro la sfera scelta, come dopo «Crea»; sul disco non crea niente.</summary>
     internal string SelfTestAdd(string name) => _scene.Selected is { } parent && _scene.AddFolder(parent, name) is { } made && _scene.Selected == made ? $"«{made.Name}» sulla mappa e scelta" : "CARTELLA NUOVA NON COMPARSA";
     internal void SelfTestCancelDelete() => CancelDelete();
+
+    /// <summary>La domanda aperta nel pannello, se c'è.</summary>
+    internal string SelfTestQuestion => _ask.IsVisible ? _askText.Text : "NESSUNA DOMANDA";
 
     /// <summary>Apre la domanda di «Sposta» per la sfera scelta verso una cartella data, senza la finestra di Windows; non sposta niente.</summary>
     internal string SelfTestAskMove(string into)
