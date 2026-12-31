@@ -612,6 +612,17 @@ public partial class App
                 Photo("96-esempio-10-latenza-storica");
             });
 
+            await Part("Strumenti › Traceroute con perdite", async () =>
+            {
+                window.OpenNav("NavOpsPing");
+                await Task.Delay(700);
+                if (window.SelfTestVisible<NetOpsView>().FirstOrDefault() is not { } tools) { Console.WriteLine("Esempio, traceroute: PAGINA NON TROVATA"); return; }
+                Console.WriteLine("Esempio, traceroute con perdite: " + tools.SelfTestShowRoute(ExampleData.LossyRoute()));
+                await Task.Delay(900);
+                Photo("96-esempio-12-traceroute-con-perdite");
+                tools.Show(IntExt.Core.NetOps.NetTool.Ping);
+            });
+
             await Part("La mia pagina", async () =>
             {
                 window.OpenNav("NavMyPage");

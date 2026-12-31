@@ -57,13 +57,8 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
 
     public string CountryText => Asn?.Country ?? "";
 
-    /// <summary>Perdita sopra il 5% fino alla fine del percorso (la vera perdita, non il router che ignora le prove).</summary>
-    public bool Flagged { get; set; }
-
-    /// <summary>Livello della perdita del passaggio: colora la barretta «Persi» e, se <see cref="Flagged"/>, la riga.</summary>
+    /// <summary>Livello della perdita del passaggio: colora tutta la riga e la barretta «Persi».</summary>
     public HopLossLevel LossLevel { get; set; }
-    public bool FlaggedLow => Flagged && LossLevel == HopLossLevel.Low;
-    public bool FlaggedHigh => Flagged && LossLevel == HopLossLevel.High;
 
     /// <summary>Giallo sotto la metà delle prove perse, arancione dalla metà in su, spento se il passaggio non va segnalato.</summary>
     public Brush LossBrush => LossLevel switch
@@ -72,6 +67,15 @@ public sealed class HopRow(HopStats hop) : LiveRow, ISearchable
         HopLossLevel.High => UiParts.LossHighBrush,
         _ => UiParts.LossQuietBrush,
     };
+
+    /// <summary>Sfondo di tutte le celle della riga: gli stessi due colori della barretta, più tenui perché le scritte si leggano in ogni tema.</summary>
+    public Brush LossRowBrush => LossLevel switch
+    {
+        HopLossLevel.Low => UiParts.LossLowRowBrush,
+        HopLossLevel.High => UiParts.LossHighRowBrush,
+        _ => Brushes.Transparent,
+    };
+
     public string Hint => (Hop.Addresses.Count > 1 ? L.T("net-ops-rows.addresses-seen-at-this-hop-load", string.Join(", ", Hop.Addresses)) : "") +
                           (Hop.Address is null ? L.T("net-ops-rows.no-reply-it-only-matters-if")
                                                : Hop.IsDestination ? L.T("net-ops-rows.destination") : L.T("net-ops-rows.intermediate-router")) +

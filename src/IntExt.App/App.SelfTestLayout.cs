@@ -1119,6 +1119,26 @@ public partial class App
             Shot(window, dir, "00-bgp-c-propagazione", thumb: true);
             window.Close();
             Console.WriteLine("RiR e BGP: tre viste fotografate con dati di esempio");
+
+            // Le stesse viste dentro la pagina, in «Personalizza»: che cosa si riesce a spostare e ad allungare.
+            if (owner is not MainWindow main) return;
+            main.OpenNav("NavOpsRir");
+            await Task.Delay(900);
+            if (main.SelfTestVisible<NetOpsView>().FirstOrDefault() is not { } tools) { Console.WriteLine("RiR e BGP: PAGINA NON TROVATA"); return; }
+            var view = tools.SelfTestShowRir(result);
+            foreach (var part in Enum.GetValues<RirResultView.Part>())
+            {
+                view.Select(part);
+                await Task.Delay(500);
+                var rows = main.SelfTestEnterEdit();
+                await Task.Delay(400);
+                var grips = main.SelfTestGrips();
+                Shot(main, dir, $"00-bgp-d-personalizza-{part}", thumb: true);
+                main.SelfTestFinish(save: false);
+                Console.WriteLine($"RiR e BGP in «Personalizza», {part}: {rows}\n  bordi: {grips}");
+            }
+            view.Select(RirResultView.Part.Who);
+            tools.SelfTestShowRir(null);
         }
         catch (Exception ex)
         {
