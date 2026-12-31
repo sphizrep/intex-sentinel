@@ -127,7 +127,7 @@ jobs:
       - name: Foto delle pagine in «Personalizza» e dei menu del tasto destro (solo build di prova, fuori da main)
         if: github.ref != 'refs/heads/main'
         shell: pwsh
-        timeout-minutes: 10
+        timeout-minutes: 16
         continue-on-error: true
         run: |
           # Lo schermo del runner è 1024×768 e Windows non lascia una finestra più larga dello schermo: la finestra di prova
@@ -138,7 +138,7 @@ jobs:
           $out = Join-Path $env:RUNNER_TEMP 'layout-test.txt'
           $p = Start-Process -FilePath (Resolve-Path publish/IntExtMonitor.exe).Path -ArgumentList '--self-test-layout', "`"$dir`"" -PassThru -NoNewWindow -RedirectStandardOutput $out
           # Se l'app si ferma a metà si vede comunque dove è arrivata: resoconto e foto fatte fino a lì.
-          if (-not $p.WaitForExit(480000)) { Write-Host "::warning::Foto delle pagine: l'app non ha finito in 8 minuti."; Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
+          if (-not $p.WaitForExit(780000)) { Write-Host "::warning::Foto delle pagine: l'app non ha finito in 13 minuti."; Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
           Get-Content $out -ErrorAction SilentlyContinue | Write-Host
           Copy-Item $out $dir -ErrorAction SilentlyContinue
           Get-ChildItem $dir -Filter *.jpg -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {
