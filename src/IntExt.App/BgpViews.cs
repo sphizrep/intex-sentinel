@@ -215,14 +215,19 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
         _detailBox.SetResourceReference(Border.BorderBrushProperty, "AppCardStrokeBrush");
         _more.Margin = new Thickness(0, 6, 0, 0);
         _stats.Margin = new Thickness(0, 8, 0, 0);
-        var body = new StackPanel();
-        body.Children.Add(header);
-        body.Children.Add(_paths);
-        body.Children.Add(_collectors);
-        body.Children.Add(_more);
-        body.Children.Add(_detailBox);
-        body.Children.Add(_stats);
-        Content = Card(body).CardId("rir.routes");
+        // Le tabelle prendono lo spazio che resta: allungando la sezione in «Personalizza» mostrano più righe.
+        var tables = new Grid();
+        tables.Children.Add(_paths);
+        tables.Children.Add(_collectors);
+        var under = new StackPanel();
+        under.Children.Add(_more);
+        under.Children.Add(_detailBox);
+        under.Children.Add(_stats);
+        DockPanel.SetDock(under, Dock.Bottom);
+        // «Personalizza» mette le righe in un pannello: da solo dentro la vista il riquadro non aveva bordi da trascinare.
+        var page = new StackPanel();
+        page.Children.Add(Card(Stack(tables, header, under)).CardId("rir.routes"));
+        Content = page;
     }
 
     public void PickAsn(int asn) => Prefill?.Invoke($"AS{asn}");
@@ -325,10 +330,11 @@ internal sealed class BgpRoutesView : UserControl, IAsnPicker
 
     private static DataGrid MakeGrid()
     {
-        var grid = new DataGrid { MaxHeight = 420, MinHeight = 120, Margin = new Thickness(0, 8, 0, 0) };
+        var grid = new DataGrid { MinHeight = 120, Margin = new Thickness(0, 8, 0, 0) };
         // Aspetto comune delle tabelle dell'app: la riga scelta ha la luce tenue del tema, non il blocco pieno di Windows
         // che copriva le pillole del percorso.
         TableSetup.ApplyLook(grid);
+        RowsPanel.FillWhenSized(grid, 420);
         return grid;
     }
 
@@ -402,6 +408,7 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
     private const double NodeHeight = 40, RowGap = 12, MaxNodeWidth = 250;
 
     private readonly Canvas _canvas = new() { ClipToBounds = true, MinHeight = 160 };
+    private readonly FullHeightScroll _scroll;
     private readonly Grid _headings = new() { Margin = new Thickness(0, 8, 0, 4) };
     private readonly TextBlock _caption = Caption(""), _hint = Caption("", wrap: true);
     private readonly CheckBox _highlight = new() { Content = L.T("bgp-views.highlight-my-isp"), IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
@@ -436,7 +443,11 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         _all.ToolTip = L.T("bgp-views.up-to-6-networks-away-from");
         _highlight.Checked += (_, _) => Rebuild();
         _highlight.Unchecked += (_, _) => Rebuild();
-        _canvas.SizeChanged += (_, e) => { if (e.WidthChanged) Draw(); };
+        // Il grafo prende lo spazio che resta: allungando la sezione in «Personalizza» le reti si distanziano, e in una
+        // sezione più bassa di quanto gli serve scorre.
+        _scroll = new FullHeightScroll(_canvas);
+        _scroll.SizeChanged += (_, e) => { if (e.WidthChanged || RowsPanel.IsSized(_scroll)) Draw(); };
+        RowsPanel.WhenSized(_scroll, _ => Draw());
         _canvas.ContextMenu = new ContextMenu();
         _canvas.ContextMenu.Items.Add(MenuGrammar.Plain(L.T("bgp-views.save-image"), SaveImage));
         _canvas.Background = Brushes.Transparent; // così il tasto destro funziona anche fra i nodi
@@ -444,11 +455,14 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         _caption.Margin = new Thickness(10, 0, 10, 0);
         var header = Header(L.T("bgp-views.propagation"), _caption, Inline(_highlight, _two, _three, _all));
         _hint.Margin = new Thickness(0, 6, 0, 0);
-        var body = new StackPanel();
+        DockPanel.SetDock(header, Dock.Top);
+        DockPanel.SetDock(_headings, Dock.Top);
+        DockPanel.SetDock(_hint, Dock.Bottom);
+        var body = new DockPanel();
         body.Children.Add(header);
         body.Children.Add(_headings);
-        body.Children.Add(_canvas);
         body.Children.Add(_hint);
+        body.Children.Add(_scroll);
         var graph = Card(body).CardId("rir.propagation");
 
         _compareCard = Card(_compare).CardId("rir.compare", L.T("bgp-views.comparison"));
@@ -504,7 +518,15 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
         _headings.Children.Clear();
         _headings.ColumnDefinitions.Clear();
         if (_tree is not { Nodes.Count: > 0 } tree || _snapshot is not { } s) return;
-        var width = _canvas.ActualWidth;
+        var rows = tree.Nodes.GroupBy(n => n.Level).Max(g => g.Count());
+        var height = Math.Max(160, rows * (NodeHeight + RowGap) + RowGap);
+        var room = RowsPanel.IsSized(_scroll) ? Math.Floor(_scroll.ActualHeight) : 0;
+        // Il posto della barra di scorrimento, che si disegna sopra il contenuto: solo quando il grafo scorre.
+        var bar = room > 0 && room < height ? ScrollBarRoom : 0;
+        height = Math.Max(height, room);
+        _canvas.Height = height;
+        _headings.Margin = new Thickness(0, 8, bar, 4);
+        var width = _scroll.ActualWidth - bar;
         if (width < 200) return;
 
         var columns = tree.Levels + 1;
@@ -529,15 +551,14 @@ internal sealed class BgpPropagationView : UserControl, IAsnPicker
             byLevel[level].Clear();
             byLevel[level].AddRange(sorted);
         }
-        var rows = byLevel.Values.Max(n => n.Count);
-        var height = Math.Max(160, rows * (NodeHeight + RowGap) + RowGap);
-        _canvas.Height = height;
+        // Distanza fra una rete e la seguente: quella solita, o di più se la sezione è stata allungata.
+        var step = Math.Max(NodeHeight + RowGap, (height - RowGap) / rows);
 
         var position = new Dictionary<(int? Asn, int Level), Point>();
         foreach (var (level, nodes) in byLevel)
         {
-            var top = (height - (nodes.Count * (NodeHeight + RowGap) - RowGap)) / 2;
-            for (var i = 0; i < nodes.Count; i++) position[(nodes[i].Asn, level)] = new Point(X(level), top + i * (NodeHeight + RowGap));
+            var top = (height - (nodes.Count - 1) * step - NodeHeight) / 2;
+            for (var i = 0; i < nodes.Count; i++) position[(nodes[i].Asn, level)] = new Point(X(level), top + i * step);
         }
 
         // Intestazioni delle colonne.

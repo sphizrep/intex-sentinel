@@ -602,6 +602,22 @@ public partial class MainWindow
     }
 
     /// <summary>
+    /// Allunga la prima riga e poi l'accorcia, e dice quanto sono alti ogni volta il riquadro e quello che contiene
+    /// (tabelle, grafo): il contenuto deve seguire il bordo.
+    /// </summary>
+    internal string SelfTestStretch(double by)
+    {
+        if (_rowsTargets.FirstOrDefault() is not { } t || t.Panel.Lines.Count == 0) return "NESSUNA RIGA";
+        var first = t.Panel.Lines[0];
+        var how = SelfTestDragGrip(t, $"h:{first.Row}:{first.Line}", new Vector(0, by), cancel: false);
+        var line = t.Panel.Lines[0];
+        var inside = PageEditor.Descendants(t.Panel).OfType<FrameworkElement>()
+            .Where(e => e.IsVisible && e is DataGrid or FullHeightScroll)
+            .Select(e => $"{e.GetType().Name} {e.ActualHeight:0}" + (e is FullHeightScroll s ? $" (grafo {s.ExtentHeight:0}{(s.ScrollableHeight > 0.5 ? ", scorre" : "")})" : ""));
+        return $"bordo di {by:0} px: riga da {first.Height:0} a {line.Height:0} ({how}), dentro {string.Join(", ", inside)}{SelfTestPageHeight(t)}";
+    }
+
+    /// <summary>
     /// Trascina un bordo per la via del mouse: gli eventi sono quelli veri del bordo, il punto del mouse lo dà il collaudo.
     /// In due passi, come un mouse che si muove: al secondo la riga ha già cambiato misura sotto di lui.
     /// </summary>

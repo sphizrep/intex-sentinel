@@ -308,9 +308,10 @@ public sealed class RirResultView : UserControl
     {
         var grid = new DataGrid
         {
-            AutoGenerateColumns = false, IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column, MaxHeight = maxHeight, MinHeight = 80,
+            AutoGenerateColumns = false, IsReadOnly = true, HeadersVisibility = DataGridHeadersVisibility.Column, MinHeight = 80,
             Margin = new Thickness(0, 8, 0, 0), CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Single,
         };
+        RowsPanel.FillWhenSized(grid, maxHeight);
         TableSetup.ApplyHeaderLook(grid); // intestazioni come nelle altre tabelle dell'app
         return grid;
     }

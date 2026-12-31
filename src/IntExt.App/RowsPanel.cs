@@ -42,6 +42,40 @@ internal sealed class RowsPanel : Panel
     private const double TableFloor = 200;
     private const double Probe = 3000;
 
+    /// <summary>
+    /// True su un riquadro, e su tutto quello che contiene, quando la sua riga ha un'altezza scelta a mano: il contenuto
+    /// che di suo si ferma a una misura (una tabella con un'altezza massima, un disegno) allora riempie il riquadro.
+    /// </summary>
+    private static readonly DependencyProperty SizedProperty = DependencyProperty.RegisterAttached("Sized", typeof(bool), typeof(RowsPanel),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsMeasure,
+            (d, e) => (d.GetValue(OnSizedProperty) as Action<bool>)?.Invoke((bool)e.NewValue)));
+
+    private static readonly DependencyProperty OnSizedProperty =
+        DependencyProperty.RegisterAttached("OnSized", typeof(Action<bool>), typeof(RowsPanel), new PropertyMetadata(null));
+
+    /// <summary>L'elemento sta in una riga con l'altezza scelta a mano.</summary>
+    public static bool IsSized(DependencyObject element) => (bool)element.GetValue(SizedProperty);
+
+    /// <summary>Avvisa quando la riga dell'elemento prende un'altezza scelta a mano (true) o torna automatica (false).</summary>
+    public static void WhenSized(DependencyObject element, Action<bool> changed) => element.SetValue(OnSizedProperty, changed);
+
+    /// <summary>
+    /// Una tabella alta quanto le sue righe, fino a <paramref name="natural"/>; in una riga con l'altezza scelta a mano
+    /// riempie il riquadro, senza quel limite. Sta dentro un pannello che le dà lo spazio che resta (DockPanel).
+    /// </summary>
+    public static void FillWhenSized(DataGrid table, double natural)
+    {
+        void Set(bool sized)
+        {
+            table.MaxHeight = sized ? double.PositiveInfinity : natural;
+            table.VerticalAlignment = sized ? VerticalAlignment.Stretch : VerticalAlignment.Top;
+        }
+        Set(false);
+        // Il suo minimo sono poche righe: da automatica la riga resta alta quanto il contenuto, non quanto nove righe vuote.
+        FloorStack.SetMinRows(table, 2);
+        WhenSized(table, Set);
+    }
+
     private readonly Dictionary<string, UIElement> _items = new();
     private List<LayoutRow> _rows = new();
     private bool _editing;
@@ -105,6 +139,7 @@ internal sealed class RowsPanel : Panel
             if (!wanted.Any(w => w.Key == key && ReferenceEquals(w.Element, element)))
             {
                 Children.Remove(element);
+                element.ClearValue(SizedProperty);
                 _items.Remove(key);
             }
         foreach (var (key, element) in wanted)
@@ -139,6 +174,7 @@ internal sealed class RowsPanel : Panel
     {
         Editing = false;
         Children.Clear();
+        foreach (var element in _items.Values) element.ClearValue(SizedProperty);
         _items.Clear();
     }
 
@@ -190,6 +226,7 @@ internal sealed class RowsPanel : Panel
         // 1) Righe fisse e "secondo il contenuto"; per le altre il minimo.
         foreach (var line in lines)
         {
+            foreach (var place in line.Places) _items[place.Key].SetValue(SizedProperty, _rows[line.Row].Height is not null);
             if (_rows[line.Row].Height is { } fixedHeight)
             {
                 line.Kind = LineKind.Fixed;

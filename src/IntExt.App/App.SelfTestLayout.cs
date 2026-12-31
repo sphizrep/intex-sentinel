@@ -1134,8 +1134,18 @@ public partial class App
                 await Task.Delay(400);
                 var grips = main.SelfTestGrips();
                 Shot(main, dir, $"00-bgp-d-personalizza-{part}", thumb: true);
+                var longer = main.SelfTestStretch(260);
+                await Task.Delay(400);
+                var scroll = main.SelfTestVisible<LowWindowScroll>().FirstOrDefault();
+                scroll?.ScrollToEnd();
+                await Task.Delay(300);
+                Shot(main, dir, $"00-bgp-e-allungata-{part}", thumb: true);
+                var shorter = main.SelfTestStretch(-420);
+                await Task.Delay(300);
+                Shot(main, dir, $"00-bgp-f-accorciata-{part}", thumb: true);
+                scroll?.ScrollToTop();
                 main.SelfTestFinish(save: false);
-                Console.WriteLine($"RiR e BGP in «Personalizza», {part}: {rows}\n  bordi: {grips}");
+                Console.WriteLine($"RiR e BGP in «Personalizza», {part}: {rows}\n  bordi: {grips}\n  allungata: {longer}\n  accorciata: {shorter}\n  dopo Annulla: {main.SelfTestShown()}");
             }
             view.Select(RirResultView.Part.Who);
             tools.SelfTestShowRir(null);
