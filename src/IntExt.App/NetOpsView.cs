@@ -778,16 +778,11 @@ public sealed partial class NetOpsView : UserControl
         _hopGrid.Columns.Add(TableCells.Text(L.T("net-ops.replies"), nameof(HopRow.SentText), nameof(HopRow.SentText), new DataGridLength(80)));
         new TableSetup(_hopGrid, _hopRows, null, nameof(HopRow.Ttl), ListSortDirection.Ascending).Remember("netops-trace").StartWith(L.T("net-ops.start"));
         TableSetup.StyleRows(_hopGrid, nameof(HopRow.Hint));
-        // Le righe da cui la perdita arriva fino alla fine: gialle sotto la metà delle prove perse, arancioni dalla metà in su.
-        var hopStyle = new Style(typeof(DataGridRow), _hopGrid.RowStyle);
-        foreach (var (path, brush) in new[] { (nameof(HopRow.FlaggedLow), UiParts.LossLowBrush), (nameof(HopRow.FlaggedHigh), UiParts.LossHighBrush) })
-        {
-            var trigger = new DataTrigger { Binding = new Binding(path), Value = true };
-            trigger.Setters.Add(new Setter(Control.ForegroundProperty, brush));
-            trigger.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
-            hopStyle.Triggers.Add(trigger);
-        }
-        _hopGrid.RowStyle = hopStyle;
+        // Ogni riga con perdite è colorata per intero: gialla sotto la metà delle prove perse, arancione dalla metà in su.
+        // Il colore sta nelle celle, sopra lo sfondo della riga: resta anche con il mouse sopra o con la riga selezionata.
+        var hopCell = new Style(typeof(DataGridCell), _hopGrid.CellStyle);
+        hopCell.Setters.Add(new Setter(Control.BackgroundProperty, new Binding(nameof(HopRow.LossRowBrush))));
+        _hopGrid.CellStyle = hopCell;
         _hopGrid.Margin = new Thickness(0, 10, 0, 0);
         _hopGrid.ContextMenu = new ContextMenu();
         _hopGrid.ContextMenuOpening += (_, e) =>
@@ -871,7 +866,6 @@ public sealed partial class NetOpsView : UserControl
 
     private void ShowHops(List<HopStats> hops)
     {
-        var loss = RouteVerdict.LossStart(hops);
         while (_hopRows.Count > hops.Count) _hopRows.RemoveAt(_hopRows.Count - 1);
         for (var i = 0; i < hops.Count; i++)
         {
@@ -880,7 +874,6 @@ public sealed partial class NetOpsView : UserControl
                 if (i < _hopRows.Count) _hopRows[i] = new HopRow(hops[i]);
                 else _hopRows.Add(new HopRow(hops[i]));
             }
-            _hopRows[i].Flagged = loss is { } l && hops[i].Ttl >= l && hops[i].Stats.LossPercent >= 5;
             _hopRows[i].LossLevel = RouteVerdict.LossLevel(hops, i);
             _hopRows[i].Refresh();
         }
@@ -1256,6 +1249,26 @@ public sealed partial class NetOpsView : UserControl
         SelectLatencyTarget(target);
         _latencyChart.BringIntoView();
         return $"{_latencyCaption.Text} · {_latencyStats.Text}";
+    }
+
+    /// <summary>Prova con le foto: un percorso d'esempio nella tabella del traceroute, senza contattare nessuno e senza scriverlo nel registro.</summary>
+    internal string SelfTestShowRoute(List<HopStats> hops)
+    {
+        Show(NetTool.Trace);
+        ShowHops(hops);
+        _traceVerdict.Text = RouteVerdict.Explain(hops, a => NetTarget.ScopeOf(IPAddress.Parse(a)));
+        _hopGrid.UpdateLayout();
+        return string.Join(" | ", _hopRows.Select(r => $"{r.Ttl}: {r.LossText} {r.LossLevel}, riga " +
+            string.Join("+", _hopGrid.Columns.Where(c => c.Visibility == Visibility.Visible)
+                .Select(c => ((c.GetCellContent(r)?.Parent as DataGridCell)?.Background as SolidColorBrush)?.Color.ToString() ?? "NON A SCHERMO").Distinct())));
+    }
+
+    /// <summary>Prova con le foto: un risultato d'esempio nella pagina RiR, BGP e DNS; null la rimette vuota. Restituisce la vista.</summary>
+    internal RirResultView SelfTestShowRir(RirResult? result)
+    {
+        if (result is not null) _rirView.Show(result, saved: false);
+        _rirView.Visibility = Vis(result is not null);
+        return _rirView;
     }
 
     private void SelectLatencyTarget(string target)

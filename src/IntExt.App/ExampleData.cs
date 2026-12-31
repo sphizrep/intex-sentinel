@@ -561,4 +561,24 @@ internal static class ExampleData
         foreach (var e in added.OrderBy(e => e.Time)) log.Data.Entries.Insert(0, e);
         return () => log.Data.Entries.RemoveAll(added.Contains);
     }
+
+    /// <summary>
+    /// Traceroute ripetuto con perdite (indirizzi da documentazione): righe pulite, sotto la metà, dalla metà in su e un
+    /// router intermedio che non risponde mai, che resta senza colore.
+    /// </summary>
+    public static List<IntExt.Core.NetOps.HopStats> LossyRoute()
+    {
+        var hops = new List<IntExt.Core.NetOps.HopStats>();
+        foreach (var (address, name, ms, lost) in new (string?, string?, double, int)[]
+                 {
+                     ("192.168.1.1", "router.example.net", 1, 0), ("192.0.2.1", "accesso.example.net", 9, 2), (null, null, 0, 10),
+                     ("198.51.100.9", "transito.example.net", 18, 0), ("203.0.113.40", "nodo.example.net", 24, 6), ("203.0.113.77", LatencyTarget, 26, 3),
+                 })
+        {
+            var hop = new IntExt.Core.NetOps.HopStats(hops.Count + 1) { HostName = name };
+            for (var i = 0; i < 10; i++) hop.Add(i < 10 - lost ? address : null, ms + i % 3, address == "203.0.113.77");
+            hops.Add(hop);
+        }
+        return hops;
+    }
 }
