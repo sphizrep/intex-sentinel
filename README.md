@@ -173,6 +173,8 @@ dell'orologio del PC.
 
 ## Mappa dei dischi
 
+La scheda porta la targhetta **Beta**: è ancora in sviluppo e può cambiare.
+
 *Sistema › Dischi › Mappa* mostra ogni disco come un nucleo con attaccate le sue partizioni, comprese quelle nascoste (avvio,
 riservata, ripristino) e lo spazio non assegnato. I dischi si confrontano fra loro per capacità e i volumi fra loro: un volume
 non è mai disegnato più grande di un disco, anche se contiene di più. Dopo **Analizza**, la stessa analisi di *Salute e

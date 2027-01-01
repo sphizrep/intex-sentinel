@@ -386,6 +386,8 @@
   "main.health-and-space": "Health and space",
   "main.disk-space-and-health-smart-and": "Disk space and health (SMART), and cleaning up temporary files",
   "main.map": "Map",
+  "main.beta": "Beta",
+  "main.beta-in-development": "In development: it may still change.",
   "main.disks-partitions-and-folders-as-linked": "Disks, partitions and folders as linked spheres",
   "main.how-much-data-gets-through-between": "How much data gets through between this PC and another PC at home (iperf3)",
   "main.download-upload-and-ping-your-connection": "Download, upload and ping of your connection to a public server",
