@@ -593,10 +593,14 @@ internal sealed class DiskMapScene : FrameworkElement
     private double _carriedRadius;
     private Size _carriedBox;
 
-    /// <summary>Una cartella si prende e si porta via solo se è piccola rispetto alla vista: quelle grandi spostano la vista.</summary>
+    /// <summary>
+    /// Una cartella si prende e si porta via solo da dentro un volume, e solo se è piccola rispetto alla vista: da lontano
+    /// chi la tocca sposta il suo volume, come sempre, e quelle grandi spostano la vista.
+    /// </summary>
     private bool Carries(DiskMapItem? item, Point at)
     {
         if (item is not { IsFolder: true, Folder.IsFilesHere: false }) return false;
+        if (!Tiles && _zoom <= FreeZoom) return false;
         double room = Math.Min(ActualWidth, ActualHeight);
         if (Tiles)
         {

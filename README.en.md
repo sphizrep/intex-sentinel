@@ -197,7 +197,7 @@ the listed files. Delete always asks for confirmation in the panel and moves the
 sticks, cards and network folders, which have no Recycle Bin, it deletes permanently and says so first. The map removes the
 sphere straight away; the sizes of the folders around it are updated by the next analysis. **Move** lets you pick the destination folder in the
 Windows dialog and asks for confirmation in the panel; if something with the same name is already there nothing is moved,
-and towards another disk Windows does the copying, with its own progress window. A folder can also be dragged: onto a volume
+and towards another disk Windows does the copying, with its own progress window. From inside a volume a folder can also be dragged (from further out, grabbing it moves its volume): onto a volume
 or folder that can take it, which lights up, and letting go brings up the same confirmation; dropped on empty space it stays
 where you put it on the map, and no files are touched. The dashboard does this too as the person using the PC, never the service: nothing is overwritten and nothing goes
 through links to other folders. Windows, the program folders, ProgramData, the system folders at the top of each volume (the

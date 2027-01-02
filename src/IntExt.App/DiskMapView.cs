@@ -299,13 +299,17 @@ internal sealed class DiskMapView : UserControl, IPageStyles
 
     // ---------------- Posti ----------------
 
+    /// <summary>Come comincia, nelle impostazioni, la chiave del posto di una cartella.</summary>
+    private const string FolderPlace = "cartella>";
+
     private void LoadPlaces()
     {
         foreach (var (key, at) in _settings.DiskMap.Places)
             if (at is [var x, var y] && double.IsFinite(x) && double.IsFinite(y))
             {
-                // Le cartelle (chiave «volume|percorso») hanno il posto dentro chi le contiene; dischi e volumi sulla mappa.
-                if (key.Contains('|')) _scene.FolderPlaces[key] = new Point(x, y);
+                // Le cartelle hanno il posto dentro chi le contiene, dischi e volumi sulla mappa: le distingue il prefisso,
+                // non un carattere della chiave (quella di un disco con numero di serie contiene già «|»).
+                if (key.StartsWith(FolderPlace, StringComparison.Ordinal)) _scene.FolderPlaces[key[FolderPlace.Length..]] = new Point(x, y);
                 else _places[key] = new MapPoint(x, y);
             }
     }
@@ -315,7 +319,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     {
         if (moved.IsFolder)
         {
-            _settings.DiskMap.Places[moved.Key] = [Math.Round(moved.X, 3), Math.Round(moved.Y, 3)];
+            _settings.DiskMap.Places[FolderPlace + moved.Key] = [Math.Round(moved.X, 3), Math.Round(moved.Y, 3)];
             _settings.Save();
             return;
         }
