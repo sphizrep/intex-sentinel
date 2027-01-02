@@ -135,8 +135,45 @@ internal sealed class DiskMapScene : FrameworkElement
     /// <summary>Rimette le cartelle di una sfera nei posti scelti a mano, senza farle uscire dal bordo.</summary>
     private void Replace(DiskMapItem parent)
     {
+        var placed = new HashSet<DiskMapItem>();
         foreach (var c in parent.Children)
-            if (FolderPlaces.TryGetValue(c.Key, out var at)) (c.X, c.Y) = Within(at, c.Radius);
+            if (FolderPlaces.TryGetValue(c.Key, out var at))
+            {
+                (c.X, c.Y) = Within(at, c.Radius);
+                placed.Add(c);
+            }
+        if (placed.Count > 0) MakeRoom(parent, placed);
+    }
+
+    /// <summary>
+    /// Le cartelle che si sovrappongono a quelle ferme (messe a mano) si scostano quanto basta, senza uscire dal bordo.
+    /// Se lo spazio non basta, la sovrapposizione che resta è la più piccola possibile.
+    /// </summary>
+    private static void MakeRoom(DiskMapItem parent, HashSet<DiskMapItem> still)
+    {
+        const double gap = 0.012;
+        var all = parent.Children;
+        for (var round = 0; round < 80; round++)
+        {
+            var moved = false;
+            for (var i = 0; i < all.Count; i++)
+                for (var j = i + 1; j < all.Count; j++)
+                {
+                    DiskMapItem a = all[i], b = all[j];
+                    bool fa = still.Contains(a), fb = still.Contains(b);
+                    if (fa && fb) continue;
+                    double dx = b.X - a.X, dy = b.Y - a.Y, far = Math.Sqrt(dx * dx + dy * dy), need = a.Radius + b.Radius + gap;
+                    if (far >= need) continue;
+                    // Una sopra l'altra, stesso centro: si sceglie un verso che dipende da loro, sempre lo stesso.
+                    if (far < 1e-6) (dx, dy, far) = (Math.Cos(i * 2.4 + j), Math.Sin(i * 2.4 + j), 1);
+                    double push = (need - far) * 0.5, ux = dx / far, uy = dy / far;
+                    double ta = fa ? 0 : fb ? 2 : 1, tb = fb ? 0 : fa ? 2 : 1;
+                    (a.X, a.Y) = Within(new Point(a.X - ux * push * ta, a.Y - uy * push * ta), a.Radius);
+                    (b.X, b.Y) = Within(new Point(b.X + ux * push * tb, b.Y + uy * push * tb), b.Radius);
+                    moved = true;
+                }
+            if (!moved) break;
+        }
     }
 
     private static (double X, double Y) Within(Point at, double radius)
@@ -593,10 +630,14 @@ internal sealed class DiskMapScene : FrameworkElement
     private double _carriedRadius;
     private Size _carriedBox;
 
-    /// <summary>Una cartella si prende e si porta via solo se è piccola rispetto alla vista: quelle grandi spostano la vista.</summary>
+    /// <summary>
+    /// Una cartella si prende e si porta via solo da dentro un volume, e solo se è piccola rispetto alla vista: da lontano
+    /// chi la tocca sposta il suo volume, come sempre, e quelle grandi spostano la vista.
+    /// </summary>
     private bool Carries(DiskMapItem? item, Point at)
     {
         if (item is not { IsFolder: true, Folder.IsFilesHere: false }) return false;
+        if (!Tiles && _zoom <= FreeZoom) return false;
         double room = Math.Min(ActualWidth, ActualHeight);
         if (Tiles)
         {
@@ -610,6 +651,9 @@ internal sealed class DiskMapScene : FrameworkElement
         _carriedRadius = ball.Radius;
         return true;
     }
+
+    /// <summary>Trascinando da qui si prende una sfera (un disco, un volume o una cartella) invece di muovere la vista.</summary>
+    private bool Takes(DiskMapItem item, Point at) => Carries(item, at) || !Tiles && _zoom <= FreeZoom;
 
     private static bool Under(DiskMapItem item, DiskMapItem root)
     {
@@ -641,6 +685,13 @@ internal sealed class DiskMapScene : FrameworkElement
         var (x, y) = Within(new Point((p.X - up.At.X) / (up.Radius * Inner), (p.Y - up.At.Y) / (up.Radius * Inner)), carried.Radius);
         (carried.X, carried.Y) = (x, y);
         FolderPlaces[carried.Key] = new Point(x, y);
+        // Le vicine le fanno posto; quelle già messe a mano che si sono dovute scostare tengono il posto nuovo.
+        MakeRoom(parent, [carried]);
+        foreach (var c in parent.Children.Where(c => c != carried && FolderPlaces.ContainsKey(c.Key)))
+        {
+            FolderPlaces[c.Key] = new Point(c.X, c.Y);
+            Moved?.Invoke(c);
+        }
         Moved?.Invoke(carried);
     }
 
@@ -753,7 +804,9 @@ internal sealed class DiskMapScene : FrameworkElement
         if (!_down)
         {
             var hover = HitAt(at);
-            Cursor = hover is null ? Cursors.Arrow : Cursors.Hand;
+            // Il puntatore dice che cosa farà un trascinamento: le quattro frecce dove si prende una sfera, la mano dove
+            // la sfera si può solo scegliere e trascinando si muove la vista.
+            Cursor = hover is null ? Cursors.Arrow : Takes(hover, at) ? Cursors.SizeAll : Cursors.Hand;
             if (hover == _hover) return;
             _hover = hover;
             Wake();
@@ -763,13 +816,12 @@ internal sealed class DiskMapScene : FrameworkElement
         {
             if ((at - _downAt).Length < 4) return;
             _moved = true;
-            Cursor = Cursors.SizeAll;
             // Una cartella non si stacca dal suo volume; dentro un volume si sposta la vista.
             _carried = Carries(_pressed, _downAt) ? _pressed : null;
             _held = _carried is not null || Tiles || _zoom > FreeZoom ? null : _pressed?.Volume ?? _pressed;
             if (_held is { } h) (_heldX, _heldY) = (h.X, h.Y);
-            else if (_carried is not null) Cursor = Cursors.Hand;
-            else _homeWanted = false;
+            else if (_carried is null) _homeWanted = false;
+            Cursor = _held is not null || _carried is not null ? Cursors.SizeAll : Cursors.ScrollAll;
         }
         if (_held is { } held) (held.X, held.Y) = (_heldX + (at.X - _downAt.X) / _zoom, _heldY + (at.Y - _downAt.Y) / _zoom);
         else if (_carried is { } carried) _drop = DropAt(at, carried);

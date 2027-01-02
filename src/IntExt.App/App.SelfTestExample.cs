@@ -347,16 +347,26 @@ public partial class App
                         Console.WriteLine($"Esempio, mappa dei dischi, trascina {plain.Name} sopra: {scene.SelfTestCarry(plain)}");
                         await Task.Delay(500);
                         Photo("96-esempio-05-mappa-r-trascina");
+                        var asked = "NESSUNA FINESTRA";
+                        DiskMapView.SelfTestDialog = dialog =>
+                        {
+                            dialog.UpdateLayout();
+                            asked = System.Windows.Media.VisualTreeHelper.GetChildrenCount(dialog) > 0 && dialog.Content is StackPanel { Children: [TextBlock t, ..] } ? t.Text : "FINESTRA SENZA DOMANDA";
+                            Shot(dialog, dir, "96-esempio-05-mappa-s-trascina-conferma");
+                        };
                         scene.SelfTestLetGo(onTarget: true);
+                        DiskMapView.SelfTestDialog = null;
                         await Task.Delay(400);
-                        Console.WriteLine($"Esempio, mappa dei dischi, lasciata sopra: {view.SelfTestQuestion}");
-                        Photo("96-esempio-05-mappa-s-trascina-conferma");
-                        view.SelfTestCancelDelete();
+                        Console.WriteLine($"Esempio, mappa dei dischi, lasciata sopra, finestra: {asked} · nel pannello dopo «Annulla»: {view.SelfTestQuestion}");
                         // Lasciata nel vuoto resta dove è stata messa; poi torna al suo posto per le foto che seguono.
                         var (wasX, wasY) = (plain.X, plain.Y);
                         scene.SelfTestCarry(plain);
                         scene.SelfTestLetGo(onTarget: false);
-                        Console.WriteLine($"Esempio, mappa dei dischi, posata: da {wasX:0.00};{wasY:0.00} a {plain.X:0.00};{plain.Y:0.00}");
+                        await Task.Delay(900);
+                        var overlaps = plain.Parent!.Children.SelectMany((a, i) => plain.Parent.Children.Skip(i + 1).Select(b => (a, b)))
+                            .Count(p => Math.Sqrt(Math.Pow(p.a.X - p.b.X, 2) + Math.Pow(p.a.Y - p.b.Y, 2)) < p.a.Radius + p.b.Radius - 0.001);
+                        Console.WriteLine($"Esempio, mappa dei dischi, posata: da {wasX:0.00};{wasY:0.00} a {plain.X:0.00};{plain.Y:0.00} · sovrapposizioni rimaste: {overlaps}");
+                        Photo("96-esempio-05-mappa-t-posata");
                         scene.FolderPlaces.Clear();
                         (plain.X, plain.Y) = (wasX, wasY);
                     }

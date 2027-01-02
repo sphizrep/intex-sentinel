@@ -203,7 +203,7 @@ dei file dell'elenco. Elimina chiede sempre conferma nel pannello e sposta nel C
 cartelle di rete, che il Cestino non l'hanno, elimina per sempre e lo dice prima. La mappa toglie subito la sfera; le
 grandezze di chi la conteneva si aggiornano con l'analisi successiva. **Sposta** fa scegliere la cartella di destinazione
 con la finestra di Windows e chiede conferma nel pannello; se lì c'è già qualcosa con lo stesso nome non sposta niente, e
-verso un altro disco la copia la fa Windows, con la sua finestra di avanzamento. Una cartella si può anche trascinare: sopra
+verso un altro disco la copia la fa Windows, con la sua finestra di avanzamento. Da dentro un volume una cartella si può anche trascinare (da lontano chi la tocca sposta il suo volume): sopra
 un volume o una cartella che può riceverla, che si accende, e lasciandola compare la stessa conferma; lasciata nel vuoto resta
 dove è stata messa sulla mappa, e i file non si toccano. Anche queste azioni le fa la dashboard come l'utente, mai il servizio: non sovrascrivono niente e non passano
 attraverso collegamenti ad altre cartelle. Restano solo da guardare Windows, le cartelle dei programmi, ProgramData, le

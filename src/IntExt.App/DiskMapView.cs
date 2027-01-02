@@ -215,6 +215,10 @@ internal sealed class DiskMapView : UserControl, IPageStyles
             if (MoveTarget(carried, onto) is not var (path, into)) return;
             _scene.Select(carried);
             AskMove(path, carried, into);
+            // Dopo un trascinamento la domanda arriva in una finestra: quella nel pannello, da sola, non si nota.
+            if (_moving is null) return;
+            if (ConfirmMove(_askText.Text)) _ = MoveAsync();
+            else CancelDelete();
         };
         _monitor.Updated += ShowDisks;
         ThemeManager.Changed += () => { ShowDisks(); PaintPanel(); };
@@ -299,13 +303,17 @@ internal sealed class DiskMapView : UserControl, IPageStyles
 
     // ---------------- Posti ----------------
 
+    /// <summary>Come comincia, nelle impostazioni, la chiave del posto di una cartella.</summary>
+    private const string FolderPlace = "cartella>";
+
     private void LoadPlaces()
     {
         foreach (var (key, at) in _settings.DiskMap.Places)
             if (at is [var x, var y] && double.IsFinite(x) && double.IsFinite(y))
             {
-                // Le cartelle (chiave «volume|percorso») hanno il posto dentro chi le contiene; dischi e volumi sulla mappa.
-                if (key.Contains('|')) _scene.FolderPlaces[key] = new Point(x, y);
+                // Le cartelle hanno il posto dentro chi le contiene, dischi e volumi sulla mappa: le distingue il prefisso,
+                // non un carattere della chiave (quella di un disco con numero di serie contiene già «|»).
+                if (key.StartsWith(FolderPlace, StringComparison.Ordinal)) _scene.FolderPlaces[key[FolderPlace.Length..]] = new Point(x, y);
                 else _places[key] = new MapPoint(x, y);
             }
     }
@@ -315,7 +323,7 @@ internal sealed class DiskMapView : UserControl, IPageStyles
     {
         if (moved.IsFolder)
         {
-            _settings.DiskMap.Places[moved.Key] = [Math.Round(moved.X, 3), Math.Round(moved.Y, 3)];
+            _settings.DiskMap.Places[FolderPlace + moved.Key] = [Math.Round(moved.X, 3), Math.Round(moved.Y, 3)];
             _settings.Save();
             return;
         }
@@ -902,6 +910,38 @@ internal sealed class DiskMapView : UserControl, IPageStyles
         _askYes.Content = L.T("disk-map.move");
         _editNote.Visibility = Visibility.Collapsed;
         _ask.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Nelle prove la finestra di conferma si mostra, si fotografa e si chiude senza spostare niente.</summary>
+    internal static Action<Window>? SelfTestDialog;
+
+    private bool ConfirmMove(string question)
+    {
+        var owner = Window.GetWindow(this);
+        var dialog = new Window
+        {
+            Owner = owner, Icon = owner?.Icon, Title = L.T("disk-map.move"), Width = 440, SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
+        };
+        dialog.SetResourceReference(BackgroundProperty, "AppPageBrush");
+        var text = new TextBlock { Text = question, TextWrapping = TextWrapping.Wrap, FontSize = 14 };
+        text.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+        var yes = new Button { Content = L.T("disk-map.move"), IsDefault = true, Padding = new Thickness(16, 4, 16, 4) };
+        yes.SetResourceReference(StyleProperty, "AccentButtonStyle");
+        yes.Click += (_, _) => dialog.DialogResult = true;
+        var no = new Button { Content = L.T("disk-map.cancel"), IsCancel = true, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(8, 0, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+        buttons.Children.Add(yes);
+        buttons.Children.Add(no);
+        dialog.Content = new StackPanel { Margin = new Thickness(22, 18, 22, 20), Children = { text, buttons } };
+        if (SelfTestDialog is { } look)
+        {
+            dialog.Show();
+            look(dialog);
+            dialog.Close();
+            return false;
+        }
+        return dialog.ShowDialog() == true;
     }
 
     /// <summary>Il percorso della cartella trascinata e quello di chi la riceverebbe, se lo spostamento è permesso.</summary>
