@@ -71,7 +71,7 @@ public sealed class ServiceClient : IDisposable
                     if (_pipe is not { IsConnected: true }) await ConnectAsync(limit.Token);
                     await IpcProtocol.WriteAsync(_writer!, request, limit.Token);
                     var response = await IpcProtocol.ReadAsync<IpcResponse>(_reader!, limit.Token);
-                    if (response is not null) return response;
+                    if (response is not null) return ResponseTexts.InThisLanguage(response);
                 }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {

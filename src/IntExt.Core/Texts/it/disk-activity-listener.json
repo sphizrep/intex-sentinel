@@ -1,4 +1,5 @@
 {
   "disk-activity-listener.disk-event": "evento disco: {0} {1}",
-  "disk-activity-listener.file-name-event": "evento nome file: {0} {1}"
+  "disk-activity-listener.file-name-event": "evento nome file: {0} {1}",
+  "disk-activity-listener.needs-administrator": "Le sessioni ETW richiedono privilegi di amministratore."
 }

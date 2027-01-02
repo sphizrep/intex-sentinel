@@ -1,5 +1,6 @@
 using System.Management;
 using System.Runtime.Versioning;
+using IntExt.Core.Security;
 using Microsoft.Win32;
 
 namespace IntExt.Windows.Firewall;
@@ -12,11 +13,11 @@ namespace IntExt.Windows.Firewall;
 [SupportedOSPlatform("windows")]
 public sealed partial class FirewallManager
 {
-    private static readonly (int Bit, string Key, string Label)[] Profiles =
+    private static readonly (int Bit, string Key, Func<string> Label)[] Profiles =
     [
-        (1, "DomainProfile", L.T("firewall-health.domain")),
-        (2, "StandardProfile", L.T("firewall-health.private")),
-        (4, "PublicProfile", L.T("firewall-health.public")),
+        (1, "DomainProfile", () => L.T("firewall-health.domain")),
+        (2, "StandardProfile", () => L.T("firewall-health.private")),
+        (4, "PublicProfile", () => L.T("firewall-health.public")),
     ];
 
     /// <summary>
@@ -27,13 +28,13 @@ public sealed partial class FirewallManager
         var problems = new List<string>();
         var others = OtherFirewalls();
         if (others.Count > 0)
-            problems.Add(L.T("firewall-health.s-firewall-has-taken-over-from", string.Join(", ", others)));
+            problems.Add(FirewallNames.TakenOver(others));
 
         try
         {
             var policy = Policy();
             var current = (int)policy.CurrentProfileTypes;
-            var off = Profiles.Where(p => (current & p.Bit) != 0 && !ProfileEnabled(p.Key)).Select(p => p.Label).ToList();
+            var off = Profiles.Where(p => (current & p.Bit) != 0 && !ProfileEnabled(p.Key)).Select(p => p.Label()).ToList();
             if (off.Count > 0) problems.Add(L.T("firewall-health.windows-firewall-is-off-on-network", string.Join(L.T("firewall-health.and"), off)));
             if ((int)policy.LocalPolicyModifyState == 1)
                 problems.Add(L.T("firewall-health.group-policy-makes-windows-firewall-ignore"));

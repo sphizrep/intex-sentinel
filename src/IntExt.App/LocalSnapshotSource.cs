@@ -30,6 +30,6 @@ public sealed class LocalSnapshotSource
             .Select(g => new ProgramTrafficDto(g.Key.ProcessName, g.Key.ProcessPath, -1, -1, g.Count()))
             .OrderBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        return new Snapshot(DateTimeOffset.Now, false, false, dtos, programs, [], [], []);
+        return ResponseTexts.InThisLanguage(new Snapshot(DateTimeOffset.Now, false, false, dtos, programs, [], [], []));
     }
 }

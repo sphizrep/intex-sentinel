@@ -162,6 +162,6 @@ public static class ServiceHost
     public static string? InstallerProblem(string file)
     {
         var (digestValid, signer) = IntExt.Windows.Security.AuthenticodeVerifier.Read(file);
-        return IntExt.Core.Security.CodeSigning.Check(digestValid, signer, "l'installer");
+        return IntExt.Core.Security.CodeSigning.Check(digestValid, signer, L.T("code-signing.installer"));
     }
 }

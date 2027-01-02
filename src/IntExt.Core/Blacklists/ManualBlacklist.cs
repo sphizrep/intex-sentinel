@@ -14,6 +14,9 @@ public sealed class ManualBlacklist(IEnumerable<ManualEntryDto>? entries = null)
 
     public static string Label => L.T("blacklists.added-by-hand");
 
+    /// <summary>È il nome di questa lista, in qualunque lingua sia stato salvato (avvisi e destinazioni vagliate)?</summary>
+    public static bool IsName(string? name) => L.IsText(name, "blacklists.added-by-hand");
+
     private readonly Lock _lock = new();
     private readonly List<ManualEntryDto> _entries = entries?.ToList() ?? [];
 

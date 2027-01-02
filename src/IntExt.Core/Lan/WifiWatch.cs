@@ -624,7 +624,10 @@ public sealed class WifiWatch
         try
         {
             if (File.Exists(path) && JsonSerializer.Deserialize<WifiData>(File.ReadAllText(path), Json) is { } data)
+            {
+                foreach (var e in data.Events ?? []) (e.Title, e.Text) = (SavedText.Now(e.Title), SavedText.Now(e.Text));
                 return new WifiWatch(data);
+            }
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {

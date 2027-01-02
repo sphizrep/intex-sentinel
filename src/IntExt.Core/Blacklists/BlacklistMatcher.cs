@@ -21,8 +21,9 @@ public sealed class BlacklistMatcher
 
     private const int MaxResolved = 20_000;
 
-    private sealed record Entry(string Name, IpRangeSet Ips, DomainSet Domains)
+    private sealed record Entry(Func<string> Label, IpRangeSet Ips, DomainSet Domains)
     {
+        public string Name => Label();
         public int Count => Ips.Count + Domains.Count;
     }
 
@@ -34,13 +35,16 @@ public sealed class BlacklistMatcher
     public Func<DateTimeOffset> Now { get; set; } = () => DateTimeOffset.UtcNow;
 
     public void SetList(string id, string displayName, IpRangeSet set) =>
-        ImmutableInterlocked.Update(ref _lists, l => l.SetItem(id, new Entry(displayName, set, DomainSet.Empty)));
+        ImmutableInterlocked.Update(ref _lists, l => l.SetItem(id, new Entry(() => displayName, set, DomainSet.Empty)));
 
     public void SetDomainList(string id, string displayName, DomainSet set) =>
-        ImmutableInterlocked.Update(ref _lists, l => l.SetItem(id, new Entry(displayName, new IpRangeSet([]), set)));
+        ImmutableInterlocked.Update(ref _lists, l => l.SetItem(id, new Entry(() => displayName, new IpRangeSet([]), set)));
 
-    /// <summary>Lista con indirizzi e domini insieme (la blacklist manuale).</summary>
-    public void SetMixedList(string id, string displayName, IpRangeSet ips, DomainSet domains) =>
+    /// <summary>
+    /// Lista con indirizzi e domini insieme (la blacklist manuale). Il suo nome è un testo dell'app: si chiede ogni volta, perché
+    /// il servizio cambia lingua mentre gira.
+    /// </summary>
+    public void SetMixedList(string id, Func<string> displayName, IpRangeSet ips, DomainSet domains) =>
         ImmutableInterlocked.Update(ref _lists, l => l.SetItem(id, new Entry(displayName, ips, domains)));
 
     public void RemoveList(string id) => ImmutableInterlocked.Update(ref _lists, l => l.Remove(id));

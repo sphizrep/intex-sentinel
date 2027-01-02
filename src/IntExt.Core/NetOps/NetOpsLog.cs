@@ -200,6 +200,7 @@ public sealed class NetOpsLog(NetOpsData data)
                 data.Recent ??= new();
                 data.PublicIps ??= new();
                 RepairReceivedSummaries(data.Entries);
+                foreach (var e in data.Entries) (e.Summary, e.Options) = (SavedText.Now(e.Summary), SavedText.Now(e.Options));
                 var log = new NetOpsLog(data);
                 log.Prune(DateTimeOffset.Now, full: true);
                 return log;

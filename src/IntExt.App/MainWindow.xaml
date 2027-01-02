@@ -797,7 +797,7 @@
                             <DataGrid x:Name="BlacklistEntriesGrid" Margin="0,10,0,0">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="{local:Text main.prefix-address-domain}" Binding="{Binding Range}" Width="*" MinWidth="160" />
-                                    <DataGridTextColumn Header="{local:Text main.list-3}" Binding="{Binding ListName}" Width="190" />
+                                    <DataGridTextColumn Header="{local:Text main.list-3}" Binding="{Binding ListName}" Width="0.4*" MinWidth="190" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>

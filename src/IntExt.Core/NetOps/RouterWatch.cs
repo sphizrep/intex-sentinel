@@ -577,7 +577,10 @@ public sealed class RouterWatch(RouterData data)
         try
         {
             if (File.Exists(path) && JsonSerializer.Deserialize<RouterData>(File.ReadAllText(path), Json) is { } data)
+            {
+                foreach (var e in data.Events ?? []) (e.Title, e.Text) = (SavedText.Now(e.Title), SavedText.Now(e.Text));
                 return new RouterWatch(data);
+            }
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
