@@ -14,7 +14,7 @@ public static class NvmeHealthParser
 
     public static SmartData Parse(ReadOnlySpan<byte> log)
     {
-        if (log.Length < LogSize) throw new ArgumentException("Il log di salute NVMe deve essere di 512 byte.", nameof(log));
+        if (log.Length < LogSize) throw new ArgumentException(L.T("smart-parsers.nvme-log-wrong-size"), nameof(log));
         var kelvin = BinaryPrimitives.ReadUInt16LittleEndian(log[1..]);
         var unitsRead = Read128(log[32..]);
         var unitsWritten = Read128(log[48..]);
@@ -138,7 +138,7 @@ public static class AtaSmartParser
     /// <summary>Attributi letti, con le soglie se disponibili (thresholds vuoto = soglie non lette).</summary>
     public static IReadOnlyList<SmartAttributeDto> ParseAttributes(ReadOnlySpan<byte> data, ReadOnlySpan<byte> thresholds)
     {
-        if (data.Length < DataSize) throw new ArgumentException("I dati SMART devono essere di 512 byte.", nameof(data));
+        if (data.Length < DataSize) throw new ArgumentException(L.T("smart-parsers.smart-data-wrong-size"), nameof(data));
         var limits = new Dictionary<int, int>();
         if (thresholds.Length >= DataSize)
         {

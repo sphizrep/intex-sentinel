@@ -1,5 +1,6 @@
 {
   "code-signing.isnt-signed": "{0} non è firmato",
   "code-signing.was-modified-after-it-was-signed": "{0} è stato modificato dopo la firma",
-  "code-signing.is-signed-with-different-certificate": "{0} è firmato da un altro certificato ({1})"
+  "code-signing.is-signed-with-different-certificate": "{0} è firmato da un altro certificato ({1})",
+  "code-signing.installer": "l'installer"
 }

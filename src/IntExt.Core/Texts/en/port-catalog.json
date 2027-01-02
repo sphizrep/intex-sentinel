@@ -58,5 +58,7 @@
   "port-catalog.upnp-dynamic-services": "UPnP (dynamic services)",
   "port-catalog.cameras-onvif": "Cameras (ONVIF)",
   "port-catalog.iphone-sync": "iPhone (sync)",
-  "port-catalog.unknown": "unknown"
+  "port-catalog.unknown": "unknown",
+  "port-catalog.socks-proxy": "SOCKS proxy",
+  "port-catalog.android-adb": "Android ADB"
 }

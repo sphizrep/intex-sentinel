@@ -126,6 +126,7 @@ public sealed class AlertJournal
         {
             if (File.Exists(path) && JsonSerializer.Deserialize<AlertJournalData>(File.ReadAllText(path), Json) is { } data)
             {
+                data.Entries = [.. (data.Entries ?? []).Select(e => e with { Title = SavedText.Now(e.Title), Text = SavedText.Now(e.Text) })];
                 var journal = new AlertJournal(data);
                 journal.Prune(DateTimeOffset.Now);
                 return journal;

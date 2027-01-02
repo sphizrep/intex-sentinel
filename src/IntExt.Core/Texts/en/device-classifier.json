@@ -32,5 +32,7 @@
   "device-classifier.network-equipment-access-point-repeater-switch": "network equipment (access point, repeater, switch)",
   "device-classifier.announces-apple-continuity-services-iphone-or": "announces Apple Continuity services (iPhone or iPad)",
   "device-classifier.announces-computer-services-file-sharing-remote": "announces computer services (file sharing, remote access)",
-  "device-classifier.shares-media-upnp-mediaserver": "shares media (UPnP MediaServer)"
+  "device-classifier.shares-media-upnp-mediaserver": "shares media (UPnP MediaServer)",
+  "device-classifier.android-tv": "Android TV set or box",
+  "device-classifier.xbox-console": "Xbox console"
 }

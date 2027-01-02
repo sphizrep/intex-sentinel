@@ -24,5 +24,8 @@
   "device-discovery.printer": "Stampante",
   "device-discovery.camera": "Videocamera",
   "device-discovery.upnp-device": "Dispositivo UPnP",
-  "device-discovery.light": "Luce"
+  "device-discovery.light": "Luce",
+  "device-discovery.time-machine-backup": "Backup Time Machine",
+  "device-discovery.upnp-router": "Router UPnP",
+  "device-discovery.wi-fi-access-point": "Access point Wi-Fi"
 }

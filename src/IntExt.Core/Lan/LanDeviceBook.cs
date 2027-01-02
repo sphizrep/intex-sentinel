@@ -463,7 +463,11 @@ public sealed class LanDeviceBook(LanBookData data)
         try
         {
             if (File.Exists(path) && JsonSerializer.Deserialize<LanBookData>(File.ReadAllText(path), Json) is { } data)
+            {
+                foreach (var d in data.Devices ?? [])
+                    if (d.LikelyReason is { } reason) d.LikelyReason = string.Join(", ", reason.Split(", ").Select(r => SavedText.Now(r)));
                 return new LanDeviceBook(data);
+            }
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {

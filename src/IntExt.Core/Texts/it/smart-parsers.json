@@ -51,5 +51,7 @@
   "smart-parsers.total-writes": "Scritture totali",
   "smart-parsers.total-reads": "Letture totali",
   "smart-parsers.free-fall-protection": "Protezione da caduta libera",
-  "smart-parsers.attribute-manufacturer-specific": "Attributo {0} (specifico del produttore)"
+  "smart-parsers.attribute-manufacturer-specific": "Attributo {0} (specifico del produttore)",
+  "smart-parsers.nvme-log-wrong-size": "Il log di salute NVMe deve essere di 512 byte.",
+  "smart-parsers.smart-data-wrong-size": "I dati SMART devono essere di 512 byte."
 }

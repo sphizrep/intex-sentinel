@@ -98,13 +98,13 @@ public static class DeviceClassifier
             if (Says(md, "TV", "Bravia")) return new(DeviceCategory.Tv, Why(L.T("device-classifier.tv-with-google-cast")));
             return new(DeviceCategory.MediaPlayer, Why(L.T("device-classifier.google-cast-device-chromecast")));
         }
-        if (Has(p, "_androidtvremote._tcp", "_androidtvremote2._tcp")) return new(DeviceCategory.Tv, Why("TV o box Android TV"));
+        if (Has(p, "_androidtvremote._tcp", "_androidtvremote2._tcp")) return new(DeviceCategory.Tv, Why(L.T("device-classifier.android-tv")));
         if (Has(p, "_amzn-wplay._tcp")) return new(DeviceCategory.MediaPlayer, Why("Amazon Fire TV"));
         if (Has(p, "_sonos._tcp") || Says(model, "Sonos")) return new(DeviceCategory.Speaker, Why(L.T("device-classifier.sonos-speaker")));
         if (Upnp(p, "MediaRenderer") || Has(p, "_airplay._tcp", "_raop._tcp"))
         {
             if (Says(model, "TV", "Bravia", "webOS", "Tizen", "Smart View", "Philips TV", "Hisense", "TCL")) return new(DeviceCategory.Tv, Why(L.T("device-classifier.tv-that-receives-media-from-other")));
-            if (Says(model, "Xbox")) return new(DeviceCategory.Console, Why("console Xbox"));
+            if (Says(model, "Xbox")) return new(DeviceCategory.Console, Why(L.T("device-classifier.xbox-console")));
             if (Says(model, "Sky", "decoder", "Fire TV", "Roku", "Shield")) return new(DeviceCategory.MediaPlayer, Why(L.T("device-classifier.media-player-or-set-top-box")));
             if (Says(model, "speaker", "soundbar", "Bose", "Denon", "Marantz", "Yamaha", "Harman", "JBL", "Bang", "audio")) return new(DeviceCategory.Speaker, Why(L.T("device-classifier.audio-system")));
             if (Upnp(p, "MediaRenderer")) return new(DeviceCategory.MediaPlayer, Why(L.T("device-classifier.plays-media-received-from-other-devices")));

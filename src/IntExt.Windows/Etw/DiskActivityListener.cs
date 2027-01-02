@@ -68,7 +68,7 @@ public sealed partial class DiskActivityListener : IDisposable
         {
             if (_session is not null) return;
             if (!(TraceEventSession.IsElevated() ?? false))
-                throw new UnauthorizedAccessException("Le sessioni ETW richiedono privilegi di amministratore.");
+                throw new UnauthorizedAccessException(L.T("disk-activity-listener.needs-administrator"));
             Counters.Reset();
             _threads.Clear();
             _lastError = null;

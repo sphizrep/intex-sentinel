@@ -30,7 +30,7 @@ public sealed class ManualBlacklistStore
         var set = List.ToSet();
         var domains = List.ToDomains();
         if (set.Count == 0 && domains.Count == 0) matcher.RemoveList(ManualBlacklist.Id);
-        else matcher.SetMixedList(ManualBlacklist.Id, ManualBlacklist.Label, set, domains);
+        else matcher.SetMixedList(ManualBlacklist.Id, () => ManualBlacklist.Label, set, domains);
         Applied?.Invoke();
     }
 }
