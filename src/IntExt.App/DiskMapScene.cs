@@ -820,8 +820,8 @@ internal sealed class DiskMapScene : FrameworkElement
             _carried = Carries(_pressed, _downAt) ? _pressed : null;
             _held = _carried is not null || Tiles || _zoom > FreeZoom ? null : _pressed?.Volume ?? _pressed;
             if (_held is { } h) (_heldX, _heldY) = (h.X, h.Y);
+            else if (_carried is null) _homeWanted = false;
             Cursor = _held is not null || _carried is not null ? Cursors.SizeAll : Cursors.ScrollAll;
-            else _homeWanted = false;
         }
         if (_held is { } held) (held.X, held.Y) = (_heldX + (at.X - _downAt.X) / _zoom, _heldY + (at.Y - _downAt.Y) / _zoom);
         else if (_carried is { } carried) _drop = DropAt(at, carried);
